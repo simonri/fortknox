@@ -156,9 +156,9 @@ src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,30,708,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 30/30 against real rows (the redate cases run since bookkeeping.delta.26)
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-input.test.ts,test,bookkeeping,4,254,done,"services/api/src/api/tests/bookkeeping/test_accruals_route_engine_input.py; cases 4/4, the shadow and strict ones through the posting port since bookkeeping.api.18; the staged approval part of the business terms case is a run of its own, needs_stub api.agent.commit_scope.run_in_operation_commit"
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,297,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 9/9 (the pin's employee_detail assertion on the preview)
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,201,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/7; 3 needs_stub(api.sie.service.with_sie_period_read): the SIE read lease around the live exports; every case has a counterpart (the pin's uuid ids and generateIxbrlDocument mock are closing-internal)
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,201,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 7/7; every case has a counterpart (the pin's uuid ids and generateIxbrlDocument mock are closing-internal)
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,170,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 8/8; every case has a counterpart; ids are the pin's uuids
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 7/10; 3 needs_stub(api.sie.service.with_sie_period_read, api.closing.service.run_preflight_checks): the generated document and its validation; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 10/10, the generated document needs_stub api.reports.service.generate_trial_balance; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,21,340,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 21/21, incl. the pin's flerarsoversikt_tkr cases (the PGRST204 column fallback pins the save's result only); every case has a counterpart"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,19,365,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 19/19, incl. the pin's BankID-track and revisor pateckning cases; every case has a counterpart"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,105,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 5/5; every case has a counterpart, plus a route test for the created slot; ids are the pin's uuids"
@@ -333,13 +333,13 @@ src/app/api/export/articles/__tests__/route.test.ts,test,parties,4,124,done,serv
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,9,214,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper); cases 9/9
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,3,96,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,"services/api/src/api/tests/integrations_core/test_data_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; the POST happy path writes and then updates the row since the conflict-target fix of integrations_core.delta.01)"
-src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,7,93,todo,
-src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,6,71,todo,
-src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,import_export,4,58,todo,
-src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,import_export,4,52,todo,
-src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,import_export,6,60,todo,
-src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,30,todo,
-src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,import_export,47,1124,todo,
+src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,7,93,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/7; dropped 2: CRON_SECRET (PLAN 4.5)
+src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,6,71,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/6; dropped 1: CRON_SECRET (PLAN 4.5)
+src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,import_export,4,58,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 3/4 (dropped: the CRON_SECRET case, PLAN 4.5)"
+src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,import_export,4,52,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 3/4 (dropped: the CRON_SECRET case, PLAN 4.5)"
+src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,import_export,6,60,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 5/6 (dropped: the CRON_SECRET case, PLAN 4.5)"
+src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,30,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 2/3; dropped 1: CRON_SECRET (PLAN 4.5)
+src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,import_export,47,1124,done,services/api/src/api/tests/import_export/test_backup_auto_sync.py; cases 46/47; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,banking,1,18,done,cases 1/1 (test_enable_banking_finalize_page.py; the script runs in node:vm as in the TS when Node is installed)
 src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,banking,38,415,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 38/38 (test_enable_banking_callback.py; it.each parametrized; test_enable_banking_callback_e2e.py runs the ported RPCs with only the provider faked)
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,10,237,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 10/10 (test_open_banking_health_probe.py)
@@ -373,43 +373,43 @@ src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
 src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,todo,
 src/app/api/health/__tests__/route.test.ts,test,platform,3,70,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 src/app/api/health/cron-runs/cron/__tests__/route.test.ts,test,platform,4,53,done,"services/api/src/api/tests/platform/test_cron_runs_watch_job.py; cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,18,442,todo,
-src/app/api/import/articles/__tests__/match.test.ts,test,import_export,5,87,todo,
-src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,todo,
-src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,todo,
-src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,todo,
-src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,todo,
-src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,todo,
-src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,todo,
-src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,todo,
-src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,todo,
-src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,todo,
-src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,todo,
-src/app/api/import/documents/attach/__tests__/route.test.ts,test,import_export,21,445,todo,
-src/app/api/import/documents/preview/__tests__/route.test.ts,test,import_export,7,180,todo,
-src/app/api/import/opening-balance/__tests__/correct.test.ts,test,import_export,14,306,todo,
-src/app/api/import/opening-balance/__tests__/execute.test.ts,test,import_export,8,300,todo,
-src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,test,import_export,3,195,todo,
-src/app/api/import/opening-balance/correct/__tests__/route.test.ts,test,import_export,6,286,todo,
-src/app/api/import/opening-balance/correct-inline/__tests__/route.test.ts,test,import_export,8,220,todo,
-src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,import_export,7,102,todo,
-src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,import_export,8,124,todo,
-src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,import_export,9,170,todo,
-src/app/api/import/registers/__tests__/route.test.ts,test,import_export,4,87,todo,
-src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,todo,
-src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,todo,
-src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,todo,
-src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26,todo,
-src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,todo,
-src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,todo,
-src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,todo,
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,todo,
-src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,todo,
-src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,todo,
-src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,todo,
-src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,todo,
-src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,23,404,todo,
-src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,4,101,todo,
+src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,18,442,done,services/api/src/api/tests/import_export/test_article_import_execute.py; cases 18/18
+src/app/api/import/articles/__tests__/match.test.ts,test,import_export,5,87,done,services/api/src/api/tests/import_export/test_article_import_match.py; cases 5/5
+src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,done,services/api/src/api/tests/import_export/test_article_import_parse.py; cases 7/7
+src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 8/8
+src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,done,services/api/src/api/tests/import_export/test_bank_file_list.py; cases 6/6
+src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py; cases 10/10
+src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (the route also runs over a faked reading)
+src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
+src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
+src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
+src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,done,services/api/src/api/tests/import_export/test_customer_import_parse.py; cases 8/8
+src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 33/33
+src/app/api/import/documents/attach/__tests__/route.test.ts,test,import_export,21,445,done,services/api/src/api/tests/import_export/test_document_import.py; cases 21/21
+src/app/api/import/documents/preview/__tests__/route.test.ts,test,import_export,7,180,done,services/api/src/api/tests/import_export/test_document_import.py; cases 7/7
+src/app/api/import/opening-balance/__tests__/correct.test.ts,test,import_export,14,306,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 14/14
+src/app/api/import/opening-balance/__tests__/execute.test.ts,test,import_export,8,300,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,test,import_export,3,195,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 3/3
+src/app/api/import/opening-balance/correct/__tests__/route.test.ts,test,import_export,6,286,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 5/6 (the retry without p_user_id covers a deploy window between two SQL signatures: no counterpart for a Python service)
+src/app/api/import/opening-balance/correct-inline/__tests__/route.test.ts,test,import_export,8,220,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,import_export,7,102,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 7/7
+src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,import_export,8,124,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,import_export,9,170,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 9/9
+src/app/api/import/registers/__tests__/route.test.ts,test,import_export,4,87,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 4/4
+src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 12/12
+src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 7/7
+src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
+src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
+src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
+src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py; cases 6/6
+src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27
+src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,done,services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22
+src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
+src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py; cases 7/7
+src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,done,services/api/src/api/tests/import_export/test_skattekonto_file_parse.py; cases 10/10
+src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,23,404,done,services/api/src/api/tests/import_export/test_supplier_import_execute.py; cases 23/23
+src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,4,101,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py; cases 4/4
 src/app/api/inkorg/expectations/__tests__/route.test.ts,test,documents,5,164,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestExpectations); cases 5/5 (the three reads faked as the TS mocked them; the planners run for real)
 src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,documents,28,445,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestBook: the 6 route-level cases) and services/api/src/api/tests/documents/test_inkorg_book_routes.py (TestBookBehaviour, TestBookingPlanBehaviour); cases 28/28 (22 needs_stub on api.agent.service.book_inkorg_item/read_inkorg_booking_plan, agent.api.21: the collaborators the TS mocked are faked where TARGETS names them)"
 src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,documents,7,88,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestCompanion); cases 7/7
@@ -1081,7 +1081,7 @@ src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,don
 src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,purchasing,3,36,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)
 src/components/expenses/__tests__/learned-account-prefill.test.ts,test,purchasing,3,36,done,cases 3/3 apps/web/src/components/expenses/learned-account-prefill.test.ts (vitest) at f55bc8614 (purchasing.delta.03; the hook case runs since purchasing.web.05)
 src/components/extensions/general/__tests__/arcim-document-follow-up.test.ts,test,integrations_core,22,380,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-document-follow-up.test.ts; cases 45/45 (use-intl IntlProvider; TanStack Link rendered as an anchor; the outline button is border-input in @fortknox/ui)"
-src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,60,1041,done,"delta b0b481b9d..f55bc8614 ported, early by integrations_core.delta.02: apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 60/60 (1 needs_stub: foldDocumentImportSlice)"
+src/components/extensions/general/__tests__/arcim-document-import-flow.test.ts,test,integrations_core,60,1041,done,"delta b0b481b9d..f55bc8614 ported, early by integrations_core.delta.02: apps/web/src/components/extensions/general/arcim-document-import-flow.test.ts; cases 60/60"
 src/components/extensions/general/__tests__/arcim-document-import-run-id.test.ts,test,integrations_core,4,92,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-document-import-run-id.test.ts; cases 4/4"
 src/components/extensions/general/__tests__/arcim-options-step-imported-years.test.ts,test,integrations_core,19,269,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-options-step-imported-years.test.ts; cases 20/20 (appName fortknox)"
 src/components/extensions/general/__tests__/arcim-preview-step.test.ts,test,integrations_core,10,313,done,"new upstream, ported: apps/web/src/components/extensions/general/arcim-preview-step.test.ts; cases 30/30 (the Button spy wraps @fortknox/ui's)"
@@ -1091,13 +1091,13 @@ src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,inte
 src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,done,delta b0b481b9d..f55bc8614 ported early by integrations_core.delta.03: apps/web/src/components/extensions/general/mail-connections.test.ts; cases 21/21
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
 src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
-src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,todo,
-src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,todo,
-src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,todo,
-src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,todo,
-src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,todo,
-src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
-src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
+src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
+src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
+src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
+src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,done,apps/web/src/components/import/sie-import-english.test.ts; cases 7/7
+src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
+src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
+src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,done,apps/web/src/components/import/underlag-include-all.test.ts; cases 6/6
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
 src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
@@ -1225,114 +1225,114 @@ src/components/ui/__tests__/toast-duration.test.ts,test,web_shell,9,74,done,port
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
 src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
 src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
-src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,todo,
-src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,todo,
-src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,todo,
-src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,todo,
-src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,import_export,5,80,todo,
-src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,import_export,3,145,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,import_export,2,32,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,import_export,13,189,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-validation-reason.test.ts,test,import_export,3,95,todo,
-src/extensions/general/arcim-migration/__tests__/intake-storage.ts,test,import_export,0,30,todo,
-src/extensions/general/arcim-migration/__tests__/mapping-resolution.test.ts,test,import_export,6,97,todo,
-src/extensions/general/arcim-migration/__tests__/mapping-step.test.ts,test,import_export,7,69,todo,
-src/extensions/general/arcim-migration/__tests__/mapping-targets.test.ts,test,import_export,8,100,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-guard.test.ts,test,import_export,10,217,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-provider-error-mapping.test.ts,test,import_export,2,114,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-route-options.test.ts,test,import_export,4,116,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-stream.test.ts,test,import_export,3,161,todo,
-src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,test,import_export,16,296,todo,
-src/extensions/general/arcim-migration/__tests__/oauth-callback-initiator.test.ts,test,import_export,8,301,todo,
-src/extensions/general/arcim-migration/__tests__/oauth-callback-state.test.ts,test,import_export,38,1036,todo,
-src/extensions/general/arcim-migration/__tests__/preview-provider-errors.test.ts,test,import_export,2,126,todo,
-src/extensions/general/arcim-migration/__tests__/preview-sie-errors.test.ts,test,import_export,9,281,todo,
-src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,test,import_export,2,17,todo,
-src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,test,import_export,7,180,todo,
-src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,test,import_export,34,582,todo,
-src/extensions/general/arcim-migration/__tests__/provider-client-source-identity.test.ts,test,import_export,10,181,todo,
-src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test.ts,test,import_export,6,197,todo,
-src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,import_export,10,275,todo,
-src/extensions/general/arcim-migration/__tests__/reconcile-route.test.ts,test,import_export,12,247,todo,
-src/extensions/general/arcim-migration/__tests__/register-import-posts-nothing.test.ts,test,import_export,1,48,todo,
-src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,todo,
-src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,todo,
-src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,import_export,3,188,todo,
-src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,todo,
-src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,import_export,2,16,todo,
-src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,import_export,3,36,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,import_export,32,322,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,import_export,20,267,todo,
-src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,import_export,9,158,todo,
-src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,import_export,16,458,todo,
-src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,import_export,20,487,todo,
-src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,test,import_export,44,562,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,import_export,9,170,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,import_export,12,207,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,import_export,16,164,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,import_export,37,604,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,import_export,3,55,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,import_export,8,70,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,import_export,19,203,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,import_export,7,109,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,import_export,8,98,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,import_export,4,73,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,import_export,33,413,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,import_export,7,82,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,import_export,6,58,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,import_export,19,367,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,import_export,1,49,todo,
-src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,test,import_export,10,178,todo,
-src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup.test.ts,test,import_export,30,527,todo,
-src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,import_export,33,579,todo,
-src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-routes.test.ts,test,import_export,6,57,todo,
-src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-worker.test.ts,test,import_export,25,392,todo,
-src/extensions/general/arcim-migration/lib/__tests__/invoice-scope.test.ts,test,import_export,23,150,todo,
-src/extensions/general/arcim-migration/lib/__tests__/invoice-settlement-doors.test.ts,test,import_export,13,166,todo,
-src/extensions/general/arcim-migration/lib/__tests__/key-use.test.ts,test,import_export,10,117,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migrate-plan.test.ts,test,import_export,8,82,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-review.test.ts,test,import_export,15,247,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-routes.test.ts,test,import_export,15,186,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,test,import_export,2,109,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,test,import_export,2,56,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,import_export,7,288,todo,
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,import_export,91,1680,todo,
-src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,import_export,1,23,todo,
-src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,import_export,10,175,todo,
-src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,import_export,30,704,todo,
-src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,import_export,15,339,todo,
-src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,import_export,7,263,todo,
-src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,test,import_export,22,327,todo,
-src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,import_export,30,531,todo,
-src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,test,import_export,6,95,todo,
-src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,import_export,22,628,todo,
+src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 11/11
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 7/7
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 10/10
+src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 4/4
+src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,done,"services/api/src/api/tests/import_export/test_entity_mapper_fx.py; cases 11/11 (+1: a failed fetch, a zero rate and unreadable dates)"
+src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 14/14
+src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,import_export,5,80,done,services/api/src/api/tests/import_export/test_provider_client.py TestDocumentScopesAreOptIn and test_provider_logins.py TestFortnoxScopes; cases 5/5
+src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,done,services/api/src/api/tests/import_export/test_handoff_crypto.py; cases 5/5
+src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py; cases 25/25
+src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py; cases 37/37
+src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,done,services/api/src/api/tests/import_export/test_underlag_sweep.py and test_underlag_invoice_copies.py; cases 112/112 (against the real schema instead of the Supabase mock)
+src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,import_export,3,145,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,import_export,2,32,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,import_export,13,189,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 13/13
+src/extensions/general/arcim-migration/__tests__/import-sie-validation-reason.test.ts,test,import_export,3,95,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/intake-storage.ts,test,import_export,0,30,done,"helper, no cases"
+src/extensions/general/arcim-migration/__tests__/mapping-resolution.test.ts,test,import_export,6,97,done,services/api/src/api/tests/import_export/test_mapping_targets.py; cases 6/6
+src/extensions/general/arcim-migration/__tests__/mapping-step.test.ts,test,import_export,7,69,done,apps/web/src/extensions/general/arcim-migration/__tests__/mapping-step.test.ts; cases 7/7 (the /sie-data case takes the mappings the server answers; suggestSIEMappings itself is api.12)
+src/extensions/general/arcim-migration/__tests__/mapping-targets.test.ts,test,import_export,8,100,done,services/api/src/api/tests/import_export/test_mapping_targets.py; cases 8/8 (against a real chart)
+src/extensions/general/arcim-migration/__tests__/migrate-guard.test.ts,test,import_export,10,217,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 10/10
+src/extensions/general/arcim-migration/__tests__/migrate-provider-error-mapping.test.ts,test,import_export,2,114,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/migrate-route-options.test.ts,test,import_export,4,116,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 4/4
+src/extensions/general/arcim-migration/__tests__/migrate-stream.test.ts,test,import_export,3,161,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,test,import_export,16,296,done,services/api/src/api/tests/import_export/test_migration_orchestrator.py; cases 16/16
+src/extensions/general/arcim-migration/__tests__/oauth-callback-initiator.test.ts,test,import_export,8,301,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 8/8
+src/extensions/general/arcim-migration/__tests__/oauth-callback-state.test.ts,test,import_export,38,1036,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 38/38
+src/extensions/general/arcim-migration/__tests__/preview-provider-errors.test.ts,test,import_export,2,126,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/preview-sie-errors.test.ts,test,import_export,9,281,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 9/9
+src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,test,import_export,2,17,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,test,import_export,7,180,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 7/7
+src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,test,import_export,34,582,done,services/api/src/api/tests/import_export/test_provider_client.py (real rows in place of the asserted predicates); cases 34/34
+src/extensions/general/arcim-migration/__tests__/provider-client-source-identity.test.ts,test,import_export,10,181,done,services/api/src/api/tests/import_export/test_provider_source_identity.py; cases 10/10; ported early by import_export.api.03
+src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test.ts,test,import_export,6,197,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 6/6
+src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,import_export,10,275,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 10/10
+src/extensions/general/arcim-migration/__tests__/reconcile-route.test.ts,test,import_export,12,247,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 12/12
+src/extensions/general/arcim-migration/__tests__/register-import-posts-nothing.test.ts,test,import_export,1,48,done,services/api/src/api/tests/import_export/test_arcim_register_posts_nothing.py; cases 1/1
+src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,import_export,3,188,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,done,services/api/src/api/tests/import_export/test_arcim_status.py; cases 20/20
+src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,import_export,2,16,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
+src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,import_export,3,36,done,services/api/src/api/tests/import_export/test_company_mismatch.py; cases 3/3
+src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 10/10; ported early by import_export.api.03
+src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,import_export,32,322,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_customer_match.py; cases 32/32
+src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,import_export,20,267,done,services/api/src/api/tests/import_export/test_customer_metadata.py; cases 20/20
+src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,import_export,9,158,done,services/api/src/api/tests/import_export/test_deduction_backfill_routes.py; cases 9/9
+src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,import_export,16,458,done,services/api/src/api/tests/import_export/test_deduction_backfill.py; cases 16/16
+src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,import_export,20,487,done,services/api/src/api/tests/import_export/test_document_import_continuation.py; cases 20/20
+src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,test,import_export,44,562,done,services/api/src/api/tests/import_export/test_document_import_run.py; cases 44/44
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,import_export,9,170,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 9/9; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,import_export,12,207,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 12/12; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,import_export,16,164,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 16/16; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,import_export,37,604,done,services/api/src/api/tests/import_export/test_entity_mapper_credit_notes.py; cases 37/37; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,import_export,3,55,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 3/3
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,import_export,8,70,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 8/8; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,import_export,19,203,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 19/19
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,import_export,7,109,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 7/7
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,import_export,8,98,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 8/8
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,import_export,4,73,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 4/4; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,import_export,33,413,done,services/api/src/api/tests/import_export/test_entity_mapper_status.py; cases 33/33; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,import_export,7,82,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 7/7; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,import_export,6,58,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 6/6
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,import_export,19,367,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py; cases 19/19; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,import_export,1,49,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py; cases 1/1; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,test,import_export,10,178,done,services/api/src/api/tests/import_export/test_fortnox_topup_routes.py; cases 10/10
+src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup.test.ts,test,import_export,30,527,done,services/api/src/api/tests/import_export/test_fortnox_topup.py; cases 30/30
+src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,import_export,33,579,done,"services/api/src/api/tests/import_export/test_import_assets.py; cases 33/33 (+6: the preview, a database refusal, unresolved types, the register row and a re-run)"
+src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-routes.test.ts,test,import_export,6,57,done,services/api/src/api/tests/import_export/test_invoice_completion_routes.py; cases 6/6 (against the real queue)
+src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-worker.test.ts,test,import_export,25,392,done,"services/api/src/api/tests/import_export/test_invoice_completion_worker.py; cases 25/25 (against the real queue and tables, budgets really run out)"
+src/extensions/general/arcim-migration/lib/__tests__/invoice-scope.test.ts,test,import_export,23,150,done,services/api/src/api/tests/import_export/test_invoice_scope.py; cases 23/23
+src/extensions/general/arcim-migration/lib/__tests__/invoice-settlement-doors.test.ts,test,import_export,13,166,done,services/api/src/api/tests/import_export/test_invoice_settlement_doors.py; cases 13/13 (provider mapper answers recorded from Accounted)
+src/extensions/general/arcim-migration/lib/__tests__/key-use.test.ts,test,import_export,10,117,done,services/api/src/api/tests/import_export/test_key_use.py; cases 10/10
+src/extensions/general/arcim-migration/lib/__tests__/migrate-plan.test.ts,test,import_export,8,82,done,apps/web/src/extensions/general/arcim-migration/lib/__tests__/migrate-plan.test.ts; cases 8/8
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-review.test.ts,test,import_export,15,247,done,services/api/src/api/tests/import_export/test_migration_job_routes.py; cases 15/15 (against real jobs and records)
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-routes.test.ts,test,import_export,15,186,done,services/api/src/api/tests/import_export/test_migration_job_routes.py; cases 15/15 (against the ported RPCs)
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,test,import_export,2,109,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestTheWorkerDeadlineReachesTheProviderRequest; cases 2/2 (over the real fetcher and Visma client)
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,test,import_export,2,56,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestAJobTheClaimParked; cases 2/2
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,import_export,7,288,done,services/api/src/api/tests/import_export/test_migration_job_worker_token_refresh.py; cases 7/7 (faked at resolve_consent and the fetcher until import_export.api.13 to api.15)
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,import_export,91,1680,done,services/api/src/api/tests/import_export/test_migration_job_worker.py; cases 90/91 (dropped: the PGRST202 fallback for a function not yet deployed)
+src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,import_export,1,23,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 1/1
+src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,import_export,10,175,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py; cases 10/10
+src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,import_export,30,704,done,"services/api/src/api/tests/import_export/test_provider_client.py TestConsentOwnership, TestBokio, TestBjornLunden, TestWint; cases 30/30"
+src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,import_export,15,339,done,services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py; cases 15/15
+src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,import_export,7,263,done,services/api/src/api/tests/import_export/test_relink_registration_vouchers.py; cases 7/7 on real invoice rows
+src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,test,import_export,22,327,done,services/api/src/api/tests/import_export/test_repair_fortnox_supplier_numbers.py; cases 22/22
+src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,import_export,30,531,done,services/api/src/api/tests/import_export/test_repair_imported_registers.py; cases 30/30
+src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,test,import_export,6,95,done,"services/api/src/api/tests/import_export/test_replaced_copy_underlag.py; cases 4/6 (no function to be missing before its migration, and the read answers an int)"
+src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,import_export,22,628,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
 src/extensions/general/bolagsverket/__tests__/client.test.ts,test,company_lookup,12,100,todo,
 src/extensions/general/bolagsverket/__tests__/index.test.ts,test,company_lookup,17,363,todo,
 src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,test,company_lookup,29,982,todo,
-src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,import_export,27,576,todo,
-src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import_export,8,225,todo,
-src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,todo,
-src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,import_export,10,208,todo,
-src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,import_export,7,70,todo,
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,import_export,16,280,todo,
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,import_export,10,187,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,import_export,26,493,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,import_export,14,194,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,import_export,2,23,todo,
-src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,todo,
-src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,todo,
-src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,29,320,todo,
-src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,todo,
-src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,todo,
-src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,todo,
+src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,import_export,27,576,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import_export,8,225,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
+src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,import_export,10,208,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
+src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,import_export,7,70,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,import_export,16,280,done,services/api/src/api/tests/import_export/test_backup_dropbox_client.py; cases 16/16 through the real fetch
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,import_export,10,187,done,"services/api/src/api/tests/import_export/test_backup_dropbox_provider.py; cases 10/10, plus the OAuth calls, which had no test"
+src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,import_export,26,493,done,"services/api/src/api/tests/import_export/test_backup_google_drive.py; cases 26/26 through the real fetch, plus google-provider.ts (folder pair, in place or new)"
+src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,import_export,14,194,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py; cases 14/14
+src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,import_export,2,23,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
+src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
+src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
+src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,29,320,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats; also web: apps/web/src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts (backupIsStale 4/4)"
+src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,done,services/api/src/api/tests/import_export/test_backup_sync.py TestAnotherProvider; cases 9/9
+src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
+src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
 src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
 src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,todo,
@@ -1807,7 +1807,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,s
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,done,cases 8/8 (test_skattekonto_client.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,done,cases 9/9 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,done,cases 21/21 (test_skattekonto_direct.py)
-src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
+src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8; ported early by the tax gate
 src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 13/13 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,done,cases 8/8 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
@@ -2141,7 +2141,7 @@ src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,done,"services/api/s
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,23,406,done,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 27/27 (real brands, allowlist, company and byrå-team invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
-src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
+src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/clear-browser-storage.test.ts,test,auth,4,90,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
 src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)
@@ -2527,7 +2527,7 @@ src/lib/bookkeeping/__tests__/matchable-statuses.test.ts,test,invoicing,18,144,d
 src/lib/bookkeeping/__tests__/missing-underlag.test.ts,test,bookkeeping,11,193,done,"delta b0b481b9d..f55bc8614: +156/-100; services/api/src/api/tests/bookkeeping/test_api02_lib_subjects.py (TestMissingUnderlagOrder, TestListMissingUnderlagPage, TestListAllMissingUnderlagIds); cases 11/11 against the head port (missing_underlag.py, ported early by bookkeeping.delta.04), the RPC faked as the TS queued its answers; bookkeeping.delta.13"
 src/lib/bookkeeping/__tests__/no-doc-required.test.ts,test,bookkeeping,5,60,done,services/api/src/api/tests/bookkeeping/test_api02_lib_subjects.py; cases 5/5
 src/lib/bookkeeping/__tests__/not-for-k2-accounts.test.ts,test,bookkeeping,5,41,done,apps/web/src/lib/bookkeeping/not-for-k2-accounts.test.ts (vitest); cases 5/5; ported early by bookkeeping.delta.05
-src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,pg_test,import_export,9,662,delta,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/bookkeeping/test_pg_opening_balance_replacement.py; cases 0/9; 8 needs_stub(api.sie.service.commit_opening_balance_replacement); 1 dropped (the EXECUTE-grant case: no Postgres roles or grants for a Python service, PLAN 4.1 step 4)"
+src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,pg_test,import_export,9,662,done,"services/api/src/api/tests/bookkeeping/test_pg_opening_balance_replacement.py; cases 8/9; 1 dropped (the EXECUTE-grant case: no Postgres roles or grants for a Python service, PLAN 4.1 step 4); at head f55bc8614 only that dropped case changed (the 12-argument signature)"
 src/lib/bookkeeping/__tests__/opening-balance-replacement.test.ts,test,bookkeeping,4,185,done,services/api/src/api/tests/bookkeeping/test_opening_balance_replacement.py; cases 4/4
 src/lib/bookkeeping/__tests__/ore-rounding.test.ts,test,bookkeeping,10,99,done,"delta b0b481b9d..f55bc8614: +54/-1; services/api/src/api/tests/bookkeeping/test_ore_rounding.py; cases 10/10 (12 runs); the 4 new cases (fxDifferenceLine parity with the inline legs and its revaluation texts, bookedOreRounding) run; the parity loop runs on the same doubles as the TS, the reference leg on js_round2; bookkeeping.delta.13"
 src/lib/bookkeeping/__tests__/ore-settlement-band.test.ts,test,bookkeeping,13,130,done,"new at f55bc8614; services/api/src/api/tests/bookkeeping/test_ore_settlement_band.py; also web: apps/web/src/lib/transactions/ore-settlement-band-picker.test.ts (the 2 picker cases, planPickedAllocations; skipIf until banking.delta.19 brings split-match.ts to head); cases 13/13 (30 runs here, 6 web); 7 batch-preview runs behind_pin, strict xfail, until invoicing.delta.13 (batch-allocation-preview.ts: the row currency is optional at head); the 7 batch payment event runs pass since bookkeeping.api.15; the definition, both payment plans and the clearing lines pass; bookkeeping.delta.13"
@@ -2925,7 +2925,7 @@ src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vites
 src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
 src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (18 behind_pin on src/lib/dates/iso.ts)
 src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
-src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
+src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, needs_stub on the subjects still unported)"
 src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,test,tax,7,142,done,services/api/src/api/tests/tax/test_agi_payable_declaration.py; cases 7/7 (plus 1)
 src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,test,tax,4,101,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
 src/lib/deadlines/__tests__/completion.test.ts,test,tax,20,321,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 20/20; ported early by tax.api.01
@@ -3157,144 +3157,144 @@ src/lib/hooks/__tests__/use-proposal-preview.test.ts,test,web_shell,2,37,done,ap
 src/lib/hooks/__tests__/use-range-select.test.ts,test,web_shell,11,136,done,apps/web/src/lib/hooks/use-range-select.test.ts; cases 11/11
 src/lib/hooks/__tests__/use-url-sort.test.ts,test,web_shell,4,42,done,apps/web/src/lib/hooks/use-url-sort.test.ts; cases 4/4
 src/lib/hooks/__tests__/use-worklist-badges.test.ts,test,web_shell,4,69,done,"apps/web/src/lib/hooks/use-worklist-badges.test.tsx (the SWR options as TanStack names, the refresh predicate read off invalidateQueries); cases 4/4"
-src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection"
+src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 drive import_export's with_retry, TokenBucketRateLimiter and FortnoxClient, each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
 src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,done,services/api/src/api/tests/platform/test_require_https.py; cases 6/6
 src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
-src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,todo,
-src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,todo,
-src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,todo,
-src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,todo,
+src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
+src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
+src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
+src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
-src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
-src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
-src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,todo,
-src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,todo,
-src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,todo,
-src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,todo,
-src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
-src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,todo,
-src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,todo,
-src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,todo,
-src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,14,189,todo,
-src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
-src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,todo,
-src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,todo,
-src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,todo,
-src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,todo,
-src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,todo,
-src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
-src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,todo,
-src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,todo,
-src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,import_export,5,128,todo,
-src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,todo,
-src/lib/import/__tests__/sie-final-ordinals.test.ts,test,import_export,4,38,todo,
-src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,todo,
-src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,todo,
-src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,todo,
-src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,todo,
-src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,todo,
-src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,todo,
-src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,todo,
-src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,todo,
-src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,todo,
-src/lib/import/__tests__/sie-import.replace.pg.test.ts,pg_test,import_export,2,23,todo,
-src/lib/import/__tests__/sie-import.save-mappings.test.ts,test,import_export,11,247,todo,
-src/lib/import/__tests__/sie-import.test.ts,test,import_export,92,1854,todo,
-src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,pg_test,import_export,3,115,todo,
-src/lib/import/__tests__/sie-intake.test.ts,test,import_export,14,160,todo,
-src/lib/import/__tests__/sie-job-actions.test.ts,test,import_export,17,190,todo,
-src/lib/import/__tests__/sie-job-admission.test.ts,test,import_export,3,107,todo,
-src/lib/import/__tests__/sie-job-client.test.ts,test,import_export,3,44,todo,
-src/lib/import/__tests__/sie-job-closing-balances.test.ts,test,import_export,1,40,todo,
-src/lib/import/__tests__/sie-job-contract.test.ts,test,import_export,6,43,todo,
-src/lib/import/__tests__/sie-job-input.test.ts,test,import_export,31,403,todo,
-src/lib/import/__tests__/sie-job-worker-after-completion.test.ts,test,import_export,4,90,todo,
-src/lib/import/__tests__/sie-job-worker-continuity.test.ts,test,import_export,4,90,todo,
-src/lib/import/__tests__/sie-job-worker-lost-lease.test.ts,test,import_export,3,98,todo,
-src/lib/import/__tests__/sie-job-worker-reclaim.test.ts,test,import_export,4,62,todo,
-src/lib/import/__tests__/sie-job-worker-stall.test.ts,test,import_export,7,108,todo,
-src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,test,import_export,7,128,todo,
-src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,todo,
-src/lib/import/__tests__/sie-legacy-recovery.test.ts,test,import_export,15,147,todo,
-src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,todo,
-src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,todo,
-src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,todo,
-src/lib/import/__tests__/sie-object-balances.test.ts,test,import_export,30,472,todo,
-src/lib/import/__tests__/sie-org-number.test.ts,test,import_export,11,142,todo,
-src/lib/import/__tests__/sie-parser-pbudget.test.ts,test,import_export,5,69,todo,
-src/lib/import/__tests__/sie-parser.test.ts,test,import_export,114,1809,todo,
-src/lib/import/__tests__/sie-period-read.test.ts,test,import_export,8,61,todo,
-src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321,todo,
-src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,todo,
-src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,todo,
-src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,todo,
-src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,todo,
-src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,todo,
-src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,42,todo,
-src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,todo,
-src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,todo,
-src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,
-src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,todo,
-src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,todo,
-src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,
-src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,todo,
-src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,todo,
-src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,todo,
-src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
-src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
-src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,todo,
-src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,todo,
-src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,todo,
-src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,todo,
-src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,todo,
-src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,todo,
-src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,todo,
-src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,todo,
-src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,todo,
-src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,todo,
-src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,
-src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,todo,
-src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,todo,
-src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,
-src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,todo,
-src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
-src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,todo,
-src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,todo,
-src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,todo,
-src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,todo,
-src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,todo,
-src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,todo,
-src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,todo,
-src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,todo,
-src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,todo,
-src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,todo,
-src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,todo,
-src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,todo,
-src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,todo,
-src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,todo,
-src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,todo,
-src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
-src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,todo,
-src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,
-src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py unchanged; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project and api.bookkeeping.service.correct_entry_lines_inline"
-src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,todo,
-src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,todo,
-src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,todo,
-src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,todo,
-src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,todo,
-src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,todo,
-src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,todo,
-src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,todo,
-src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
-src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,todo,
-src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,todo,
-src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,todo,
-src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,todo,
-src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,todo,
-src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
-src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,todo,
+src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,done,"fixture, no cases: services/api/src/api/tests/fixtures/fortnox_source_system_accounts.py"
+src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
+src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
+src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
+src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
+src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
+src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
+src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
+src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
+src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,done,services/api/src/api/tests/import_export/test_sie_admission.py; cases 8/8
+src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,14,189,done,services/api/src/api/tests/import_export/test_sie_amounts_without_target.py; cases 14/14
+src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,done,services/api/src/api/tests/import_export/test_sie_append_years.py; cases 5/5
+src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,done,services/api/src/api/tests/import_export/test_sie_append.py; cases 25/25; the verdicts are the real sie_append_plan over a year the job imported
+src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,done,services/api/src/api/tests/import_export/test_sie_arrival.py; cases 6/6
+src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
+src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,done,services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4
+src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1
+src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,done,services/api/src/api/tests/import_export/test_sie_continuity.py; cases 33/33
+src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 4/4
+src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub compute_prior_opening_balances
+src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,import_export,5,128,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
+src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
+src/lib/import/__tests__/sie-final-ordinals.test.ts,test,import_export,4,38,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 4/4
+src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.test.ts; cases 8/8
+src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.test.ts; cases 11/11
+src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
+src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,done,services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7
+src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01
+src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,done,services/api/src/api/tests/import_export/test_sie_import_learning.py; cases 12/12
+src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,done,services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2
+src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
+src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
+src/lib/import/__tests__/sie-import.replace.pg.test.ts,pg_test,import_export,2,23,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2
+src/lib/import/__tests__/sie-import.save-mappings.test.ts,test,import_export,11,247,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 11/11
+src/lib/import/__tests__/sie-import.test.ts,test,import_export,92,1854,done,"services/api/src/api/tests/import_export/test_sie_import_preview.py, test_sie_import_entries.py, test_sie_fiscal_period.py, test_sie_voucher_preparation.py; cases 92/92"
+src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,pg_test,import_export,3,115,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
+src/lib/import/__tests__/sie-intake.test.ts,test,import_export,14,160,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
+src/lib/import/__tests__/sie-job-actions.test.ts,test,import_export,17,190,done,"services/api/src/api/tests/import_export/test_sie_job_actions.py; cases 16/17 (dropped: the retry without the actor on PGRST202, there is no PostgREST)"
+src/lib/import/__tests__/sie-job-admission.test.ts,test,import_export,3,107,done,services/api/src/api/tests/import_export/test_sie_job_admission.py; cases 3/3
+src/lib/import/__tests__/sie-job-client.test.ts,test,import_export,3,44,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
+src/lib/import/__tests__/sie-job-closing-balances.test.ts,test,import_export,1,40,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 1/1
+src/lib/import/__tests__/sie-job-contract.test.ts,test,import_export,6,43,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 6/6
+src/lib/import/__tests__/sie-job-input.test.ts,test,import_export,31,403,done,services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31
+src/lib/import/__tests__/sie-job-worker-after-completion.test.ts,test,import_export,4,90,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+src/lib/import/__tests__/sie-job-worker-continuity.test.ts,test,import_export,4,90,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+src/lib/import/__tests__/sie-job-worker-lost-lease.test.ts,test,import_export,3,98,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 3/3
+src/lib/import/__tests__/sie-job-worker-reclaim.test.ts,test,import_export,4,62,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+src/lib/import/__tests__/sie-job-worker-stall.test.ts,test,import_export,7,108,done,"services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the sweep not installed yet, a deploy order that cannot occur when the function is Python)"
+src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,test,import_export,7,128,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
+src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,done,services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33
+src/lib/import/__tests__/sie-legacy-recovery.test.ts,test,import_export,15,147,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
+src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,done,services/api/src/api/tests/import_export/test_sie_live_corrections.py; cases 14/14
+src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
+src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,done,services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4
+src/lib/import/__tests__/sie-object-balances.test.ts,test,import_export,30,472,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
+src/lib/import/__tests__/sie-org-number.test.ts,test,import_export,11,142,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
+src/lib/import/__tests__/sie-parser-pbudget.test.ts,test,import_export,5,69,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
+src/lib/import/__tests__/sie-parser.test.ts,test,import_export,114,1809,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
+src/lib/import/__tests__/sie-period-read.test.ts,test,import_export,8,61,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
+src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321,done,"services/api/src/api/tests/import_export/test_sie_post_import_sweep.py; cases 16/16, on real rows"
+src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,done,services/api/src/api/tests/import_export/test_sie_preview_mappings.py; cases 25/25; parity preview_mappings
+src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,done,services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9
+src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
+src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,done,services/api/src/api/tests/import_export/test_sie_result_transfer.py; cases 17/17
+src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,42,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 2/2
+src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
+src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py and test_sie_job_input.py (the submitSIEJob refusal); cases 4/4
+src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
+src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
+src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
+src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
+src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4
+src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (all five upload steps)
+src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,done,"apps/web/src/lib/import/articles/browser-parse.test.ts; cases 7/7 (the copied parser, column detector and workbook reader keep their own suites beside them)"
+src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,done,services/api/src/api/tests/import_export/test_article_bulk_update.py; cases 5/5
+src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
+src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
+src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
+src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,done,services/api/src/api/tests/import_export/test_bank_file_account_identity.py; cases 15/15
+src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,done,services/api/src/api/tests/import_export/test_bank_file_arrival.py; cases 9/9
+src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
+src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
+src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
+src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
+src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
+src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,done,services/api/src/api/tests/import_export/test_bank_file_mynt.py; cases 15/16 there; the card sign check is a case of apps/web/src/lib/import/bank-file/card-statement.test.ts; parity import_export/read_mynt_csv
+src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,done,"services/api/src/api/tests/import_export/test_bank_file_{camt053,csv,banks,lansforsakringar,wise}.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 278/278"
+src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
+src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
+src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
+src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
+src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,done,"fixture, no cases: services/api/src/api/tests/import_export/bgmax_file.py"
+src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
+src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
+src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
+src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,done,services/api/src/api/tests/import_export/test_camt054_attach.py; cases 17/17
+src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,done,services/api/src/api/tests/import_export/camt054_file.py
+src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,done,services/api/src/api/tests/import_export/test_camt054_parser.py; cases 22/22
+src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
+src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
+src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
+src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
+src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
+src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
+src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,done,services/api/src/api/tests/import_export/test_opening_balance_existing.py; cases 6/6
+src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
+src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
+src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,done,services/api/src/api/tests/import_export/test_opening_balance_review.py; cases 11/11
+src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
+src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,done,services/api/src/api/tests/import_export/test_opening_balance_sie_file.py; cases 12/12
+src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, run since import_export.api.08 ported the service"
+src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
+src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,done,services/api/src/api/tests/import_export/test_opening_balance_unlinked.py; cases 4/4
+src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
+src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
+src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
+src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,done,apps/web/src/lib/import/shared/file-columns.test.ts; cases 7/7
+src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
+src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
+src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,done,services/api/src/api/tests/import_export/test_stated_fields.py; cases 13/13
+src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
+src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,done,services/api/src/api/tests/import_export/test_skattekonto_file_parser.py; cases 29/29
+src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
+src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
+src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
+src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 10/10
+src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 12/12
 src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,done,apps/web/src/lib/inkorg/dates.test.ts; cases 7/7
 src/lib/inkorg/__tests__/decision.test.ts,test,documents,73,650,done,services/api/src/api/tests/documents/test_inkorg_decision.py (nothingRead) and apps/web/src/lib/inkorg/decision.test.ts (verbatim); cases 73/73
 src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,done,apps/web/src/lib/inkorg/digital-mailbox-row.test.ts; cases 14/14
@@ -3695,17 +3695,17 @@ src/lib/onboarding/__tests__/question-first.test.ts,test,onboarding,15,130,todo,
 src/lib/onboarding/__tests__/single-flight.test.ts,test,onboarding,3,46,todo,
 src/lib/onboarding/__tests__/sources-rollout.test.ts,test,onboarding,6,51,todo,
 src/lib/onboarding/__tests__/step-event.test.ts,test,onboarding,6,68,todo,
-src/lib/onboarding-books/__tests__/cash-series.test.ts,test,import_export,6,77,todo,
-src/lib/onboarding-books/__tests__/job-progress.test.ts,test,import_export,6,37,todo,
-src/lib/onboarding-books/__tests__/ledger.test.ts,test,import_export,26,237,todo,
-src/lib/onboarding-books/__tests__/lookback.test.ts,test,import_export,6,50,todo,
-src/lib/onboarding-books/__tests__/mappings.test.ts,test,import_export,3,35,todo,
-src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,import_export,7,105,todo,
-src/lib/onboarding-books/__tests__/provider-years.test.ts,test,import_export,9,133,todo,
-src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,import_export,9,78,todo,
-src/lib/onboarding-books/__tests__/reducer.test.ts,test,import_export,25,232,todo,
-src/lib/onboarding-books/__tests__/resume.test.ts,test,import_export,7,54,todo,
-src/lib/onboarding-books/__tests__/skip.test.ts,test,import_export,7,70,todo,
+src/lib/onboarding-books/__tests__/cash-series.test.ts,test,import_export,6,77,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/job-progress.test.ts,test,import_export,6,37,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/ledger.test.ts,test,import_export,26,237,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
+src/lib/onboarding-books/__tests__/lookback.test.ts,test,import_export,6,50,done,apps/web/src/lib/onboarding-books/lookback.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/mappings.test.ts,test,import_export,3,35,done,apps/web/src/lib/onboarding-books/mappings.test.ts; cases 3/3
+src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,import_export,7,105,done,apps/web/src/lib/onboarding-books/picker-accounts.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/provider-years.test.ts,test,import_export,9,133,done,apps/web/src/lib/onboarding-books/provider-years.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,import_export,9,78,done,apps/web/src/lib/onboarding-books/reducer-sources.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer.test.ts,test,import_export,25,232,done,apps/web/src/lib/onboarding-books/reducer.test.ts; cases 25/25
+src/lib/onboarding-books/__tests__/resume.test.ts,test,import_export,7,54,done,apps/web/src/lib/onboarding-books/resume.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/skip.test.ts,test,import_export,7,70,done,apps/web/src/lib/onboarding-books/skip.test.ts; cases 7/7
 src/lib/onboarding-journey/__tests__/duplicate-gate.test.ts,test,onboarding,12,90,todo,
 src/lib/onboarding-journey/__tests__/fiscal-options.test.ts,test,onboarding,10,123,todo,
 src/lib/onboarding-journey/__tests__/org-number-hint.test.ts,test,onboarding,8,84,todo,
@@ -4003,84 +4003,84 @@ src/lib/posting/__tests__/port.test.ts,test,bookkeeping,37,656,done,"services/ap
 src/lib/posting/__tests__/registries.test.ts,test,bookkeeping,10,202,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
 src/lib/posting/__tests__/sql-posting-doors.rpc-input.test.ts,test,bookkeeping,2,520,done,"services/api/src/api/tests/bookkeeping/test_sql_posting_doors_rpc_input.py; cases 2/2: the fixture case runs; every scenario in every mode is needs_stub on the producers at the pin (banking, reconciliation, invoicing, purchasing, sie, closing); 7 of its 12 scenarios run now with POSTING_EVENTS off, less what those deltas bring"
 src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
-src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,todo,
-src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export,2,22,todo,
-src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,todo,
-src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,todo,
-src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,todo,
-src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,todo,
-src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,todo,
-src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,todo,
-src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,todo,
-src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
-src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,todo,
-src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,todo,
-src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,todo,
-src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,todo,
-src/lib/providers/__tests__/hydrate-suppliers.test.ts,test,import_export,4,129,todo,
-src/lib/providers/__tests__/invoice-completion-pages.test.ts,test,import_export,5,66,todo,
-src/lib/providers/__tests__/migration-contract.test.ts,test,import_export,27,279,todo,
-src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,todo,
-src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,todo,
-src/lib/providers/__tests__/migration-payload.test.ts,test,import_export,2,29,todo,
-src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,todo,
-src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,todo,
-src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,todo,
-src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,todo,
-src/lib/providers/__tests__/provider-text.test.ts,test,import_export,5,46,todo,
-src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,import_export,3,56,todo,
-src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,import_export,6,109,todo,
-src/lib/providers/__tests__/rate-limiter.test.ts,test,import_export,4,67,todo,
-src/lib/providers/__tests__/read-refusal.test.ts,test,import_export,4,46,todo,
-src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,todo,
+src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,done,services/api/src/api/tests/import_export/test_provider_amounts.py; cases 20/20
+src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export,2,22,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
+src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
+src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
+src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
+src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 4/4
+src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,done,services/api/src/api/tests/import_export/test_consent_tokens.py; cases 21/21
+src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16
+src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
+src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,done,services/api/src/api/tests/import_export/test_document_state_doors.py; cases 10/10
+src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
+src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 6/6
+src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 3/3
+src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 13/13
+src/lib/providers/__tests__/hydrate-suppliers.test.ts,test,import_export,4,129,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 4/4
+src/lib/providers/__tests__/invoice-completion-pages.test.ts,test,import_export,5,66,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 5/5
+src/lib/providers/__tests__/migration-contract.test.ts,test,import_export,27,279,done,apps/web/src/lib/providers/migration-contract.test.ts; cases 27/27 (its subjects are the wizard's half)
+src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
+src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14
+src/lib/providers/__tests__/migration-payload.test.ts,test,import_export,2,29,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
+src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,done,apps/web/src/lib/providers/preview-counts.test.ts; cases 8/8
+src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
+src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
+src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6
+src/lib/providers/__tests__/provider-text.test.ts,test,import_export,5,46,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 5/5; ported early by import_export.api.03
+src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,import_export,3,56,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 (the Upstash client options retry, timeout and analytics have no counterpart); ported early by import_export.api.03"
+src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,import_export,6,109,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/6 (the 3 cases that choose between Upstash's REST credential pairs have no counterpart: one Redis setting, as in test_rate_limit_http.py); ported early by import_export.api.03"
+src/lib/providers/__tests__/rate-limiter.test.ts,test,import_export,4,67,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 4/4; ported early by import_export.api.03
+src/lib/providers/__tests__/read-refusal.test.ts,test,import_export,4,46,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 4/4; ported early by import_export.api.03
+src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,platform,2,63,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
-src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,todo,
-src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,todo,
-src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,todo,
-src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,todo,
-src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,todo,
-src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,todo,
-src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,todo,
-src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,todo,
-src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,todo,
-src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,todo,
-src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,todo,
-src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,todo,
-src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,import_export,8,85,todo,
-src/lib/providers/briox/__tests__/client.test.ts,test,import_export,12,220,todo,
-src/lib/providers/briox/__tests__/mapper.test.ts,test,import_export,27,330,todo,
-src/lib/providers/briox/__tests__/oauth.test.ts,test,import_export,6,113,todo,
-src/lib/providers/fortnox/__tests__/attachments.test.ts,test,import_export,17,383,todo,
-src/lib/providers/fortnox/__tests__/client.test.ts,test,import_export,2,54,todo,
-src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,import_export,2,24,todo,
-src/lib/providers/fortnox/__tests__/mapper-country.test.ts,test,import_export,4,27,todo,
-src/lib/providers/fortnox/__tests__/mapper-customer-metadata.test.ts,test,import_export,2,42,todo,
-src/lib/providers/fortnox/__tests__/mapper-payment-status.test.ts,test,import_export,16,175,todo,
-src/lib/providers/fortnox/__tests__/mapper-phone.test.ts,test,import_export,7,43,todo,
-src/lib/providers/fortnox/__tests__/mapper-source-voucher.test.ts,test,import_export,9,109,todo,
-src/lib/providers/fortnox/__tests__/mapper-supplier-bank.test.ts,test,import_export,2,38,todo,
-src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,test,import_export,4,55,todo,
-src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,test,import_export,2,22,todo,
-src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,test,import_export,15,284,todo,
-src/lib/providers/fortnox/__tests__/oauth.test.ts,test,import_export,7,108,todo,
-src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,import_export,10,109,todo,
-src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,import_export,3,40,todo,
-src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,import_export,6,41,todo,
-src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,import_export,5,102,todo,
-src/lib/providers/visma/__tests__/attachments.test.ts,test,import_export,7,100,todo,
-src/lib/providers/visma/__tests__/client.test.ts,test,import_export,5,121,todo,
-src/lib/providers/visma/__tests__/housework.test.ts,test,import_export,9,120,todo,
-src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,import_export,22,292,todo,
-src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,import_export,10,153,todo,
-src/lib/providers/visma/__tests__/mapper-party.test.ts,test,import_export,8,112,todo,
-src/lib/providers/visma/__tests__/mapper-payment-status.test.ts,test,import_export,22,202,todo,
-src/lib/providers/visma/__tests__/mapper-source-voucher.test.ts,test,import_export,6,74,todo,
-src/lib/providers/visma/__tests__/mapper-supplier-rows.test.ts,test,import_export,3,45,todo,
-src/lib/providers/visma/__tests__/mapper-vat.test.ts,test,import_export,5,78,todo,
-src/lib/providers/wint/__tests__/client.test.ts,test,import_export,6,104,todo,
-src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,16,221,todo,
-src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,todo,
-src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,todo,
+src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,done,"services/api/src/api/tests/import_export/test_consent_resolution.py; cases 26/27 (dropped: the rotation before the credential_revision column exists, which the baseline has)"
+src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,done,services/api/src/api/tests/import_export/test_provider_settlement.py; cases 15/15
+src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
+src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
+src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34
+src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,done,apps/web/src/lib/providers/year-selection.test.ts; cases 13/13
+src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
+src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
+src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
+src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 19/19; ported early by import_export.api.03
+src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,done,services/api/src/api/tests/import_export/test_bokio_mapper_party.py; cases 9/9
+src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,done,services/api/src/api/tests/import_export/test_bokio_mapper.py; cases 31/31
+src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,import_export,8,85,done,services/api/src/api/tests/import_export/test_bokio_supplier_evidence.py; cases 8/8
+src/lib/providers/briox/__tests__/client.test.ts,test,import_export,12,220,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
+src/lib/providers/briox/__tests__/mapper.test.ts,test,import_export,27,330,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
+src/lib/providers/briox/__tests__/oauth.test.ts,test,import_export,6,113,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+src/lib/providers/fortnox/__tests__/attachments.test.ts,test,import_export,17,383,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 17/17; ported early by import_export.api.03
+src/lib/providers/fortnox/__tests__/client.test.ts,test,import_export,2,54,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 2/2 (+2: paging, retry delays); ported early by import_export.api.03"
+src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,import_export,2,24,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
+src/lib/providers/fortnox/__tests__/mapper-country.test.ts,test,import_export,4,27,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+src/lib/providers/fortnox/__tests__/mapper-customer-metadata.test.ts,test,import_export,2,42,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+src/lib/providers/fortnox/__tests__/mapper-payment-status.test.ts,test,import_export,16,175,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 16/16
+src/lib/providers/fortnox/__tests__/mapper-phone.test.ts,test,import_export,7,43,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 7/7
+src/lib/providers/fortnox/__tests__/mapper-source-voucher.test.ts,test,import_export,9,109,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 9/9
+src/lib/providers/fortnox/__tests__/mapper-supplier-bank.test.ts,test,import_export,2,38,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,test,import_export,4,55,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,test,import_export,2,22,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,test,import_export,15,284,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 15/15
+src/lib/providers/fortnox/__tests__/oauth.test.ts,test,import_export,7,108,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
+src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,import_export,10,109,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
+src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,import_export,3,40,done,services/api/src/api/tests/import_export/test_fortnox_token_errors.py; cases 3/3
+src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,import_export,6,41,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 6/6
+src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,import_export,5,102,done,services/api/src/api/tests/import_export/test_fortnox_vat_codes.py; cases 6/6
+src/lib/providers/visma/__tests__/attachments.test.ts,test,import_export,7,100,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 7/7; ported early by import_export.api.03
+src/lib/providers/visma/__tests__/client.test.ts,test,import_export,5,121,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 5/5; ported early by import_export.api.03
+src/lib/providers/visma/__tests__/housework.test.ts,test,import_export,9,120,done,services/api/src/api/tests/import_export/test_visma_housework.py; cases 9/9; ported early by import_export.api.15
+src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,import_export,22,292,done,services/api/src/api/tests/import_export/test_visma_housework.py; cases 22/22
+src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,import_export,10,153,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 10/10
+src/lib/providers/visma/__tests__/mapper-party.test.ts,test,import_export,8,112,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 8/8
+src/lib/providers/visma/__tests__/mapper-payment-status.test.ts,test,import_export,22,202,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 22/22
+src/lib/providers/visma/__tests__/mapper-source-voucher.test.ts,test,import_export,6,74,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 6/6
+src/lib/providers/visma/__tests__/mapper-supplier-rows.test.ts,test,import_export,3,45,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 3/3
+src/lib/providers/visma/__tests__/mapper-vat.test.ts,test,import_export,5,78,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 5/5
+src/lib/providers/wint/__tests__/client.test.ts,test,import_export,6,104,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,16,221,done,services/api/src/api/tests/import_export/test_wint_mapper.py; cases 16/16
+src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
+src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one test; the text itself is asserted whole)
 src/lib/questions/__tests__/amounts.test.ts,test,agent,14,104,todo,
 src/lib/questions/__tests__/answer-fact.test.ts,test,agent,8,55,todo,
 src/lib/questions/__tests__/answer.test.ts,test,agent,25,405,todo,
@@ -4225,7 +4225,7 @@ src/lib/reports/__tests__/opening-balances.test.ts,test,reports,28,542,done,"ser
 src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7,302,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
 src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,146,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
-src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
+src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
@@ -5070,7 +5070,7 @@ tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,platform,8,298,do
 tests/pg/behandlingshistorik-sources.pg.test.ts,pg_test,platform,12,562,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_sources.py; cases 12/12, running since reports.api.03 ported the RPCs"
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,banking,4,238,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
-tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
+tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4), all of it run since import_export.api.04; the claim lease rules also in TestClaimBokioSupplierCompletion (7 tests)"
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,done,"cases 22/22 (test_pg_bolaget_registers.py; RLS on company_scope and the writer-role trigger, the owner-or-admin policies as api.corporate.share_register's FORBIDDEN; dropped under PLAN 4.1 step 4: the 42501 of a member on party_person_private, a member's DELETE of a share class)"
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
@@ -5142,9 +5142,9 @@ tests/pg/company-formations.pg.test.ts,pg_test,corporate,5,69,done,cases 5/5 (te
 tests/pg/company-grants-supplier-invoices.pg.test.ts,pg_test,purchasing,28,870,done,"services/api/src/api/tests/integrity/test_pg_company_grants_supplier_invoices.py; cases 28/28 (run: the shape CHECKs and grant_item_account_allowed; the 22 RPC-driven cases, and the write half of the shape case, are needs_stub on api.agent.service's grant stubs, and passed on Accounted's own SQL functions loaded into a test database; the 3 company_supplier_grant_candidate cases run in tests/parties/test_supplier_grant_candidate_pg.py; the EXECUTE grants case is not ported, PLAN 4.1 step 4)"
 tests/pg/company-grants.pg.test.ts,pg_test,tenancy,28,706,done,"services/api/src/api/tests/integrity/test_pg_company_grants.py; cases 28/28 (run: the pending_operations CHECK, company_grants_immutable, the company cascade, the scoped reads and the suggestion decision; the 22 RPC-driven cases are needs_stub on api.agent.service's grant stubs, agent's callers; the role-grant halves and the grant_names_counterparty comparison are not ported, see the file's docstring)"
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case's read half runs; its refused insert has no writer left since f55bc8614 removed the custom-domain claim, purchasing.delta.05)"
-tests/pg/company-migration-reset-support.pg.test.ts,pg_test,import_export,5,177,todo,
-tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,20,1676,todo,
-tests/pg/company-name-sync.pg.test.ts,pg_test,tenancy,8,252,done,"services/api/src/api/tests/integrity/test_pg_company_name_sync.py; cases 6/8 (the trigger cases and rotate_company_inbox run; the reset replacement is needs_stub on api.migration_providers.service.reset_company_for_migration; dropped 2: the one-time backfill statement, which Fortknox does not ship)"
+tests/pg/company-migration-reset-support.pg.test.ts,pg_test,import_export,5,177,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset_support.py; cases 4/5; dropped 1: EXECUTE grants (PLAN 4.1 step 4); the setting is an argument, so its case holds the session context and another company's snapshot after the call; with the command that runs it, api.cli migration-providers support-reset-company (3 tests of its own)"
+tests/pg/company-migration-reset.pg.test.ts,pg_test,import_export,20,1676,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py; cases 19/20 (dropped 1: the EXECUTE grants of the entry points, PLAN 4.1 step 4; +1 case runs the route against the real reset)"
+tests/pg/company-name-sync.pg.test.ts,pg_test,tenancy,8,252,done,"services/api/src/api/tests/integrity/test_pg_company_name_sync.py; cases 6/8 (the trigger cases and rotate_company_inbox run, the reset replacement since import_export.tests.01; dropped 2: the one-time backfill statement, which Fortknox does not ship)"
 tests/pg/company-package-choices.pg.test.ts,pg_test,tenancy,8,226,done,"services/api/src/api/tests/integrity/test_pg_company_package_choices.py; cases 7/8 (needs_stub on api.agent.service.set_company_package_choice, package_usage and package_open_obligations, agent's callers; dropped 1: the service-role EXECUTE grant, no client role)"
 tests/pg/company-payment-verifications.pg.test.ts,pg_test,tenancy,5,130,done,"services/api/src/api/tests/integrity/test_pg_company_payment_verifications.py; cases 5/5 (unique, CHECKs and the server's upsert/hand-off as SQL; the member read and the other company's hidden row through company_scope; the link_url column grant, anon and the browser-session write refusals are database-role halves not ported: no client role, PLAN 4.1 step 4)"
 tests/pg/company-portals.pg.test.ts,pg_test,tenancy,10,208,done,"services/api/src/api/tests/integrity/test_pg_company_portals.py; cases 9/10 (constraints and audit as SQL; reads and the stranger's update/delete through company_scope; the member's writes, a stranger's add and a viewer's writes through the kept aa_enforce_company_writer_role trigger; not ported: the created_by = caller half and the url-only column grant, FOLLOWUPS for documents.api.07)"
@@ -5192,7 +5192,7 @@ tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13
 tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,done,services/api/src/api/tests/invoicing/test_pg_delivery_note_number.py; cases 4/4
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,done,assets.delta.01 b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
-tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
+tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10
@@ -5219,8 +5219,8 @@ tests/pg/drop-hosted-connector-tables.pg.test.ts,pg_test,mcp,3,42,todo,
 tests/pg/drop-redundant-indexes.pg.test.ts,pg_test,platform,3,351,done,services/api/src/api/tests/integrity/test_pg_drop_redundant_indexes.py; cases 3/3
 tests/pg/drop-unused-tables.pg.test.ts,pg_test,platform,4,84,done,services/api/src/api/tests/integrity/test_pg_drop_unused_tables.py; cases 4/4
 tests/pg/ekonomisk-forening-foundation.pg.test.ts,pg_test,platform,8,191,done,"services/api/src/api/tests/integrity/test_pg_ekonomisk_forening_foundation.py; cases 8/8, 1 behind_pin (tenancy.delta.07)"
-tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,11,289,todo,
-tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
+tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,11,289,done,services/api/src/api/tests/integrity/test_pg_employee_opening_balances_categories.py; cases 11/11
+tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,done,"services/api/src/api/tests/integrity/test_pg_employee_opening_balances.py; cases 8/9 (dropped 1: relrowsecurity/pg_policies, PLAN 4.1 step 4; the RLS read through company_scope)"
 tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,done,cases 8/8 (test_pg_employee_pay_basis_audit.py); the behandlingshistorik_sources case is needs_stub until reports.api.03; a service-role request's x-accounted-actor header is the DBContext
 tests/pg/employee-recurring-lines.pg.test.ts,pg_test,invoicing,7,208,done,"cases 7/7 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestEmployeeRecurringLines*, TestSalaryLineItemsBackLink; the RLS cases as PLAN 4.1 step 4/4.2: reads through company_scope, the write policies' current_user_can_write() as require_write_permission, a stranger's scoped delete reaches no row)"
 tests/pg/employee-vacation-balances.pg.test.ts,pg_test,salary,7,180,done,cases 5/7 (test_pg_employee_vacation_balances.py; 2 RLS/policy-existence cases dropped under PLAN 4.1 step 4); at f55bc8614 by salary.delta.16
@@ -5249,8 +5249,8 @@ tests/pg/fiscal-year-law.pg.test.ts,pg_test,platform,10,150,done,services/api/sr
 tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,done,services/api/src/api/tests/integrity/test_pg_fiscal_year_reopen.py; cases 13/13 (1 run in part: the anon EXECUTE grant half dropped)
 tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,reconciliation,1,145,done,services/api/src/api/tests/reconciliation/test_pg_foreign_row_match_dialog.py; cases 1/1
 tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,done,"services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py; cases 6/6 (RLS cases as company_scope, the own-name check and the writer role trigger; no DELETE grant as no code deletes the row)"
-tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,invoicing,1,26,done,services/api/src/api/tests/invoicing/test_pg_fortnox_invoice_on_another_card.py; cases 1/1. needs_stub api.migration_providers.service.commit_provider_migration_records (import_export)
-tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,done,cases 1/1; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestReusedSupplierNumber (needs_stub: import_export's provider migration RPCs)
+tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,invoicing,1,26,done,services/api/src/api/tests/invoicing/test_pg_fortnox_invoice_on_another_card.py; cases 1/1. needs_stub api.migration_providers.service.commit_provider_migration_records (import_export); the needs_stub part runs since import_export.api.04
+tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,done,cases 1/1; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestReusedSupplierNumber (needs_stub: import_export's provider migration RPCs); the needs_stub part runs since import_export.api.04
 tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,done,"cases 6/7; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestRepairFortnoxSupplierInvoiceNumbers (needs_stub: purchasing's repair and revert RPCs; 1 dropped: the service_role EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,platform,3,68,done,"services/api/src/api/tests/integrity/test_pg_fortnox_terms_backfill_progress.py; cases 2/3, 1 dropped (RLS/grants, PLAN 4.1 step 4)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
@@ -5268,7 +5268,7 @@ tests/pg/ideell-forening-entity-type.pg.test.ts,pg_test,platform,7,139,done,"ser
 tests/pg/ideell-forening-medlemsavgifter.pg.test.ts,pg_test,platform,4,114,done,"services/api/src/api/tests/integrity/test_pg_ideell_forening_medlemsavgifter.py; cases 4/4, 2 behind_pin (seed_chart_of_accounts delta)"
 tests/pg/idempotency-claims.pg.test.ts,pg_test,platform,16,327,done,services/api/src/api/tests/integrity/test_pg_idempotency_claims.py; cases 16/16 (2 run in part: role grants and the TTL argument have no counterpart)
 tests/pg/imported-invoice-deliveries.pg.test.ts,pg_test,invoicing,6,243,done,services/api/src/api/tests/invoicing/test_pg_imported_invoice_deliveries.py; cases 6/6. The authenticated-caller refusal was an EXECUTE grant; a viewer actor is refused instead
-tests/pg/inbox-address-rename.pg.test.ts,pg_test,platform,8,204,done,"services/api/src/api/tests/integrity/test_pg_inbox_address_rename.py; cases 7/8: the four rename_company_inbox cases run against api.supplier_invoices.service.rename_company_inbox, the rotation case runs since purchasing.delta.11 with its previous row inserted directly, only the migration reset case is needs_stub (api.migration_providers.service.reset_company_for_migration); the EXECUTE-grant case dropped (PLAN 4.1 step 4); +1 case runs the kept company_inboxes_previous_follow_active trigger now"
+tests/pg/inbox-address-rename.pg.test.ts,pg_test,platform,8,204,done,"services/api/src/api/tests/integrity/test_pg_inbox_address_rename.py; cases 7/8: the four rename_company_inbox cases run against api.supplier_invoices.service.rename_company_inbox, the rotation case runs since purchasing.delta.11 with its previous row inserted directly, the migration reset case runs since import_export.tests.01; the EXECUTE-grant case dropped (PLAN 4.1 step 4); +1 case runs the kept company_inboxes_previous_follow_active trigger now"
 tests/pg/inbox-approval-verifikat.pg.test.ts,pg_test,bookkeeping,7,414,done,services/api/src/api/tests/bookkeeping/test_pg_inbox_approval_verifikat.py; cases 11/11 needs_stub api.mcp.service.execute_gnubok_tool (and agent's commit_pending_operation and GET /pending-operations/{id}/verifikat)
 tests/pg/inbox-convert-doors.pg.test.ts,pg_test,platform,7,372,done,"services/api/src/api/tests/integrity/test_pg_inbox_convert_doors.py; cases 7/7, all needs_stub (vat, public_api, mcp, agent)"
 tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
@@ -5280,7 +5280,7 @@ tests/pg/inline-date-rattelse-booked-salary-run.pg.test.ts,pg_test,bookkeeping,1
 tests/pg/inline-rattelse-actor.pg.test.ts,pg_test,bookkeeping,8,213,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_actor.py; cases 7/8 (dropped: signatures and grants of the SQL functions)
 tests/pg/inline-rattelse-bank-origin.pg.test.ts,pg_test,bookkeeping,7,96,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_bank_origin.py; cases 7/7 (the it.each as one parametrized case)
 tests/pg/inline-rattelse-booked-salary-run.pg.test.ts,pg_test,bookkeeping,11,411,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_booked_salary_run.py; cases 10/11 (dropped: signature and grants of the SQL function)
-tests/pg/inline-rattelse-opening-balance.pg.test.ts,pg_test,import_export,6,224,todo,
+tests/pg/inline-rattelse-opening-balance.pg.test.ts,pg_test,import_export,6,224,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_opening_balance.py; cases 6/6
 tests/pg/inline-rattelse-stornoed-original.pg.test.ts,pg_test,bookkeeping,5,308,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_stornoed_original.py; cases 4/5 (dropped: signatures and grants of the SQL functions)
 tests/pg/inline-rattelse.pg.test.ts,pg_test,bookkeeping,24,726,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse.py; cases 24/24 (engine.correct_entry_metadata / correct_entry_lines_inline); at f55bc8614 by bookkeeping.delta.29: unchanged, the pin only rewords comments"
 tests/pg/intake-arrivals.pg.test.ts,pg_test,platform,10,208,done,services/api/src/api/tests/integrity/test_pg_intake_arrivals.py; cases 10/10
@@ -5348,7 +5348,7 @@ tests/pg/list-verifikat-missing-underlag.pg.test.ts,pg_test,bookkeeping,14,620,d
 tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
 tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
 tests/pg/manual-accrual-schedules.pg.test.ts,pg_test,bookkeeping,5,89,done,services/api/src/api/tests/bookkeeping/test_pg_manual_accrual_schedules.py; cases 5/5
-tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,18,426,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
+tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,18,426,done,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 18/18 (the 10 RPC cases with the RPC's port, import_export.tests.01)"
 tests/pg/mark-paid-lines-booked-ore.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_mark_paid_lines_booked_ore.py; cases 7/7, all run against settle_invoice_payment at head under run_with_actor(user)"
 tests/pg/match-batch-allocate-booked-ore.pg.test.ts,pg_test,reconciliation,9,291,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_booked_ore.py; cases 9/9 (7 preview cases behind_pin, invoicing.delta.13)"
 tests/pg/match-batch-allocate-cash-lines.pg.test.ts,pg_test,reconciliation,3,242,done,services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_cash_lines.py; cases 3/3
@@ -5362,7 +5362,7 @@ tests/pg/mcp-oauth-refresh-idempotent-replay.pg.test.ts,pg_test,mcp,12,324,todo,
 tests/pg/mcp-oauth-rotation-grace.pg.test.ts,pg_test,mcp,10,270,todo,
 tests/pg/mcp-tasks.pg.test.ts,pg_test,mcp,4,109,todo,
 tests/pg/migrated-invoice-deduction.pg.test.ts,pg_test,invoicing,14,528,done,services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py; cases 14/14
-tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,204,todo,
+tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,204,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py TestReplacementOnboarding; cases 2/5 (a reset chain and a root that never finished onboarding, held against the reset itself; dropped 3: they replay the one-time backfill of 20260920190800, which Fortknox does not ship)"
 tests/pg/mileage-trips.pg.test.ts,pg_test,purchasing,11,173,done,"services/api/src/api/tests/purchasing/test_pg_mileage_trips.py; cases 11/11 (the kept triggers and CHECK; the two RLS cases on company_scope and on POST /mileage/trips, PLAN 4.1 step 4)"
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,done,"services/api/src/api/tests/integrity/test_pg_multi_user_paywall.py; cases 16/16 (2 run: trial seeding of multi_user by the kept seed_trial_capability_grants trigger, the byrå team grant written by the kept trg_seed_byra_team_multi_user trigger (first half of the byrå auto-grant case); 15 needs_stub, the byrå case's second half among them: api.companies.service.company_multi_user_ok/company_multi_user_state/resolve_active_company_gated)"
 tests/pg/named-bank-row-gate.pg.test.ts,pg_test,banking,9,269,done,services/api/src/api/tests/banking/test_pg_named_bank_row_gate.py; cases 9/9
@@ -5378,9 +5378,9 @@ tests/pg/oauth-used-codes-lockdown.pg.test.ts,pg_test,auth,4,54,done,"services/a
 tests/pg/observed-parties-rpc.pg.test.ts,pg_test,parties,16,599,done,"delta b0b481b9d..f55bc8614: +369/-9; cases 15/16; services/api/src/api/tests/parties/test_observed_parties.py; dropped 1: the invoker-security/grants case (no roles or grants, PLAN 4.1 step 4); at the pin (parties.delta.03 part 1)"
 tests/pg/onboarding-books-summary-rpc.pg.test.ts,pg_test,onboarding,15,587,todo,
 tests/pg/one-click-review-controls.pg.test.ts,pg_test,platform,9,187,done,"services/api/src/api/tests/integrity/test_pg_one_click_review_controls.py; cases 9/9 run: direct_booking_enabled default, member and owner through the company_settings_update predicate (user_is_company_admin on the UPDATE, as test_pg_company_settings_admin_gate), the audit trail; always_review default, a member's set logged as a rule change and not the learning write, a viewer refused by the rule door's require_write gate (no writer-role trigger on categorization_templates) with nothing in the trail; suggestion_log read through company_scope, review_shown three-valued, append-only"
-tests/pg/opening-balance-correct-api-relink.pg.test.ts,pg_test,import_export,3,295,todo,
+tests/pg/opening-balance-correct-api-relink.pg.test.ts,pg_test,import_export,3,295,done,"services/api/src/api/tests/import_export/test_pg_opening_balance_correct_api_relink.py; cases 3/3; run against the operation both doors end in, on an API key; the v1 route and gnubok_correct_opening_balances rows are written and wait (needs_stub) for public_api and mcp"
 tests/pg/ore-settlement-residual-parity.pg.test.ts,pg_test,platform,4,73,done,"services/api/src/api/tests/integrity/test_pg_ore_settlement_residual_parity.py; cases 4/4: ore_settlement_residual and fx_deviation_too_large have no SQL function (python_service, replaced), so the one Python definition is pinned to the TS answers over the same tables (parity platform/tests09_values, platform_tests09_oracle.ts); all run since bookkeeping.api.14 ported fx_deviation_too_large"
-tests/pg/org-number-key.pg.test.ts,pg_test,platform,9,187,done,"services/api/src/api/tests/integrity/test_pg_org_number_key.py; cases 9/9: 4 run (the written-forms table against the TS answers recorded at the pin, parity platform/tests09_values: the kept SQL org_number_key and normalize_org_number and the Python org_number_key, party_org_key, normalize_org_number; the 83-prefix case; the kept link_party_on_role_write twice); 3 needs_stub on api.migration_providers.service.resolve_provider_migration_party and create_provider_migration_job (import_export), 2 on api.customers.merge.customer_merge_preview (parties.api.04)"
+tests/pg/org-number-key.pg.test.ts,pg_test,platform,9,187,done,"services/api/src/api/tests/integrity/test_pg_org_number_key.py; cases 9/9: 4 run (the written-forms table against the TS answers recorded at the pin, parity platform/tests09_values: the kept SQL org_number_key and normalize_org_number and the Python org_number_key, party_org_key, normalize_org_number; the 83-prefix case; the kept link_party_on_role_write twice); 3 needs_stub on api.migration_providers.service.resolve_provider_migration_party and create_provider_migration_job (import_export), 2 on api.customers.merge.customer_merge_preview (parties.api.04); the needs_stub part runs since import_export.api.04"
 tests/pg/own-knowledge-in-flows.pg.test.ts,pg_test,platform,1,16,done,"services/api/src/api/tests/integrity/test_pg_own_knowledge_in_flows.py; cases 1/1 (1 run, every assertion kept)"
 tests/pg/owner-tax.pg.test.ts,pg_test,tax,10,188,done,services/api/src/api/tests/integrity/test_pg_owner_tax.py; cases 10/10
 tests/pg/package-open-obligations-rot-rut.pg.test.ts,pg_test,invoicing,5,198,done,"services/api/src/api/tests/invoicing/test_pg_package_open_obligations_rot_rut.py; cases 5/5 (run over the Python obligation probe and the stored switch; the same scenarios over package_open_obligations, package_usage and set_company_package_choice are needs_stub, stubs rows tenancy.tests.02 and platform.tests.09)"
@@ -5432,31 +5432,31 @@ tests/pg/posting-parity-blocks.pg.test.ts,pg_test,platform,4,902,done,"services/
 tests/pg/posting-parity-invoice-payments.pg.test.ts,pg_test,invoicing,4,1332,done,"services/api/src/api/tests/invoicing/test_pg_posting_parity_invoice_payments.py; cases 4/4 (24 flows; amounts through trim_scale; the v1 doors stood in by the functions their routes call (public_api); agent's commit scope and commitPendingOperation stood in while stubs, the real ones run once ported); dropped: the PostgREST shim grammar check"
 tests/pg/posting-parity-invoices.pg.test.ts,pg_test,invoicing,4,1092,done,services/api/src/api/tests/invoicing/test_pg_posting_parity_invoices.py; cases 4/4 (13 flows; amounts through trim_scale; invoices in the order they were made instead of created_at; agent's commit scope and commitPendingOperation stood in while stubs); dropped: the PostgREST shim grammar check. Found and fixed: the invoicing doors passed the posting context as linkBasis/bankLine where the events read link_basis/bank_line
 tests/pg/posting-parity-ledger.pg.test.ts,pg_test,reports,6,1594,done,"services/api/src/api/tests/reports/test_pg_posting_parity_ledger.py; cases 6/6 (19 of 20 flows run against the fixture; the 20th, the sandbox seed, and its half of 4 cases are 4 tests that wait on needs_stub route:POST /api/sandbox/seed, onboarding.api.01); amounts through trim_scale; the v1 routes (public_api.api.05, .06) and agent's commitPendingOperation stood in by the posting calls they make; dropped: the PostgREST shim grammar check"
-tests/pg/posting-parity-opening-balances.pg.test.ts,pg_test,import_export,4,717,todo,
+tests/pg/posting-parity-opening-balances.pg.test.ts,pg_test,import_export,4,717,done,services/api/src/api/tests/import_export/test_pg_posting_parity_opening_balances.py; cases 4/4; the staged approval through a stand-in for run_in_operation_commit until agent.api.24
 tests/pg/posting-parity-payroll.pg.test.ts,pg_test,salary,4,965,done,cases 4/4 (test_pg_posting_parity_payroll.py); the staged scope (agent.api.24) and the trial balance (reports) stand in only while those owners are stubs; amounts compared through trim_scale; dropped: the PostgREST shim grammar check
 tests/pg/posting-parity-rot-rut.pg.test.ts,pg_test,invoicing,4,1075,done,"services/api/src/api/tests/invoicing/test_pg_posting_parity_rot_rut.py; cases 4/4 (10 flows; amounts through trim_scale; agent's commit scope and commitPendingOperation stood in while stubs, the real ones run once ported); dropped: the PostgREST shim grammar check"
-tests/pg/posting-parity-sie-import.pg.test.ts,pg_test,import_export,4,630,todo,
-tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"services/api/src/api/tests/integrity/test_pg_posting_parity_sql_producers.py; cases 4/4 ported, 2 run as split halves (off mode, the bulk own-lines and template, voucher-link and payout flows); the rest needs_stub on the opening-balance stubs, the doors' deltas and the posting-mode stub"
+tests/pg/posting-parity-sie-import.pg.test.ts,pg_test,import_export,4,630,done,services/api/src/api/tests/import_export/test_pg_posting_parity_sie_import.py; cases 4/4 (off writes no event is asserted in the first test; the last case runs as three)
+tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"services/api/src/api/tests/integrity/test_pg_posting_parity_sql_producers.py; cases 4/4 ported, 2 run as split halves (off mode, the bulk own-lines and template, voucher-link and payout flows); the rest needs_stub on the doors' deltas and the posting-mode stub"
 tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,purchasing,4,976,done,services/api/src/api/tests/purchasing/test_pg_posting_parity_supplier_invoices.py; cases 4/4 (11 flows; amounts through trim_scale; agent's commit scope and commitPendingOperation stood in while stubs; the conversion's missing link basis pinned as UNSTAMPED_BY_CONVERT until agent.api.20); dropped: the PostgREST shim grammar check
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,purchasing,4,1504,done,"services/api/src/api/tests/purchasing/test_pg_posting_parity_supplier_payments.py; cases 4/4, over 14 of the 17 flows: the 5 mark-paid flows came in with invoicing.api.27, the 3 book-direct flows wait for agent.api.20 and come in by themselves when its stub closes; the v1 doors stood in by the functions their routes call (public_api.api.08, .10); the bank match event's missing amount and link basis pinned as BANK_MATCH_HANDS_NO_POSTING until invoicing.api.22; dropped: the PostgREST shim grammar check"
 tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,done,"services/api/src/api/tests/assets/test_pg_posting_parity_tax_assets.py; cases 4/4 ported, all needs_stub: every flow books through a door still a stub (skatteverket.api.04/07 skattekonto, closing.api.04 assets, agent.api.24 commit scope); proven green and red once with stand-in doors over the real posting port, engine and asset RPCs"
 tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,done,"services/api/src/api/tests/closing/test_pg_posting_parity_year_end.py; cases 6/6 (14 runs: the failure cases as one test per seed); the two wizard routes, the cut-off, the close and the repair run for real; agent's commit scope and commitPendingOperation, reports' trial balance and tax adjustments stood in only while stubs; dropped: the PostgREST shim grammar check"
 tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
-tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,
+tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,done,services/api/src/api/tests/integrity/test_pg_prior_opening_balances_summaries.py; cases 4/4
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
 tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 5/7; dropped 2: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
 tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
-tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_provider_migration_credit_note_counts_script, needs_stub api.migration_providers.service.provider_migration_counts and import_export's provider-migration job stubs; the anon grant and RLS-visibility asserts dropped, PLAN 4.1 step 4)"
-tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/provider-migration-lapsed-lease.pg.test.ts,pg_test,import_export,1,26,todo,
-tests/pg/provider-migration-refused-registers.pg.test.ts,pg_test,import_export,1,24,todo,
-tests/pg/provider-migration-rejudge-outside-years.pg.test.ts,pg_test,import_export,1,25,todo,
-tests/pg/provider-migration-replaced-copy-link.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/provider-migration-reused-supplier-number.pg.test.ts,pg_test,import_export,1,25,todo,
-tests/pg/provider-migration-review-accept.pg.test.ts,pg_test,import_export,1,15,todo,
-tests/pg/provider-migration-source-rate-links.pg.test.ts,pg_test,import_export,1,15,todo,
+tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_adopt_by_number.py; cases 1/1 (the script's two EXECUTE-grant asserts dropped, PLAN 4.1 step 4)"
+tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_provider_migration_credit_note_counts_script, needs_stub api.migration_providers.service.provider_migration_counts and import_export's provider-migration job stubs; the anon grant and RLS-visibility asserts dropped, PLAN 4.1 step 4); the needs_stub part runs since import_export.api.04"
+tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_jobs.py; cases 1/1 (as three tests; the EXECUTE-grant asserts and the outsider's RLS-empty counts dropped, PLAN 4.1 step 4)"
+tests/pg/provider-migration-lapsed-lease.pg.test.ts,pg_test,import_export,1,26,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_lapsed_lease.py; cases 1/1 (as four tests; the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
+tests/pg/provider-migration-refused-registers.pg.test.ts,pg_test,import_export,1,24,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_refused_registers.py; cases 1/1 (the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
+tests/pg/provider-migration-rejudge-outside-years.pg.test.ts,pg_test,import_export,1,25,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_rejudge_outside_years.py; cases 1/1 (the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
+tests/pg/provider-migration-replaced-copy-link.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_replaced_copy_link.py; cases 1/1 (the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
+tests/pg/provider-migration-reused-supplier-number.pg.test.ts,pg_test,import_export,1,25,done,services/api/src/api/tests/import_export/test_pg_provider_migration_reused_supplier_number.py; cases 1/1
+tests/pg/provider-migration-review-accept.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_review_accept.py; cases 1/1 (as two tests; the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
+tests/pg/provider-migration-source-rate-links.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_source_rate_links.py; cases 1/1 (the script's EXECUTE grants, PLAN 4.1 step 4, dropped)"
 tests/pg/prune-delivery-events.pg.test.ts,pg_test,platform,4,80,done,services/api/src/api/tests/integrity/test_pg_schema_05_functions.py TestPruneDeliveryEvents; cases 3/4; dropped 1: the service-role grant case (PLAN 4.1 step 4)
 tests/pg/quote-partial-invoicing.pg.test.ts,pg_test,invoicing,7,203,done,services/api/src/api/tests/invoicing/test_pg_quote_partial_invoicing.py; cases 7/7 (the concurrent pair on a scratch database)
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_quote_source_conversion_guards.py; the concurrent case on a scratch database)
@@ -5468,17 +5468,17 @@ tests/pg/recurring-record-fence.pg.test.ts,pg_test,invoicing,4,269,done,"service
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRecurringScheduleItemLineType)
 tests/pg/redate-fiscal-period-ink3.pg.test.ts,pg_test,bookkeeping,2,82,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 2/2 (3 runs)
 tests/pg/redate-fiscal-period.pg.test.ts,pg_test,bookkeeping,26,617,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 25/26 (the EXECUTE grants case dropped: a Python function has none)
-tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,todo,
+tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 13/17 (3 RLS cases and the anon grant case have no counterpart: no Postgres roles in Fortknox)
 tests/pg/register-repair-progress.pg.test.ts,pg_test,platform,5,80,done,services/api/src/api/tests/integrity/test_pg_register_repair_progress.py; cases 4/5; dropped: the signed-in-user grant halves (PLAN 4.1 step 4)
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,20,588,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 20/20 (test_pg_release_bank_rows_on_entry_delete.py; early, with is_transaction_booked)"
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
-tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,todo,
+tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,done,"services/api/src/api/tests/banking/test_pg_relink_stranded_transactions.py (the RPC, 7) and services/api/src/api/tests/import_export/test_pg_relink_bank_rows_after_sie_import.py (the sweep receipt, 3); cases 10/11 (dropped 1: relink_stranded_transactions' EXECUTE grants, PLAN 4.1 step 4; the receipt functions' grants and the service_role refusal of a direct bank_sweep write are dropped from the last case)"
 tests/pg/reminder-daily-batch.pg.test.ts,pg_test,invoicing,7,138,done,services/api/src/api/tests/invoicing/test_pg_reminder_daily_batch.py; cases 7/7 (three over remove_collection_batch_items are needs_stub until agent.api.15; stubs row platform.tests.05)
 tests/pg/reminders-automatic-mode.pg.test.ts,pg_test,invoicing,3,59,done,services/api/src/api/tests/invoicing/test_pg_reminders_automatic_mode.py; cases 3/3
 tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,done,"cases 16/16 (services/api/src/api/tests/banking/test_pg_remove_cash_account.py, 17 rows; the anon half of 'a session caller cannot name another actor' is not ported, DECISIONS banking.tests.01)"
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 5/5 (test_pg_repair_stranded_transactions.py; early, with is_transaction_booked)"
-tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,todo,
-tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
+tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,done,"services/api/src/api/tests/integrity/test_pg_replace_period_opening_balance_link.py TestTheActingUser; cases 5/6 (the signed-in owner is the file's first test; dropped 1: EXECUTE grants, one SQL signature and anon's refusal, PLAN 4.1 step 4)"
+tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,done,services/api/src/api/tests/integrity/test_pg_replace_period_opening_balance_link.py; cases 3/3
 tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py; cases 15/15 (the two lock cases on a scratch database)
 tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,dropped,"cases 0/4; the one-time data migration 20261023011000 over existing charts has no Fortknox counterpart (PLAN 1 Data, DECISIONS 2026-11-15)"
 tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,done,services/api/src/api/tests/integrity/test_pg_request_trace_ids.py; cases 7/7
@@ -5518,9 +5518,9 @@ tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1306,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,331,todo,
 tests/pg/scale-indexes.pg.test.ts,pg_test,platform,10,218,done,services/api/src/api/tests/integrity/test_pg_scale_indexes.py; cases 10/10 (the two candidate functions read from the repository's statements)
-tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
+tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,done,"services/api/src/api/tests/auth/test_pg_security_api_keys_provider_tokens.py; cases 10/10 (the RLS, column-freeze and service-role grant cases ask the same of the routes, PLAN 4.1 step 4; the EXECUTE grants as 'no SQL function')"
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,439,done,"delta b0b481b9d..f55bc8614: +68/-54; services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py at the pin; cases 16/17 as 17 tests (14 run, 3 strict xfail). Run: the viewer insert refused by enforce_company_writer_role, next_voucher_number x2 and commit_journal_entry (ported early by bookkeeping), create_document_version, the owner-seat cases on the kept member/team/company triggers, the owner invitation refused by company_invitations_role_check (23514) with admin/member/viewer allowed (behind_pin marker removed), the new team invitation case (team_invitations_role_check, 23514; admin and member allowed), the new 'owner-invitation trigger is gone' case, the first-owner self-insert through api.teams.service.ensure_user_team as the pin does, the last assertion of 'tightens the leftover grants', the 'accepts a draft' half of the direct-header case. Strict xfail with Accounted's expected values: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS. Removed with the pin: the import_sie_journal_entries viewer case and validate_version_chain. Dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS)"
-tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,2,163,done,delta b0b481b9d..f55bc8614: +8/-101; services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py at the pin: Accounted removed the 6 reserve/release_voucher_range cases (RPCs dropped in 20261012100300) that Fortknox had already dropped; docstring updated; cases 2/2 (1 run: rotate_company_inbox; 1 needs_stub: api.sie.service.mark_entry_as_opening_balance)
+tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,2,163,done,delta b0b481b9d..f55bc8614: +8/-101; services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py at the pin: Accounted removed the 6 reserve/release_voucher_range cases (RPCs dropped in 20261012100300) that Fortknox had already dropped; docstring updated; cases 2/2 (mark_entry_as_opening_balance runs since import_export.tests.01)
 tests/pg/seed-chart-of-accounts.pg.test.ts,pg_test,ledger,9,267,done,services/api/src/api/tests/ledger/test_pg_seed_chart_of_accounts.py; cases 9/9
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,billing,4,102,todo,
 tests/pg/service-accounts.pg.test.ts,pg_test,platform,16,537,done,"services/api/src/api/tests/integrity/test_pg_service_accounts.py; cases 15/16 (1 needs_stub; dropped 1: grants, PLAN 4.1 step 4)"
@@ -5529,28 +5529,28 @@ tests/pg/share-register-setup.pg.test.ts,pg_test,corporate,20,356,done,"cases 20
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
 tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
-tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,todo,
-tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,todo,
-tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,todo,
+tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
+tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
+tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
-tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,todo,
-tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,todo,
-tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,todo,
-tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,todo,
-tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,todo,
-tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,todo,
-tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,todo,
+tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,done,"services/api/src/api/tests/import_export/test_pg_sie_import_invariants.py and services/api/src/api/tests/bookkeeping/test_pg_register_and_sie_reads.py; cases 12/14 (dropped 2: EXECUTE grants and the run as service_role, PLAN 4.1 step 4)"
+tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,done,services/api/src/api/tests/import_export/test_pg_sie_import_number_gap.py; cases 5/5
+tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,done,services/api/src/api/tests/import_export/test_pg_sie_import_replace_linked_year.py; cases 1/1 (4 runs)
+tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,done,services/api/src/api/tests/import_export/test_pg_sie_import_result_transfer.py; cases 5/5
+tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,done,services/api/src/api/tests/import_export/test_pg_sie_import_undone_at.py; cases 5/5 (the client write is role-gated: strict xfail in services/api/src/api/tests/integrity/test_pg_schema_05_functions.py)
+tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,done,services/api/src/api/tests/import_export/test_pg_sie_job_failure_retry_cap.py; cases 4/4
+tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/sie-job-stop-taken-source-voucher.pg.test.ts,pg_test,bookkeeping,6,258,done,services/api/src/api/tests/bookkeeping/test_pg_sie_job_stop_taken_source_voucher.py; cases 5/6 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions; dropped: the EXECUTE grants case)
-tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,todo,
-tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,"services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; 3 run, 'excludes admission and ordinary year-end writes' needs_stub api.sie.service.start_sie_import_job (import_export); the service_role switch dropped (PLAN 4.1 step 4)"
-tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,todo,
-tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,done,"services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database; 'continues checking both attachment and detachment of a bank pointer' runs, the other 10 needs_stub api.sie.service acquire_/finish_sie_period_read and start_sie_import_job (import_export) and api.bookkeeping.service commit_journal_entry/next_voucher_number (bookkeeping)"
-tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,todo,
+tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,done,services/api/src/api/tests/import_export/test_pg_sie_legacy_import_dead_end.py; cases 16/16 (the migration's data statement runs from the test: no Fortknox revision has it)
+tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; the service_role switch dropped (PLAN 4.1 step 4)
+tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,done,services/api/src/api/tests/import_export/test_pg_sie_repair_race.py; cases 1/1
+tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,done,services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database
+tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,done,"services/api/src/api/tests/import_export/test_pg_sie_writer_timeouts.py; cases 3/4 (the hook's raising half in services/api/src/api/tests/platform/test_statement_timeout.py; dropped: callable by every request role, PLAN 4.1 step 4)"
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,onboarding,8,156,todo,
-tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,todo,
-tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,
+tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,done,"services/api/src/api/tests/import_export/test_pg_sie_undo_actor.py; cases 6/7 (dropped 1: signature and EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,done,services/api/src/api/tests/import_export/test_pg_sie_undo_lock_preflight.py; cases 8/8
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
-tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
+tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,done,services/api/src/api/tests/import_export/test_pg_sie_undo_reversal_retained.py; cases 4/4
 tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,done,cases 2/2 (test_pg_signing_pending_types.py; the it.each as 2 parametrized)
 tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,done,cases 35/35 (test_pg_signing_requests.py; the refused writes of a session as the FORBIDDEN and not-found of api.signing.requests; dropped under PLAN 4.1 step 4: the permission-denied statements of a member and of anon; a null session id cannot be passed)
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,176,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
@@ -5559,7 +5559,7 @@ tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,done,service
 tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,tax,4,72,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules; cases 4/4
 tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,tax,6,85,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning; cases 6/6
 tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,tax,5,82,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt; cases 5/5
-tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (3 run, the RLS read through company_scope; the 2 migration-reset cases needs_stub api.migration_providers.service.get_company_migration_reset_eligibility, import_export)"
+tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,done,services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (the RLS read through company_scope; the 2 migration-reset cases run since import_export.tests.01)
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_company_connections.py; cases 5/5 (RLS enabled is CompanyScoped, the reads go through company_scope; service-role-only writes: a source scan that only connection_store.py writes the table)"
 tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,skatteverket,8,272,done,services/api/src/api/tests/skatteverket/test_pg_ombud_ownership_proof.py; cases 8/8
 tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,pg_test,skatteverket,12,362,done,"services/api/src/api/tests/skatteverket/test_pg_tokens_own_row_writes.py; cases 12/12 (the 8 RLS cases go through the connect flow and /disconnect, the only member paths to the table, plus a scan that only token_store.py writes it, never moves a row to another user, and is called by the listed modules alone; DECISIONS 2026-12-26)"
@@ -5586,14 +5586,14 @@ tests/pg/supplier-invoice-attest-steps.pg.test.ts,pg_test,purchasing,8,745,done,
 tests/pg/supplier-invoice-bank-entered.pg.test.ts,pg_test,purchasing,10,197,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_bank_entered.py; cases 10/10 (the kept clear_supplier_invoice_bank_entered trigger; the two RLS cases on company_scope)
 tests/pg/supplier-invoice-counter-items.pg.test.ts,pg_test,purchasing,9,378,done,"services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestNotPayableAccount); cases 2/9 (dropped 7: the repair_supplier_invoice_counter_items cases (function dropped, db_objects disposition drop: a Fortknox database never stored 244x rows to repair))"
 tests/pg/supplier-invoice-delete-rows.pg.test.ts,pg_test,purchasing,2,101,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_delete_rows.py; cases 2/2
-tests/pg/supplier-invoice-fortnox-number.pg.test.ts,pg_test,purchasing,1,26,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_fortnox_number.py; cases 1/1 (the SQL script's import steps are needs_stub on api.migration_providers.service.commit_provider_migration_records and passed on Accounted's own SQL functions loaded into a test database; its unique index and blank CHECK run as a case of their own)
-tests/pg/supplier-invoice-number-optional.pg.test.ts,pg_test,purchasing,8,171,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_number_optional.py; cases 8/8 (11 runs with the parametrized blanks; the import case is needs_stub on api.migration_providers.service.commit_provider_migration_records and passed on Accounted's own SQL functions loaded into a test database)
+tests/pg/supplier-invoice-fortnox-number.pg.test.ts,pg_test,purchasing,1,26,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_fortnox_number.py; cases 1/1 (the SQL script's import steps are needs_stub on api.migration_providers.service.commit_provider_migration_records and passed on Accounted's own SQL functions loaded into a test database; its unique index and blank CHECK run as a case of their own); the needs_stub part runs since import_export.api.04
+tests/pg/supplier-invoice-number-optional.pg.test.ts,pg_test,purchasing,8,171,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_number_optional.py; cases 8/8 (11 runs with the parametrized blanks; the import case is needs_stub on api.migration_providers.service.commit_provider_migration_records and passed on Accounted's own SQL functions loaded into a test database); the needs_stub part runs since import_export.api.04
 tests/pg/supplier-invoice-overdue-cron.pg.test.ts,pg_test,purchasing,14,359,done,at f55bc8614 (purchasing.delta.11): services/api/src/api/tests/purchasing/test_pg_supplier_invoice_overdue_cron.py; cases 14/14 (against api.supplier_invoices.jobs.update_overdue_supplier_invoices; the 20260607120000 backfill's two data UPDATEs run verbatim (its old function body is not replayed))
 tests/pg/supplier-invoice-self-billing.pg.test.ts,pg_test,purchasing,16,269,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_self_billing.py; cases 16/16 (kept SQL triggers and CHECKs; the concurrent case on a scratch database)
 tests/pg/supplier-invoice-vat-rate-fraction.pg.test.ts,pg_test,purchasing,3,66,done,services/api/src/api/tests/purchasing/test_pg_supplier_invoice_items_constraints.py (TestVatRateFraction); cases 3/3
 tests/pg/supplier-payee-confirmations.pg.test.ts,pg_test,parties,5,160,done,cases 5/5; services/api/src/api/tests/parties/test_supplier_payee_confirmations_pg.py; the viewer and own-name halves run against POST /supplier-invoices/{id}/payee (purchasing.api.07 on banking.api.17); dropped: the UPDATE/DELETE and anon grant assertions of one case (PLAN 4.1 step 4)
 tests/pg/supplier-payment-batches.pg.test.ts,pg_test,purchasing,21,846,done,services/api/src/api/tests/purchasing/test_pg_supplier_payment_batches.py; cases 21/21
-tests/pg/supplier-payment-link-basis.pg.test.ts,pg_test,purchasing,8,178,done,services/api/src/api/tests/purchasing/test_pg_supplier_payment_link_basis.py; cases 8/8 (11 runs with the parametrized ones; the settle phase of the provider migration is needs_stub on api.migration_providers.service.commit_provider_migration_followup and passed on Accounted's own SQL functions loaded into a test database; 'one definition' read as no SQL function left)
+tests/pg/supplier-payment-link-basis.pg.test.ts,pg_test,purchasing,8,178,done,services/api/src/api/tests/purchasing/test_pg_supplier_payment_link_basis.py; cases 8/8 (11 runs with the parametrized ones; the settle phase of the provider migration is needs_stub on api.migration_providers.service.commit_provider_migration_followup and passed on Accounted's own SQL functions loaded into a test database; 'one definition' read as no SQL function left); the needs_stub part runs since import_export.api.04
 tests/pg/suppliers-default-purchase-category-port-children.pg.test.ts,pg_test,parties,2,67,done,cases 3/3 (2 its and a 6-row it.each); services/api/src/api/tests/parties/test_supplier_columns_pg.py TestDefaultPurchaseCategory
 tests/pg/suppliers-org-number-canonical.pg.test.ts,pg_test,parties,4,133,done,"cases 2/4; services/api/src/api/tests/parties/test_supplier_columns_pg.py TestCanonicalOrgNumber (the spellings and the party link, held against the register's create and update); dropped 2: the reset-company skip and idempotency of the one-time backfill 20260908094409, which Fortknox does not ship (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,workspace,10,511,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"

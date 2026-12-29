@@ -7,6 +7,7 @@ other statement to the real session.
 """
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 from uuid import UUID, uuid4
@@ -31,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
 NUMBER = "199001011239"
+UUID_TEXT = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 @pytest.fixture(autouse=True)
@@ -72,8 +74,8 @@ def warnings(logs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def expect_no_number_logged(logs: list[dict[str, Any]]) -> None:
-  """No log line may ever carry the personnummer, in any form."""
-  dumped = json.dumps(logs, default=str)
+  """No log line may ever carry the personnummer, in any form. The random row ids are left out: one can hold "1239"."""
+  dumped = UUID_TEXT.sub("", json.dumps(logs, default=str))
   for fragment in ("19900101", "900101", "1239"):
     assert fragment not in dumped
 

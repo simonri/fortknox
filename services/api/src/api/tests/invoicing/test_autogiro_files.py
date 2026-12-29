@@ -24,7 +24,7 @@ from api.invoices.autogiro_writer import (
   mandate_section,
 )
 from api.payment_files.service import format_bankgiro_number
-from api.sie.file_encoding import decode_file_content
+from api.sie.shared.encoding import decode_file_content
 
 PAYEE_BG_DIGITS = "9912346"
 PAYER_BG_DIGITS = "5550447"

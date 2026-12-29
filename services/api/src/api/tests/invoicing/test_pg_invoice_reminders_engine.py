@@ -3,7 +3,7 @@ invoice and level, written as reserved before the send; a provider message id be
 never downgrades a worse one (apply_invoice_reminder_provider_status); company_settings.reminders_enabled_at moves with
 the toggle and nothing else; the customer's note with an answer is bounded and readable by the company's members.
 
-apply_invoice_reminder_provider_status is import_export's PortStub, so its cases are needs_stub. It takes no caller from
+apply_invoice_reminder_provider_status (api.invoices.delivery_provider_status) takes no caller from
 outside the server (the mail webhook is its only one), so "every caller but the service role" has no counterpart: Fortknox
 has no database roles (PLAN 4.1 step 4). The member's read runs through the ORM's company scope, which replaces RLS."""
 
@@ -15,17 +15,15 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.companies.scoping import company_scope
+from api.invoices import delivery_provider_status
 from api.models.invoicing import InvoiceReminder
 from api.parties.rpc import RpcError
-from api.sie import service as sie_service
 from api.tests.fixtures.pg import Seeded, refused, scalar, seed_company
 from api.tests.invoicing.conftest import insert_customer, insert_invoice
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-PROVIDER_STUB = "api.sie.service.apply_invoice_reminder_provider_status"
 
 
 @dataclass
@@ -117,14 +115,15 @@ async def sent_reminder(session: AsyncSession, message_id: str) -> UUID:
 
 
 async def report(session: AsyncSession, message_id: str, status: str, occurred_at: str) -> UUID | None:
-  return await sie_service.apply_invoice_reminder_provider_status(session, "resend", message_id, status, datetime.fromisoformat(occurred_at), "detail")
+  return await delivery_provider_status.apply_invoice_reminder_provider_status(
+    session, "resend", message_id, status, datetime.fromisoformat(occurred_at), "detail"
+  )
 
 
 async def provider_status_of(session: AsyncSession, reminder: UUID) -> str | None:
   return await scalar(session, "SELECT provider_status FROM invoice_reminders WHERE id = :id", id=reminder)
 
 
-@pytest.mark.needs_stub(PROVIDER_STUB)
 class TestApplyInvoiceReminderProviderStatus:
   async def test_records_a_report_on_the_sent_reminder_that_carries_the_message_id(self, session: AsyncSession) -> None:
     message_id = f"msg-{uuid4()}"

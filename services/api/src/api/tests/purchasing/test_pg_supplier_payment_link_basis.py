@@ -6,8 +6,7 @@ Every supplier payment row says why it is linked, as invoice_payments does: each
 person's becomes client_asserted on an API key. p_actor_type is the commit actor here (run_with_actor). 'has one
 definition, so PostgREST has one to pick' becomes "no SQL function of that name is left": the service is the one door.
 
-The provider migration's settle phase ran tests/pg/sql/provider-migration-settle-link-basis.sql; it waits for
-import_export's provider-migration RPCs (needs_stub).
+The provider migration's settle phase ran tests/pg/sql/provider-migration-settle-link-basis.sql.
 """
 
 from datetime import date
@@ -72,7 +71,6 @@ class TestLinkRecordsTheBasis:
     assert result["ok"] is True
     assert (await basis_of(session, invoice_id))[0] == "user_confirmed"
 
-  @pytest.mark.needs_stub("api.migration_providers.service.commit_provider_migration_followup")
   async def test_the_provider_migrations_settle_phase_records_the_rule_its_plan_names_not_a_person(self, session: AsyncSession) -> None:
     job = await start_provider_import(session, "visma", {"name": "Supplier"}, ["supplier-invoice"])
     await session.execute(

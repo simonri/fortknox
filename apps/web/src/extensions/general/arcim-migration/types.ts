@@ -1,8 +1,7 @@
 /**
- * Stub of Accounted's src/extensions/general/arcim-migration/types.ts (import_export.api.05): the migration result
- * contract the wizard (ArcimMigrationWorkspace, integrations_core.web.02) imports type-only, copied from the TS.
- * HydrationReport is src/lib/providers/provider-data-fetcher.ts's. The import_export module ports the file (the DTO
- * re-exports, ARCIM_PROVIDERS, the consent types) and keeps these shapes.
+ * The migration result contract the wizard (ArcimMigrationWorkspace) reads, from Accounted's
+ * src/extensions/general/arcim-migration/types.ts. The rest of that file is the server's: the providers are
+ * api.migration_providers.provider_catalog, the consents api.migration_providers.provider_client.
  */
 
 /** src/lib/providers/provider-data-fetcher.ts HydrationReport. */

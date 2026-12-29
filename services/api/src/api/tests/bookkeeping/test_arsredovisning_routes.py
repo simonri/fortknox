@@ -12,7 +12,7 @@ The routes are bookkeeping's; what they call is closing's (workflow-service, fil
 builder) and import_export's SIE read lease. Where a TS case pins the route (auth, write guard, period ownership, the
 not-found mapping, the response shape) it runs now against faked closing functions. Where it pins closing's own
 behavior (schema refusals, persistence, signing rules, the generated document, the lease order) it runs against closing's
-port and the rows it needs, or is marked needs_stub on the closing (or import_export) stub it still waits for; wave 7 runs
+port and the rows it needs, or is marked needs_stub on the stub it still waits for; wave 7 runs
 those. The model builder, the iXBRL input, rules and generator and the read lease are faked where a case is not about them.
 """
 
@@ -25,6 +25,7 @@ from uuid import UUID
 import httpx
 import pytest
 import pytest_asyncio
+from api.annual_report import file_service
 from api.annual_report.narrative_service import upsert_narrative
 from api.closing import service as closing
 from api.models.closing import AnnualReportVersion, ArsredovisningSubmission
@@ -661,9 +662,6 @@ class TestNarrative:
 
 # ── ixbrl and ixbrl/validate ─────────────────────────────────────────────────────────────────────────────────
 
-# The SIE read lease is import_export's.
-LEASE = "api.sie.service.with_sie_period_read"
-
 
 def pass_lease(monkeypatch: pytest.MonkeyPatch) -> None:
   async def lease(session: Any, company_id: Any, purpose: str, fn: Any) -> Any:
@@ -711,7 +709,7 @@ class TestIxbrl:
     assert calls.args == []
     assert leases == []
 
-  @pytest.mark.needs_stub(LEASE)
+  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
   async def test_returns_the_generated_xhtml_inline_for_iframe_preview(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl")
@@ -807,18 +805,70 @@ class TestIxbrl:
 # ── export read holds (the SIE read lease around the live exports and version freezes) ───────────────────────
 
 
-class TestExportReadHolds:
-  @pytest.mark.needs_stub(LEASE)
-  @pytest.mark.parametrize("path", ["pdf", "pdf?version=", "ixbrl", "ixbrl?download=1"])
-  async def test_refuses_a_live_export_while_an_import_holds_the_ledger(self, client: httpx.AsyncClient, session: AsyncSession, user: User, path: str) -> None:
-    period = await period_of(session, user)
-    assert (await client.get(AR.format(period) + "/" + path)).status_code == 409
+class LiveExport:
+  """What a live export builds and renders, each step noted with the number of read leases the database then holds."""
 
-  @pytest.mark.needs_stub(LEASE)
-  @pytest.mark.parametrize("path", ["pdf", "ixbrl?download=1"])
-  async def test_holds_the_lease_through_build_and_render(self, client: httpx.AsyncClient, session: AsyncSession, user: User, path: str) -> None:
-    period = await period_of(session, user)
-    assert (await client.get(AR.format(period) + "/" + path)).status_code == 200
+  def __init__(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.session, self.steps, self.expires = session, list[tuple[str, int]](), False
+    model = {"report": {"accounting_framework": "k2", "fiscal_period": {"period_end": "2025-12-31"}}, "profile": dict.fromkeys(PATECKNING)}
+
+    async def build(*_args: Any, **_options: Any) -> Any:
+      await self.step("build")
+      return model
+
+    async def build_input(*_args: Any, **_options: Any) -> Any:
+      await self.step("build")
+      return {"period": {"end": "2025-12-31"}}
+
+    async def render(*_args: Any) -> bytes:
+      await self.step("render")
+      if self.expires:
+        await session.execute(text("UPDATE sie_period_read_leases SET expires_at = now() - interval '1 minute'"))
+      return b"annual PDF"
+
+    monkeypatch.setattr(closing, "build_canonical_annual_report", build)
+    monkeypatch.setattr(closing, "build_ixbrl_input", build_input)
+    monkeypatch.setattr(closing, "generate_ixbrl_document", lambda _input: {"xhtml": "<html>annual report</html>", "warnings": []})
+    monkeypatch.setattr(file_service, "_render_pdf", render)
+
+  async def leases(self) -> int:
+    return await self.session.scalar(text("SELECT count(*) FROM sie_period_read_leases")) or 0
+
+  async def step(self, name: str) -> None:
+    self.steps.append((name, await self.leases()))
+
+
+PATECKNING = ("auditor_report_required", "auditor_firm_name", "auditor_opinion")
+
+
+@pytest.fixture
+def live_export(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> LiveExport:
+  return LiveExport(session, monkeypatch)
+
+
+class TestExportReadHolds:
+  @pytest.mark.parametrize("path", ["pdf", "pdf?version=", "ixbrl", "ixbrl?download=1"])
+  async def test_refuses_a_live_export_while_an_import_holds_the_ledger(
+    self, client: httpx.AsyncClient, session: AsyncSession, reported: ReportVersions, live_export: LiveExport, path: str
+  ) -> None:
+    held = {"u": reported.seeded.user_id, "c": reported.seeded.company_id, "p": reported.seeded.fiscal_period_id}
+    await session.execute(
+      text("""WITH held AS (INSERT INTO sie_imports (user_id, company_id, filename, file_hash, sie_type, status)
+                            VALUES (:u, :c, 'held.se', 'held', 4, 'completed') RETURNING id)
+              UPDATE fiscal_periods SET import_hold = held.id FROM held WHERE fiscal_periods.id = :p"""),
+      held,
+    )
+    assert (await client.get(reported_url(reported) + "/" + path)).status_code == 409
+    assert live_export.steps == []
+
+  @pytest.mark.parametrize(("path", "steps"), [("pdf", ["build", "render"]), ("ixbrl?download=1", ["build"])])
+  async def test_holds_the_lease_through_build_and_render(
+    self, client: httpx.AsyncClient, reported: ReportVersions, live_export: LiveExport, path: str, steps: list[str]
+  ) -> None:
+    res = await client.get(reported_url(reported) + "/" + path)
+    assert res.status_code == 200, res.text
+    assert live_export.steps == [(step, 1) for step in steps]
+    assert await live_export.leases() == 0
 
   @pytest.mark.parametrize("path", ["pdf?version={}", "ixbrl?version={}&download=1"])
   async def test_serves_a_frozen_version_without_the_lease(
@@ -887,9 +937,12 @@ class TestExportReadHolds:
     assert len(built.calls) == 1
     assert (await client.get(reported_url(reported) + "/versions")).json()["data"] == []
 
-  @pytest.mark.needs_stub(LEASE)
   async def test_does_not_return_a_rendered_pdf_if_the_lease_expires_during_generation(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+    self, client: httpx.AsyncClient, reported: ReportVersions, live_export: LiveExport
   ) -> None:
-    period = await period_of(session, user)
-    assert (await client.get(AR.format(period) + "/pdf")).status_code == 409
+    live_export.expires = True
+    res = await client.get(reported_url(reported) + "/pdf")
+    assert live_export.steps == [("build", 1), ("render", 1)]
+    assert res.status_code == 500
+    assert "application/pdf" not in res.headers["content-type"]
+    assert await live_export.leases() == 0

@@ -299,7 +299,6 @@ class TestSettle:
     monkeypatch.setattr(autogiro_report, "deposits_from_own_debits", Recorded({"ok": False, "code": "AUTOGIRO_SETTINGS_MISSING"}))
     assert (await client.post(f"{BASE}/settle")).status_code == 400
     monkeypatch.setattr(autogiro_report, "deposits_from_own_debits", Recorded({"deposits": [], "debit_ids": []}))
-    # The attachment is a stub: reaching it would raise.
     assert (await client.post(f"{BASE}/settle")).json()["data"] == {
       "days": 0,
       "matched_days": 0,

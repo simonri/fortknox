@@ -31,7 +31,7 @@ from api.common.logger import create_logger
 from api.common.zod import UNDEFINED, js_trim
 from api.documents import repository
 from api.documents.intake_sources import INTAKE_SOURCE_IDS, IntakeSourceId, is_intake_source_id
-from api.sie import service as sie
+from api.sie import intake_storage
 
 log = create_logger("intake/arrivals")
 
@@ -628,7 +628,7 @@ async def _sign(bucket: ArrivalOriginalBucket, path: str, ttl_sec: int, download
   """`storage.from(bucket).createSignedUrl(path, ttl, { download })`: the URL with storage's `&download[=name]`; raises
   on a signing error, as the TS threw it."""
   if bucket == SIE_FILES_BUCKET:
-    url, error = await sie.sign_sie_files_url(path, ttl_sec)
+    url, error = await intake_storage.sign_sie_files_url(path, ttl_sec)
   else:
     url, error = await bookkeeping.sign_documents_bucket_url(path, ttl_sec)
   if error:

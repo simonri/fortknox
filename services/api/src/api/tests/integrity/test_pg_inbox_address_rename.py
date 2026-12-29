@@ -3,8 +3,8 @@ without losing the mail its suppliers still send to the old one (Accounted migra
 
 The rename and the rotation are the python_service RPCs of api.supplier_invoices.service; the rotation case's 'previous'
 row is inserted directly rather than by a rename, as the reset case does.
-reset_company_for_migration is import_export's stub; the reset case waits for it, and a further case runs its
-inbox half now: the kept company_inboxes_previous_follow_active trigger, fired by moving the active row. The kept
+The reset case runs import_export's reset_company_for_migration, and a further case its inbox half alone: the kept
+company_inboxes_previous_follow_active trigger, fired by moving the active row. The kept
 status CHECK is checked as in the TS. 'is executable by authenticated and service_role only' is dropped under PLAN
 4.1 step 4 (EXECUTE grants; Fortknox has no database roles, and the trigger function is not callable as an RPC).
 
@@ -27,8 +27,6 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-RESET = pytest.mark.needs_stub("api.migration_providers.service.reset_company_for_migration")
 
 
 async def inbox_rows(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
@@ -132,7 +130,6 @@ class TestInboxAddressRename:
         assert now["deprecated_at"] is not None
       assert not any(r["status"] == "previous" for r in after)
 
-  @RESET
   async def test_moves_the_previous_addresses_with_the_active_one_in_a_migration_reset(self, session: AsyncSession) -> None:
     world = await seeded(session)
     # A rename kept an earlier address; the display name the reset asks for stays 'Test AB'.

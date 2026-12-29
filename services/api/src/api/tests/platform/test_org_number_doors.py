@@ -11,6 +11,7 @@ its door assertions wait for the owner. The fixtures are the TS's, in the camelC
 owners to adapt to their ported signatures. The TS freezes the clock at 2026-11-01T12:00Z; so does `owner_rules`.
 """
 
+from base64 import b64encode
 from datetime import UTC, datetime
 from typing import Any
 
@@ -20,10 +21,12 @@ from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.invariants.org_number import FilingIdentityError, format_org_number_display, normalize_org_number, org_number_key, to_redovisare12
+from api.common.logger import create_logger
 from api.companies.org_number import company_org_number
 from api.corporate.capital.ku31 import company_identity
 from api.corporate.session import company_for_pdf
 from api.salary.fora.file import build_fora_file
+from api.sie.skattekonto_file.import_file import import_skattekonto_file
 from api.tests.fixtures.pg import seed_company
 from api.tests.platform.org_number_owner_rules import install_owner_rules, luhn_check_digit
 from api.tests.port_manifest import behind_pin
@@ -352,21 +355,19 @@ class TestOneTenDigitKey:
 
 
 class TestLegalPersonOrNaturalPerson:
-  @pytest.mark.needs_stub("api.migration_providers.service.classify_customer")
   def test_a_16_prefixed_company_is_a_company_in_the_customer_import(self) -> None:
-    from api.migration_providers.service import classify_customer
+    from api.sie.shared.classify import classify_customer
 
-    assert classify_customer({"org_number": f"16{LEGAL}", "vat_number": None}) == "swedish_business"
-    assert classify_customer({"org_number": f"19{PERSON}", "vat_number": None}) == "individual"
-    assert classify_customer({"org_number": PERSON, "vat_number": None}) == "individual"
-    assert classify_customer({"org_number": LEGAL, "vat_number": None}) == "swedish_business"
+    assert classify_customer(org_number=f"16{LEGAL}", vat_number=None) == "swedish_business"
+    assert classify_customer(org_number=f"19{PERSON}", vat_number=None) == "individual"
+    assert classify_customer(org_number=PERSON, vat_number=None) == "individual"
+    assert classify_customer(org_number=LEGAL, vat_number=None) == "swedish_business"
 
-  @pytest.mark.needs_stub("api.migration_providers.service.classify_customer")
   def test_a_day_no_calendar_has_is_not_a_person(self) -> None:
-    from api.migration_providers.service import classify_customer
+    from api.sie.shared.classify import classify_customer
 
-    assert classify_customer({"org_number": with_check("800100123"), "vat_number": None}) == "swedish_business"
-    assert classify_customer({"org_number": with_check("800132123"), "vat_number": None}) == "swedish_business"
+    assert classify_customer(org_number=with_check("800100123"), vat_number=None) == "swedish_business"
+    assert classify_customer(org_number=with_check("800132123"), vat_number=None) == "swedish_business"
 
   @PEPPOL_AT_PIN
   def test_a_peppol_participant_with_the_18_century_is_a_personal_number_whatever_the_digits(self) -> None:
@@ -380,34 +381,32 @@ class TestLegalPersonOrNaturalPerson:
 # ── the wrong-company check (import-org-number-key) ────────────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.import_skattekonto_file")
+@pytest.mark.asyncio
 class TestTheWrongCompanyCheck:
-  """The TS runs importSkattekontoFile (dry run) on a Supabase double whose company_settings row holds `settings` and
-  companies row `company`; the owner runs it on a company seeded with those numbers."""
-
-  HEADER = f"{LEGAL[:6]}-{LEGAL[6:]}"
+  """importSkattekontoFile's dry run, on a company whose number is held in settings, on the company row or both."""
 
   @staticmethod
-  def csv(header: str) -> dict[str, str]:
-    import base64
+  async def refusal(session: AsyncSession, *, settings: str | None, company: str) -> str | None:
+    seeded = await seed_company(session)
+    await session.execute(text("UPDATE companies SET org_number = :o WHERE id = :c"), {"o": company, "c": seeded.company_id})
+    await session.execute(
+      text(
+        "INSERT INTO company_settings (user_id, company_id, org_number) VALUES (:u, :c, :o) "
+        + "ON CONFLICT (company_id) DO UPDATE SET org_number = EXCLUDED.org_number"
+      ),
+      {"u": seeded.user_id, "c": seeded.company_id, "o": settings},
+    )
+    file = f'"Testbolaget AB";"{LEGAL[:6]}-{LEGAL[6:]}";""\n"";"Ingående saldo 2026-05-03";"1000"\n'
+    file += '"2026-05-05";"Moms";"-200"\n"";"Utgående saldo 2026-08-01";"800"\n'
+    ctx = OperationContext(session, seeded.company_id, seeded.user_id, create_logger("test"))
+    sent = {"filename": "skattekonto.csv", "content_base64": b64encode(file.encode()).decode()}
+    return (await import_skattekonto_file(ctx, sent, dry_run=True)).code
 
-    text = f'"Testbolaget AB";"{header}";""\n"";"Ingående saldo 2026-05-03";"1000"\n"2026-05-05";"Moms";"-200"\n"";"Utgående saldo 2026-08-01";"800"\n'
-    return {"filename": "skattekonto.csv", "content_base64": base64.b64encode(text.encode()).decode()}
+  async def test_the_same_number_stored_in_12_digit_form_is_not_another_company(self, session: AsyncSession) -> None:
+    assert await self.refusal(session, settings=f"16{LEGAL}", company=LEGAL) is None
 
-  @pytest.mark.asyncio
-  async def test_the_same_number_stored_in_12_digit_form_is_not_another_company(self) -> None:
-    from api.migration_providers.service import import_skattekonto_file
-
-    result = await import_skattekonto_file({"settings_org_number": f"16{LEGAL}", "company_org_number": LEGAL}, self.csv(self.HEADER), dry_run=True)
-    assert _get(result, "code") != "SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH"
-
-  @pytest.mark.asyncio
-  async def test_a_company_with_its_number_only_on_the_company_row_is_still_checked(self) -> None:
-    from api.migration_providers.service import import_skattekonto_file
-
-    other = with_check("559999999")
-    result = await import_skattekonto_file({"settings_org_number": None, "company_org_number": other}, self.csv(self.HEADER), dry_run=True)
-    assert _get(result, "code") == "SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH"
+  async def test_a_company_with_its_number_only_on_the_company_row_is_still_checked(self, session: AsyncSession) -> None:
+    assert await self.refusal(session, settings=None, company=with_check("559999999")) == "SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH"
 
 
 # ── the company's own number (company-org-number-source) ───────────────────────────────────────────────────────

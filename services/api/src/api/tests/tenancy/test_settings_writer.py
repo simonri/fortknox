@@ -98,6 +98,8 @@ HAND_WRITERS: dict[str, str] = {
   "sales_orders/numbering.py": "the sales-order number RPC: advances its counter under the row lock",
   "skatteverket/skattekonto_account.py": "derives a missing value from the books, no person asking",
   "articles/service.py": "the generate_article_number RPC: advances its counter under the row lock",
+  "migration_providers/company_reset.py": "the reset_company_for_migration RPC: the replacement company's row is born as a copy of the source's, owner only",
+  "sie/job_rpc.py": "the apply_sie_import_metadata RPC: turns dimensions on when an import job of the company books the file's dimension values",
 }
 
 _API = Path(__file__).resolve().parents[2]

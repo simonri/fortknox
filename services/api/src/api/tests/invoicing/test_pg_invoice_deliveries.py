@@ -16,8 +16,7 @@ Translations (PLAN 4.1 step 4, the precedents of DECISIONS platform.tests.01, au
 - Not ported, no client database role: the sender-only direct SELECTs of "keeps exact payload sender-only" (a member's
   and the sender's own read of the row), and in "denies direct delivery writes" the member INSERT, the sender's direct
   UPDATE and the two `permission denied` EXECUTE refusals. Their other assertions stay.
-- The 8 cases that call apply_invoice_delivery_provider_event/_status (import_export, unported) run against its stubs
-  in api.sie.service and are needs_stub.
+- The provider's reports are api.invoices.delivery_provider_status.
 """
 
 from collections.abc import AsyncIterator
@@ -30,14 +29,13 @@ import pytest
 from api.companies.scoping import company_scope
 from api.documents.repository import RpcError as DocumentRpcError
 from api.documents.service import latest_sent_invoice_delivery_document
-from api.invoices import invoice_deliveries
+from api.invoices import delivery_provider_status, invoice_deliveries
 from api.invoices import jobs as invoice_jobs
 from api.invoices.delivery_evidence import export_invoice_delivery_evidence, redact_expired_invoice_delivery_pii
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
 from api.invoices.issue_and_book import InvoiceDeliverySnapshotError, record_manual_invoice_delivery
 from api.models.invoicing import InvoiceDelivery
 from api.parties.rpc import RpcError
-from api.sie import service as sie_service
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +43,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 SHA = "a" * 64
-PROVIDER_STUB = "api.sie.service.apply_invoice_delivery_provider_event"
 
 
 async def insert_invoice(session: AsyncSession, user_id: UUID, company_id: UUID) -> UUID:
@@ -289,10 +286,11 @@ class TestImmutableDeliveryEvidence:
     count = (await session.execute(text("SELECT count(*) FROM invoice_deliveries WHERE invoice_id = :i"), {"i": invoice_id})).scalar_one()
     assert count == 0
 
-  @pytest.mark.needs_stub(PROVIDER_STUB)
   async def test_denies_direct_delivery_writes_and_unsupported_provider_events(self, session: AsyncSession) -> None:
     with pytest.raises(RpcError, match=r"(?i)unsupported invoice delivery provider status"):
-      await sie_service.apply_invoice_delivery_provider_event(session, "resend", "msg-1", "opened", datetime.now(UTC), None, ["customer@example.com"])
+      await delivery_provider_status.apply_invoice_delivery_provider_event(
+        session, "resend", "msg-1", "opened", datetime.now(UTC), None, ["customer@example.com"]
+      )
 
   async def test_uses_server_only_functions_for_reservation_payload_capture_and_finalization(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
@@ -576,7 +574,6 @@ async def provider_status(session: AsyncSession, delivery_id: UUID) -> Any:
 
 
 class TestProviderDeliveryOutcome:
-  @pytest.mark.needs_stub(PROVIDER_STUB)
   async def test_tracks_independent_to_and_cc_outcomes_on_one_provider_message(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
     delivery_id, message_id = await insert_sent_email_delivery(
@@ -589,10 +586,10 @@ class TestProviderDeliveryOutcome:
       cc_addresses=["copy@example.org"],
     )
 
-    await sie_service.apply_invoice_delivery_provider_event(
+    await delivery_provider_status.apply_invoice_delivery_provider_event(
       session, "resend", message_id, "delivered", ts("2026-08-03T08:00:00Z"), None, ["secondary@example.com", "COPY@example.org"]
     )
-    await sie_service.apply_invoice_delivery_provider_event(
+    await delivery_provider_status.apply_invoice_delivery_provider_event(
       session, "resend", message_id, "bounced", ts("2026-08-03T08:01:00Z"), "Mailbox unavailable", ["primary@example.com"]
     )
 
@@ -603,25 +600,25 @@ class TestProviderDeliveryOutcome:
     assert statuses["cc:1"]["status"] == "delivered"
     assert sorted(statuses) == ["cc:1", "to:1", "to:2"]
 
-  @pytest.mark.needs_stub(PROVIDER_STUB)
   async def test_never_downgrades_one_recipient_on_late_or_repeated_reports(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
     delivery_id, message_id = await insert_sent_email_delivery(session, user_id, company_id, invoice_id, document_id)
 
     for status, occurred_at in (("bounced", "2026-08-03T08:02:00Z"), ("delivered", "2026-08-03T08:03:00Z"), ("bounced", "2026-08-03T08:01:00Z")):
-      await sie_service.apply_invoice_delivery_provider_event(session, "resend", message_id, status, ts(occurred_at), None, ["customer@example.com"])
+      await delivery_provider_status.apply_invoice_delivery_provider_event(
+        session, "resend", message_id, status, ts(occurred_at), None, ["customer@example.com"]
+      )
 
     statuses = await recipient_statuses(session, delivery_id)
     assert statuses["to:1"]["status"] == "bounced"
     assert statuses["to:1"]["status_at"] == "2026-08-03T08:02:00+00:00"
 
-  @pytest.mark.needs_stub(PROVIDER_STUB)
   async def test_keeps_unknown_and_bcc_recipients_out_of_visible_recipient_state(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
     member_id = await add_member(session, company_id, "member")
     _, message_id = await insert_sent_email_delivery(session, user_id, company_id, invoice_id, document_id, bcc_addresses=["archive.secret@example.net"])
 
-    await sie_service.apply_invoice_delivery_provider_event(
+    await delivery_provider_status.apply_invoice_delivery_provider_event(
       session, "resend", message_id, "bounced", datetime.now(UTC), None, ["archive.secret@example.net", "unknown@example.org"]
     )
 
@@ -633,13 +630,14 @@ class TestProviderDeliveryOutcome:
     }
     assert "archive.secret" not in repr(summary[0])
 
-  @pytest.mark.needs_stub("api.sie.service.apply_invoice_delivery_provider_status")
   async def test_records_the_provider_outcome_on_a_sent_email_and_keeps_the_rest_locked(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
     delivery_id, message_id = await insert_sent_email_delivery(session, user_id, company_id, invoice_id, document_id)
     detail = "550 5.1.1 <customer@example.com>: Recipient address rejected"
 
-    applied = await sie_service.apply_invoice_delivery_provider_status(session, "resend", message_id, "bounced", ts("2026-07-24T08:00:00Z"), detail)
+    applied = await delivery_provider_status.apply_invoice_delivery_provider_status(
+      session, "resend", message_id, "bounced", ts("2026-07-24T08:00:00Z"), detail
+    )
     assert applied == delivery_id
 
     row = (
@@ -649,13 +647,12 @@ class TestProviderDeliveryOutcome:
     ).one()
     assert tuple(row) == ("bounced", detail, "Exact plain text", "Faktura F-1001")
 
-  @pytest.mark.needs_stub("api.sie.service.apply_invoice_delivery_provider_status")
   async def test_never_downgrades_an_observed_failure_on_a_late_or_repeated_report(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
     delivery_id, message_id = await insert_sent_email_delivery(session, user_id, company_id, invoice_id, document_id)
 
     async def apply(status: str, occurred_at: str) -> None:
-      await sie_service.apply_invoice_delivery_provider_status(session, "resend", message_id, status, ts(occurred_at), None)
+      await delivery_provider_status.apply_invoice_delivery_provider_status(session, "resend", message_id, status, ts(occurred_at), None)
 
     await apply("delayed", "2026-07-24T08:00:00Z")
     assert await provider_status(session, delivery_id) == "delayed"
@@ -668,16 +665,17 @@ class TestProviderDeliveryOutcome:
     await apply("delivered", "2026-07-24T08:04:00Z")
     assert await provider_status(session, delivery_id) == "bounced"
 
-  @pytest.mark.needs_stub("api.sie.service.apply_invoice_delivery_provider_status")
   async def test_ignores_reports_for_messages_that_are_not_tracked_invoice_deliveries(self, session: AsyncSession) -> None:
     await seed_company(session)
-    assert await sie_service.apply_invoice_delivery_provider_status(session, "resend", "payslip-message-id", "delivered", datetime.now(UTC), None) is None
+    assert (
+      await delivery_provider_status.apply_invoice_delivery_provider_status(session, "resend", "payslip-message-id", "delivered", datetime.now(UTC), None)
+      is None
+    )
 
-  @pytest.mark.needs_stub("api.sie.service.apply_invoice_delivery_provider_status")
   async def test_rejects_an_unsupported_outcome(self, session: AsyncSession) -> None:
     # The member's `permission denied` half asserted an EXECUTE grant (no client database role, PLAN 4.1 step 4).
     with pytest.raises(RpcError, match=r"(?i)unsupported invoice delivery provider status"):
-      await sie_service.apply_invoice_delivery_provider_status(session, "resend", "msg-1", "opened", datetime.now(UTC), None)
+      await delivery_provider_status.apply_invoice_delivery_provider_status(session, "resend", "msg-1", "opened", datetime.now(UTC), None)
 
   async def test_blocks_a_provider_outcome_from_smuggling_in_other_changes(self, session: AsyncSession) -> None:
     user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)

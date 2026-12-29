@@ -433,7 +433,6 @@ class TestTheOnboardingPreviewHandsOutWhatTheServerWould:
   # The preview's choice goes to PATCH /accounts as an explicit mapping, so it must land where the callback's own
   # allocation (one find_free_ledger_account per account, earlier picks excluded) puts the same accounts.
 
-  @pytest.mark.needs_stub("api.sie.service.allocate_ledgers")
   @pytest.mark.parametrize(("rows", "chart", "currencies", "ibans"), ONBOARDING_CASES)
   async def test_preview_matches_the_server(self, w: World, rows: list[dict[str, Any]], chart: list[str], currencies: list[str], ibans: list[str]) -> None:
     await w.rows(*rows)

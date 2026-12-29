@@ -4,8 +4,7 @@ The year before a räkenskapsår ends the day before it starts; a year across a 
 (api.bookkeeping.period_service.resolve_previous_fiscal_period). Each door here answered "the nearest earlier year" or
 read the year itself: 2024 is missing, 92 years in production sit behind such a gap.
 
-The doors belong to closing, import_export and reports; a case is needs_stub while its owner has not ported the door, which
-calls resolve_previous_fiscal_period.
+The doors belong to closing, import_export and reports.
 """
 
 from datetime import date
@@ -83,7 +82,6 @@ class TestLossCarryforwardProposal:
     assert data["previous_fiscal_period"]["id"] == str(s.fiscal_period_id)
 
 
-@pytest.mark.needs_stub("api.sie.service.previous_year_has_bookkeeping")
 class TestSieOpeningBalanceReview:
   async def test_takes_no_evidence_from_a_year_across_a_gap(self, session: AsyncSession) -> None:
     s = await aktiebolag(session, 2023)
@@ -98,10 +96,9 @@ class TestSieOpeningBalanceReview:
     assert await sie.previous_year_has_bookkeeping(session, s.company_id, "2024-01-01") is True
 
 
-@pytest.mark.needs_stub("api.sie.service.ensure_sie_fiscal_period")
 class TestSieImportChainLink:
   async def inserted_link(self, session: AsyncSession, s: Seeded) -> UUID | None:
-    created = await sie.ensure_sie_fiscal_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31")
+    created = await sie.ensure_sie_fiscal_period(session, s.company_id, "2025-01-01", "2025-12-31")
     return (await session.execute(text("SELECT previous_period_id FROM fiscal_periods WHERE id = CAST(:p AS uuid)"), {"p": created})).scalar_one()
 
   async def test_links_a_new_year_to_the_one_ending_the_day_before(self, session: AsyncSession) -> None:

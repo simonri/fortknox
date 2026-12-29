@@ -14,7 +14,7 @@ from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.shared_types import InvoiceDeliveryProviderStatus
-from api.sie import service as import_export
+from api.invoices import delivery_provider_status
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +67,7 @@ async def apply_delivery_report(
   stored_detail = report.detail if isinstance(detail, _ReportDetail) else detail
   occurred_at = _occurred_at(report)
   try:
-    delivery = await import_export.apply_invoice_delivery_provider_event(
+    delivery = await delivery_provider_status.apply_invoice_delivery_provider_event(
       session, provider, report.provider_message_id, report.status, occurred_at, stored_detail, report.recipients
     )
   except SQLAlchemyError as error:
@@ -76,7 +76,7 @@ async def apply_delivery_report(
     return AppliedDeliveryReport(applied="invoice_delivery", id=delivery)
 
   try:
-    reminder = await import_export.apply_invoice_reminder_provider_status(
+    reminder = await delivery_provider_status.apply_invoice_reminder_provider_status(
       session, provider, report.provider_message_id, report.status, occurred_at, stored_detail
     )
   except SQLAlchemyError as error:

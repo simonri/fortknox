@@ -4,9 +4,9 @@
 
 The script drives three owners' RPCs:
 - claim_bokio_supplier_completion (parties): ported here as api.parties.bokio_completion. The lease rules the script
-  asserts on it are pinned by TestClaimBokioSupplierCompletion, which runs now.
-- complete_bokio_supplier_invoice (purchasing) and the provider-migration job RPCs (import_export): PortStubs, so the
-  whole script is TestBokioSupplierCompletionScript, marked needs_stub, and runs once those modules land.
+  asserts on it are pinned by TestClaimBokioSupplierCompletion.
+- complete_bokio_supplier_invoice (purchasing) and the provider-migration job RPCs (import_export): the whole
+  script is TestBokioSupplierCompletionScript.
 
 The script switched roles with `SET LOCAL ROLE authenticated` / `service_role`. Here "authenticated as u" is
 `as_user(u)` (app.user_id) and the service role is the user-less server path. Its `BEGIN ... EXCEPTION` blocks are
@@ -160,7 +160,6 @@ async def posted_entry(session: AsyncSession, s: Seeded, *, voucher_number: int,
   return entry
 
 
-@pytest.mark.needs_stub("api.supplier_invoices.service.complete_bokio_supplier_invoice")
 class TestBokioSupplierCompletionScript:
   async def test_completes_bokio_evidence_atomically_preserves_edits_resumes_safely_and_isolates_tenants(self, session: AsyncSession, bokio: Bokio) -> None:
     from api.common.bokio_uploads import record_bokio_upload
@@ -328,7 +327,7 @@ class TestBokioSupplierCompletionScript:
     entry2 = await posted_entry(session, s, voucher_number=2, entry_date=date(2026, 2, 4), description="Bokio new import", source_number=8)
     await session.execute(
       text(
-        "INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status) VALUES (:c, :u, 'test.se', md5(CAST(:c AS text)), 4, 'completed')"
+        "INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status) VALUES (:c, :u, 'test.se', md5(CAST(CAST(:c AS uuid) AS text)), 4, 'completed')"
       ),
       {"c": company, "u": u},
     )

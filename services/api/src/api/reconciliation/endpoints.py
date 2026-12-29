@@ -24,7 +24,6 @@ from api.common.file_response import file_response
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
-from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZodModel, ZString, max_len, safe_parse
@@ -201,8 +200,6 @@ async def mark_opening_balance(request: Request, ctx: RouteContext) -> Response:
     return failed.response
   try:
     data = await sie_service.mark_entry_as_opening_balance(ctx.session, ctx.company_id, body.journal_entry_id)
-  except PortStub:
-    raise
   except Exception as err:
     raw = getattr(err, "message", None)
     return _error(opening_balance_error_message(raw if isinstance(raw, str) else str(err)), 400)

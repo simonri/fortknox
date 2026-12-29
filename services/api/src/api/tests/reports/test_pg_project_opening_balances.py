@@ -88,7 +88,6 @@ class TestTheDerivedOpeningBalance:
     assert (await books.derived(BOTH))["1470"] == 300
     assert await books.derived({"6": "P9"}) == {}
 
-  @pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")
   async def test_runs_for_a_member_and_a_stranger_sees_nothing(self, books: Books) -> None:
     async with company_scope(books.session, books.user_id, books.company_id):
       assert (await books.derived(P1))["1470"] == 1300

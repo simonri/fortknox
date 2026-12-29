@@ -30,7 +30,7 @@ type PayeeFailure = Literal["payee_missing", "payee_invalid"]
 # Free-text bank_account values are accepted only when they carry an explicit clearing/account separator:
 # "8327-9 123456789", "3300-1234567". A bare digit blob cannot be split safely (is 83279123456789 clearing 8327 or
 # 8327-9?), so it resolves to payee_invalid.
-_FREE_TEXT_BANK_ACCOUNT = js_re(r"^(\d{4}|8\d{4})[-\s]+([\d\s-]{5,15})$")
+FREE_TEXT_BANK_ACCOUNT = js_re(r"^(\d{4}|8\d{4})[-\s]+([\d\s-]{5,15})$")
 _NON_DIGIT = js_re(r"\D")
 
 
@@ -72,7 +72,7 @@ def resolve_supplier_payee(supplier: Mapping[str, Any]) -> dict[str, Any]:
   free_text = supplier.get("bank_account")
   free_text = js_trim(free_text) if isinstance(free_text, str) else None
   if free_text:
-    match = _FREE_TEXT_BANK_ACCOUNT.search(free_text)
+    match = FREE_TEXT_BANK_ACCOUNT.search(free_text)
     if match is None:
       return {"ok": False, "reason": "payee_invalid"}
     ft_clearing = match[1]

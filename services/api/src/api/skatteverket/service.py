@@ -1,12 +1,14 @@
 """What other modules call of skatteverket."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
 from api.accounts.ops import LedgerOperationContext, OperationOutcome
 from api.common.invariants.org_number import to_redovisare12
 from api.common.logger import create_logger
 from api.companies.service import EntityType
+from api.skatteverket.skattekonto_dedup import assign_file_dedup_keys as assign_file_dedup_keys
+from api.skatteverket.skattekonto_dedup import partition_file_rows as partition_file_rows
 from api.skatteverket.skattekonto_link import SkattekontoLinkError as SkattekontoLinkError
 from api.skatteverket.skattekonto_link import SkattekontoLinkErrorCode as SkattekontoLinkErrorCode
 from api.skatteverket.skattekonto_link import evaluate_skattekonto_link as evaluate_skattekonto_link
@@ -120,3 +122,10 @@ async def create_skattekonto_transfer_draft(ctx: LedgerOperationContext, input_:
   from api.skatteverket import skattekonto_account_service
 
   return await skattekonto_account_service.create_skattekonto_transfer_draft(ctx, entry_date=input_.get("entry_date"))
+
+
+async def ensure_skattekonto_account_derived(session: Any, company_id: Any, on_error: Callable[[Exception], Any]) -> str | None:
+  """Store 2012 for a company that has not chosen its account and whose books run on it; never raises (skattekonto_account.py)."""
+  from api.skatteverket.skattekonto_account import ensure_skattekonto_account_derived as impl
+
+  return await impl(session, company_id, on_error)

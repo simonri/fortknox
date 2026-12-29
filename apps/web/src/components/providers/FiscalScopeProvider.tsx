@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/providers/FiscalScopeProvider.tsx (import_export.web.06), ported ahead whole for the transactions page.
+// Port of Accounted's src/components/providers/FiscalScopeProvider.tsx (import_export.web.06).
 import {
   createContext,
   type ReactNode,

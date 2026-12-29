@@ -30,7 +30,7 @@ from api.models.invoicing import Invoice, InvoiceItem, SalesOrder
 from api.models.parties import Article, Customer
 from api.models.salary import AgiDeclaration, Employee, SalaryRun
 from api.models.tenancy import Company, CompanyMember, CompanySettings
-from api.sie.register_runs import undo_register_import
+from api.sie.register_undo import undo_register_import_rows
 from api.tests.fixtures.pg import (
   insert_cash_account,
   insert_company_member,
@@ -183,11 +183,10 @@ class TestInvoicerWrites:
     async with seed.signed_in("member"):
       assert (await customer_merge_preview(seed.session, seed.company, uuid4(), [uuid4()]))["code"] != FORBIDDEN
 
-  @pytest.mark.needs_stub("api.sie.register_runs.undo_register_import")
   async def test_may_not_undo_a_register_import(self, seed: Seed) -> None:
-    async with seed.signed_in("invoicer"):
+    async with seed.signed_in("invoicer") as invoicer:
       with pytest.raises(Exception, match="no write access"):
-        await undo_register_import(seed.session, seed.company, uuid4())
+        await undo_register_import_rows(seed.session, seed.company, uuid4(), invoicer)
 
   @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_may_not_take_an_invoice_out_of_a_collections_batch(self, seed: Seed) -> None:

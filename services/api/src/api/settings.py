@@ -46,6 +46,13 @@ class Settings(BaseSettings):
   # "true" relays an agent's gnubok_feedback report to SUPPORT_RECIPIENT_EMAIL as a support ticket
   # (api.events.handlers.agent_feedback_relay; Accounted's AGENT_FEEDBACK_RELAY). Off unless both are set.
   AGENT_FEEDBACK_RELAY: str = ""
+  # Whether new SIE imports are admitted (api.sie.job_submission.accepts_sie_jobs): hosted only while "true"; with
+  # SELF_HOSTED unless "false".
+  SIE_IMPORT_JOBS: str = ""
+  # "true" stops the SIE import worker (api.sie.job_worker): admitted jobs wait where they are.
+  SIE_IMPORT_WORKER_PAUSED: str = ""
+  # "true" has an SIE import's verifikat logged per chunk in audit_log instead of per row.
+  SIE_IMPORT_CHUNK_AUDIT: str = ""
   # Who gets the cron watch digest (api.events.cron.watch, Accounted's OPS_ALERT_RECIPIENTS), comma separated; empty
   # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
   OPS_ALERT_RECIPIENTS: str = ""
@@ -327,6 +334,33 @@ class Settings(BaseSettings):
   # Unset means no campaign. SWITCH_MAILS exactly "true" lets it send mail.
   OPENPAYMENTS_SWITCH_DEADLINE: str = ""
   OPENPAYMENTS_SWITCH_MAILS: str = ""
+  # The cloud backup destinations' OAuth clients (Accounted's names; api.backup.providers): a provider without both of its
+  # values is shown as not available, and its schedules are not run.
+  GOOGLE_CLIENT_ID: str = ""
+  GOOGLE_CLIENT_SECRET: str = ""
+  DROPBOX_APP_KEY: str = ""
+  DROPBOX_APP_SECRET: str = ""
+  # The name the Dropbox app was registered with, for a link straight to the company's folder; empty links to Apps/.
+  DROPBOX_APP_FOLDER_NAME: str = ""
+  # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
+  # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
+  # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén
+  # issued for the Lundify activation; empty keeps the manual User-Key field only. FORTNOX_DOCUMENT_SCOPES_APPROVED says
+  # whether the registered Fortnox app may ask for Arkivplats and Koppla filer (empty means yes), and
+  # FORTNOX_ASSET_SCOPES_APPROVED whether it may ask for the asset register (empty means no). The client ids and secrets
+  # are the registered apps' (api.migration_providers.provider_oauth).
+  FORTNOX_CLIENT_ID: str = ""
+  FORTNOX_CLIENT_SECRET: str = ""
+  FORTNOX_REDIRECT_URI: str = ""
+  FORTNOX_DOCUMENT_SCOPES_APPROVED: str = ""
+  FORTNOX_ASSET_SCOPES_APPROVED: str = ""
+  VISMA_CLIENT_ID: str = ""
+  VISMA_CLIENT_SECRET: str = ""
+  VISMA_REDIRECT_URI: str = ""
+  WINT_MIGRATION_ENABLED: str = ""
+  BJORN_LUNDEN_CLIENT_ID: str = ""
+  BJORN_LUNDEN_CLIENT_SECRET: str = ""
+  BJORN_LUNDEN_ACTIVATION_KEY: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   # The rest of the Skatteverket module's environment (api.skatteverket), Accounted's unprefixed names, read at call

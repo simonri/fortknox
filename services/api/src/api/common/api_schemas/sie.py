@@ -54,6 +54,14 @@ class SIEImportFlagsSchema(ZodModel):
   updateAccountNames: ZBool = True
 
 
+class SIEAppendPlanOptionsSchema(ZodModel):
+  """The options the append plan reads (SIEJobOptionsSchema.pick); every other import option is the job's."""
+
+  includePossibleDuplicates: ZBool = OMIT
+  voucherSeries: _Series = OMIT
+  seriesMap: dict[_Series, _Series] = OMIT
+
+
 _account_number_check = regex(ACCOUNT_NUMBER_RE, ACCOUNT_NUMBER_MESSAGE).func
 
 

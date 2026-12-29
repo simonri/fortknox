@@ -3,6 +3,7 @@
 A module with jobs adds `from api.<module> import jobs as _<module>_jobs  # noqa: F401` here.
 """
 
+from api.backup import jobs as _backup_jobs  # noqa: F401
 from api.bookkeeping import jobs as _bookkeeping_jobs  # noqa: F401
 from api.common import jobs as _common_jobs  # noqa: F401
 from api.companies import jobs as _companies_jobs  # noqa: F401
@@ -13,9 +14,11 @@ from api.events import jobs as _events_jobs  # noqa: F401
 from api.expenses import jobs as _expenses_jobs  # noqa: F401
 from api.idempotency import jobs as _idempotency_jobs  # noqa: F401
 from api.invoices import jobs as _invoices_jobs  # noqa: F401
+from api.migration_providers import jobs as _migration_providers_jobs  # noqa: F401
 from api.open_banking import jobs as _open_banking_jobs  # noqa: F401
 from api.parties import jobs as _parties_jobs  # noqa: F401
 from api.reports import jobs as _reports_jobs  # noqa: F401
+from api.sie import jobs as _sie_jobs  # noqa: F401
 from api.skatteverket import jobs as _skatteverket_jobs  # noqa: F401
 from api.supplier_invoices import jobs as _supplier_invoices_jobs  # noqa: F401
 from api.transactions import jobs as _transactions_jobs  # noqa: F401

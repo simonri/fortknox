@@ -371,13 +371,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,112,done,"delta b0b481b9d..f55bc8614: +8/-11; GET /export/customers; at the pin: ordered by name then id, answered through file_response, a personnummer is masked whatever the customer type"
 /api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,102,done,"delta b0b481b9d..f55bc8614: +6/-9; GET /export/suppliers; at the pin: ordered by name then id, answered through file_response"
 /api/extensions/[sector]/[slug]/data,DELETE GET POST,src/app/api/extensions/[sector]/[slug]/data/route.ts,integrations_core,,route_context,,105,done,delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
-/api/extensions/arcim-migration/cleanup/cron,GET,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,import_export,,custom,,29,todo,
-/api/extensions/arcim-migration/complete-invoice-lines/cron,GET,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,import_export,,custom,,28,todo,
-/api/extensions/arcim-migration/document-import/cron,GET,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,import_export,,custom,,23,todo,
-/api/extensions/arcim-migration/fortnox-topup/cron,GET,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,import_export,,custom,,25,todo,
-/api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,todo,
-/api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,11,todo,
-/api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,todo,
+/api/extensions/arcim-migration/cleanup/cron,GET,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,import_export,,custom,,29,replaced,"actor migration_providers.arcim_cleanup (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/complete-invoice-lines/cron,GET,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,import_export,,custom,,28,replaced,"actor migration_providers.arcim_complete_invoice_lines (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/document-import/cron,GET,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,import_export,,custom,,23,replaced,"actor migration_providers.arcim_document_import (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/fortnox-topup/cron,GET,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,import_export,,custom,,25,replaced,"actor migration_providers.arcim_fortnox_topup (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,replaced,"actor migration_providers.arcim_register_repair (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,11,replaced,"actor migration_providers.arcim_worker (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,826,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
 /api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,,151,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,501,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp: every Enable Banking call of the sync goes through them). run_bank_sync is ported at the f55bc8614 pin (services/api/src/api/open_banking/jobs.py, cases 37/37) with its whole banking chain; scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when mcp lands them (RULINGS 14)"
@@ -411,44 +411,44 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/health/cron-runs/cron,GET,src/app/api/health/cron-runs/cron/route.ts,platform,,custom,,24,replaced,"actor common.cron_runs_watch (services/api/src/api/common/jobs.py; PLAN 4.5: crons are actors, no HTTP route)"
 /api/health,GET,src/app/api/health/route.ts,platform,,custom,,128,done,GET /health (services/api/src/api/common/endpoints.py); /healthz kept
 /api/idempotency/cleanup/cron,GET,src/app/api/idempotency/cleanup/cron/route.ts,platform,,custom,,24,done,actor idempotency.cleanup (services/api/src/api/idempotency/jobs.py); maxDuration is Vercel-only
-/api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,389,todo,
-/api/import/articles/match,POST,src/app/api/import/articles/match/route.ts,import_export,,route_context,,40,todo,
-/api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,custom,,28,todo,
-/api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,,41,todo,
-/api/import/bank-file/check-duplicates,POST,src/app/api/import/bank-file/check-duplicates/route.ts,import_export,,route_context,,69,todo,
-/api/import/bank-file/deposit-specification,POST,src/app/api/import/bank-file/deposit-specification/route.ts,import_export,,route_context,,56,todo,
-/api/import/bank-file/execute,POST,src/app/api/import/bank-file/execute/route.ts,import_export,,route_context,,119,todo,
-/api/import/bank-file/parse,POST,src/app/api/import/bank-file/parse/route.ts,import_export,,route_context,,191,todo,
-/api/import/bank-file,GET,src/app/api/import/bank-file/route.ts,import_export,,route_context,,85,todo,
-/api/import/customers/execute,POST,src/app/api/import/customers/execute/route.ts,import_export,,route_context,yes,376,todo,
-/api/import/customers/parse,POST,src/app/api/import/customers/parse/route.ts,import_export,,custom,,44,todo,
-/api/import/documents/attach,POST,src/app/api/import/documents/attach/route.ts,import_export,,route_context,,237,todo,
-/api/import/documents/preview,POST,src/app/api/import/documents/preview/route.ts,import_export,,route_context,,51,todo,
-/api/import/opening-balance/correct,POST,src/app/api/import/opening-balance/correct/route.ts,import_export,,route_context,,75,todo,
-/api/import/opening-balance/correct-inline,POST,src/app/api/import/opening-balance/correct-inline/route.ts,import_export,,route_context,,207,todo,
-/api/import/opening-balance/execute,POST,src/app/api/import/opening-balance/execute/route.ts,import_export,,route_context,,50,todo,
-/api/import/opening-balance/parse,POST,src/app/api/import/opening-balance/parse/route.ts,import_export,,route_context,,72,todo,
-/api/import/opening-balance/split-per-project,GET POST,src/app/api/import/opening-balance/split-per-project/route.ts,import_export,,route_context,,59,todo,
-/api/import/registers/[id]/undo,DELETE,src/app/api/import/registers/[id]/undo/route.ts,import_export,,route_context,,60,todo,
-/api/import/registers,GET,src/app/api/import/registers/route.ts,import_export,,route_context,,33,todo,
-/api/import/sie/[id]/action,POST,src/app/api/import/sie/[id]/action/route.ts,import_export,,route_context,,17,todo,
-/api/import/sie/[id]/recovery,GET,src/app/api/import/sie/[id]/recovery/route.ts,import_export,,route_context,,16,todo,
-/api/import/sie/[id]/replace,POST,src/app/api/import/sie/[id]/replace/route.ts,import_export,,route_context,,15,todo,
-/api/import/sie/[id],DELETE GET,src/app/api/import/sie/[id]/route.ts,import_export,,route_context,,59,todo,
-/api/import/sie/[id]/undo,DELETE,src/app/api/import/sie/[id]/undo/route.ts,import_export,,route_context,,15,todo,
-/api/import/sie/append-plan,POST,src/app/api/import/sie/append-plan/route.ts,import_export,,route_context,,68,todo,
-/api/import/sie/create-accounts,POST,src/app/api/import/sie/create-accounts/route.ts,import_export,,route_context,,145,todo,
-/api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,todo,
-/api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,todo,
-/api/import/sie/invariants/cron,GET,src/app/api/import/sie/invariants/cron/route.ts,import_export,,custom,,70,todo,
-/api/import/sie/parse,POST,src/app/api/import/sie/parse/route.ts,import_export,,route_context,,225,todo,
-/api/import/sie,GET,src/app/api/import/sie/route.ts,import_export,,route_context,,50,todo,
-/api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,todo,
-/api/import/sie/worker/cron,GET,src/app/api/import/sie/worker/cron/route.ts,import_export,,custom,,15,todo,
-/api/import/skattekonto-file/execute,POST,src/app/api/import/skattekonto-file/execute/route.ts,import_export,,route_context,,39,todo,
-/api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,todo,
-/api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,todo,
-/api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,todo,
+/api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,389,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
+/api/import/articles/match,POST,src/app/api/import/articles/match/route.ts,import_export,,route_context,,40,done,services/api/src/api/sie/articles/endpoints.py match_article_import
+/api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,custom,,28,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
+/api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,,41,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
+/api/import/bank-file/check-duplicates,POST,src/app/api/import/bank-file/check-duplicates/route.ts,import_export,,route_context,,69,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
+/api/import/bank-file/deposit-specification,POST,src/app/api/import/bank-file/deposit-specification/route.ts,import_export,,route_context,,56,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
+/api/import/bank-file/execute,POST,src/app/api/import/bank-file/execute/route.ts,import_export,,route_context,,119,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
+/api/import/bank-file/parse,POST,src/app/api/import/bank-file/parse/route.ts,import_export,,route_context,,191,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
+/api/import/bank-file,GET,src/app/api/import/bank-file/route.ts,import_export,,route_context,,85,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
+/api/import/customers/execute,POST,src/app/api/import/customers/execute/route.ts,import_export,,route_context,yes,376,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
+/api/import/customers/parse,POST,src/app/api/import/customers/parse/route.ts,import_export,,custom,,44,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
+/api/import/documents/attach,POST,src/app/api/import/documents/attach/route.ts,import_export,,route_context,,237,done,services/api/src/api/sie/document_endpoints.py attach_import_document
+/api/import/documents/preview,POST,src/app/api/import/documents/preview/route.ts,import_export,,route_context,,51,done,services/api/src/api/sie/document_endpoints.py preview_document_import
+/api/import/opening-balance/correct,POST,src/app/api/import/opening-balance/correct/route.ts,import_export,,route_context,,75,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
+/api/import/opening-balance/correct-inline,POST,src/app/api/import/opening-balance/correct-inline/route.ts,import_export,,route_context,,207,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance_inline
+/api/import/opening-balance/execute,POST,src/app/api/import/opening-balance/execute/route.ts,import_export,,route_context,,50,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
+/api/import/opening-balance/parse,POST,src/app/api/import/opening-balance/parse/route.ts,import_export,,route_context,,72,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
+/api/import/opening-balance/split-per-project,GET POST,src/app/api/import/opening-balance/split-per-project/route.ts,import_export,,route_context,,59,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
+/api/import/registers/[id]/undo,DELETE,src/app/api/import/registers/[id]/undo/route.ts,import_export,,route_context,,60,done,services/api/src/api/sie/register_endpoints.py
+/api/import/registers,GET,src/app/api/import/registers/route.ts,import_export,,route_context,,33,done,services/api/src/api/sie/register_endpoints.py
+/api/import/sie/[id]/action,POST,src/app/api/import/sie/[id]/action/route.ts,import_export,,route_context,,17,done,services/api/src/api/sie/import_endpoints.py act_on_sie_import
+/api/import/sie/[id]/recovery,GET,src/app/api/import/sie/[id]/recovery/route.ts,import_export,,route_context,,16,done,services/api/src/api/sie/import_endpoints.py get_sie_import_recovery
+/api/import/sie/[id]/replace,POST,src/app/api/import/sie/[id]/replace/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
+/api/import/sie/[id],DELETE GET,src/app/api/import/sie/[id]/route.ts,import_export,,route_context,,59,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
+/api/import/sie/[id]/undo,DELETE,src/app/api/import/sie/[id]/undo/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
+/api/import/sie/append-plan,POST,src/app/api/import/sie/append-plan/route.ts,import_export,,route_context,,68,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
+/api/import/sie/create-accounts,POST,src/app/api/import/sie/create-accounts/route.ts,import_export,,route_context,,145,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
+/api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
+/api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
+/api/import/sie/invariants/cron,GET,src/app/api/import/sie/invariants/cron/route.ts,import_export,,custom,,70,replaced,"actor sie.invariants (PLAN 4.5: crons are actors, no HTTP route)"
+/api/import/sie/parse,POST,src/app/api/import/sie/parse/route.ts,import_export,,route_context,,225,done,services/api/src/api/sie/parse_endpoints.py parse_sie_upload
+/api/import/sie,GET,src/app/api/import/sie/route.ts,import_export,,route_context,,50,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
+/api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
+/api/import/sie/worker/cron,GET,src/app/api/import/sie/worker/cron/route.ts,import_export,,custom,,15,replaced,"actor sie.worker (PLAN 4.5: crons are actors, no HTTP route)"
+/api/import/skattekonto-file/execute,POST,src/app/api/import/skattekonto-file/execute/route.ts,import_export,,route_context,,39,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
+/api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
+/api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,done,services/api/src/api/sie/suppliers/endpoints.py execute_supplier_import_route (writes in suppliers/execute.py)
+/api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,done,services/api/src/api/sie/suppliers/endpoints.py parse_supplier_import
 /api/inkorg/expectations,GET,src/app/api/inkorg/expectations/route.ts,documents,,route_context,,49,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/expectations; loadExpectations stub, documents.api.06; vendorLogoUrls stub, parties)"
 /api/inkorg/items/[id]/book,POST,src/app/api/inkorg/items/[id]/book/route.ts,documents,,route_context,,46,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/book; bookInkorgItem stub, agent.api.21)"
 /api/inkorg/items/[id]/booking-plan,GET,src/app/api/inkorg/items/[id]/booking-plan/route.ts,documents,,route_context,,35,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/{id}/booking-plan; readInkorgBookingPlan stub, agent.api.21)"
