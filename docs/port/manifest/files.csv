@@ -2525,19 +2525,19 @@ src/app/api/webshop-orders/[id]/create-invoice/route.ts,route,api,393,webshops,w
 src/app/api/webshop-orders/[id]/mark-booked/route.ts,route,api,307,webshops,webshops.api.01,done,services/api/src/api/webshop_orders/endpoints.py
 src/app/api/webshop-orders/[id]/underlag/route.ts,route,api,91,webshops,webshops.api.06,todo,
 src/app/api/webshop-orders/__tests__/book.test.ts,test,api,514,webshops,webshops.api.01,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 29/29
-src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,api,1535,webshops,webshops.api.01,todo,
+src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,api,1535,webshops,webshops.api.01,done,services/api/src/api/tests/webshops/test_order_bulk_book.py; cases 66/66
 src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,api,860,webshops,webshops.api.01,done,services/api/src/api/tests/webshops/test_order_create_invoice.py; cases 38/38
-src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,api,739,webshops,webshops.api.01,todo,
+src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,api,739,webshops,webshops.api.01,done,services/api/src/api/tests/webshops/test_order_list_and_settings.py; cases 34/34
 src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,api,481,webshops,webshops.api.01,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 33/33
 src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,test,api,136,webshops,webshops.api.06,todo,
 src/app/api/webshop-orders/__tests__/underlag.test.ts,test,api,219,webshops,webshops.api.06,todo,
-src/app/api/webshop-orders/bulk-book/route.ts,route,api,434,webshops,webshops.api.01,todo,
+src/app/api/webshop-orders/bulk-book/route.ts,route,api,434,webshops,webshops.api.01,done,"services/api/src/api/webshop_orders/bulk_book.py, endpoints.py"
 src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,test,api,194,webshops,webshops.api.06,todo,
 src/app/api/webshop-orders/kustom-settlement/route.ts,route,api,96,webshops,webshops.api.06,todo,
 src/app/api/webshop-orders/oss-underlag/route.ts,route,api,21,webshops,webshops.api.06,todo,
 src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,route,api,135,webshops,webshops.api.06,todo,
-src/app/api/webshop-orders/route.ts,route,api,100,webshops,webshops.api.01,todo,
-src/app/api/webshop-orders/settings/route.ts,route,api,95,webshops,webshops.api.01,todo,
+src/app/api/webshop-orders/route.ts,route,api,100,webshops,webshops.api.01,done,services/api/src/api/webshop_orders/endpoints.py
+src/app/api/webshop-orders/settings/route.ts,route,api,95,webshops,webshops.api.01,done,"services/api/src/api/webshop_orders/endpoints.py, country_rule_settings.py"
 src/app/api/wiki/context/__tests__/route.test.ts,test,api,84,agent,agent.api.15,todo,
 src/app/api/wiki/context/route.ts,route,api,27,agent,agent.api.15,todo,
 src/app/api/wiki/picture/__tests__/route.test.ts,test,api,191,agent,agent.api.15,todo,
@@ -11034,10 +11034,10 @@ src/lib/webhooks/verification.ts,lib,api,571,events,events.api.02,done,"delta b0
 src/lib/webshop-orders/__tests__/book-day.test.ts,test,api,485,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/__tests__/book-order.engine-input.json,test,api,219,webshops,webshops.api.05,todo,
 src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,test,api,271,webshops,webshops.api.05,todo,
-src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,821,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,821,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 53/53
 src/lib/webshop-orders/__tests__/booking-status.test.ts,test,api,167,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
-src/lib/webshop-orders/__tests__/country-routing.test.ts,test,api,412,webshops,webshops.api.07,todo,
-src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,api,297,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/__tests__/country-routing.test.ts,test,api,412,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 39/39
+src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,api,297,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
 src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,api,60,webshops,webshops.web.02,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,api,111,webshops,webshops.api.07,todo,
@@ -11048,18 +11048,18 @@ src/lib/webshop-orders/__tests__/order-cron.test.ts,test,api,271,webshops,websho
 src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,api,348,webshops,webshops.web.01,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
 src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,api,284,webshops,webshops.api.08,todo,
 src/lib/webshop-orders/__tests__/oss-underlag.test.ts,test,api,658,webshops,webshops.api.08,todo,
-src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,test,api,44,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,test,api,44,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 3/3
 src/lib/webshop-orders/__tests__/released-booking.test.ts,test,api,92,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
 src/lib/webshop-orders/__tests__/service-released.test.ts,test,api,149,webshops,webshops.api.08,todo,
-src/lib/webshop-orders/__tests__/stores.test.ts,test,api,113,webshops,webshops.api.08,todo,
-src/lib/webshop-orders/__tests__/unattended-lines.test.ts,test,api,169,webshops,webshops.api.08,todo,
+src/lib/webshop-orders/__tests__/stores.test.ts,test,api,113,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 5/5
+src/lib/webshop-orders/__tests__/unattended-lines.test.ts,test,api,169,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 9/9
 src/lib/webshop-orders/book-day.ts,lib,api,701,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/book-order.ts,lib,api,560,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
-src/lib/webshop-orders/booking-lines.ts,lib,api,517,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/booking-lines.ts,lib,api,517,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py; web copy apps/web/src/lib/webshop-orders/booking-lines.ts
 src/lib/webshop-orders/booking-status.ts,lib,api,166,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_status.py
-src/lib/webshop-orders/country-routing.ts,lib,api,392,webshops,webshops.api.07,todo,
-src/lib/webshop-orders/country-rule-checks.ts,lib,api,230,webshops,webshops.api.07,todo,
-src/lib/webshop-orders/country-rule-settings.ts,lib,api,202,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/country-routing.ts,lib,api,392,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_routing.py; web copy apps/web/src/lib/webshop-orders/country-routing.ts
+src/lib/webshop-orders/country-rule-checks.ts,lib,api,230,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_checks.py; the problem types on the web: apps/web/src/lib/webshop-orders/country-rule-checks.ts
+src/lib/webshop-orders/country-rule-settings.ts,lib,api,202,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_settings.py
 src/lib/webshop-orders/day-underlag.tsx,lib,web,244,webshops,webshops.web.02,todo,
 src/lib/webshop-orders/ensure-accounts.ts,lib,api,168,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/ensure_accounts.py
 src/lib/webshop-orders/ensure-order-underlag.ts,lib,api,71,webshops,webshops.api.07,todo,
@@ -11071,9 +11071,9 @@ src/lib/webshop-orders/order-underlag.tsx,lib,web,569,webshops,webshops.web.01,d
 src/lib/webshop-orders/oss-underlag.ts,lib,api,1359,webshops,webshops.api.08,todo,
 src/lib/webshop-orders/released-booking.ts,lib,api,126,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/released_booking.py
 src/lib/webshop-orders/service.ts,lib,api,598,webshops,webshops.api.08,todo,
-src/lib/webshop-orders/stores.ts,lib,api,60,webshops,webshops.api.08,todo,
+src/lib/webshop-orders/stores.ts,lib,api,60,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/stores.py
 src/lib/webshop-orders/types.ts,lib,api,87,webshops,webshops.api.05,todo,
-src/lib/webshop-orders/unattended-lines.ts,lib,api,198,webshops,webshops.api.08,todo,
+src/lib/webshop-orders/unattended-lines.ts,lib,api,198,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/unattended_lines.py
 src/lib/worklist/__tests__/aggregate.test.ts,test,api,373,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/ai-task.test.ts,test,api,63,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/attest-due.test.ts,test,api,95,agent,agent.api.13,todo,

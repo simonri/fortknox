@@ -9684,6 +9684,62 @@ export type StripeCallbackResponses = {
   200: unknown;
 };
 
+export type ListOrders2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders";
+};
+
+export type ListOrders2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/settings";
+};
+
+export type ReadSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSettings2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/settings";
+};
+
+export type UpdateSettings2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkBook2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/bulk-book";
+};
+
+export type BulkBook2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type BookOrderData = {
   body?: never;
   path: {

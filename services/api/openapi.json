@@ -15223,6 +15223,104 @@
         }
       }
     },
+    "/webshop-orders": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "List webshop orders",
+        "description": "The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped\nclient-side under their parent. booking_released says whether a storno released the row from the verifikat it names.",
+        "operationId": "list_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/settings": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Read webshop store settings",
+        "description": "Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination\ncountry. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.",
+        "operationId": "read_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Save webshop store settings",
+        "description": "Only the parts the request carries are written: the payment-method form and the country form save independently and\nmust not reset each other.",
+        "operationId": "update_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/bulk-book": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Book several webshop orders",
+        "description": "Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.",
+        "operationId": "bulk_book",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/webshop-orders/{order_id}/book": {
       "post": {
         "tags": [

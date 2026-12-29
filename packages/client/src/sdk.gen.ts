@@ -230,6 +230,8 @@ import type {
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
+  BulkBook2Data,
+  BulkBook2Responses,
   BulkBookData,
   BulkBookInvoicesRouteData,
   BulkBookInvoicesRouteResponses,
@@ -1435,6 +1437,8 @@ import type {
   ListNoticesResponses,
   ListNotMomsredovisningData,
   ListNotMomsredovisningResponses,
+  ListOrders2Data,
+  ListOrders2Responses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -1777,6 +1781,8 @@ import type {
   RattelseLogResponses,
   ReadPageData,
   ReadPageResponses,
+  ReadSettingsData,
+  ReadSettingsResponses,
   ReadSkattekontoPaymentOrdersData,
   ReadSkattekontoPaymentOrdersResponses,
   RebookPaymentData,
@@ -2391,6 +2397,8 @@ import type {
   UpdateSecurityData,
   UpdateSecurityErrors,
   UpdateSecurityResponses,
+  UpdateSettings2Data,
+  UpdateSettings2Responses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateShareClassData,
@@ -10906,6 +10914,71 @@ export const stripeCallback = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/extensions/stripe/callback", ...options });
+
+/**
+ * List webshop orders
+ *
+ * The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
+ * client-side under their parent. booking_released says whether a storno released the row from the verifikat it names.
+ */
+export const listOrders2 = <ThrowOnError extends boolean = false>(
+  options?: Options<ListOrders2Data, ThrowOnError>,
+): RequestResult<ListOrders2Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListOrders2Responses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders",
+    ...options,
+  });
+
+/**
+ * Read webshop store settings
+ *
+ * Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination
+ * country. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.
+ */
+export const readSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadSettingsData, ThrowOnError>,
+): RequestResult<ReadSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ReadSettingsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/webshop-orders/settings",
+      ...options,
+    },
+  );
+
+/**
+ * Save webshop store settings
+ *
+ * Only the parts the request carries are written: the payment-method form and the country form save independently and
+ * must not reset each other.
+ */
+export const updateSettings2 = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateSettings2Data, ThrowOnError>,
+): RequestResult<UpdateSettings2Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateSettings2Responses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/settings",
+    ...options,
+  });
+
+/**
+ * Book several webshop orders
+ *
+ * Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.
+ */
+export const bulkBook2 = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBook2Data, ThrowOnError>,
+): RequestResult<BulkBook2Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<BulkBook2Responses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/bulk-book",
+    ...options,
+  });
 
 /**
  * Book a webshop order

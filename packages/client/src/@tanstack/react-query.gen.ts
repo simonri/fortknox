@@ -92,6 +92,7 @@ import {
   bookSupplierInvoice,
   bookTransaction,
   bulkBook,
+  bulkBook2,
   bulkBookInvoicesRoute,
   bulkMissingNoDocumentRequired,
   byraKpi,
@@ -584,6 +585,7 @@ import {
   listNotices,
   listNotMomsredovisning,
   listOrders,
+  listOrders2,
   listPayeeAlerts,
   listPayeeDefaults,
   listPaymentBatches,
@@ -727,6 +729,7 @@ import {
   rattelseFlags,
   rattelseLog,
   readPage,
+  readSettings,
   readSkattekontoPaymentOrders,
   rebookPayment,
   receiptHuntAgentHandoff,
@@ -960,6 +963,7 @@ import {
   updateRunEmployee,
   updateSecurity,
   updateSettings,
+  updateSettings2,
   updateShareClass,
   updateStockCount,
   updateSupplier,
@@ -1126,6 +1130,7 @@ import type {
   BookSupplierInvoiceError,
   BookTransactionData,
   BookTransactionError,
+  BulkBook2Data,
   BulkBookData,
   BulkBookInvoicesRouteData,
   BulkMissingNoDocumentRequiredData,
@@ -1842,6 +1847,7 @@ import type {
   ListMembersData,
   ListNoticesData,
   ListNotMomsredovisningData,
+  ListOrders2Data,
   ListOrdersData,
   ListPayeeAlertsData,
   ListPayeeDefaultsData,
@@ -2041,6 +2047,7 @@ import type {
   RattelseLogData,
   RattelseLogError,
   ReadPageData,
+  ReadSettingsData,
   ReadSkattekontoPaymentOrdersData,
   RebookPaymentData,
   RebookPaymentError,
@@ -2424,6 +2431,7 @@ import type {
   UpdateRunError,
   UpdateSecurityData,
   UpdateSecurityError,
+  UpdateSettings2Data,
   UpdateSettingsData,
   UpdateShareClassData,
   UpdateShareClassError,
@@ -15308,6 +15316,113 @@ export const stripeCallbackOptions = (options?: Options<StripeCallbackData>) =>
     },
     queryKey: stripeCallbackQueryKey(options),
   });
+
+export const listOrders2QueryKey = (options?: Options<ListOrders2Data>) =>
+  createQueryKey("listOrders2", options);
+
+/**
+ * List webshop orders
+ *
+ * The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
+ * client-side under their parent. booking_released says whether a storno released the row from the verifikat it names.
+ */
+export const listOrders2Options = (options?: Options<ListOrders2Data>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listOrders2QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listOrders2({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listOrders2QueryKey(options),
+  });
+
+export const readSettingsQueryKey = (options?: Options<ReadSettingsData>) =>
+  createQueryKey("readSettings", options);
+
+/**
+ * Read webshop store settings
+ *
+ * Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination
+ * country. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.
+ */
+export const readSettingsOptions = (options?: Options<ReadSettingsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readSettingsQueryKey(options),
+  });
+
+/**
+ * Save webshop store settings
+ *
+ * Only the parts the request carries are written: the payment-method form and the country form save independently and
+ * must not reset each other.
+ */
+export const updateSettings2Mutation = (
+  options?: Partial<Options<UpdateSettings2Data>>,
+): UseMutationOptions<unknown, DefaultError, Options<UpdateSettings2Data>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateSettings2Data>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSettings2({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book several webshop orders
+ *
+ * Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.
+ */
+export const bulkBook2Mutation = (
+  options?: Partial<Options<BulkBook2Data>>,
+): UseMutationOptions<unknown, DefaultError, Options<BulkBook2Data>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBook2Data>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBook2({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 /**
  * Book a webshop order

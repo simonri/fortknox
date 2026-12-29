@@ -1297,12 +1297,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,done,"POST /webshop-orders/{order_id}/create-invoice: services/api/src/api/webshop_orders/endpoints.py, create_invoice.py"
 /api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,,307,done,POST DELETE /webshop-orders/{order_id}/mark-booked: services/api/src/api/webshop_orders/endpoints.py
 /api/webshop-orders/[id]/underlag,GET POST,src/app/api/webshop-orders/[id]/underlag/route.ts,webshops,,route_context,,91,todo,
-/api/webshop-orders/bulk-book,POST,src/app/api/webshop-orders/bulk-book/route.ts,webshops,,route_context,,434,todo,
+/api/webshop-orders/bulk-book,POST,src/app/api/webshop-orders/bulk-book/route.ts,webshops,,route_context,,434,done,POST /webshop-orders/bulk-book: services/api/src/api/webshop_orders/endpoints.py
 /api/webshop-orders/kustom-settlement,POST,src/app/api/webshop-orders/kustom-settlement/route.ts,webshops,,route_context,,96,todo,
 /api/webshop-orders/oss-underlag,GET,src/app/api/webshop-orders/oss-underlag/route.ts,webshops,,route_context,,21,todo,
 /api/webshop-orders/oss-underlag/xlsx,GET,src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,webshops,,route_context,,135,todo,
-/api/webshop-orders,GET,src/app/api/webshop-orders/route.ts,webshops,,route_context,,100,todo,
-/api/webshop-orders/settings,GET PUT,src/app/api/webshop-orders/settings/route.ts,webshops,,route_context,,95,todo,
+/api/webshop-orders,GET,src/app/api/webshop-orders/route.ts,webshops,,route_context,,100,done,GET /webshop-orders: services/api/src/api/webshop_orders/endpoints.py
+/api/webshop-orders/settings,GET PUT,src/app/api/webshop-orders/settings/route.ts,webshops,,route_context,,95,done,GET PUT /webshop-orders/settings: services/api/src/api/webshop_orders/endpoints.py
 /api/wiki/context,GET,src/app/api/wiki/context/route.ts,agent,,route_context,,27,todo,
 /api/wiki/picture/activity,GET,src/app/api/wiki/picture/activity/route.ts,agent,,route_context,,21,todo,
 /api/wiki/picture/agent,GET,src/app/api/wiki/picture/agent/route.ts,agent,,route_context,,37,todo,

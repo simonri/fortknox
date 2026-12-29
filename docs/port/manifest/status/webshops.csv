@@ -95,3 +95,37 @@ files,src/lib/webshop-orders/__tests__/booking-status.test.ts,done,ported early 
 files,src/lib/webshop-orders/__tests__/released-booking.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
 files,src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 files,src/lib/webshop-orders/__tests__/order-underlag.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
+files,src/app/api/webshop-orders/bulk-book/route.ts,done,"services/api/src/api/webshop_orders/bulk_book.py, endpoints.py"
+routes,src/app/api/webshop-orders/bulk-book/route.ts,done,POST /webshop-orders/bulk-book: services/api/src/api/webshop_orders/endpoints.py
+files,src/app/api/webshop-orders/route.ts,done,services/api/src/api/webshop_orders/endpoints.py
+routes,src/app/api/webshop-orders/route.ts,done,GET /webshop-orders: services/api/src/api/webshop_orders/endpoints.py
+files,src/app/api/webshop-orders/settings/route.ts,done,"services/api/src/api/webshop_orders/endpoints.py, country_rule_settings.py"
+routes,src/app/api/webshop-orders/settings/route.ts,done,GET PUT /webshop-orders/settings: services/api/src/api/webshop_orders/endpoints.py
+files,src/app/api/webshop-orders/__tests__/bulk-book.test.ts,done,services/api/src/api/tests/webshops/test_order_bulk_book.py; cases 66/66
+tests,src/app/api/webshop-orders/__tests__/bulk-book.test.ts,done,services/api/src/api/tests/webshops/test_order_bulk_book.py; cases 66/66
+files,src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,done,services/api/src/api/tests/webshops/test_order_list_and_settings.py; cases 34/34
+tests,src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,done,services/api/src/api/tests/webshops/test_order_list_and_settings.py; cases 34/34
+files,src/lib/webshop-orders/booking-lines.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py; web copy apps/web/src/lib/webshop-orders/booking-lines.ts
+files,src/lib/webshop-orders/country-routing.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_routing.py; web copy apps/web/src/lib/webshop-orders/country-routing.ts
+files,src/lib/webshop-orders/country-rule-checks.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_checks.py; the problem types on the web: apps/web/src/lib/webshop-orders/country-rule-checks.ts
+files,src/lib/webshop-orders/country-rule-settings.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_settings.py
+files,src/lib/webshop-orders/stores.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/stores.py
+files,src/lib/webshop-orders/unattended-lines.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/unattended_lines.py
+files,src/lib/webshop-orders/__tests__/booking-lines.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 53/53
+tests,src/lib/webshop-orders/__tests__/booking-lines.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 53/53
+files,src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 3/3
+tests,src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 3/3
+files,src/lib/webshop-orders/__tests__/country-routing.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 39/39
+tests,src/lib/webshop-orders/__tests__/country-routing.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 39/39
+files,src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
+tests,src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
+files,src/lib/webshop-orders/__tests__/stores.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 5/5
+tests,src/lib/webshop-orders/__tests__/stores.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 5/5
+files,src/lib/webshop-orders/__tests__/unattended-lines.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 9/9
+tests,src/lib/webshop-orders/__tests__/unattended-lines.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 9/9
+stubs,api.webshop_orders.booking_lines.build_order_booking_lines,done,ported by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py
+stubs,api.webshop_orders.booking_lines.order_booking_description,done,ported by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py
+stubs,api.webshop_orders.booking_lines.resolve_payment_account,done,ported by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py
+stubs,webshops:src/app/api/webshop-orders routes,done,ported by webshops.api.01: services/api/src/api/webshop_orders/endpoints.py
+stubs,web:apps/web/src/lib/webshop-orders/country-rule-checks.ts,done,the checks are ported by webshops.api.01 (services/api/src/api/webshop_orders/country_rule_checks.py); the web keeps the problem types it reads
+chunks,webshops.api.01,done,"15 sources and their tests closed; the order syncs, the bank row check and the WooCommerce connection test it calls are stubs of webshops.api.02/03/04/07"
