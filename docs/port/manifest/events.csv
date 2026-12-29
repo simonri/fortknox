@@ -74,11 +74,11 @@ salary_run.booked,salary,done,emitted by services/api/src/api/salary/book_run.py
 salary_run.created,salary,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
 shopify.connected,webshops,todo,
 shopify.disconnected,webshops,todo,
-signing.cancelled,corporate,todo,
-signing.completed,corporate,todo,
-signing.declined,corporate,todo,
-signing.requested,corporate,todo,
-signing.signer_signed,corporate,todo,
+signing.cancelled,corporate,done,services/api/src/api/events/types.py SigningCancelled; emitted through api.events.bus by signing/requests.py (cancel_signing_request)
+signing.completed,corporate,done,services/api/src/api/events/types.py SigningCompleted; emitted through api.events.bus by signing/ceremony.py (the last signature)
+signing.declined,corporate,done,services/api/src/api/events/types.py SigningDeclined; emitted through api.events.bus by signing/ceremony.py (a signer declines)
+signing.requested,corporate,done,services/api/src/api/events/types.py SigningRequested; emitted through api.events.bus by signing/requests.py (create_signing_request)
+signing.signer_signed,corporate,done,services/api/src/api/events/types.py SigningSignerSigned; emitted through api.events.bus by signing/ceremony.py (each signature)
 skattekonto.balance.changed,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
 skattekonto.connection.expired,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
 skattekonto.synced,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py

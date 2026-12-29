@@ -59,14 +59,14 @@ src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,done,pe
 src/app/(dashboard)/assets/page.tsx,page,web,296,assets,assets.web.01,done,"assets.delta.01 b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx (apiFetch GET /assets, DELETE /assets/{id}; CreateAssetDialog/EditAssetDialog are bookkeeping.web.07's); tests apps/web/src/routes/_app/-assets-routes.test.tsx"
 src/app/(dashboard)/att-bokfora/page.tsx,page,web,18,bookkeeping,bookkeeping.web.09,done,"apps/web/src/routes/_app/att-bokfora.tsx (both rollouts from the dashboard context; redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS)"
 src/app/(dashboard)/bokfor/page.tsx,page,web,79,bookkeeping,bookkeeping.web.09,done,"apps/web/src/routes/_app/bokfor.tsx; its transaction and found-document reads are GET /bookkeeping/booking-screen (services/api/src/api/bookkeeping/booking_screen_endpoints.py; tests/bookkeeping/test_booking_screen_route.py); redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS"
-src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,api,88,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/agarskatt/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/aktiebok/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/avtal/page.tsx,page,web,11,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/kapital/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/moten/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/page.tsx,page,web,18,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/styrelse/page.tsx,page,web,13,corporate,corporate.web.01,todo,
+src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,api,88,corporate,corporate.web.01,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/agarskatt/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/agarskatt.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/aktiebok/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/aktiebok.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/avtal/page.tsx,page,web,11,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/avtal.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/kapital/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/kapital.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/moten/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/moten.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/page.tsx,page,web,18,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/index.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/styrelse/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/styrelse.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1399,bookkeeping,bookkeeping.web.01,done,"apps/web/src/routes/_app/bookkeeping/$id.tsx (keyed by id; apiFetch for the journal-entry routes). At f55bc8614: RecordHeader and PageHeaderOverflowItems, the list return href (useListReturnHref), the Rätta menu from correctionPaths (web copy apps/web/src/lib/bookkeeping/correction-paths.ts), owned verifikat through OwnedVoucherActionDialog, Vänd through useReverseJournalEntry and Bokför through useCommitDraft (ported early), Periodisera through the ManualAccrualDialog stub (bookkeeping.web.09, renders nothing), BookingWhy stub; filedVat declared on StrikeLinesDialog and CorrectMetadataDialog (their head prop, bookkeeping.delta.05/.07 port its use). Render path: AccountNumber reads ledger's useAccounts/useBasReference stubs, so a verifikat with lines lands on the page boundary until ledger.web.01 (RULINGS 14); dimensionDisplayName (ledger stub) throws for dimension-tagged lines; RetagLineDialog and useDimensions are non-throwing ledger stubs; CorrectionEntryDialog/StrikeLinesDialog throw on open on ledger's account-search stubs, EditDraftEntryDialog on the JournalEntryForm stub (bookkeeping.web.05)"
 src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/index.tsx pendingComponent (BookkeepingLoading: ListPageSkeleton toolbar={false})
@@ -103,7 +103,7 @@ src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,
 src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,310,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +50/-22; apps/web/src/components/clients/SignupAccessManager.tsx at f55bc8614 by tenancy.delta.01: the server's refusal sentence with getErrorMessage's fallback option (ported ahead at platform's file), EmptyState with support hint, LoadError (web_shell stub) and LateReveal (ported ahead at packages/ui skeleton); PlusIcon/XMarkIcon and border-b-hairline are kit-only gaps"
 src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/clients/page.tsx,page,web,57,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview?attest=1 at f55bc8614 by tenancy.delta.01: includeAttest, the switch campaign the server page computed (bankSwitchCampaign from the API, null while banking's switchCampaign is a stub), canEditClientNumber/canCreate; Button size toolbar as sm (kit gap)"
-src/app/(dashboard)/commitments/page.tsx,page,web,14,corporate,corporate.web.01,todo,
+src/app/(dashboard)/commitments/page.tsx,page,web,14,corporate,corporate.web.01,done,apps/web/src/routes/_app/commitments.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/customers/[id]/page.tsx,page,web,553,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/$id.tsx (keyed by id; collections, reminders and autogiro sections are null stubs of invoicing; merge and open items answer once parties.api.04 lands)"
 src/app/(dashboard)/customers/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/customers/index.tsx pendingComponent (ListPageSkeleton)
@@ -224,7 +224,7 @@ src/app/(dashboard)/settings/tax/page.tsx,page,web,5,tenancy,tenancy.web.01,done
 src/app/(dashboard)/settings/team/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/team.tsx renders TeamPanel (ported early by tenancy.web.01); renders fully (RULINGS 14)
 src/app/(dashboard)/settings/templates/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 src/app/(dashboard)/settings/whatsapp/page.tsx,page,web,5,channels,channels.web.01,todo,
-src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,todo,
+src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
 src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,todo,
@@ -458,55 +458,55 @@ src/app/api/billing/usage/cron/route.ts,route,api,49,billing,billing.api.02,todo
 src/app/api/billing/usage/requests/__tests__/route.test.ts,test,api,78,billing,billing.api.02,todo,
 src/app/api/billing/usage/requests/route.ts,route,api,42,billing,billing.api.02,todo,
 src/app/api/billing/usage/route.ts,route,api,18,billing,billing.api.02,todo,
-src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,todo,
-src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,todo,
-src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,todo,
-src/app/api/bolaget/aktiebrev/[eventId]/route.ts,route,api,41,corporate,corporate.api.01,todo,
-src/app/api/bolaget/as-of.ts,lib,api,8,corporate,corporate.api.01,todo,
-src/app/api/bolaget/beneficial-owners/assessments/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/bolaget/beneficial-owners/route.ts,route,api,16,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/__tests__/routes.test.ts,test,api,249,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/changes/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/changes/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/contributions/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/ledger/route.ts,route,api,50,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/ku31/[year]/file/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/ku31/[year]/route.ts,route,api,44,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/route.ts,route,api,18,corporate,corporate.api.01,todo,
-src/app/api/bolaget/holders/[partyId]/extract/route.ts,route,api,35,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/bankid/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,route,api,22,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/decisions/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/hold/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/pdf/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/route.ts,route,api,61,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/sign/route.ts,route,api,59,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,api,216,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/route.ts,route,api,43,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,api,281,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,route,api,29,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,route,api,34,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/[id]/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/route.ts,route,api,34,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/route.ts,route,api,49,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/year.ts,lib,api,21,corporate,corporate.api.01,todo,
-src/app/api/bolaget/people/[partyId]/route.ts,route,api,69,corporate,corporate.api.01,todo,
-src/app/api/bolaget/roles/[id]/end/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/bolaget/roles/route.ts,route,api,48,corporate,corporate.api.01,todo,
-src/app/api/bolaget/settings/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-classes/[id]/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-classes/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/events/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/route.ts,route,api,44,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/setup/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/signatory-rules/route.ts,route,api,24,corporate,corporate.api.01,todo,
+src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/aktiebrev/[eventId]/route.ts,route,api,41,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/as-of.ts,lib,api,8,corporate,corporate.api.01,done,"services/api/src/api/corporate/http.py (malformed_as_of, read_as_of)"
+src/app/api/bolaget/beneficial-owners/assessments/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/beneficial-owners/route.ts,route,api,16,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/capital/__tests__/routes.test.ts,test,api,249,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+src/app/api/bolaget/capital/changes/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/changes/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/contributions/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/ledger/route.ts,route,api,50,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/ku31/[year]/file/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/ku31/[year]/route.ts,route,api,44,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/route.ts,route,api,18,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/holders/[partyId]/extract/route.ts,route,api,35,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/meetings/[id]/bankid/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,route,api,22,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/decisions/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/hold/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/pdf/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/route.ts,route,api,61,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/sign/route.ts,route,api,59,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,api,216,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+src/app/api/bolaget/meetings/route.ts,route,api,43,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,api,281,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
+src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,route,api,29,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,route,api,34,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/[id]/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/route.ts,route,api,34,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/route.ts,route,api,49,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/year.ts,lib,api,21,corporate,corporate.api.01,done,"services/api/src/api/corporate/http.py (parse_income_year, read_income_year)"
+src/app/api/bolaget/people/[partyId]/route.ts,route,api,69,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/roles/[id]/end/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/roles/route.ts,route,api,48,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/settings/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-classes/[id]/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-classes/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/events/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/route.ts,route,api,44,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/setup/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/signatory-rules/route.ts,route,api,24,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
 src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
@@ -757,15 +757,15 @@ src/app/api/collections/settlements/__tests__/route.test.ts,test,api,318,invoici
 src/app/api/collections/settlements/route.ts,route,api,15,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,api,123,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_routes.py and services/api/src/api/tests/invoicing/test_collections_sync.py TestTheCron
 src/app/api/collections/sync/cron/route.ts,route,api,26,invoicing,invoicing.api.15,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
-src/app/api/commitments/__tests__/routes.test.ts,test,api,228,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/[id]/end/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/commitments/group-links/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/group-links/route.ts,route,api,20,corporate,corporate.api.01,todo,
-src/app/api/commitments/route.ts,route,api,51,corporate,corporate.api.01,todo,
-src/app/api/commitments/securities/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/securities/route.ts,route,api,20,corporate,corporate.api.01,todo,
+src/app/api/commitments/__tests__/routes.test.ts,test,api,228,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
+src/app/api/commitments/agreements/[id]/end/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/agreements/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/agreements/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/group-links/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/group-links/route.ts,route,api,20,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/securities/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/securities/route.ts,route,api,20,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
 src/app/api/community/approved/__tests__/route.test.ts,test,api,50,agent,agent.api.01,todo,
 src/app/api/community/approved/route.ts,route,api,37,agent,agent.api.01,todo,
 src/app/api/community/items/[slug]/approve/route.ts,route,api,27,agent,agent.api.01,todo,
@@ -1001,13 +1001,13 @@ src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,api,266,webs
 src/app/api/extensions/zettle/callback/route.ts,route,api,64,webshops,webshops.api.01,todo,
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,api,117,webshops,webshops.api.01,todo,
 src/app/api/extensions/zettle/orders/cron/route.ts,route,api,25,webshops,webshops.api.01,todo,
-src/app/api/formation/[id]/documents/[slug]/route.ts,route,api,42,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/route.ts,route,api,18,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/setup/route.ts,route,api,56,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,todo,
-src/app/api/formation/route.ts,route,api,29,corporate,corporate.api.01,todo,
+src/app/api/formation/[id]/documents/[slug]/route.ts,route,api,42,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/route.ts,route,api,18,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/setup/route.ts,route,api,56,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
+src/app/api/formation/route.ts,route,api,29,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,api,84,agent,agent.api.15,todo,
 src/app/api/grants/[id]/revoke/route.ts,route,api,35,agent,agent.api.15,todo,
 src/app/api/grants/pause/__tests__/route.test.ts,test,api,65,agent,agent.api.15,todo,
@@ -1737,27 +1737,27 @@ src/app/api/settings/skattekonto-account/route.ts,route,api,57,tenancy,tenancy.a
 src/app/api/settings/skattekonto-account/transfer-draft/route.ts,route,api,29,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/skattekonto-account/transfer-draft); createSkattekontoTransferDraft is a skatteverket stub
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,api,61,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
 src/app/api/settings/vacation-year-basis/route.ts,route,api,20,tenancy,tenancy.api.02,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/vacation-year-basis)
-src/app/api/signera/[token]/cancel/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/decline/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/document/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/poll/route.ts,route,api,13,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/route.ts,route,api,10,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/start/route.ts,route,api,9,corporate,corporate.api.01,todo,
-src/app/api/signera/__tests__/routes.test.ts,test,api,303,corporate,corporate.api.01,todo,
-src/app/api/signing/__tests__/member-routes.test.ts,test,api,126,corporate,corporate.api.01,todo,
-src/app/api/signing/availability/__tests__/route.test.ts,test,api,45,corporate,corporate.api.01,todo,
-src/app/api/signing/availability/route.ts,route,api,16,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/cancel/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/decline/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/document/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/poll/route.ts,route,api,13,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/route.ts,route,api,10,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/start/route.ts,route,api,9,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/route.ts,route,api,35,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,25,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,todo,
+src/app/api/signera/[token]/cancel/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/decline/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/document/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/poll/route.ts,route,api,13,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/route.ts,route,api,10,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/start/route.ts,route,api,9,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/__tests__/routes.test.ts,test,api,303,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/__tests__/member-routes.test.ts,test,api,126,corporate,corporate.api.01,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/availability/__tests__/route.test.ts,test,api,45,corporate,corporate.api.01,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing/availability/route.ts,route,api,16,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing/me/[signerId]/cancel/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/decline/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/document/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/poll/route.ts,route,api,13,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/route.ts,route,api,10,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/start/route.ts,route,api,9,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing-requests/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/[id]/route.ts,route,api,35,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,25,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,api,564,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_status_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,api,99,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,route,api,54,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/endpoints.py
@@ -2509,8 +2509,8 @@ src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,don
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,done,services/api/src/api/vat/endpoints.py
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
-src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
-src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,todo,
+src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,api,79,events,events.api.03,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/billo/route.ts,route,api,91,events,events.api.03,done,services/api/src/api/webhooks/mailbox_endpoints.py (POST /webhooks/billo; after() is the webhooks.digital_mailbox_document actor in services/api/src/api/webhooks/jobs.py; the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py)
@@ -2616,12 +2616,12 @@ src/app/sandbox/wiki/graph-large.json,lib,api,577,onboarding,onboarding.api.03,t
 src/app/sandbox/wiki/layout.tsx,layout,web,12,onboarding,onboarding.web.05,todo,
 src/app/sandbox/wiki/page.tsx,page,web,24,onboarding,onboarding.web.05,todo,
 src/app/sandbox/wiki/sample-answers.json,lib,api,299,onboarding,onboarding.api.03,todo,
-src/app/signera/[token]/page.tsx,page,web,47,corporate,corporate.web.01,todo,
-src/app/signera/layout.tsx,layout,web,12,corporate,corporate.web.01,todo,
-src/app/starta-bolag/layout.tsx,layout,web,27,corporate,corporate.web.01,todo,
-src/app/starta-bolag/page.tsx,page,web,38,corporate,corporate.web.01,todo,
-src/app/verifiera/layout.tsx,layout,web,12,corporate,corporate.web.01,todo,
-src/app/verifiera/page.tsx,page,web,14,corporate,corporate.web.01,todo,
+src/app/signera/[token]/page.tsx,page,web,47,corporate,corporate.web.01,done,apps/web/src/routes/signera/$token.tsx (reads GET /signera/{token}); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/signera/layout.tsx,layout,web,12,corporate,corporate.web.01,replaced,apps/web/src/routes/signera/$token.tsx: the root provider ships the whole catalog
+src/app/starta-bolag/layout.tsx,layout,web,27,corporate,corporate.web.01,replaced,apps/web/src/routes/starta-bolag.tsx: the root provider ships the whole catalog; the session timeout and the terms prompt sit in the page
+src/app/starta-bolag/page.tsx,page,web,38,corporate,corporate.web.01,done,apps/web/src/routes/starta-bolag.tsx (reads GET /formation/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/verifiera/layout.tsx,layout,web,12,corporate,corporate.web.01,replaced,apps/web/src/routes/verifiera.tsx: the root provider ships the whole catalog
+src/app/verifiera/page.tsx,page,web,14,corporate,corporate.web.01,done,apps/web/src/routes/verifiera.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/components/AnalyticsIdentify.tsx,component,web,91,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +37/-42; apps/web/src/components/AnalyticsIdentify.tsx (identifySignedInPerson stub of platform.api.09 keeps the previous identify behind the opt-out)
 src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
 src/components/__tests__/english-ui-chrome.test.ts,test,web,196,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/components/english-ui-chrome.test.ts (looksSwedish and the i18n render helper as fixtures; each surface waits for its component: bookkeeping.delta.05/.06, web_shell.delta.02, ledger.delta.01, integrations_core.delta.01, reports.web.03/.07, import_export.web.03, onboarding.web.03); cases 3/3"
@@ -2791,18 +2791,18 @@ src/components/bokslut/K3DisclosureEditor.tsx,component,web,292,closing,closing.
 src/components/bokslut/StepRail.tsx,component,web,117,closing,closing.web.02,done,apps/web/src/components/bokslut/StepRail.tsx; no original test; Fortknox tests in StepRail.test.tsx
 src/components/bokslut/StepSectionHeader.tsx,component,web,36,closing,closing.web.02,done,apps/web/src/components/bokslut/StepSectionHeader.tsx; ported early by closing.web.01
 src/components/bokslut/StockCountRegister.tsx,component,web,855,closing,closing.web.02,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
-src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corporate.web.01,todo,
-src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,todo,
-src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,todo,
-src/components/bolaget/CapitalEvents.tsx,component,web,1160,corporate,corporate.web.01,todo,
-src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,todo,
-src/components/bolaget/OwnerTax.tsx,component,web,947,corporate,corporate.web.02,todo,
-src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,todo,
-src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,todo,
-src/components/bolaget/__tests__/share-event-form.test.ts,test,web,312,corporate,corporate.web.03,todo,
-src/components/bolaget/overview-facts.ts,component,web,99,corporate,corporate.web.03,todo,
-src/components/bolaget/register-table.ts,component,web,19,corporate,corporate.web.03,todo,
-src/components/bolaget/share-event-form.ts,component,web,346,corporate,corporate.web.03,todo,
+src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BoardAndSignatories.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetHeader.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetOverview.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+src/components/bolaget/CapitalEvents.tsx,component,web,1160,corporate,corporate.web.01,done,apps/web/src/components/bolaget/CapitalEvents.tsx; tests: apps/web/src/components/bolaget/CapitalEvents.test.tsx
+src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,done,apps/web/src/components/bolaget/MeetingsRegister.tsx; tests: apps/web/src/components/bolaget/MeetingsRegister.test.tsx
+src/components/bolaget/OwnerTax.tsx,component,web,947,corporate,corporate.web.02,done,apps/web/src/components/bolaget/OwnerTax.tsx; tests: apps/web/src/components/bolaget/OwnerTax.test.tsx
+src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,done,apps/web/src/components/bolaget/ShareRegister.tsx; tests: apps/web/src/components/bolaget/ShareRegister.test.tsx
+src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
+src/components/bolaget/__tests__/share-event-form.test.ts,test,web,312,corporate,corporate.web.03,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
+src/components/bolaget/overview-facts.ts,component,web,99,corporate,corporate.web.03,done,apps/web/src/components/bolaget/overview-facts.ts; ported early by corporate.web.01
+src/components/bolaget/register-table.ts,component,web,19,corporate,corporate.web.03,done,apps/web/src/components/bolaget/register-table.ts; ported early by corporate.web.01
+src/components/bolaget/share-event-form.ts,component,web,346,corporate,corporate.web.03,done,apps/web/src/components/bolaget/share-event-form.ts; ported with part 1 (ShareRegister reads it)
 src/components/bookkeeping/AccountCombobox.tsx,component,web,466,bookkeeping,bookkeeping.web.03,done,"apps/web/src/components/bookkeeping/AccountCombobox.tsx (replaces the integrations_core stub; the non-flat dropdown portaled with data-dialog-companion as in Accounted); at head by bookkeeping.delta.05 (useComboboxNavigation, useAnchoredDropdown, inlineName, placeholder, id)"
 src/components/bookkeeping/AccountVatBoxSelect.tsx,component,web,64,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/AccountVatBoxSelect.tsx (reads vat's account-vat-box stub: basVatBox/vatBoxLabel/vatBoxDeviationFromName throw until vat.api.01; ACCOUNT_VAT_BOX_CODES is an owner-value stub)
 src/components/bookkeeping/AccountVatTreatmentSelect.tsx,component,web,52,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/AccountVatTreatmentSelect.tsx; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
@@ -2959,8 +2959,8 @@ src/components/collections/collections-client.ts,component,web,155,invoicing,inv
 src/components/collections/collections-run-client.ts,component,web,54,invoicing,invoicing.web.09,done,"apps/web/src/components/collections/collections-run-client.ts over the Fortknox-only GET /collections/pending-run (api/invoices/collections_pending_run.py, 3 cases in test_collections_pending_run.py); no original tests, 2 cases in collections-web09.test.tsx"
 src/components/collections/settlements-client.ts,component,web,29,invoicing,invoicing.web.09,done,apps/web/src/components/collections/settlements-client.ts; ported early by invoicing.web.08
 src/components/collections/settlements-toast-action.tsx,component,web,22,invoicing,invoicing.web.09,done,"apps/web/src/components/collections/settlements-toast-action.tsx; no original tests, 1 case in collections-web09.test.tsx"
-src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,todo,
-src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,todo,
+src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,done,apps/web/src/components/commitments/CommitmentDialogs.tsx; tests: apps/web/src/components/commitments/CommitmentsRegister.test.tsx
+src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,done,apps/web/src/components/commitments/CommitmentsRegister.tsx; tests: apps/web/src/components/commitments/CommitmentsRegister.test.tsx
 src/components/common/CommandPalette.tsx,component,web,420,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3; tested in apps/web/src/components/shell/DashboardShell.test.tsx)
 src/components/common/ContextPicker.tsx,component,web,203,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +57/-22; apps/web/src/components/common/ContextPicker.tsx; at f55bc8614 by web_shell.delta.02: the footer link is TanStack Link `to`
 src/components/common/DetailPageSkeleton.tsx,component,web,50,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +5/-19; apps/web/src/components/common/DetailPageSkeleton.tsx; at f55bc8614 by web_shell.delta.02: InvoiceEditorSkeleton removed as at head (no caller)
@@ -3120,11 +3120,11 @@ src/components/extensions/general/use-migrated-deduction.ts,component,web,93,int
 src/components/extensions/general/use-receipt-hunt.ts,component,web,93,integrations_core,integrations_core.web.05,done,apps/web/src/components/extensions/general/use-receipt-hunt.ts (POST /receipt-hunt/run through apiFetch)
 src/components/extensions/shared/EmptyExtensionState.tsx,component,web,19,integrations_core,integrations_core.web.05,done,delta b0b481b9d..f55bc8614: +8/-10 ported: apps/web/src/components/extensions/shared/EmptyExtensionState.tsx renders EmptyState; icon is a component (lucide Puzzle as PuzzlePieceIcon until web_shell's icon set lands)
 src/components/extensions/shared/FeedConnectorPanel.tsx,component,web,575,integrations_core,integrations_core.web.06,done,"apps/web/src/components/extensions/shared/FeedConnectorPanel.tsx (routes as apiUrl absolute URLs for panelRequest's bearer token, lib/navigation useSearchParams/useAppRouter, lucide glyphs under the head names, types from a web copy of lib/feed-sync/sync-outcome); vitest apps/web/src/components/extensions/shared/feed-connector-panel.test.tsx (no original tests)"
-src/components/formation/FormationFields.tsx,component,web,223,corporate,corporate.web.03,todo,
-src/components/formation/FormationFlow.tsx,component,web,261,corporate,corporate.web.04,todo,
-src/components/formation/FormationPackage.tsx,component,web,350,corporate,corporate.web.04,todo,
-src/components/formation/FormationReview.tsx,component,web,159,corporate,corporate.web.04,todo,
-src/components/formation/FormationSteps.tsx,component,web,444,corporate,corporate.web.04,todo,
+src/components/formation/FormationFields.tsx,component,web,223,corporate,corporate.web.03,done,apps/web/src/components/formation/FormationFields.tsx (FormationIssue in apps/web/src/lib/formation/rules.ts); tests: apps/web/src/components/formation/FormationFields.test.tsx
+src/components/formation/FormationFlow.tsx,component,web,261,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationFlow.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationPackage.tsx,component,web,350,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationPackage.tsx (documents through downloadFile; the company lookup is a stub); tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationReview.tsx,component,web,159,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationReview.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationSteps.tsx,component,web,444,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationSteps.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
 src/components/icons/__tests__/icon-class.test.ts,test,web,35,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.test.ts; cases 5/5
 src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx; moved to packages/ui/src/icons/animated-icon.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts; moved to packages/ui/src/icons/icon-class.ts by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
@@ -3729,18 +3729,18 @@ src/components/settings/use-stored-preference.ts,component,web,78,tenancy,tenanc
 src/components/settings/useApiKeys.ts,component,web,102,tenancy,tenancy.web.07,done,"delta b0b481b9d..f55bc8614: +23/-5; apps/web/src/components/settings/useApiKeys.ts at the pin ({mine} reads ?scope=mine, loadFailed in place of the toast), ported early by tenancy.delta.05 for ApiSettingsContent; the API's GET /settings/api-keys does not read scope=mine yet (FOLLOWUPS)"
 src/components/settings/useSettings.ts,component,web,126,tenancy,tenancy.web.07,done,delta b0b481b9d..f55bc8614: +14/-2; apps/web/src/components/settings/useSettings.ts at the pin (loadFailed; isFirstLoadPending is TanStack Query's isLoading)
 src/components/settings/useSettingsNavItems.ts,component,web,132,tenancy,tenancy.web.07,done,"delta b0b481b9d..f55bc8614: +63/-85; apps/web/src/components/settings/useSettingsNavItems.ts at the pin over lib/navigation/settings-sections.ts (Agenter split, Hjälp row, role filter, byrå group); /help is public_api's page, not served yet (FOLLOWUPS)"
-src/components/signing/CopyLink.tsx,component,web,36,corporate,corporate.web.04,todo,
-src/components/signing/RequestSignatureDialog.tsx,component,web,343,corporate,corporate.web.04,todo,
-src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate.web.04,todo,
-src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,todo,
-src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,todo,
-src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,todo,
-src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,todo,
-src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,todo,
+src/components/signing/CopyLink.tsx,component,web,36,corporate,corporate.web.04,done,apps/web/src/components/signing/CopyLink.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+src/components/signing/RequestSignatureDialog.tsx,component,web,343,corporate,corporate.web.04,done,apps/web/src/components/signing/RequestSignatureDialog.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningDocument.tsx; tests: apps/web/src/components/signing/SigningDocument.test.tsx
+src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningPage.tsx (file links through apps/web/src/components/signing/SigningFileLink.tsx); tests: apps/web/src/components/signing/SigningPage.test.tsx
+src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestCard.tsx; tests: apps/web/src/components/signing/SigningRequestCard.test.tsx
+src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsHome.tsx; tests: apps/web/src/components/signing/SigningRequestsHome.test.tsx
+src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsList.tsx; tests: apps/web/src/components/signing/SigningRequestsList.test.tsx
+src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsSection.tsx (the Section of components/arkiv/DefList is a stub); tests: apps/web/src/components/signing/SigningRequestsSection.test.tsx
+src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,done,apps/web/src/components/signing/VerifyPage.tsx; tests: apps/web/src/components/signing/VerifyPage.test.tsx
+src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signing-client.ts; tests: apps/web/src/components/signing/SigningPage.test.tsx and RequestSignatureDialog.test.tsx
+src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/use-signing-availability.ts; tests: apps/web/src/components/signing/use-signing-availability.test.ts
 src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
 src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,tax,tax.web.03,done,apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
 src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
@@ -6001,94 +6001,94 @@ src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,lib,api,137,closi
 src/lib/bokslut/tax-provision/tax-adjustment-service.ts,lib,api,158,closing,closing.api.08,done,services/api/src/api/closing/tax_adjustments.py; the detection it reads is api/reports/tax_adjustments.py
 src/lib/bokslut/types.ts,lib,api,150,closing,closing.api.08,done,"types only: the shapes the api.closing modules answer, named in their docstrings; also web: apps/web/src/lib/bokslut/types.ts"
 src/lib/bokslut/zeroed-tax.ts,lib,api,40,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py
-src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,api,40,corporate,corporate.api.01,todo,
-src/lib/bolaget/__tests__/briefing.test.ts,test,api,71,corporate,corporate.api.01,todo,
-src/lib/bolaget/__tests__/derived.test.ts,test,api,272,corporate,corporate.api.01,todo,
-src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,todo,
-src/lib/bolaget/__tests__/hub.test.ts,test,api,23,corporate,corporate.api.02,todo,
-src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,todo,
-src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,todo,
-src/lib/bolaget/__tests__/services.test.ts,test,api,636,corporate,corporate.api.05,todo,
-src/lib/bolaget/beneficial-owners.ts,lib,api,352,corporate,corporate.api.01,todo,
-src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,api,159,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,api,234,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/__tests__/dividends.test.ts,test,api,357,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,api,50,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,api,261,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/__tests__/ku31.test.ts,test,api,242,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/capital-changes.ts,lib,api,424,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/contributions.ts,lib,api,204,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/deadlines.ts,lib,api,96,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/dividend-math.ts,lib,api,110,corporate,corporate.api.01,todo,
-src/lib/bolaget/capital/dividends.ts,lib,api,872,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/famans.ts,lib,api,31,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/filing-year.ts,lib,api,26,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/free-equity.ts,lib,api,143,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/ku31-xml.ts,lib,api,306,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/ku31.ts,lib,api,426,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/postings.ts,lib,api,156,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/schemas.ts,lib,api,77,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/types.ts,lib,api,79,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/view.ts,lib,api,106,corporate,corporate.api.02,todo,
-src/lib/bolaget/csv.ts,lib,api,44,corporate,corporate.api.02,todo,
-src/lib/bolaget/errors.ts,lib,api,44,corporate,corporate.api.02,todo,
-src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,todo,
-src/lib/bolaget/hub.ts,lib,api,53,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,api,39,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/__tests__/services.test.ts,test,api,296,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/disposition-sentence.ts,lib,api,59,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/effects.ts,lib,api,123,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/errors.ts,lib,api,53,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/minutes-pdf-data.ts,lib,api,133,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/minutes-pdf.tsx,lib,api,127,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/minutes-text.ts,lib,api,245,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/payloads.ts,lib,api,188,corporate,corporate.api.02,todo,
-src/lib/bolaget/meetings/rules.ts,lib,api,456,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/view.ts,lib,api,272,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,api,118,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,api,122,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,api,79,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,api,43,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,api,86,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,api,67,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,api,289,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/arl-note.ts,lib,api,96,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/cost-basis.ts,lib,api,153,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/insiders.ts,lib,api,79,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/k10-math.ts,lib,api,207,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/k10-parameters.ts,lib,api,63,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/k10.ts,lib,api,315,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/ku20-xml.ts,lib,api,146,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/ku20.ts,lib,api,225,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/ledger.ts,lib,api,38,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/loan-ban.ts,lib,api,129,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/loans-view.ts,lib,api,138,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/loans.ts,lib,api,525,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/payroll.ts,lib,api,127,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/pdf.tsx,lib,api,152,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/reconcile.ts,lib,api,63,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/schemas.ts,lib,api,83,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/types.ts,lib,api,77,corporate,corporate.api.04,todo,
-src/lib/bolaget/pdf-data.ts,lib,api,430,corporate,corporate.api.04,todo,
-src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,todo,
-src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,todo,
-src/lib/bolaget/reconcile.ts,lib,api,43,corporate,corporate.api.04,todo,
-src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,todo,
-src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,todo,
-src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,todo,
-src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,todo,
-src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,todo,
-src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,todo,
-src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,todo,
-src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,todo,
-src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,todo,
+src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,api,40,corporate,corporate.api.01,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
+src/lib/bolaget/__tests__/briefing.test.ts,test,api,71,corporate,corporate.api.01,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
+src/lib/bolaget/__tests__/derived.test.ts,test,api,272,corporate,corporate.api.01,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py; the pdf data (8) and csv (1) cases unskipped by corporate.api.04
+src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
+src/lib/bolaget/__tests__/hub.test.ts,test,api,23,corporate,corporate.api.02,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
+src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
+src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
+src/lib/bolaget/__tests__/services.test.ts,test,api,636,corporate,corporate.api.05,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
+src/lib/bolaget/beneficial-owners.ts,lib,api,352,corporate,corporate.api.01,done,services/api/src/api/corporate/beneficial_owners.py; parity tests/parity/corporate/capital_propose
+src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/briefing.py
+src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,api,159,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
+src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,api,234,corporate,corporate.api.01,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
+src/lib/bolaget/capital/__tests__/dividends.test.ts,test,api,357,corporate,corporate.api.02,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
+src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,api,50,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
+src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,api,261,corporate,corporate.api.02,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
+src/lib/bolaget/capital/__tests__/ku31.test.ts,test,api,242,corporate,corporate.api.02,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
+src/lib/bolaget/capital/capital-changes.ts,lib,api,424,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/capital_changes.py
+src/lib/bolaget/capital/contributions.ts,lib,api,204,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/contributions.py
+src/lib/bolaget/capital/deadlines.ts,lib,api,96,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/deadlines.py
+src/lib/bolaget/capital/dividend-math.ts,lib,api,110,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/dividend_math.py; parity tests/parity/corporate/capital_split
+src/lib/bolaget/capital/dividends.ts,lib,api,872,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/dividends.py
+src/lib/bolaget/capital/famans.ts,lib,api,31,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/famans.py; parity tests/parity/corporate/capital_famans
+src/lib/bolaget/capital/filing-year.ts,lib,api,26,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py; also web: apps/web/src/lib/bolaget/capital/filing-year.ts (corporate.web.01 and .02)
+src/lib/bolaget/capital/free-equity.ts,lib,api,143,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/free_equity.py; tests in services/api/src/api/tests/corporate/test_dividends.py
+src/lib/bolaget/capital/ku31-xml.ts,lib,api,306,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/ku31_xml.py; parity tests/parity/corporate/ku31_file (byte for byte)
+src/lib/bolaget/capital/ku31.ts,lib,api,426,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/ku31.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+src/lib/bolaget/capital/postings.ts,lib,api,156,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/postings.py; parity tests/parity/corporate/capital_lines
+src/lib/bolaget/capital/schemas.ts,lib,api,77,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
+src/lib/bolaget/capital/types.ts,lib,api,79,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/capital/types.ts (the enums the pickers read) (corporate.web.01)
+src/lib/bolaget/capital/view.ts,lib,api,106,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/view.py; also web: apps/web/src/lib/bolaget/capital/view.ts (shapes) (corporate.web.01)
+src/lib/bolaget/csv.ts,lib,api,44,corporate,corporate.api.02,done,services/api/src/api/corporate/csv_export.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+src/lib/bolaget/errors.ts,lib,api,44,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/errors.py
+src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py; also web: apps/web/src/lib/bolaget/use-hub-access.ts (the pages read the dashboard context's navGate)
+src/lib/bolaget/hub.ts,lib,api,53,corporate,corporate.api.02,done,apps/web/src/lib/bolaget/hub.ts (the server's gate reads api.corporate.gate)
+src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,api,39,corporate,corporate.api.02,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
+src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+src/lib/bolaget/meetings/__tests__/services.test.ts,test,api,296,corporate,corporate.api.03,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
+src/lib/bolaget/meetings/disposition-sentence.ts,lib,api,59,corporate,corporate.api.02,done,"services/api/src/api/corporate/disposition_sentence.py, apps/web/src/lib/bolaget/meetings/disposition-sentence.ts; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
+src/lib/bolaget/meetings/effects.ts,lib,api,123,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/effects.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+src/lib/bolaget/meetings/errors.ts,lib,api,53,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/errors.py
+src/lib/bolaget/meetings/minutes-pdf-data.ts,lib,api,133,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/minutes_pdf_data.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+src/lib/bolaget/meetings/minutes-pdf.tsx,lib,api,127,corporate,corporate.api.02,done,"services/api/src/api/corporate/meetings/minutes_pdf.py, templates/corporate/minutes.html; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
+src/lib/bolaget/meetings/minutes-text.ts,lib,api,245,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/minutes_text.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+src/lib/bolaget/meetings/payloads.ts,lib,api,188,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/payloads.py; parity tests/parity/corporate/test_parity_corporate_api02_payloads.py
+src/lib/bolaget/meetings/rules.ts,lib,api,456,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/rules.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/signing_sync.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/signing.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/store.py; tests services/api/src/api/tests/corporate/test_meeting_store.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,done,ported early by corporate.api.03 part 1 (the store reads all of it): services/api/src/api/corporate/meetings/template.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/meetings/types.ts
+src/lib/bolaget/meetings/view.ts,lib,api,272,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/view.py; tests services/api/src/api/tests/corporate/test_meeting_view.py; parity (titles) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,api,118,corporate,corporate.api.03,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
+src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,api,122,corporate,corporate.api.03,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
+src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,api,79,corporate,corporate.api.04,done,cases 3/3: services/api/src/api/tests/corporate/test_ku20_xml.py
+src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,api,43,corporate,corporate.api.04,done,cases 3/3: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,api,86,corporate,corporate.api.04,done,cases 8/8: services/api/src/api/tests/corporate/test_loan_ban.py
+src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,api,67,corporate,corporate.api.04,done,cases 6/6: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,api,289,corporate,corporate.api.03,done,cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04
+src/lib/bolaget/owner-tax/arl-note.ts,lib,api,96,corporate,corporate.api.03,done,services/api/src/api/corporate/owner_tax/arl_note.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
+src/lib/bolaget/owner-tax/cost-basis.ts,lib,api,153,corporate,corporate.api.03,done,services/api/src/api/corporate/owner_tax/cost_basis.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+src/lib/bolaget/owner-tax/insiders.ts,lib,api,79,corporate,corporate.api.03,done,services/api/src/api/corporate/owner_tax/insiders.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py
+src/lib/bolaget/owner-tax/k10-math.ts,lib,api,207,corporate,corporate.api.03,done,services/api/src/api/corporate/owner_tax/k10_math.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+src/lib/bolaget/owner-tax/k10-parameters.ts,lib,api,63,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/owner-tax/k10-parameters.ts (supportedK10Years)
+src/lib/bolaget/owner-tax/k10.ts,lib,api,315,corporate,corporate.api.03,done,services/api/src/api/corporate/owner_tax/k10.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
+src/lib/bolaget/owner-tax/ku20-xml.ts,lib,api,146,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/ku20_xml.py; tests services/api/src/api/tests/corporate/test_ku20_xml.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+src/lib/bolaget/owner-tax/ku20.ts,lib,api,225,corporate,corporate.api.04,done,"services/api/src/api/corporate/owner_tax/ku20.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)"
+src/lib/bolaget/owner-tax/ledger.ts,lib,api,38,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/ledger.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/loan-ban.ts,lib,api,129,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/loan_ban.py; tests services/api/src/api/tests/corporate/test_loan_ban.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+src/lib/bolaget/owner-tax/loans-view.ts,lib,api,138,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/loans_view.py; tests services/api/src/api/tests/corporate/test_owner_loans.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
+src/lib/bolaget/owner-tax/loans.ts,lib,api,525,corporate,corporate.api.04,done,"services/api/src/api/corporate/owner_tax/loans.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py"
+src/lib/bolaget/owner-tax/payroll.ts,lib,api,127,corporate,corporate.api.04,done,ported early by corporate.api.03: services/api/src/api/corporate/owner_tax/payroll.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; parity (nameKey) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+src/lib/bolaget/owner-tax/pdf.tsx,lib,api,152,corporate,corporate.api.04,done,"services/api/src/api/corporate/owner_tax/pdf.py; templates corporate/k10_underlag.html, special_list.html; tests services/api/src/api/tests/corporate/test_owner_loans.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py"
+src/lib/bolaget/owner-tax/reconcile.ts,lib,api,63,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/reconcile.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+src/lib/bolaget/owner-tax/schemas.ts,lib,api,83,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
+src/lib/bolaget/owner-tax/types.ts,lib,api,77,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/owner-tax/types.ts
+src/lib/bolaget/pdf-data.ts,lib,api,430,corporate,corporate.api.04,done,services/api/src/api/corporate/pdf_data.py; tests services/api/src/api/tests/corporate/test_derived.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,done,"services/api/src/api/corporate/pdf.py; templates corporate/aktiebok.html, holder_extract.html, aktiebrev.html; tests services/api/src/api/tests/corporate/test_register_documents.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py"
+src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,done,services/api/src/api/corporate/people.py (queries in repository.py); tests services/api/src/api/tests/corporate/test_register_people.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+src/lib/bolaget/reconcile.ts,lib,api,43,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/share_capital_reconciliation.py; parity tests/parity/corporate/capital_reconcile
+src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,done,services/api/src/api/corporate/register_state.py; tests services/api/src/api/tests/corporate/test_share_register_state.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,done,services/api/src/api/corporate/roles.py (boardAndCeoPartyIds has no caller at the pin and is left out); tests services/api/src/api/tests/corporate/test_roles.py
+src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,done,ported early by bookkeeping.api.13: services/api/src/api/corporate/roster.py
+src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
+src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,done,services/api/src/api/corporate/share_register.py and share_entry.py (an entry's checks and preview); tests services/api/src/api/tests/corporate/test_share_register.py
+src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
+src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
+src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
+src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views; also web: apps/web/src/lib/bolaget/view.ts (the shapes the aktiebok page reads)
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,api,63,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,api,168,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
 src/lib/booking-review/__tests__/match.test.ts,test,api,250,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
@@ -6796,19 +6796,19 @@ src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,done,ser
 src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case; the sweep, its upkeep and the reconcile commit after each case"
 src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
 src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
-src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/schedule.test.ts,test,api,98,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/services.test.ts,test,api,238,corporate,corporate.api.05,todo,
-src/lib/commitments/agreements.ts,lib,api,514,corporate,corporate.api.05,todo,
-src/lib/commitments/disclosures.ts,lib,api,43,corporate,corporate.api.05,todo,
-src/lib/commitments/group-links.ts,lib,api,224,corporate,corporate.api.05,todo,
-src/lib/commitments/note-text.ts,lib,api,117,corporate,corporate.api.05,todo,
-src/lib/commitments/register-view.ts,lib,api,63,corporate,corporate.api.05,todo,
-src/lib/commitments/schedule.ts,lib,api,85,corporate,corporate.api.05,todo,
-src/lib/commitments/schemas.ts,lib,api,153,corporate,corporate.api.05,todo,
-src/lib/commitments/securities.ts,lib,api,209,corporate,corporate.api.05,todo,
-src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,todo,
+src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+src/lib/commitments/__tests__/schedule.test.ts,test,api,98,corporate,corporate.api.05,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+src/lib/commitments/__tests__/services.test.ts,test,api,238,corporate,corporate.api.05,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
+src/lib/commitments/agreements.ts,lib,api,514,corporate,corporate.api.05,done,"services/api/src/api/corporate/commitments/agreements.py (queries in repository.py, input columns in columns.py); tests services/api/src/api/tests/corporate/test_commitments.py; parity tests/parity/corporate/commitments_agreement; its rows in agreement_obligations and deadlines wait for arkiv's syncObligations and syncAgreementDeadlines (stubs)"
+src/lib/commitments/disclosures.ts,lib,api,43,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/disclosures.py (re-exported by api.corporate.service); tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/group-links.ts,lib,api,224,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/group_links.py; tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/note-text.ts,lib,api,117,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/note_text.py; parity tests/parity/corporate/commitments_notes
+src/lib/commitments/register-view.ts,lib,api,63,corporate,corporate.api.05,done,"web only, its callers are components: apps/web/src/lib/commitments/register-view.ts"
+src/lib/commitments/schedule.ts,lib,api,85,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/schedule.py; parity tests/parity/corporate/commitments_schedule
+src/lib/commitments/schemas.ts,lib,api,153,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
+src/lib/commitments/securities.ts,lib,api,209,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/securities.py; tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 src/lib/community/__tests__/discord-invite.test.ts,test,api,32,agent,agent.api.16,todo,
 src/lib/community/discord-invite.ts,lib,api,31,agent,agent.api.16,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,api,273,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
@@ -7425,9 +7425,9 @@ src/lib/email/__tests__/reminder-templates.test.ts,test,api,53,platform,platform
 src/lib/email/__tests__/send-attest-batch.test.ts,test,api,93,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
 src/lib/email/__tests__/send-signing-completed.test.ts,test,api,66,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4 (corporate's signing format and initials stood in with fixed answers)
 src/lib/email/__tests__/send-signing-request.test.ts,test,api,69,platform,platform.api.09,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
-src/lib/email/__tests__/signing-completed-templates.test.ts,test,api,72,platform,platform.api.10,done,"services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5 (4 needs_stub: format_signing_moment, format_signing_short_moment and company_initials stood in (corporate.api.07))"
-src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4 (2 needs_stub: mail_logo stood in (corporate.api.07); signing_sender_brand takes the company id alone)
-src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
+src/lib/email/__tests__/signing-completed-templates.test.ts,test,api,72,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5
+src/lib/email/__tests__/signing-mail-sender.test.ts,test,api,76,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4
+src/lib/email/__tests__/signing-request-templates.test.ts,test,api,109,platform,platform.api.10,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10
 src/lib/email/__tests__/standard-webhook.test.ts,test,api,128,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
 src/lib/email/__tests__/user-text.test.ts,test,api,63,platform,platform.api.03,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
 src/lib/email/attest-batch-templates.ts,lib,api,112,platform,platform.api.09,done,services/api/src/api/mailer/attest_batch_templates.py; parity test_parity_mail_templates_api09.py
@@ -7644,36 +7644,36 @@ src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,done,"services/ap
 src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
 src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py; also web: apps/web/src/lib/forecast/rows.ts (categories, confidences and the row type)"
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
-src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
-src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
-src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,todo,
-src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,todo,
-src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,todo,
-src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,todo,
-src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,todo,
-src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,todo,
-src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,todo,
-src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,todo,
-src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,todo,
-src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,todo,
-src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,todo,
-src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,todo,
-src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,todo,
-src/lib/formation/documents/signatory.ts,lib,api,18,corporate,corporate.api.06,todo,
-src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.06,todo,
-src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,todo,
-src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,todo,
-src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,todo,
-src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,todo,
-src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,todo,
-src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,todo,
-src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,todo,
-src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,todo,
-src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,todo,
-src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,todo,
+src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
+src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01; also web: apps/web/src/lib/formation/rules.test.ts (cases 16/16)
+src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
+src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas; also web: apps/web/src/lib/formation/answers.ts
+src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py; also web: apps/web/src/lib/formation/constants.ts
+src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
+src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktieagaravtal.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktiebok.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/answer_sheet.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bank.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolaget_md.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolagsordning.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/formation/documents/catalog.ts
+src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
+src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/facts.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/format.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/service.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/signatory.ts,lib,api,18,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/signatory.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/skatteverket.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/stiftelseurkund.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/styrelseprotokoll.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/docx.py; parity tests/parity/corporate/formation_files
+src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py; also web: apps/web/src/lib/formation/fiscal-year.ts
+src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
+src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/pdf.py and corporate/templates/corporate/formation.html; parity tests/parity/corporate/formation_files
+src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
+src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules; also web: apps/web/src/lib/formation/rules.ts
+src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,done,"services/api/src/api/corporate/formation/setup.py and formation/repository.py; no TS test, real Postgres tests in services/api/src/api/tests/corporate/test_formation_setup.py"
+src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
 src/lib/global-singleton.ts,lib,api,41,platform,platform.api.10,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
 src/lib/grants/__tests__/actions-and-review.test.ts,test,api,296,agent,agent.api.17,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,api,218,agent,agent.api.17,todo,
@@ -10329,43 +10329,43 @@ src/lib/settings/filed-vat-question.ts,lib,api,27,tenancy,tenancy.api.08,done,"a
 src/lib/settings/first-sentence.ts,lib,api,55,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/first-sentence.ts (web copy: only Kopplingar and the invoice-action page read it, as save-error.ts)"
 src/lib/settings/mcp-connections.ts,lib,api,91,tenancy,tenancy.api.04,done,"delta b0b481b9d..f55bc8614: +43/-4; apps/web/src/lib/settings/mcp-connections.ts at the pin (copilot, squidler, celemine, partner and app kinds, sharedNames, SHARED_NAME_TEXT_BUDGET), ported early by tenancy.delta.04 for McpConnectionsPanel; partnerSlugOf is the web copy apps/web/src/lib/auth/oauth-partner-clients.ts"
 src/lib/settings/save-error.ts,lib,api,21,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/save-error.ts, ported early by tenancy.delta.03 (only use-save-settings.ts reads it)"
-src/lib/signing/__tests__/bankid-provider.test.ts,test,api,89,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/ceremony.test.ts,test,api,652,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/certificate-pdf.test.ts,test,api,76,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/fixtures.ts,test,api,115,corporate,corporate.api.06,todo,
-src/lib/signing/__tests__/logo.test.ts,test,api,85,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/pades-seal.test.ts,test,api,138,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/seal-fixture.ts,test,api,78,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/visible-data.test.ts,test,api,136,corporate,corporate.api.07,todo,
-src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,todo,
-src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,todo,
-src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,todo,
-src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,todo,
-src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,todo,
-src/lib/signing/certificate-pdf.tsx,lib,api,370,corporate,corporate.api.07,todo,
-src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,todo,
-src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,todo,
-src/lib/signing/logo.ts,lib,api,91,corporate,corporate.api.07,todo,
-src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,todo,
-src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,todo,
-src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,todo,
-src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,todo,
-src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,todo,
-src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,todo,
-src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,todo,
-src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,todo,
-src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,todo,
-src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
-src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/bankid-provider.test.ts,test,api,89,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py
+src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+src/lib/signing/__tests__/ceremony.test.ts,test,api,652,corporate,corporate.api.07,done,cases 49/49: services/api/src/api/tests/corporate/test_signing_ceremony.py (real rows; the seal stubbed as in the TS)
+src/lib/signing/__tests__/certificate-pdf.test.ts,test,api,76,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py (+3 on the printed PDF)
+src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
+src/lib/signing/__tests__/fixtures.ts,test,api,115,corporate,corporate.api.06,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
+src/lib/signing/__tests__/logo.test.ts,test,api,85,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py
+src/lib/signing/__tests__/pades-seal.test.ts,test,api,138,corporate,corporate.api.07,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
+src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.07,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
+src/lib/signing/__tests__/seal-fixture.ts,test,api,78,corporate,corporate.api.07,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
+src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corporate.api.07,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
+src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
+src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.07,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
+src/lib/signing/__tests__/visible-data.test.ts,test,api,136,corporate,corporate.api.07,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,done,services/api/src/api/signing/bankid_mark.py; parity tests/parity/corporate/bankid_mark
+src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,done,services/api/src/api/signing/bankid_provider.py
+src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
+src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
+src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,done,"services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py); also web: apps/web/src/lib/signing/ceremony.ts (SignerPageData, type only)"
+src/lib/signing/certificate-pdf.tsx,lib,api,370,corporate,corporate.api.07,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
+src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
+src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
+src/lib/signing/logo.ts,lib,api,91,corporate,corporate.api.07,done,services/api/src/api/signing/logo.py; parity tests/parity/corporate/test_parity_corporate_api07.py
+src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,done,services/api/src/api/signing/pades_seal.py (pyHanko)
+src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,done,services/api/src/api/signing/requests.py (rows in signing/repository.py); also web: apps/web/src/lib/signing/requests.ts
+src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
+src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
+src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py; also web: apps/web/src/lib/signing/signable-file.ts
+src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
+src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,done,services/api/src/api/signing/switched_on.py
+src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
+src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py; also web: apps/web/src/lib/signing/types.ts
+src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,done,services/api/src/api/signing/verify.py; also web: apps/web/src/lib/signing/verify.ts
+src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,done,cases 4/4 (test_connection_state.py)
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_format.py
@@ -11530,7 +11530,7 @@ scripts/skills-admin.ts,script,script,112,agent,agent.script.01,todo,
 scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
 scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,todo,
 scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,todo,
-scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,todo,
+scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
 scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
 scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,todo,
 scripts/tool-pg/reset.sh,script,script,68,tooling,,replaced,
@@ -11665,7 +11665,7 @@ tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,api,238,banking,banking.tests.05,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,api,113,closing,closing.tests.01,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
-tests/pg/bolaget-registers.pg.test.ts,pg_test,api,533,corporate,corporate.tests.01,todo,
+tests/pg/bolaget-registers.pg.test.ts,pg_test,api,533,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_bolaget_registers.py
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,api,170,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub: api.transactions.categorize_core.categorize_transaction (banking.delta.17); the bulk-book case runs today's bulk_book_transactions to the missing link (checked); the TS's unsupported == [] checks have no counterpart (no PostgREST shim); insert_cash_account gained is_primary"
 tests/pg/booking-precedents.pg.test.ts,pg_test,api,409,platform,platform.tests.04,done,services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13 over the port booking_precedents (banking.delta.19); the planner case reads the port's statements through auto_explain; RLS for a session is company_scope; dropped under PLAN 4.1 step 4: the EXECUTE grants case
 tests/pg/booking-review-rules.pg.test.ts,pg_test,api,729,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22 (23 its; the manifest counts 22), all run since bookkeeping.api.13; grant/direct-write halves dropped (PLAN 4.1 step 4)"
@@ -11693,7 +11693,7 @@ tests/pg/byra-client-number.pg.test.ts,pg_test,api,162,tenancy,tenancy.tests.02,
 tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,api,479,invoicing,invoicing.tests.03,done,services/api/src/api/tests/tenancy/test_pg_byra_recurring_tasks.py; cases 21/22. Dropped: anon has no grant on either table (PLAN 4.1 step 4: no database roles). RLS and missing-grant refusals run through api.teams.tasks.write
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,api,221,agent,agent.tests.02,todo,
 tests/pg/capability-collections-seed.pg.test.ts,pg_test,api,281,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_capability_collections_seed.py; cases 4/5 (the file has 4 its, the manifest counts 5; nothing dropped): the keys case is behind_pin on tenancy's src/lib/entitlements/keys.ts (collections, TRIAL_CAPABILITIES); the new-company case holds the kept seed_trial_capability_grants trigger to keys.ts's TRIAL_CAPABILITIES at the pin; the 20261012030000 and 20261022120000 backfills run verbatim (their data INSERT ... SELECT; the function body is not replayed); hasCapability through api.companies.capabilities.company_capability_grant_rows"
-tests/pg/capability-signing-seed.pg.test.ts,pg_test,api,180,corporate,corporate.tests.01,todo,
+tests/pg/capability-signing-seed.pg.test.ts,pg_test,api,180,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_capability_signing_seed.py
 tests/pg/capital-events.pg.test.ts,pg_test,api,241,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12, all run against the kept guards (dividends_guard, shareholder_contributions/capital_changes guards, CHECKs, uniques); the RLS reads are the CompanyScoped hook (company_scope), the outsider and viewer writes meet enforce_company_writer_role (42501); the beforeAll companies are a per-test fixture, so the KU31 case inserts the 2026 ku31_filings row the TS's earlier case left behind"
 tests/pg/card-account-kind.pg.test.ts,pg_test,api,301,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_card_account_kind.py; cases 16/16 (the it.each over 5 ledgers is one case, 5 parametrized items): 14 run against the kept cash_accounts card CHECKs and uniques, bank_anchor_settlement_account and guard_bank_booking_context, with capture_bank_booking_context through api.transactions.bank_booking_state; 2 against get_ledger_usage_stats and get_ledger_deep_context (api.agent.ledger_context, ported by reports.tests.01)"
 tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,api,638,banking,banking.tests.05,done,services/api/src/api/tests/banking/test_pg_cash_account_ledger_evidence.py
@@ -11724,7 +11724,7 @@ tests/pg/collection-settlements.pg.test.ts,pg_test,api,481,platform,platform.tes
 tests/pg/collections-rebook.pg.test.ts,pg_test,api,277,platform,platform.tests.06,done,services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7: 'is not callable by a signed-in member' dropped under PLAN 4.1 step 4 (EXECUTE grants); the 4 release cases run since invoicing.api.19
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,api,220,bookkeeping,bookkeeping.tests.04,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,api,63,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
-tests/pg/commitments-and-holdings.pg.test.ts,pg_test,api,269,corporate,corporate.tests.01,todo,
+tests/pg/commitments-and-holdings.pg.test.ts,pg_test,api,269,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_commitments_and_holdings.py
 tests/pg/committed-at-preservation.pg.test.ts,pg_test,api,282,vat,vat.tests.01,done,services/api/src/api/tests/integrity/test_pg_committed_at_preservation.py
 tests/pg/community-feedback.pg.test.ts,pg_test,api,16,agent,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-feedback.sql,doc,knowledge,141,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_community_feedback.py (the scenario of tests/pg/community-feedback.pg.test.ts)
@@ -11736,7 +11736,7 @@ tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,api,107,ledger,ledge
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,api,16,tenancy,platform.knowledge.01,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-agent-knowledge.sql,doc,knowledge,88,platform,platform.knowledge.01,done,translated into services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py (the scenario of tests/pg/company-agent-knowledge.pg.test.ts)
 tests/pg/company-announcement-mails.pg.test.ts,pg_test,api,15,tenancy,tenancy.tests.02,done,services/api/src/api/tests/integrity/test_pg_company_announcement_mails.py; cases 1/1
-tests/pg/company-formations.pg.test.ts,pg_test,api,69,corporate,corporate.tests.01,todo,
+tests/pg/company-formations.pg.test.ts,pg_test,api,69,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_company_formations.py
 tests/pg/company-grants-supplier-invoices.pg.test.ts,pg_test,api,870,purchasing,purchasing.tests.03,done,"services/api/src/api/tests/integrity/test_pg_company_grants_supplier_invoices.py; cases 28/28 (run: the shape CHECKs and grant_item_account_allowed; the 22 RPC-driven cases, and the write half of the shape case, are needs_stub on api.agent.service's grant stubs, and passed on Accounted's own SQL functions loaded into a test database; the 3 company_supplier_grant_candidate cases run in tests/parties/test_supplier_grant_candidate_pg.py; the EXECUTE grants case is not ported, PLAN 4.1 step 4)"
 tests/pg/company-grants.pg.test.ts,pg_test,api,706,tenancy,tenancy.tests.02,done,"services/api/src/api/tests/integrity/test_pg_company_grants.py; cases 28/28 (run: the pending_operations CHECK, company_grants_immutable, the company cascade, the scoped reads and the suggestion decision; the 22 RPC-driven cases are needs_stub on api.agent.service's grant stubs, agent's callers; the role-grant halves and the grant_names_counterparty comparison are not ported, see the file's docstring)"
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,api,168,tenancy,tenancy.tests.01,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case's read half runs; its refused insert has no writer left since f55bc8614 removed the custom-domain claim, purchasing.delta.05)"
@@ -12006,7 +12006,7 @@ tests/pg/payment-orders-salary.pg.test.ts,pg_test,api,612,salary,salary.tests.02
 tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,api,422,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_payment_orders_skattekonto.py
 tests/pg/payment-orders.pg.test.ts,pg_test,api,1277,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_payment_orders.py; cases 58/59 (22 run, 2 of them split halves: the lifecycle trigger, settlement CHECK, batch lifecycle and CHECKs, refuse_batch_item_for_invoice_in_payment, cancel_open_payment_orders_for_closed_invoice, the composite cash account FK, delete/truncate/append-only guards, the audit poll filter, members read under company_scope; orders written by tests/fixtures/payment_orders.create_order); banking.api.15 un-skipped the create_payment_orders cases; banking.api.16 and banking.api.17 the rest (claim, rebatch, sweep, and the releases and resolutions that need a claim); dropped under PLAN 4.1 step 4: the RPC EXECUTE grants (halves of two cases) and refuses direct writes from a browser session"
 tests/pg/payment-signers.pg.test.ts,pg_test,api,31,platform,platform.tests.10,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
-tests/pg/payment-signing-links.pg.test.ts,pg_test,api,115,corporate,corporate.tests.01,todo,
+tests/pg/payment-signing-links.pg.test.ts,pg_test,api,115,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_payment_signing_links.py
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,api,26,tax,tax.tests.01,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py
 tests/pg/payslip-text-rows.pg.test.ts,pg_test,api,287,salary,salary.tests.02,done,services/api/src/api/tests/integrity/test_pg_payslip_text_rows.py; cases 11/11; the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,api,403,agent,agent.tests.02,todo,
@@ -12148,7 +12148,7 @@ tests/pg/self-billing-invoice.pg.test.ts,pg_test,api,102,billing,billing.tests.0
 tests/pg/service-accounts.pg.test.ts,pg_test,api,537,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_service_accounts.py; cases 15/16 (14 run, 1 split, 1 needs_stub): create, sponsor and admin refusals, the live-name unique index, key minting and its guards (the user-session mint refused under as_user), the five-key cap, validate_and_increment_api_key as the account in its company, suspension and resumption, no refusal for person keys, account and key revocation with audit, the guard's revocation-only rule, the actor-type CHECKs, a commit stamped by a service account and an actor outside the list, through the Python ports of the RPCs; the RLS read case through assert_can_manage_service_accounts (owner, admin, not a member) with its session-INSERT half dropped; dropped 1: the EXECUTE grants case (PLAN 4.1 step 4); the SIE actor-list case needs_stub on import_export's import_sie_chunk and replace_sie_import_job"
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,api,589,ledger,ledger.tests.01,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
 tests/pg/setup.ts,doc,knowledge,179,tooling,,replaced,
-tests/pg/share-register-setup.pg.test.ts,pg_test,api,356,corporate,corporate.tests.01,todo,
+tests/pg/share-register-setup.pg.test.ts,pg_test,api,356,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_share_register_setup.py
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,api,148,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py
 tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,api,153,platform,platform.tests.12,done,"services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5 run (13 with the eight refusals of the it.each): amount form CHECKs, validity order, the salary_line_items provenance pair, the NO ACTION back-link"
 tests/pg/shopify-connections.pg.test.ts,pg_test,api,130,webshops,webshops.tests.01,todo,
@@ -12177,8 +12177,8 @@ tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,api,318,import_export,import
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,api,176,invoicing,invoicing.tests.06,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,import_export.tests.04,todo,
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
-tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,todo,
-tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,todo,
+tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_signing_pending_types.py
+tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,176,tax,tax.tests.01,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
 tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,api,306,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py
 tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,api,34,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518

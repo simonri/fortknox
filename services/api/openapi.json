@@ -30715,6 +30715,3138 @@
           }
         ]
       }
+    },
+    "/bolaget/aktiebok/export": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The aktiebok printout as of a date, as PDF or CSV",
+        "description": "?format=pdf|csv&as_of=&view=: the full history appended (ABL 5:10, 7:28), or CSV (view shares, holders or history).\nAn owner or admin gets the full personnummer the aktiebok must hold (5:5); everyone else masked.",
+        "operationId": "export_aktiebok",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/aktiebrev/{event_id}": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The printable aktiebrev of an 'aktiebrev issued' entry",
+        "description": "ABL 6:2: the holder on the issue date, the share numbers, the class and its f\u00f6rbeh\u00e5ll, with the board's printed names\n(6:3). 404 for any other entry.",
+        "operationId": "get_aktiebrev",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/beneficial-owners": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Verkliga huvudm\u00e4n: the proposal, the confirmed set and the assessments",
+        "operationId": "get_beneficial_owners",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/beneficial-owners/assessments": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Record the assessment of verkliga huvudm\u00e4n",
+        "description": "The LRVH 2:1 assessment; a changed set adds the Bolagsverket filing deadline.",
+        "operationId": "confirm_beneficial_owners",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/holders/{party_id}/extract": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "One holder's extract of the aktiebok as a PDF",
+        "description": "Their shares on the date (?as_of=) and every entry that names them. 404 for a party the register does not name.",
+        "operationId": "get_holder_extract",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/people/{party_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The name, identity and postal address the aktiebok prints for a holder",
+        "description": "ABL 5:5. The personnummer is stored encrypted with a keyed HMAC and answered masked; this is the only door that takes\none (never v1 or MCP). A changed name or organisationsnummer of a party the aktiebok names is entered in the register by\nthe database as a dated note, and a replaced identity number or address is kept (ABL 5:3, 5:9).",
+        "operationId": "update_person",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/roles": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Styrelse, VD and revisor over time, and the firmateckning",
+        "operationId": "list_roles",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Add a role from a date",
+        "operationId": "create_role",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/roles/{role_id}/end": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "End a role on its last day",
+        "operationId": "end_role",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/settings": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Mark the company an avst\u00e4mningsbolag, or not",
+        "description": "The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in\nit stays.",
+        "operationId": "update_bolaget_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/share-classes": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Add a share class",
+        "operationId": "create_share_class",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/share-classes/{share_class_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Change a class's name, votes or f\u00f6rbeh\u00e5ll",
+        "operationId": "update_share_class",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "share_class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/share-register": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The Aktiebok page in one read",
+        "description": "The register as of the date (?as_of=), every entry, the roles (for the ABL 8:45 flags) and every person and company the\nregisters name, with masked identity. Never a full personnummer.\n\nThe postal address, e-mail and birth date of the people go to an owner or admin only: they fill in the form that keeps\nthem. A member or viewer reads who holds what, which needs none of the three.",
+        "operationId": "get_share_register",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/share-register/events": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Add an aktiebok entry",
+        "description": "?dry_run=true previews the holdings before and after.",
+        "operationId": "create_share_register_event",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/share-register/setup": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Take the aktiebok into use",
+        "description": "Say that every share of the company is entered (?dry_run=true answers what the register holds and what the step means,\nand saves nothing). From then on an entry carries the day it is made and no opening holding is taken; the completion is\nentered in the register as a dated note. Done once.",
+        "operationId": "complete_share_register_setup",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/signatory-rules": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Set the firmateckning from a date",
+        "operationId": "set_signatory_rule",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The capital events page",
+        "description": "Dividends with the split per holder, tillskott and capital changes (names and masked identities only), the years that\nhave a dividend, and whether the caller may download KU31 (an owner or admin: the file carries personnummer).",
+        "operationId": "get_capital",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital/changes": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Record a nyemission, fondemission or minskning",
+        "description": "With its deadlines (?dry_run=true previews).",
+        "operationId": "create_capital_change",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital/changes/{change_id}/book": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Book a nyemission's payment or the registration of a capital change",
+        "description": "?dry_run=true previews.",
+        "operationId": "book_capital_change",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/capital/contributions": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Register and book an aktie\u00e4gartillskott or its repayment",
+        "description": "?dry_run=true previews.",
+        "operationId": "create_contribution",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital/dividends": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Record a dividend the st\u00e4mma decided",
+        "description": "Split per holder (?dry_run=true previews).",
+        "operationId": "create_dividend",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital/dividends/ledger": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Dividend payouts in the ledger the register does not know",
+        "description": "The payouts of a year (?year=) already in the ledger (posted verifikat debiting 2898) that no dividend in the register\npoints at: where the one-time \"who received\" step starts for a dividend paid before the aktiebok existed.",
+        "operationId": "list_ledger_dividends",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Record who received a dividend the ledger already holds",
+        "description": "?dry_run=true previews. Books nothing. App only: the recipients' personnummer are completed in the person form.",
+        "operationId": "record_ledger_dividend",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/capital/dividends/{dividend_id}/book": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Book the dividend decision",
+        "description": "Through the engine, D 2098 or 2091 / K 2898 (?dry_run=true previews).",
+        "operationId": "book_dividend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dividend_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dividend Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/capital/dividends/{dividend_id}/cancel": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Cancel a dividend recorded by mistake",
+        "description": "While nothing is booked.",
+        "operationId": "cancel_dividend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dividend_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dividend Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/capital/dividends/{dividend_id}/pay": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Book the dividend payout, or link the one already booked",
+        "description": "D 2898 / K bank (?dry_run=true previews).",
+        "operationId": "pay_dividend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dividend_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dividend Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/capital/ku31/{year}": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The KU31 status of an inkomst\u00e5r",
+        "description": "Masked identities and blockers.",
+        "operationId": "get_ku31_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The f\u00e5mansf\u00f6retag answer and the KU31 contact person of a year",
+        "description": "The answer a person confirms for the year (field 061 or 062).",
+        "operationId": "save_ku31_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/capital/ku31/{year}/file": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The KU31 XML file for Skatteverket",
+        "description": "For the e-service \"L\u00e4mna kontrolluppgifter\" (fil\u00f6verf\u00f6ring). An owner or administrator only: the file carries full\npersonnummer, read and decrypted here and nowhere else. No API key or agent door.",
+        "operationId": "get_ku31_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commitments": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Everything the Avtal och \u00e5taganden page shows",
+        "description": "The agreements with their next payment and dates, the payments due in the next 90 days and the ones missed lately,\nst\u00e4llda s\u00e4kerheter and eventualf\u00f6rpliktelser with today's note texts, and the group structure.",
+        "operationId": "get_commitments",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/commitments/agreements": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Register an agreement by hand",
+        "description": "Its expected payments and its dates in Viktiga datum are written with it.",
+        "operationId": "create_agreement",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/commitments/agreements/{agreement_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Change a manual agreement",
+        "description": "Its payments and dates follow.",
+        "operationId": "update_agreement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agreement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agreement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commitments/agreements/{agreement_id}/end": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "End a manual agreement",
+        "description": "Default today.",
+        "operationId": "end_agreement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agreement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agreement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commitments/group-links": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Register a parent, subsidiary or associate",
+        "operationId": "create_group_link",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/commitments/group-links/{group_link_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Change a group link, or end it with valid_to",
+        "operationId": "update_group_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commitments/securities": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Register a st\u00e4lld s\u00e4kerhet or an eventualf\u00f6rpliktelse",
+        "operationId": "create_security",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/commitments/securities/{security_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Change a security, or release it with valid_to",
+        "operationId": "update_security",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "security_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Security Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The signed-in user's current company formation, or null",
+        "operationId": "get_current_formation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Start a company formation",
+        "description": "Answers the current one when it already exists, so a double click never makes two.",
+        "operationId": "start_formation",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/page": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "What the start-a-company page opens on",
+        "description": "The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the\nshareholder agreement are on, and the terms a new signup still has to accept.",
+        "operationId": "get_formation_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}": {
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Save the formation's answers (autosave from the interview)",
+        "operationId": "save_formation",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/submitted": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Every founder has signed and the application is sent in",
+        "description": "The deed date becomes the date of the first aktiebok entries; it can never be in the future.",
+        "operationId": "submit_formation",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/setup": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Create the registered company and set it up from the formation",
+        "description": "The one approval after registration. Safe to repeat: a retry continues where an earlier run stopped, and a formation\nalready set up answers its company.",
+        "operationId": "setup_formation",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/skill": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The start-company skill for the founder's own AI assistant",
+        "description": "As a folder in a zip: the skill itself and bolaget.md with this formation's answers, personnummer masked. Claude and other\nassistants install a skill from such a folder.",
+        "operationId": "get_formation_skill",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/documents/{slug}": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "One document of the formation package",
+        "description": "?format=pdf|docx: built from the founder's answers on every request (nothing is stored before the company exists). The\npackage is free; a formation whose answers still break a rule is refused.",
+        "operationId": "get_formation_document",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The company's meetings",
+        "description": "?kind=&fiscal_period_id=",
+        "operationId": "list_meetings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Plan a meeting, an \u00e5rsst\u00e4mma prefilled",
+        "description": "?dry_run=true previews.",
+        "operationId": "create_meeting",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/meetings/{meeting_id}": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "One meeting with its minutes",
+        "description": "In step with its signing.",
+        "operationId": "get_meeting",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Change a meeting whose minutes are unsigned",
+        "operationId": "update_meeting",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Delete a draft meeting",
+        "description": "Held and signed minutes are kept.",
+        "operationId": "delete_meeting",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/bankid": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Send the minutes for BankID signing",
+        "description": "Where signing is open for the company (FORTKNOX_SIGNING_ENABLED and the plan). The PDF is archived; the signers get a\nlink by mail, or the answer carries the link of a signer without an address. The minutes are frozen while the request runs\nand signed when it completes.",
+        "operationId": "request_meeting_bankid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/decisions": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Add or change a decision",
+        "description": "201 for a new decision, 200 for a changed one.",
+        "operationId": "record_decision",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/decisions/{decision_id}": {
+      "delete": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Remove a paragraph from unsigned minutes",
+        "description": "The rest are renumbered.",
+        "operationId": "delete_decision",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          },
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/hold": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Mark the meeting as held",
+        "description": "?dry_run=true previews.",
+        "operationId": "hold_meeting",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/pdf": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The minutes as a PDF",
+        "description": "With the r\u00f6stl\u00e4ngd and, for a st\u00e4mma, the aktiebok as of the meeting day (ABL 7:28, 7:48). An owner or admin gets the\naktiebok with full personnummer, as the aktiebok printout; everyone else masked.",
+        "operationId": "get_meeting_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/meetings/{meeting_id}/sign": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The minutes signed on paper",
+        "description": "multipart/form-data: `signed_on` (YYYY-MM-DD), `signature_names` (who signed) and, optionally, `file`: the signed\nminutes scanned, archived as the signed copy. The elections take effect in the roles and the minutes are frozen.",
+        "operationId": "sign_meeting",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Meeting Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The \u00c4garskatt och n\u00e4rst\u00e5ende page for an inkomst\u00e5r",
+        "description": "?year=YYYY: the K10 underlag per del\u00e4gare, the owner loan register (reconciled today), the 21:10 special list and the\n\u00c5RL 5:18 note of the year, the KU20 status, and whether the caller may download KU20 (an owner or admin: the file carries\npersonnummer). Names and masked identities only.",
+        "operationId": "get_owner_tax",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/owner-tax/k10/{year}/owners/{party_id}": {
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Save what a del\u00e4gare enters for the K10 underlag",
+        "description": "?dry_run=true previews.",
+        "operationId": "set_k10_inputs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax/k10/{year}/owners/{party_id}/pdf": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The K10 underlag of one del\u00e4gare as a PDF",
+        "description": "Every line with its source. Masked identity only: the owner files K10 with their own personnummer.",
+        "operationId": "get_k10_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax/ku20/{year}/file": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The KU20 XML file for Skatteverket",
+        "description": "For the e-service \"L\u00e4mna kontrolluppgifter\" (fil\u00f6verf\u00f6ring). An owner or administrator only: the file carries full\npersonnummer, read and decrypted here and nowhere else. No API key or agent door.",
+        "operationId": "get_ku20_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax/loans": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Register a loan between the company and an owner or related person",
+        "description": "Or security for one (?dry_run=true previews). The l\u00e5nef\u00f6rbud check warns, never refuses; nothing is booked.",
+        "operationId": "create_owner_loan",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bolaget/owner-tax/loans/{loan_id}": {
+      "patch": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Update an owner loan",
+        "description": "Outstanding, terms, exception, repaid or cancelled (?dry_run=true previews).",
+        "operationId": "update_owner_loan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax/loans/{loan_id}/interest": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The interest on an owner loan for an inkomst\u00e5r",
+        "description": "And the tax withheld (KU20 fields 503 and 001; ?dry_run=true previews).",
+        "operationId": "set_owner_loan_interest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Loan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bolaget/owner-tax/special-list/{year}": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The special list of loans to insiders as a PDF",
+        "description": "Loans and security granted under the business-loan exception or a dispensation that were owed in the year (ABL 21:10),\nto keep ten years.",
+        "operationId": "get_special_list",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The company's signing requests, newest first",
+        "description": "?document_id, ?annual_report_version_id (the board's signatures on one locked \u00e5rsredovisning version), ?status. Filters\nthat do not parse are ignored.",
+        "operationId": "list_signing_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Send an archived PDF for BankID signing",
+        "description": "Each signer with an address gets a mail with their own link; the answer carries the link only for a signer no mail\nreached (the URL is the credential).",
+        "operationId": "create_signing_request",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/signing-requests/{signing_request_id}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "One signing request with every signer's status",
+        "description": "Once completed, with the signed PDF and the evidence package. A completed request whose seal never landed is sealed again\nhere.",
+        "operationId": "get_signing_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{signing_request_id}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop an open signing request",
+        "description": "Its links stop working; signatures already made stay. The sender, an owner or an admin.",
+        "operationId": "cancel_signing_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{signing_request_id}/signers/{signer_id}/remind": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Mail a pending signer again",
+        "description": "Once a day at most. The reminder carries a new link and the old one stops working; the answer carries the new link only\nwhen no mail went out.",
+        "operationId": "remind_signer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          },
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/availability": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the active company may do with BankID signing",
+        "description": "`offered`: the feature exists for it; `available`: it may send documents; `arsredovisning`: it may send a locked\n\u00e5rsredovisning to its board. Reading existing requests and their signed copies never depends on it.",
+        "operationId": "get_signing_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/signera/{token}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signer's page shows (signing link)",
+        "description": "What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and\nwhere each stands. No addresses, no personnummer.",
+        "operationId": "signing_link_describe",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signer's page shows (logged-in signer)",
+        "description": "What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and\nwhere each stands. No addresses, no personnummer.",
+        "operationId": "member_signer_describe",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/document": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The PDF being signed, or its signed copy (signing link)",
+        "description": "The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed\ncopy instead (the one every signer was mailed); never the evidence package.",
+        "operationId": "signing_link_document",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/document": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The PDF being signed, or its signed copy (logged-in signer)",
+        "description": "The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed\ncopy instead (the one every signer was mailed); never the evidence package.",
+        "operationId": "member_signer_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/start": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Start a BankID signing (signing link)",
+        "description": "Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each\nstart is a billable TIC session, so a short cooldown applies.",
+        "operationId": "signing_link_start",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/start": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Start a BankID signing (logged-in signer)",
+        "description": "Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each\nstart is a billable TIC session, so a short cooldown applies.",
+        "operationId": "member_signer_start",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/poll": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Where the signer's BankID stands (signing link)",
+        "description": "Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and\nthe one that records the last signature seals the request.",
+        "operationId": "signing_link_poll",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/poll": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Where the signer's BankID stands (logged-in signer)",
+        "description": "Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and\nthe one that records the last signature seals the request.",
+        "operationId": "member_signer_poll",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop the BankID signing in progress (signing link)",
+        "description": "Stop the BankID signing in progress; a new one can start.",
+        "operationId": "signing_link_cancel_session",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop the BankID signing in progress (logged-in signer)",
+        "description": "Stop the BankID signing in progress; a new one can start.",
+        "operationId": "member_signer_cancel_session",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/decline": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Decline to sign (signing link)",
+        "description": "The signer declines, with an optional reason; the request closes.",
+        "operationId": "signing_link_decline",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/decline": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Decline to sign (logged-in signer)",
+        "description": "The signer declines, with an optional reason; the request closes.",
+        "operationId": "member_signer_decline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/page": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signing page of a logged-in signer opens on",
+        "description": "The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's\n\u00e5rsredovisning the fiscal year whose workspace comes next (the page builds the link and its text).",
+        "operationId": "member_signer_page",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifiera": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Whether a file is a copy signed here",
+        "description": "Public, no account: the page hashes the file in the browser and sends only the SHA-256. Answers {found: false} or what the\ncopy's own Signeringsbevis page prints.",
+        "operationId": "verify_signed_copy",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -1,12 +1,12 @@
 """Ports of src/lib/email/__tests__/signing-request-templates.test.ts, signing-completed-templates.test.ts and
 signing-mail-sender.test.ts.
 
-The mails print through corporate's signing leaves (format_signing_moment, format_signing_short_moment,
-company_initials, mail_logo), PortStubs until corporate.api.07: they are stood in with the answers the TS gives for
-these inputs (needs_stub). format_signing_deadline is platform's own and runs for real.
+The mails print through corporate's signing leaves (api.signing.format and api.signing.logo); only resolve_signing_logo, which fetches the
+logo, is replaced, as in the TS.
 """
 
 import re
+from contextlib import nullcontext
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
@@ -29,21 +29,11 @@ from api.mailer.signing_request_templates import (
   generate_signing_request_email_text,
 )
 from api.signing import brand as signing_brand
-from api.signing import format as signing_format
 from api.signing import logo as signing_logo
 from api.signing.brand import SigningSenderBrand
 from api.signing.logo import MailLogo, SigningLogo
 
-_MOMENTS = {"2026-10-17T12:05:00.000Z": "17 oktober 2026 kl. 14:05"}
-_SHORT_MOMENTS = {"2026-10-17T11:00:00.000Z": "17 okt 2026, 13:00", "2026-10-17T12:05:00.000Z": "17 okt 2026, 14:05"}
 _DASHES = re.compile("[–—]")
-
-
-@pytest.fixture(autouse=True)
-def signing_leaves(monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.setattr(signing_format, "format_signing_moment", lambda iso: _MOMENTS[iso])
-  monkeypatch.setattr(signing_format, "format_signing_short_moment", lambda iso: _SHORT_MOMENTS[iso])
-  monkeypatch.setattr(signing_logo, "company_initials", lambda name: {"Bolaget & Co AB": "BC"}[name])
 
 
 REQUEST = SigningRequestEmailData(
@@ -208,6 +198,8 @@ class TestSigningCompletedMail:
 
 _BRAND = cast(Any, SimpleNamespace(app_name="Byrån Ekonomi", domain="ekonomi.byran.se"))
 _LOGO_URL = "https://storage.example.test/logos/c/logo-1.png"
+# The reads are replaced; only the savepoint around them is asked of the session.
+_SESSION: Any = SimpleNamespace(begin_nested=nullcontext)
 _NO_BRAND = BrandSender(from_name=None, from_address=None, reply_to=None, brand=None)
 
 
@@ -219,7 +211,7 @@ def mail_identity(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
   async def get_sender_for_company(company_id: Any) -> BrandSender:
     return state["sender"]
 
-  async def signing_sender_brand(company_id: Any) -> SigningSenderBrand:
+  async def signing_sender_brand(company_id: Any, *, session: Any) -> SigningSenderBrand:
     state["calls"].append(("brand", company_id))
     if isinstance(state["brand"], BaseException):
       raise state["brand"]
@@ -231,14 +223,9 @@ def mail_identity(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
       raise state["logo"]
     return state["logo"]
 
-  # mailLogo scales the 494x505 PNG to the mail's 48 px box: 47x48 (corporate's leaf, stood in).
-  def mail_logo(logo_url: str | None, logo: SigningLogo | None) -> MailLogo | None:
-    return MailLogo(src=logo_url, width=47, height=48) if logo_url and logo else None
-
   monkeypatch.setattr(brand_sender, "get_sender_for_company", get_sender_for_company)
   monkeypatch.setattr(signing_brand, "signing_sender_brand", signing_sender_brand)
   monkeypatch.setattr(signing_logo, "resolve_signing_logo", resolve_signing_logo)
-  monkeypatch.setattr(signing_logo, "mail_logo", mail_logo)
   return state
 
 
@@ -261,7 +248,7 @@ class TestSigningFromIdentity:
 class TestResolveSigningMailIdentity:
   @pytest.mark.asyncio
   async def test_answers_the_sender_the_platform_and_the_logo_at_its_mail_size(self, mail_identity: dict[str, Any]) -> None:
-    assert await resolve_signing_mail_identity("company-1", "Arcim Technology AB") == SigningMailIdentity(
+    assert await resolve_signing_mail_identity(_SESSION, "company-1", "Arcim Technology AB") == SigningMailIdentity(
       from_name="Arcim Technology AB via Accounted",
       from_address=None,
       reply_to=None,
@@ -274,9 +261,9 @@ class TestResolveSigningMailIdentity:
   @pytest.mark.asyncio
   async def test_still_mails_with_initials_when_the_logo_or_the_brand_lookup_fails(self, mail_identity: dict[str, Any]) -> None:
     mail_identity["logo"] = TimeoutError("timeout")
-    assert (await resolve_signing_mail_identity("company-1", "Bolaget AB")).logo is None
+    assert (await resolve_signing_mail_identity(_SESSION, "company-1", "Bolaget AB")).logo is None
     mail_identity["brand"] = RuntimeError("db down")
     mail_identity["sender"] = BrandSender(from_name="Byrån Ekonomi", from_address=None, reply_to="kontakt@byran.se", brand=_BRAND)
-    assert await resolve_signing_mail_identity("company-1", "Bolaget AB") == SigningMailIdentity(
+    assert await resolve_signing_mail_identity(_SESSION, "company-1", "Bolaget AB") == SigningMailIdentity(
       from_name="Byrån Ekonomi", from_address=None, reply_to="kontakt@byran.se", platform_name="Byrån Ekonomi", logo=None
     )

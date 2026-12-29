@@ -1,0 +1,88 @@
+"""Parity of corporate.api.02 (part 2) with Accounted: the aktiebok as CSV, how a kontrolluppgift names its recipient, the minutes (their
+sentences, their content and what their PDF prints), what an election does to the roles and the disposition sentence.
+docs/port/tools/parity/record_corporate_api02_minutes.py records the fixtures."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, cast
+
+from api.corporate import disposition_sentence
+from api.corporate.capital import ku31
+from api.corporate.csv_export import aktiebok_csv
+from api.corporate.meetings.effects import changes_roles, register_effects_from
+from api.corporate.meetings.minutes_pdf import render_minutes_html
+from api.corporate.meetings.minutes_pdf_data import build_minutes_pdf_data, minutes_filename
+from api.corporate.meetings.minutes_text import decision_text
+from api.corporate.meetings.rules import DecisionShape
+from api.tests.parity.conftest import ParityCase, load_parity, parity_diff
+from api.tests.parity.corporate.printed import printed_pages
+
+
+def _cases(name: str) -> list[ParityCase]:
+  cases = load_parity(f"corporate/minutes_{name}.expected.json.gz").cases
+  assert cases
+  return cases
+
+
+def _doubles(value: Any) -> Any:
+  """Recorded terms as they are read from the database (JSON numbers)."""
+  if isinstance(value, dict):
+    return {key: _doubles(item) for key, item in value.items()}
+  if isinstance(value, list):
+    return [_doubles(item) for item in value]
+  return float(value) if isinstance(value, Decimal) else value
+
+
+def _stored(decision: dict[str, Any]) -> dict[str, Any]:
+  return {**decision, "payload": _doubles(decision["payload"])}
+
+
+def test_the_aktiebok_as_csv() -> None:
+  for case in _cases("csv"):
+    assert aktiebok_csv(*case.args) == case.result
+
+
+def test_the_recipient_of_a_kontrolluppgift() -> None:
+  for case in _cases("recipient"):
+    name, personnummer, party = case.args
+    identity = ku31.ku_recipient_identity("p", name, {"p": personnummer} if personnummer else {}, {"p": party} if party else {})
+    assert not parity_diff({"split": list(ku31.split_name(name)), "identity": identity}, case.result, str(case.args))
+
+
+def test_the_time_a_file_was_made() -> None:
+  for case in _cases("timestamp"):
+    assert ku31.stockholm_timestamp(datetime.fromisoformat(case.args[0])) == case.result
+
+
+def test_the_sentence_of_every_kind_of_decision() -> None:
+  texts = set()
+  for case in _cases("text"):
+    decision, ctx = case.args
+    assert decision_text(_stored(decision), ctx) == case.result, case.args
+    texts.add(case.result)
+  assert len(texts) > 200
+
+
+def test_what_the_elections_do_to_the_roles() -> None:
+  for case in _cases("effects"):
+    roles, decisions, meeting_date = case.args
+    view = register_effects_from(roles, [cast(DecisionShape, _stored(d)) for d in decisions], meeting_date)
+    assert not parity_diff(view, case.result["view"], str(case.args))
+    assert changes_roles(view) is case.result["changes"]
+
+
+def test_the_disposition_sentence() -> None:
+  for case in _cases("sentence"):
+    stored, dividend = case.args
+    assert (stored is not None and disposition_sentence.is_generated_disposition_text(stored)) is case.result["generated"], stored
+    assert disposition_sentence.proposal_text_without_amounts(stored, dividend) == case.result["without"]
+    assert disposition_sentence.stated_dividend(dividend) == case.result["stated"]
+
+
+def test_the_content_and_the_pages_of_the_minutes() -> None:
+  for case in _cases("minutes"):
+    view, company, generated_at = case.args
+    data = build_minutes_pdf_data(view, company, generated_at)
+    assert not parity_diff(data, case.result["data"], str(view))
+    assert minutes_filename(view) == case.result["filename"]
+    assert printed_pages(render_minutes_html(data)) == case.result["pages"]

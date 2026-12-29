@@ -1,0 +1,10 @@
+{#- The BankID mark (api.signing.bankid_mark) as an inline drawing. -#}
+{% macro drawing(paths, view_box, width, height) %}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="{{ view_box }}" width="{{ width }}pt" height="{{ height }}pt" style="width: {{ width }}pt; height: {{ height }}pt">
+{% for d in paths %}
+<path d="{{ d }}" fill="#1c1b19"/>
+{% endfor %}
+</svg>
+{% endmacro %}
+{% macro symbol(mark, size) %}{{ drawing(mark.BANKID_SYMBOL_PATHS, mark.BANKID_SYMBOL_VIEWBOX, size, size * 8.6 / 12.2) }}{% endmacro %}
+{% macro whole(mark, size) %}{{ drawing(mark.BANKID_SYMBOL_PATHS + mark.BANKID_WORDMARK_PATHS, mark.BANKID_VIEWBOX, size, size) }}{% endmacro %}

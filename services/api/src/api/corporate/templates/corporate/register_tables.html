@@ -1,0 +1,41 @@
+{#- The tables the aktiebok and a holder's extract share (ShareRows and History of src/lib/bolaget/pdf.tsx). -#}
+{% macro share_rows(rows, count, range_label) %}
+<table>
+  <colgroup><col style="width: 13%"><col style="width: 7%"><col style="width: 5%"><col style="width: 19%"><col style="width: 13%"><col style="width: 23%"><col style="width: 10%"><col style="width: 10%"></colgroup>
+  <thead>
+    <tr><th>Aktienummer</th><th class="count">Antal</th><th>Serie</th><th>Ägare</th><th>Person-/orgnr</th><th>Postadress</th><th>Aktiebrev</th><th>Anteckningar</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ range_label(row.range_start, row.range_end) }}</td>
+      <td class="count">{{ count(row["count"]) }}</td>
+      <td>{{ row.class_code }}</td>
+      <td>{{ row.holder_name }}{{ " *" if row.board_flag }}</td>
+      <td>{{ row.identity }}</td>
+      <td>{{ row.address }}</td>
+      <td>{{ "Nej" if row.aktiebrev is none else row.aktiebrev }}</td>
+      <td>{{ row.notes | join("; ") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% macro history(rows) %}
+<table>
+  <colgroup><col style="width: 6%"><col style="width: 11%"><col style="width: 11%"><col style="width: 72%"></colgroup>
+  <thead>
+    <tr><th>Nr</th><th>Datum</th><th>Införd</th><th>Anteckning</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.event_number }}</td>
+      <td>{{ row.event_date }}</td>
+      <td>{{ row.entered_on }}</td>
+      <td{% if row.voided %} class="struck"{% endif %}>{{ row.text }}{{ " (rättad)" if row.voided }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

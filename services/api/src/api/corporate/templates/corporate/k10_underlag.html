@@ -1,0 +1,38 @@
+{#- The K10 underlag of one delägare (K10UnderlagPDF of src/lib/bolaget/owner-tax/pdf.tsx). -#}
+{% extends "corporate/owner_tax_base.html" %}
+{% import "corporate/running.html" as shared %}
+{% set owner, year = data.owner, data.year %}
+{% set title = "Underlag K10 " ~ year.income_year ~ " " ~ owner.name %}
+{% block own_style %}
+th.number, td.number { padding-right: 8pt; }
+/* The heading row is printed once, as react-pdf did. */
+thead { display: table-row-group; }
+{% endblock %}
+{% block body %}
+<section>
+  {{ shared.running(company_line, "Inkomstår " ~ year.income_year, "Utskrivet " ~ data.generated_at) }}
+  <div class="title">Underlag för K10, inkomstår {{ year.income_year }}</div>
+  <div class="subtitle">{{ owner.name }}{% if owner.identity %}, {{ owner.identity }}{% endif %}. Kvalificerade andelar i fåmansföretag (3:12-reglerna efter SFS 2025:1361).</div>
+  <div>Bolaget {{ "är" if year.famansforetag.value else "är inte" }} ett fåmansföretag {{ year.income_year }}{{ " (bekräftat)" if year.famansforetag.confirmed else " enligt aktieboken (inte bekräftat)" }}. Aktier vid årets ingång: {{ number(owner.shares_at_start) }} av {{ number(year.total_shares_at_start) }}.</div>
+  <div class="section">Beräkning</div>
+  <table>
+    <colgroup><col style="width: 42%"><col style="width: 18%"><col style="width: 40%"></colgroup>
+    <thead>
+      <tr><th>Rad</th><th class="number">Belopp</th><th>Källa</th></tr>
+    </thead>
+    <tbody>
+      {% for line in owner.result.lines %}
+      <tr{% if line.key in total_keys %} class="total"{% endif %}><td>{{ line.label_sv }}</td><td class="number">{{ amount(line.amount, line.unit) }}</td><td>{{ line.detail_sv }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if owner.warnings %}
+  <div class="section">Att kontrollera</div>
+  {% for warning in owner.warnings %}
+  <div class="note">{{ warning.message_sv }}</div>
+  {% endfor %}
+  {% endif %}
+  <div class="section">Om underlaget</div>
+  <div class="note">Underlaget är beräknat av Fortknox ur bolagets aktiebok, utdelningar, lönekörningar och aktieägartillskott, med de belopp du själv har angett. Delägaren lämnar blankett K10 till Skatteverket med sin inkomstdeklaration och ansvarar för uppgifterna. Takbeloppet för utdelning som beskattas i tjänst gäller per år för all utdelning från fåmansföretag; beräkningen här ser bara det här bolaget.</div>
+</section>
+{% endblock %}

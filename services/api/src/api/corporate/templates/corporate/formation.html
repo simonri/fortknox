@@ -1,0 +1,88 @@
+{#- A document of the formation package (port of src/lib/formation/pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set title = doc.title %}
+{% block head %}<meta name="author" content="Fortknox"><meta name="generator" content="Fortknox">{% endblock %}
+{% block style %}
+@page { margin: 48pt 56pt 64pt; }
+@page { @bottom-center { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 28pt; } }
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; font-size: 10pt; line-height: 1.4; color: #17140f; }
+div, td, th { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
+section, .list, .list-row, .fields, .field, .signers, .signer { white-space: normal; }
+.footer { position: running(footer); display: flex; justify-content: space-between; padding-top: 6pt; border-top: 0.5pt solid #d9d4cc; font-size: 7.5pt; color: #6b655c; text-align: left; }
+.pages { flex: none; padding-left: 12pt; }
+.pages::after { content: counter(page) " / " counter(pages); }
+.title { font-size: 18pt; font-weight: 700; line-height: 1.2; margin-bottom: 8pt; }
+.subtitle { color: #6b655c; margin-bottom: 20pt; }
+.no-subtitle { height: 12pt; }
+.heading { font-size: 11.5pt; font-weight: 700; margin-top: 14pt; margin-bottom: 5pt; break-after: avoid; }
+.para { margin-bottom: 6pt; }
+.muted { color: #6b655c; }
+.bold { font-weight: 700; }
+.list { margin-bottom: 6pt; }
+.list-row { display: flex; margin-bottom: 3pt; break-inside: avoid; }
+.list-mark { width: 16pt; flex: none; }
+.list-text { flex: 1; }
+table { table-layout: fixed; margin-top: 2pt; margin-bottom: 8pt; }
+tr { break-inside: avoid; }
+th { padding: 3pt 6pt 3pt 0; border-bottom: 0.75pt solid #6b655c; font-size: 8.5pt; font-weight: 700; color: #6b655c; }
+td { padding: 3pt 6pt 3pt 0; border-bottom: 0.5pt solid #d9d4cc; font-size: 9.5pt; }
+.fields { margin-bottom: 8pt; }
+.field { display: flex; padding: 4pt 0; border-bottom: 0.5pt solid #d9d4cc; break-inside: avoid; }
+.field-label { width: 40%; flex: none; padding-right: 8pt; color: #6b655c; }
+.field-value { width: 60%; flex: none; }
+.signers { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.signer { width: 260pt; margin-top: 28pt; break-inside: avoid; }
+.sign-line { height: 22pt; margin-bottom: 4pt; border-bottom: 0.75pt solid #17140f; }
+{% endblock %}
+{% block body %}
+<section>
+  <div class="footer"><div>{{ doc.get("footer", doc.title) }}</div><div class="pages"></div></div>
+  <div class="title">{{ doc.title }}</div>
+  {% if doc.get("subtitle") %}
+  <div class="subtitle">{{ doc.subtitle }}</div>
+  {% else %}
+  <div class="no-subtitle"></div>
+  {% endif %}
+  {% for block in doc.blocks %}
+  {% if block.kind == "heading" %}
+  <div class="heading">{{ block.text }}</div>
+  {% elif block.kind == "paragraph" %}
+  <div class="para{{ ' muted' if block.get('muted') }}{{ ' bold' if block.get('bold') }}">{{ block.text }}</div>
+  {% elif block.kind == "list" %}
+  <div class="list">
+    {% for item in block["items"] %}
+    <div class="list-row"><div class="list-mark">{{ loop.index ~ "." if block.get("ordered") else "•" }}</div><div class="list-text">{{ item }}</div></div>
+    {% endfor %}
+  </div>
+  {% elif block.kind == "table" %}
+  {% set given = block.get("widths") %}
+  {% set widths = given if given and given | length == block.head | length else [1] * block.head | length %}
+  <table>
+    <colgroup>{% for width in widths %}<col style="width: {{ width / widths | sum * 100 }}%">{% endfor %}</colgroup>
+    <tr>{% for cell in block.head %}<th>{{ cell }}</th>{% endfor %}</tr>
+    {% for row in block.rows %}
+    <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  {% elif block.kind == "fields" %}
+  <div class="fields">
+    {% for row in block.rows %}
+    <div class="field"><div class="field-label">{{ row.label }}</div><div class="field-value">{{ row.value }}</div></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="signers">
+    {% for person in block.people %}
+    <div class="signer">
+      <div class="sign-line"></div>
+      <div class="bold">{{ person.name }}</div>
+      {% if person.get("caption") %}
+      <div class="muted">{{ person.caption }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endblock %}

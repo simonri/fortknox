@@ -476,19 +476,19 @@ channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/
 channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,todo,
 channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,scripts/digital-mailboxes/probe.ts,todo,
 company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,todo,
-corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,todo,
-corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,src/lib/bolaget/meetings/payloads.ts,todo,
-corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,todo,
-corporate.api.04,corporate,api,5,16,3368,src/lib/bolaget/owner-tax/ku20-xml.ts,src/lib/bolaget/register-state.ts,todo,
-corporate.api.05,corporate,api,5,16,3436,src/lib/bolaget/roles.ts,src/lib/commitments/securities.ts,todo,
-corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,todo,
-corporate.api.07,corporate,api,5,19,3157,src/lib/signing/bankid-provider.ts,src/lib/signing/visible-data.ts,todo,
-corporate.script.01,corporate,script,5,1,89,scripts/smoke-signing-seal.ts,scripts/smoke-signing-seal.ts,todo,
-corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,todo,
-corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.tsx,src/components/bolaget/OwnerTax.tsx,todo,
-corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,todo,
-corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,todo,
-corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,todo,
+corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
+corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,src/lib/bolaget/meetings/payloads.ts,done,
+corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,done,
+corporate.api.04,corporate,api,5,16,3368,src/lib/bolaget/owner-tax/ku20-xml.ts,src/lib/bolaget/register-state.ts,done,
+corporate.api.05,corporate,api,5,16,3436,src/lib/bolaget/roles.ts,src/lib/commitments/securities.ts,done,
+corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,done,
+corporate.api.07,corporate,api,5,19,3157,src/lib/signing/bankid-provider.ts,src/lib/signing/visible-data.ts,done,parts 1 and 2
+corporate.script.01,corporate,script,5,1,89,scripts/smoke-signing-seal.ts,scripts/smoke-signing-seal.ts,done,
+corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,done,parts 1 and 2
+corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.tsx,src/components/bolaget/OwnerTax.tsx,done,parts 1 and 2
+corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,done,
+corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,done,"parts 1, 2 and 3"
+corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,done,
 import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,todo,
 import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,src/lib/import/bank-file/workbook.ts,todo,
 import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,todo,
@@ -543,7 +543,7 @@ bookkeeping.tests.06,bookkeeping,tests,1,8,2906,tests/pg/journal-entry-verified-
 bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg.test.ts,tests/pg/voucher-vat-impact-shapes.pg.test.ts,done,8 of 8 file rows closed (4 by part 1; 3 by part 2; 1 early by bookkeeping.delta.26); cases 58/62 (part 1: 22/25; part 2: 11/11; delta.26: 25/26); dropped: 4 cases on SQL grants
 channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
 closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,done,13/13 rows; no stubs
-corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
+corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,done,parts 1 and 2
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,

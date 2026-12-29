@@ -31,8 +31,6 @@ pytestmark = pytest.mark.asyncio
 TODAY = "2026-02-01"
 GENERATED_AT = "2026-02-01T10:00:00.000Z"
 
-needs_share_register = pytest.mark.needs_stub("api.corporate.service.load_share_capital_reconciliation")
-
 type Books = dict[str, list[LedgerRow]]
 
 
@@ -157,14 +155,12 @@ class TestTheAktiekapitalNoteAgainstTheAktiebok:
       )
     return await build(session, company)
 
-  @needs_share_register
   async def test_warns_when_the_settings_and_the_aktiebok_disagree(self, session: AsyncSession) -> None:
     mismatch = issue(await self._model(session, 500), self.MISMATCH)
     assert mismatch["severity"] == "warning"
     assert "(250)" in mismatch["message"]
     assert "(500)" in mismatch["message"]
 
-  @needs_share_register
   async def test_says_nothing_when_they_agree(self, session: AsyncSession) -> None:
     assert self.MISMATCH not in codes(await self._model(session, 250))
 

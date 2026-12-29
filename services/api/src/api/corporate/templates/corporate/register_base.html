@@ -1,0 +1,26 @@
+{#- What the aktiebok and a holder's extract share (the styles, ShareRows and History of src/lib/bolaget/pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% import "corporate/running.html" as shared %}
+{% block head %}<meta name="author" content="{{ data.company.name }}">{% endblock %}
+{% block style %}
+{{ shared.running_style(40, 36, 56) }}
+@page { size: A4 landscape; }
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; font-size: 8.5pt; color: #000; }
+div, td, th { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
+section, .keep, .class { white-space: normal; }
+section + section { break-before: page; }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #444; margin-bottom: 14pt; }
+.section { font-size: 10.5pt; font-weight: 700; margin-top: 14pt; margin-bottom: 6pt; }
+.small { font-size: 7.5pt; color: #555; }
+.footnote { margin-top: 4pt; }
+.class { margin-bottom: 4pt; }
+.keep { break-inside: avoid; }
+table { table-layout: fixed; }
+tr { break-inside: avoid; }
+th { padding: 0 0 3pt; border-bottom: 0.75pt solid #555; font-weight: 700; }
+td { padding: 3pt 0; border-bottom: 0.25pt solid #ccc; }
+th.number, td.number { text-align: right; }
+th.count, td.count { text-align: right; padding-right: 4pt; }
+td.struck { color: #888; text-decoration: line-through; }
+{% endblock %}

@@ -26,7 +26,7 @@ src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,3
 src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,done,apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts; cases 3/3 (wait for their subjects)
 src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
-src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
+src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
 src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
@@ -125,11 +125,11 @@ src/app/api/billing/__tests__/portal.test.ts,test,billing,12,277,todo,
 src/app/api/billing/__tests__/status.test.ts,test,billing,31,604,todo,
 src/app/api/billing/__tests__/usage.test.ts,test,billing,7,128,todo,
 src/app/api/billing/usage/requests/__tests__/route.test.ts,test,billing,4,78,todo,
-src/app/api/bolaget/__tests__/admin-doors.test.ts,test,corporate,1,202,todo,
-src/app/api/bolaget/__tests__/routes.test.ts,test,corporate,30,376,todo,
-src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,todo,
-src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,corporate,23,216,todo,
-src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,corporate,27,281,todo,
+src/app/api/bolaget/__tests__/admin-doors.test.ts,test,corporate,1,202,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+src/app/api/bolaget/__tests__/routes.test.ts,test,corporate,30,376,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,corporate,23,216,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,corporate,27,281,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,ledger,4,106,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 4/4
 src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,ledger,5,95,done,"services/api/src/api/tests/ledger/test_oss_countries_route.py; cases 5/5 (404, bad country and success needs_stub on api.vat.service.set_oss_account_countries)"
@@ -245,7 +245,7 @@ src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,d
 src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the two runs in test_collections_sync.py TestTheCron
-src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
+src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
 src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
@@ -367,7 +367,7 @@ src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,test,webs
 src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,test,webshops,2,99,todo,
 src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,266,todo,
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,todo,
-src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,todo,
+src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
 src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,agent,5,84,todo,
 src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
 src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,todo,
@@ -690,10 +690,10 @@ src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,tes
 src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4 (a comment's dash only)
 src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,tenancy,13,179,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestSkattekontoAccount (+1: ?view=account); cases 13/13 (+1) (the SKATTEKONTO_* statuses behind the pin of structured-errors.ts)
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
-src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,todo,
-src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,
-src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,todo,
-src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,todo,
+src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,done,cases 29/29 (test_tax_payment_status_route.py)
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
@@ -967,7 +967,7 @@ src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,do
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,done,cases 10/10 (test_validate_endpoint.py)
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
-src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
+src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
 src/app/api/webhooks/kivra/__tests__/route.test.ts,test,events,5,80,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestKivraWebhook); cases 5/5 (4 needs_stub on the channels parser and Kivra signature)
@@ -1030,8 +1030,8 @@ src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/bank-feed/verification-mail.test.ts)
 src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
-src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo,
-src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
+src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
+src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
 src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,done,apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 25/25; at head by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/accrual-period-control.test.ts,test,bookkeeping,7,80,done,new at f55bc8614; apps/web/src/components/bookkeeping/accrual-period-control.test.ts (vitest); cases 7/7; bookkeeping.delta.07
@@ -2373,30 +2373,30 @@ src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,clo
 src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
 src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
 src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
-src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
-src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,
-src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,todo,
-src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,todo,
-src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,todo,
-src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,todo,
-src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,todo,
-src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
-src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,todo,
-src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,todo,
-src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,todo,
-src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,todo,
-src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,todo,
-src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,todo,
-src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,todo,
-src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,todo,
-src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,todo,
-src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,corporate,6,118,todo,
-src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,corporate,9,122,todo,
-src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,corporate,3,79,todo,
-src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,corporate,3,43,todo,
-src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,corporate,8,86,todo,
-src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,corporate,6,67,todo,
-src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,corporate,16,289,todo,
+src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
+src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
+src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py; the pdf data (8) and csv (1) cases unskipped by corporate.api.04
+src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
+src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
+src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
+src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
+src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
+src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
+src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
+src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
+src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
+src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
+src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
+src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
+src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
+src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,corporate,6,118,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
+src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,corporate,9,122,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
+src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,corporate,3,79,done,cases 3/3: services/api/src/api/tests/corporate/test_ku20_xml.py
+src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,corporate,3,43,done,cases 3/3: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,corporate,8,86,done,cases 8/8: services/api/src/api/tests/corporate/test_loan_ban.py
+src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,corporate,6,67,done,cases 6/6: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,corporate,16,289,done,cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,bookkeeping,2,63,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,bookkeeping,12,168,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
 src/lib/booking-review/__tests__/match.test.ts,test,bookkeeping,18,250,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
@@ -2761,10 +2761,10 @@ src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 
 src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
-src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,todo,
-src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,todo,
-src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,todo,
-src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,todo,
+src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
 src/lib/community/__tests__/discord-invite.test.ts,test,agent,3,32,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,done,services/api/src/api/tests/tenancy/test_accounting_method_change.py against real Postgres; cases 12/12; ported early by tenancy.delta.07
@@ -3055,9 +3055,9 @@ src/lib/email/__tests__/reminder-templates.test.ts,test,platform,5,53,done,platf
 src/lib/email/__tests__/send-attest-batch.test.ts,test,platform,6,93,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 6/6
 src/lib/email/__tests__/send-signing-completed.test.ts,test,platform,4,66,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 4/4
 src/lib/email/__tests__/send-signing-request.test.ts,test,platform,3,69,done,services/api/src/api/tests/platform/test_mail_send_attest_and_signing.py; cases 3/3
-src/lib/email/__tests__/signing-completed-templates.test.ts,test,platform,5,72,done,"services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5 (4 needs_stub: format_signing_moment, format_signing_short_moment and company_initials stood in (corporate.api.07))"
-src/lib/email/__tests__/signing-mail-sender.test.ts,test,platform,4,76,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4 (2 needs_stub: mail_logo stood in (corporate.api.07); signing_sender_brand takes the company id alone)
-src/lib/email/__tests__/signing-request-templates.test.ts,test,platform,10,109,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10 (2 needs_stub: company_initials stood in (corporate.api.07))
+src/lib/email/__tests__/signing-completed-templates.test.ts,test,platform,5,72,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 5/5
+src/lib/email/__tests__/signing-mail-sender.test.ts,test,platform,4,76,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 4/4
+src/lib/email/__tests__/signing-request-templates.test.ts,test,platform,10,109,done,services/api/src/api/tests/platform/test_signing_mail_templates.py; cases 10/10
 src/lib/email/__tests__/standard-webhook.test.ts,test,platform,8,128,done,services/api/src/api/tests/platform/test_mail_standard_webhook.py; cases 8/8
 src/lib/email/__tests__/user-text.test.ts,test,platform,11,63,done,services/api/src/api/tests/platform/test_mail_user_text.py; cases 11/11
 src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,pg_test,mcp,4,113,delta,delta b0b481b9d..f55bc8614: +15/-7; services/api/src/api/tests/integrity/test_pg_capability_grants_connector.py; cases 4/4 (company_has_capability is dropped: the resolver is api.companies.service.has_capability)
@@ -3140,10 +3140,10 @@ src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,done,services/api/sr
 src/lib/forecast/__tests__/project.test.ts,test,reports,7,106,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
 src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
 src/lib/forecast/__tests__/report-view.test.ts,test,reports,12,159,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
-src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,todo,
-src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,todo,
-src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,todo,
-src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,todo,
+src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
+src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,agent,13,218,todo,
 src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20
@@ -4482,23 +4482,23 @@ src/lib/settings/__tests__/first-sentence.test.ts,test,tenancy,10,95,done,apps/w
 src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,54,done,"delta b0b481b9d..f55bc8614: +7/-0; apps/web/src/lib/settings/mcp-connections.test.ts (vitest); cases 7/7, ported early by tenancy.delta.04"
 src/lib/settings/__tests__/save-error.test.ts,test,tenancy,3,38,done,apps/web/src/lib/settings/save-error.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/settings-save-doors.test.ts,test,tenancy,1,35,done,apps/web/src/lib/settings/settings-save-doors.test.ts; cases 1/1
-src/lib/signing/__tests__/bankid-provider.test.ts,test,corporate,8,89,todo,
-src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,todo,
-src/lib/signing/__tests__/ceremony.test.ts,test,corporate,49,652,todo,
-src/lib/signing/__tests__/certificate-pdf.test.ts,test,corporate,8,76,todo,
-src/lib/signing/__tests__/check-signers.test.ts,test,corporate,2,37,todo,
-src/lib/signing/__tests__/fixtures.ts,test,corporate,0,115,todo,
-src/lib/signing/__tests__/logo.test.ts,test,corporate,7,85,todo,
-src/lib/signing/__tests__/pades-seal.test.ts,test,corporate,10,138,todo,
-src/lib/signing/__tests__/requests.test.ts,test,corporate,42,673,todo,
-src/lib/signing/__tests__/seal-fixture.ts,test,corporate,0,78,todo,
-src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,corporate,7,205,todo,
-src/lib/signing/__tests__/seal.test.ts,test,corporate,22,406,todo,
-src/lib/signing/__tests__/signable-file.test.ts,test,corporate,7,49,todo,
-src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,todo,
-src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,todo,
-src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,todo,
-src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,todo,
+src/lib/signing/__tests__/bankid-provider.test.ts,test,corporate,8,89,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py
+src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+src/lib/signing/__tests__/ceremony.test.ts,test,corporate,49,652,done,cases 49/49: services/api/src/api/tests/corporate/test_signing_ceremony.py (real rows; the seal stubbed as in the TS)
+src/lib/signing/__tests__/certificate-pdf.test.ts,test,corporate,8,76,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py (+3 on the printed PDF)
+src/lib/signing/__tests__/check-signers.test.ts,test,corporate,2,37,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
+src/lib/signing/__tests__/fixtures.ts,test,corporate,0,115,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
+src/lib/signing/__tests__/logo.test.ts,test,corporate,7,85,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py
+src/lib/signing/__tests__/pades-seal.test.ts,test,corporate,10,138,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
+src/lib/signing/__tests__/requests.test.ts,test,corporate,42,673,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
+src/lib/signing/__tests__/seal-fixture.ts,test,corporate,0,78,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
+src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,corporate,7,205,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
+src/lib/signing/__tests__/seal.test.ts,test,corporate,22,406,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
+src/lib/signing/__tests__/signable-file.test.ts,test,corporate,7,49,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
+src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,done,cases 14/14 (apps/web bank-counterpart.test.ts)
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,skatteverket,4,58,done,cases 4/4 (test_connection_state.py)
 src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,done,cases 5/5 (test_format.py)
@@ -5072,7 +5072,7 @@ tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,banking,4,238,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
-tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
+tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,done,"cases 22/22 (test_pg_bolaget_registers.py; RLS on company_scope and the writer-role trigger, the owner-or-admin policies as api.corporate.share_register's FORBIDDEN; dropped under PLAN 4.1 step 4: the 42501 of a member on party_person_private, a member's DELETE of a share class)"
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
 tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13; grants case dropped (PLAN 4.1 step 4)
 tests/pg/booking-review-rules.pg.test.ts,pg_test,platform,22,729,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22 (23 its; the manifest counts 22), all run since bookkeeping.api.13; grant/direct-write halves dropped (PLAN 4.1 step 4)"
@@ -5099,7 +5099,7 @@ tests/pg/byra-client-number.pg.test.ts,pg_test,tenancy,7,162,done,"services/api/
 tests/pg/byra-recurring-tasks.pg.test.ts,pg_test,invoicing,22,479,done,services/api/src/api/tests/tenancy/test_pg_byra_recurring_tasks.py; cases 21/22. Dropped: anon has no grant on either table (PLAN 4.1 step 4: no database roles). RLS and missing-grant refusals run through api.teams.tasks.write
 tests/pg/byra-task-agent-doors.pg.test.ts,pg_test,agent,6,221,todo,
 tests/pg/capability-collections-seed.pg.test.ts,pg_test,platform,5,281,done,services/api/src/api/tests/integrity/test_pg_capability_collections_seed.py; cases 4/5 (4 its; 1 behind_pin: tenancy keys.ts delta)
-tests/pg/capability-signing-seed.pg.test.ts,pg_test,corporate,4,180,todo,
+tests/pg/capability-signing-seed.pg.test.ts,pg_test,corporate,4,180,done,cases 4/4 (test_pg_capability_signing_seed.py; the backfill INSERT verbatim)
 tests/pg/capital-events.pg.test.ts,pg_test,platform,12,241,done,services/api/src/api/tests/integrity/test_pg_capital_events.py; cases 12/12
 tests/pg/card-account-kind.pg.test.ts,pg_test,platform,16,301,done,services/api/src/api/tests/integrity/test_pg_card_account_kind.py; cases 16/16
 tests/pg/cash-account-ledger-evidence.pg.test.ts,pg_test,banking,23,638,done,services/api/src/api/tests/banking/test_pg_cash_account_ledger_evidence.py; cases 22/23: the anon EXECUTE grant case is dropped (no roles or grants in Fortknox); the route's 401 is in test_ledger_suggestions_route.py
@@ -5130,7 +5130,7 @@ tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,done,"service
 tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7: 'is not callable by a signed-in member' dropped under PLAN 4.1 step 4 (EXECUTE grants); the 4 release cases run since invoicing.api.19
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
-tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,todo,
+tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,done,cases 13/13 (test_pg_commitments_and_holdings.py; a member's writes to a derived agreement refused by api.corporate.commitments; a member's refused DELETE of an agreement or a security dropped under PLAN 4.1 step 4)
 tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,done,cases 11/11 (test_pg_committed_at_preservation.py; service_role is a backend session without a user; the EXECUTE case asserts the trigger is the only caller: no roles under PLAN 4.1 step 4)
 tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
@@ -5138,7 +5138,7 @@ tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src
 tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,ledger,4,107,done,services/api/src/api/tests/ledger/test_pg_companies_jurisdiction_currency.py; cases 3/4; dropped the migration replay case (PLAN 1 Data)
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-announcement-mails.pg.test.ts,pg_test,tenancy,1,15,done,services/api/src/api/tests/integrity/test_pg_company_announcement_mails.py; cases 1/1
-tests/pg/company-formations.pg.test.ts,pg_test,corporate,5,69,todo,
+tests/pg/company-formations.pg.test.ts,pg_test,corporate,5,69,done,cases 5/5 (test_pg_company_formations.py; the refused client writes as the autosave route writing nothing but the answers)
 tests/pg/company-grants-supplier-invoices.pg.test.ts,pg_test,purchasing,28,870,done,"services/api/src/api/tests/integrity/test_pg_company_grants_supplier_invoices.py; cases 28/28 (run: the shape CHECKs and grant_item_account_allowed; the 22 RPC-driven cases, and the write half of the shape case, are needs_stub on api.agent.service's grant stubs, and passed on Accounted's own SQL functions loaded into a test database; the 3 company_supplier_grant_candidate cases run in tests/parties/test_supplier_grant_candidate_pg.py; the EXECUTE grants case is not ported, PLAN 4.1 step 4)"
 tests/pg/company-grants.pg.test.ts,pg_test,tenancy,28,706,done,"services/api/src/api/tests/integrity/test_pg_company_grants.py; cases 28/28 (run: the pending_operations CHECK, company_grants_immutable, the company cascade, the scoped reads and the suggestion decision; the 22 RPC-driven cases are needs_stub on api.agent.service's grant stubs, agent's callers; the role-grant halves and the grant_names_counterparty comparison are not ported, see the file's docstring)"
 tests/pg/company-inbound-domains.pg.test.ts,pg_test,tenancy,8,168,done,"services/api/src/api/tests/integrity/test_pg_company_inbound_domains.py; cases 8/8 (constraints, triggers and the admin insert/delete run; the RLS reads are needs_stub on api.companies.scoping.company_scope; the viewer case's read half runs; its refused insert has no writer left since f55bc8614 removed the custom-domain claim, purchasing.delta.05)"
@@ -5401,7 +5401,7 @@ tests/pg/payment-orders-salary.pg.test.ts,pg_test,salary,23,612,done,cases 23/23
 tests/pg/payment-orders-skattekonto.pg.test.ts,pg_test,tax,16,422,done,"services/api/src/api/tests/integrity/test_pg_payment_orders_skattekonto.py; cases 16/16 (the EXECUTE grants of one have no counterpart, PLAN 4.1 step 4)"
 tests/pg/payment-orders.pg.test.ts,pg_test,platform,59,1277,done,"services/api/src/api/tests/integrity/test_pg_payment_orders.py; cases 58/59 (22 run, 2 of them split halves: the lifecycle trigger, settlement CHECK, batch lifecycle and CHECKs, refuse_batch_item_for_invoice_in_payment, cancel_open_payment_orders_for_closed_invoice, the composite cash account FK, delete/truncate/append-only guards, the audit poll filter, members read under company_scope; orders written by tests/fixtures/payment_orders.create_order); banking.api.15 un-skipped the create_payment_orders cases; banking.api.16 and banking.api.17 the rest (claim, rebatch, sweep, and the releases and resolutions that need a claim); dropped under PLAN 4.1 step 4: the RPC EXECUTE grants (halves of two cases) and refuses direct writes from a browser session"
 tests/pg/payment-signers.pg.test.ts,pg_test,platform,1,31,done,"services/api/src/api/tests/integrity/test_pg_payment_signers.py; cases 1/1 (1 split): the trusted writer stores and reads back personal_number_enc; the anon/authenticated permission-denied half dropped under PLAN 4.1 step 4 (no client database roles, DECISIONS platform.tests.01)"
-tests/pg/payment-signing-links.pg.test.ts,pg_test,corporate,5,115,todo,
+tests/pg/payment-signing-links.pg.test.ts,pg_test,corporate,5,115,done,cases 5/5 (test_pg_payment_signing_links.py; the token_hash column grant as the list leaving it out; the refused session and anon writes dropped under PLAN 4.1 step 4)
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py; cases 1/1
 tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,agent,17,403,todo,
@@ -5525,7 +5525,7 @@ tests/pg/seed-chart-of-accounts.pg.test.ts,pg_test,ledger,9,267,done,services/ap
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,billing,4,102,todo,
 tests/pg/service-accounts.pg.test.ts,pg_test,platform,16,537,done,"services/api/src/api/tests/integrity/test_pg_service_accounts.py; cases 15/16 (1 needs_stub; dropped 1: grants, PLAN 4.1 step 4)"
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
-tests/pg/share-register-setup.pg.test.ts,pg_test,corporate,20,356,todo,
+tests/pg/share-register-setup.pg.test.ts,pg_test,corporate,20,356,done,"cases 20/20 (test_pg_share_register_setup.py; the 42501 of a member on party_person_private_history dropped under PLAN 4.1 step 4, its company scope tested instead)"
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
 tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
@@ -5551,8 +5551,8 @@ tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,todo,
 tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
-tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,todo,
-tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,todo,
+tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,done,cases 2/2 (test_pg_signing_pending_types.py; the it.each as 2 parametrized)
+tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,done,cases 35/35 (test_pg_signing_requests.py; the refused writes of a session as the FORBIDDEN and not-found of api.signing.requests; dropped under PLAN 4.1 step 4: the permission-denied statements of a member and of anon; a null session id cannot be passed)
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,176,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
 tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,tax,8,306,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py; cases 8/8 (the behandlingshistorik_sources case is needs_stub: reports)
 tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518; cases 2/2
