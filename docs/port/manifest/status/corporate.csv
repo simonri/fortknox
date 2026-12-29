@@ -137,7 +137,7 @@ files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: 
 files,src/lib/bolaget/owner-tax/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
 files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
-files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 files,src/lib/commitments/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/formation/flags.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
 files,src/lib/formation/constants.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
@@ -398,3 +398,31 @@ db_objects,policy:share_register_events.view own-company share_register_events,d
 db_objects,policy:share_register_settings.insert own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
 db_objects,policy:share_register_settings.update own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
 db_objects,policy:share_register_settings.view own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
+files,src/lib/bolaget/view.ts,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views
+files,src/lib/commitments/agreements.ts,done,"services/api/src/api/corporate/commitments/agreements.py (queries in repository.py, input columns in columns.py); tests services/api/src/api/tests/corporate/test_commitments.py; parity tests/parity/corporate/commitments_agreement; its rows in agreement_obligations and deadlines wait for arkiv's syncObligations and syncAgreementDeadlines (stubs)"
+files,src/lib/commitments/disclosures.ts,done,services/api/src/api/corporate/commitments/disclosures.py (re-exported by api.corporate.service); tests services/api/src/api/tests/corporate/test_commitments.py
+files,src/lib/commitments/group-links.ts,done,services/api/src/api/corporate/commitments/group_links.py; tests services/api/src/api/tests/corporate/test_commitments.py
+files,src/lib/commitments/note-text.ts,done,services/api/src/api/corporate/commitments/note_text.py; parity tests/parity/corporate/commitments_notes
+files,src/lib/commitments/register-view.ts,done,"web only, its callers are components: apps/web/src/lib/commitments/register-view.ts"
+files,src/lib/commitments/schedule.ts,done,services/api/src/api/corporate/commitments/schedule.py; parity tests/parity/corporate/commitments_schedule
+files,src/lib/commitments/securities.ts,done,services/api/src/api/corporate/commitments/securities.py; tests services/api/src/api/tests/corporate/test_commitments.py
+files,src/lib/commitments/__tests__/note-text.test.ts,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+files,src/lib/commitments/__tests__/register-view.test.ts,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+files,src/lib/commitments/__tests__/schedule.test.ts,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+files,src/lib/commitments/__tests__/services.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
+chunks,corporate.api.05,done,
+stubs,api.corporate.service.load_register_note_texts,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/disclosures.py
+stubs,api.corporate.view.roles_view,done,ported by corporate.api.05: services/api/src/api/corporate/view.py
+stubs,api.corporate.view.share_events_view,done,ported by corporate.api.05: services/api/src/api/corporate/view.py
+stubs,api.corporate.view.share_register_view,done,ported by corporate.api.05: services/api/src/api/corporate/view.py
+stubs,api.corporate.commitments.agreements.list_agreements,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+stubs,api.corporate.commitments.agreements.list_obligations,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+stubs,api.corporate.commitments.agreements.create_agreement,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+stubs,api.corporate.commitments.agreements.update_agreement,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+stubs,api.corporate.commitments.agreements.end_agreement,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+stubs,api.corporate.commitments.securities.list_securities,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+stubs,api.corporate.commitments.securities.create_security,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+stubs,api.corporate.commitments.securities.update_security,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+stubs,api.corporate.commitments.group_links.list_group_links,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
+stubs,api.corporate.commitments.group_links.create_group_link,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
+stubs,api.corporate.commitments.group_links.update_group_link,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py

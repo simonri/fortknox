@@ -6088,7 +6088,7 @@ src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,done,se
 src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
 src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
 src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
-src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,todo,
+src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,api,63,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,api,168,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
 src/lib/booking-review/__tests__/match.test.ts,test,api,250,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
@@ -6796,19 +6796,19 @@ src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,done,ser
 src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case; the sweep, its upkeep and the reconcile commit after each case"
 src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
 src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
-src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/schedule.test.ts,test,api,98,corporate,corporate.api.05,todo,
-src/lib/commitments/__tests__/services.test.ts,test,api,238,corporate,corporate.api.05,todo,
-src/lib/commitments/agreements.ts,lib,api,514,corporate,corporate.api.05,todo,
-src/lib/commitments/disclosures.ts,lib,api,43,corporate,corporate.api.05,todo,
-src/lib/commitments/group-links.ts,lib,api,224,corporate,corporate.api.05,todo,
-src/lib/commitments/note-text.ts,lib,api,117,corporate,corporate.api.05,todo,
-src/lib/commitments/register-view.ts,lib,api,63,corporate,corporate.api.05,todo,
-src/lib/commitments/schedule.ts,lib,api,85,corporate,corporate.api.05,todo,
+src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+src/lib/commitments/__tests__/schedule.test.ts,test,api,98,corporate,corporate.api.05,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+src/lib/commitments/__tests__/services.test.ts,test,api,238,corporate,corporate.api.05,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
+src/lib/commitments/agreements.ts,lib,api,514,corporate,corporate.api.05,done,"services/api/src/api/corporate/commitments/agreements.py (queries in repository.py, input columns in columns.py); tests services/api/src/api/tests/corporate/test_commitments.py; parity tests/parity/corporate/commitments_agreement; its rows in agreement_obligations and deadlines wait for arkiv's syncObligations and syncAgreementDeadlines (stubs)"
+src/lib/commitments/disclosures.ts,lib,api,43,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/disclosures.py (re-exported by api.corporate.service); tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/group-links.ts,lib,api,224,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/group_links.py; tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/note-text.ts,lib,api,117,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/note_text.py; parity tests/parity/corporate/commitments_notes
+src/lib/commitments/register-view.ts,lib,api,63,corporate,corporate.api.05,done,"web only, its callers are components: apps/web/src/lib/commitments/register-view.ts"
+src/lib/commitments/schedule.ts,lib,api,85,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/schedule.py; parity tests/parity/corporate/commitments_schedule
 src/lib/commitments/schemas.ts,lib,api,153,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
-src/lib/commitments/securities.ts,lib,api,209,corporate,corporate.api.05,todo,
-src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; parity tests/parity/corporate/vocabulary
+src/lib/commitments/securities.ts,lib,api,209,corporate,corporate.api.05,done,services/api/src/api/corporate/commitments/securities.py; tests services/api/src/api/tests/corporate/test_commitments.py
+src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 src/lib/community/__tests__/discord-invite.test.ts,test,api,32,agent,agent.api.16,todo,
 src/lib/community/discord-invite.ts,lib,api,31,agent,agent.api.16,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,api,273,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)

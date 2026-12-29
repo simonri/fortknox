@@ -89,12 +89,6 @@ def register_data() -> dict[str, Any]:
 
 
 class TestShareRegister:
-  @pytest.fixture
-  def views(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The pure views over the register, not ported yet, answering nothing."""
-    for name in ("share_register_view", "share_events_view", "roles_view"):
-      monkeypatch.setattr(register_endpoints.view, name, lambda *_args: {})
-
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     loaded = answers(monkeypatch, share_register, "load_share_register_data")
     assert (await anonymous(app, "GET", REGISTER)).status_code == 401
@@ -113,7 +107,6 @@ class TestShareRegister:
   async def test_refuses_a_malformed_as_of(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get(REGISTER, params={"as_of": "2026-13-45"})).status_code == 400
 
-  @pytest.mark.needs_stub("api.corporate.view.share_register_view")
   async def test_answers_the_register_the_history_and_the_roles_never_a_full_personnummer(
     self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -132,12 +125,12 @@ class TestShareRegister:
 
   @pytest.mark.parametrize("role", ["member", "admin"])
   async def test_sends_a_persons_address_e_mail_and_birth_date_to_an_owner_or_admin_only(
-    self, role: str, client: httpx.AsyncClient, session: AsyncSession, user: User, views: None, monkeypatch: pytest.MonkeyPatch
+    self, role: str, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await make_company(session, user, role=role)
     address = {"line1": "Storgatan 1", "line2": None, "postal_code": "111 22", "city": "Stockholm", "country": "SE"}
     anna = {**ANNA_ROW, "birth_date": "1980-01-01", "address": address, "email": "anna@example.se"}
-    answers(monkeypatch, share_register, "load_share_register_data", {"parties": {}})
+    answers(monkeypatch, share_register, "load_share_register_data", register_data())
     answers(monkeypatch, corporate, "load_roles", ROLES_VIEW)
     answers(monkeypatch, people, "load_register_parties", {ANNA: anna})
     data = (await client.get(REGISTER)).json()["data"]

@@ -796,7 +796,7 @@ api.reports.service.generate_kassaflodesanalys,reports,closing.api.02,src/lib/re
 api.reports.cash_flow_tax.CashFlowTaxAllocationError,reports,closing.api.02,src/lib/reports/cash-flow-tax.ts:CashFlowTaxAllocationError (value stub),done,ported: services/api/src/api/reports/cash_flow_tax.py
 api.reports.income_definitions,reports,closing.api.02,src/lib/reports/income-definitions.ts (value stub; the account ranges),done,ported: services/api/src/api/reports/income_definitions.py
 api.reports.sign_reclassification,reports,closing.api.02,src/lib/reports/sign-reclassification.ts (value stub),done,real since tax.api.01; its tests by reports.api.07: services/api/src/api/tests/reports/test_sign_reclassification.py
-api.corporate.service.load_register_note_texts,corporate,closing.api.02,src/lib/commitments/disclosures.ts:loadRegisterNoteTexts,todo,
+api.corporate.service.load_register_note_texts,corporate,closing.api.02,src/lib/commitments/disclosures.ts:loadRegisterNoteTexts,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/disclosures.py
 api.corporate.disposition_sentence,corporate,closing.api.02,src/lib/bolaget/meetings/disposition-sentence.ts (value stub),done,ported by corporate.api.02: services/api/src/api/corporate/disposition_sentence.py
 api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/sie-jobs.ts:readSIEJobSource,todo,
 api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear,todo,
@@ -847,9 +847,9 @@ api.corporate.people.load_register_parties,corporate,corporate.api.01,"src/lib/b
 api.corporate.people.load_full_identity,corporate,corporate.api.01,"src/lib/bolaget/people.ts:loadFullIdentity (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.people.rename_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:renameRegisterParty (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.people.save_person_private,corporate,corporate.api.01,"src/lib/bolaget/people.ts:savePersonPrivate (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
-api.corporate.view.roles_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:rolesView (same module, corporate.api.05)",todo,
-api.corporate.view.share_events_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareEventsView (same module, corporate.api.05)",todo,
-api.corporate.view.share_register_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareRegisterView (same module, corporate.api.05)",todo,
+api.corporate.view.roles_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:rolesView (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/view.py
+api.corporate.view.share_events_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareEventsView (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/view.py
+api.corporate.view.share_register_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareRegisterView (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/view.py
 api.corporate.csv_export.aktiebok_csv,corporate,corporate.api.01,"src/lib/bolaget/csv.ts:aktiebokCsv (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/csv_export.py
 api.corporate.pdf_data.build_aktiebok_pdf_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildAktiebokPdfData (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
 api.corporate.pdf_data.build_holder_extract_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildHolderExtractData (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
@@ -896,17 +896,17 @@ api.corporate.owner_tax.loans_view.special_list,corporate,corporate.api.01,"src/
 api.corporate.owner_tax.loans_view.load_board_loans_note,corporate,corporate.api.01,"src/lib/bolaget/owner-tax/loans-view.ts:loadBoardLoansNote (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans_view.py
 api.corporate.owner_tax.pdf.render_k10_underlag_pdf,corporate,corporate.api.01,"src/lib/bolaget/owner-tax/pdf.tsx:renderK10UnderlagPdf (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
 api.corporate.owner_tax.pdf.render_special_list_pdf,corporate,corporate.api.01,"src/lib/bolaget/owner-tax/pdf.tsx:renderSpecialListPdf (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
-api.corporate.commitments.agreements.list_agreements,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:listAgreements (same module, corporate.api.05)",todo,
-api.corporate.commitments.agreements.list_obligations,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:listObligations (same module, corporate.api.05)",todo,
-api.corporate.commitments.agreements.create_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:createAgreement (same module, corporate.api.05)",todo,
-api.corporate.commitments.agreements.update_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:updateAgreement (same module, corporate.api.05)",todo,
-api.corporate.commitments.agreements.end_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:endAgreement (same module, corporate.api.05)",todo,
-api.corporate.commitments.securities.list_securities,corporate,corporate.api.01,"src/lib/commitments/securities.ts:listSecurities (same module, corporate.api.05)",todo,
-api.corporate.commitments.securities.create_security,corporate,corporate.api.01,"src/lib/commitments/securities.ts:createSecurity (same module, corporate.api.05)",todo,
-api.corporate.commitments.securities.update_security,corporate,corporate.api.01,"src/lib/commitments/securities.ts:updateSecurity (same module, corporate.api.05)",todo,
-api.corporate.commitments.group_links.list_group_links,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:listGroupLinks (same module, corporate.api.05)",todo,
-api.corporate.commitments.group_links.create_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:createGroupLink (same module, corporate.api.05)",todo,
-api.corporate.commitments.group_links.update_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:updateGroupLink (same module, corporate.api.05)",todo,
+api.corporate.commitments.agreements.list_agreements,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:listAgreements (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+api.corporate.commitments.agreements.list_obligations,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:listObligations (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+api.corporate.commitments.agreements.create_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:createAgreement (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+api.corporate.commitments.agreements.update_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:updateAgreement (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+api.corporate.commitments.agreements.end_agreement,corporate,corporate.api.01,"src/lib/commitments/agreements.ts:endAgreement (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/agreements.py
+api.corporate.commitments.securities.list_securities,corporate,corporate.api.01,"src/lib/commitments/securities.ts:listSecurities (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+api.corporate.commitments.securities.create_security,corporate,corporate.api.01,"src/lib/commitments/securities.ts:createSecurity (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+api.corporate.commitments.securities.update_security,corporate,corporate.api.01,"src/lib/commitments/securities.ts:updateSecurity (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/securities.py
+api.corporate.commitments.group_links.list_group_links,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:listGroupLinks (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
+api.corporate.commitments.group_links.create_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:createGroupLink (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
+api.corporate.commitments.group_links.update_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:updateGroupLink (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 api.corporate.formation.docx.render_docx,corporate,corporate.api.01,"src/lib/formation/docx.ts:renderDocx (same module, corporate.api.06)",todo,
 api.corporate.formation.pdf.render_formation_pdf,corporate,corporate.api.01,"src/lib/formation/pdf.tsx:renderFormationPdf (same module, corporate.api.06)",todo,
 api.corporate.formation.documents.service.build_formation_document,corporate,corporate.api.01,"src/lib/formation/documents/index.ts:buildFormationDocument (same module, corporate.api.06)",todo,
@@ -949,6 +949,10 @@ api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"
 api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)",done,ported by corporate.api.02: services/api/src/api/corporate/meetings/payloads.py
 api.corporate.meetings.view.build_meeting_view,corporate,corporate.api.03,"src/lib/bolaget/meetings/view.ts:buildMeetingView (same module, corporate.api.03 part 2)",done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
+api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncObligations,todo,
+api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines,todo,
+api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)",todo,
+api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

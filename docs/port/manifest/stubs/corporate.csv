@@ -114,3 +114,7 @@ api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"
 api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)"
 api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)"
 api.corporate.meetings.view.build_meeting_view,corporate,corporate.api.03,"src/lib/bolaget/meetings/view.ts:buildMeetingView (same module, corporate.api.03 part 2)"
+api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncObligations
+api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines
+api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)"
+api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)"
