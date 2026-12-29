@@ -376,3 +376,25 @@ stubs,api.corporate.pdf.render_aktiebok_pdf,done,ported by corporate.api.04: ser
 stubs,api.corporate.pdf.render_holder_extract_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
 stubs,api.corporate.pdf.render_aktiebrev_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
 chunks,corporate.api.04,done,
+files,src/lib/bolaget/roles.ts,done,services/api/src/api/corporate/roles.py (boardAndCeoPartyIds has no caller at the pin and is left out); tests services/api/src/api/tests/corporate/test_roles.py
+files,src/lib/bolaget/roster.ts,done,ported early by bookkeeping.api.13: services/api/src/api/corporate/roster.py
+files,src/lib/bolaget/share-register.ts,done,services/api/src/api/corporate/share_register.py and share_entry.py (an entry's checks and preview); tests services/api/src/api/tests/corporate/test_share_register.py
+files,src/lib/bolaget/__tests__/services.test.ts,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
+tests,src/lib/bolaget/__tests__/services.test.ts,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
+stubs,api.corporate.service.load_roles,done,ported by corporate.api.05: services/api/src/api/corporate/roles.py
+stubs,api.corporate.roster.roster_from_roles,done,ported by corporate.api.05: services/api/src/api/corporate/roster.py
+stubs,api.corporate.service.load_share_capital_reconciliation,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.share_register.load_share_register_data,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.share_register.register_share_event,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.share_register.complete_share_register_setup,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.share_register.update_share_class,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.share_register.set_avstamningsbolag,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+stubs,api.corporate.roles.add_company_role,done,ported by corporate.api.05: services/api/src/api/corporate/roles.py
+stubs,api.corporate.roles.end_company_role,done,ported by corporate.api.05: services/api/src/api/corporate/roles.py
+stubs,api.corporate.roles.set_signatory_rule,done,ported by corporate.api.05: services/api/src/api/corporate/roles.py
+stubs,api.corporate.service.create_share_class,done,ported by corporate.api.05: services/api/src/api/corporate/share_register.py
+db_objects,policy:share_register_events.insert own-company share_register_events,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_events]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (register_share_event refuses a member)
+db_objects,policy:share_register_events.view own-company share_register_events,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_events]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (register_share_event refuses a member)
+db_objects,policy:share_register_settings.insert own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
+db_objects,policy:share_register_settings.update own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
+db_objects,policy:share_register_settings.view own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)

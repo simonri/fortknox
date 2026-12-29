@@ -2380,7 +2380,7 @@ src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,done,services/api/src
 src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
 src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
 src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
-src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
+src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
 src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py

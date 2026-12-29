@@ -1,5 +1,5 @@
-"""Port of src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts (2), and the assessment's writes and view on real rows (their TS
-cases are in services.test.ts, corporate.api.05, against the whole register). The register itself is replaced."""
+"""Port of src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts (2) and of services.test.ts's confirmBeneficialOwners (2: a company as
+owner, owners the conclusion contradicts), with the assessment's writes and view on real rows. The register itself is replaced."""
 
 from datetime import date
 from typing import Any

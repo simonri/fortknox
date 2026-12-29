@@ -1,6 +1,7 @@
 """The access policies of company registers whose tables have no running pg test of their own that checks them:
 k10_owner_inputs, ku20_specification_numbers, ku31_filings, ku31_specification_numbers, owner_loans,
-owner_loan_interest, securities_and_contingencies, share_classes, capital_changes, k3_transitions, budgets and
+owner_loan_interest, securities_and_contingencies, share_classes, share_register_events, share_register_settings,
+capital_changes, k3_transitions, budgets and
 budget_lines (test_pg_budgets.py's own RLS case waits on reports' upsert_budget_lines), and collection_sweep_hits'
 read. These cases close their db_objects policy rows at the platform module gate, as
 test_pg_bolaget_registers_access.py did at tenancy's.
@@ -10,8 +11,8 @@ test_pg_bolaget_registers_access.py did at tenancy's.
 - insert/update/delete (WITH CHECK ... AND caller_can_write_company(company_id), k3_transitions' plain membership
   check): the kept aa_enforce_company_writer_role trigger refuses a viewer's and a stranger's write (42501) in the
   end-user context; a writing member's goes through.
-- share_classes' user_is_company_admin has no trigger: the writer here is an admin, and the admin-only half is carried
-  by corporate's share-register port (stub api.corporate.service.create_share_class).
+- user_is_company_admin (share_classes, share_register_events, share_register_settings) has no trigger: the writer here is
+  an admin, and api.corporate.share_register carries the admin-only half (tests/corporate/test_share_register.py).
 """
 
 from collections.abc import Awaitable, Callable
@@ -21,6 +22,7 @@ from uuid import UUID
 
 import pytest
 from api.companies.scoping import company_scope
+from api.models.corporate import ShareRegisterEvent, ShareRegisterSetting
 from api.models.platform import (
   Budget,
   BudgetLine,
@@ -164,6 +166,22 @@ REGISTERS: list[Register] = [
     _nothing,
     "INSERT INTO share_classes (company_id, code) VALUES (:c, 'A') RETURNING id",
     "name = 'Stamaktier'",
+    writer="admin",
+  ),
+  Register(
+    "share_register_events",
+    ShareRegisterEvent,
+    _nothing,
+    "INSERT INTO share_register_events (company_id, event_date, kind, note) VALUES (:c, '2021-01-01', 'anteckning', 'x') RETURNING id",
+    None,
+    writer="admin",
+  ),
+  Register(
+    "share_register_settings",
+    ShareRegisterSetting,
+    _nothing,
+    "INSERT INTO share_register_settings (company_id) VALUES (:c) RETURNING id",
+    "is_avstamningsbolag = true",
     writer="admin",
   ),
   Register(

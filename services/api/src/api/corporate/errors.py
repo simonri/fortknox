@@ -32,7 +32,17 @@ _DB_CODES: Final = (
 )
 
 
+class OperationRefused(Exception):
+  """A refusal from inside a step of an operation, answered as it is."""
+
+  def __init__(self, outcome: OperationOutcome) -> None:
+    self.outcome = outcome
+    super().__init__(outcome.code)
+
+
 def bolaget_failure(error: Exception) -> OperationOutcome:
+  if isinstance(error, OperationRefused):
+    return error.outcome
   if isinstance(error, ShareRegisterError):
     details = {"event_number": error.event_number} if error.event_number is not None else None
     return OperationOutcome(ok=False, code=error.code, message_sv=str(error), details=details)
@@ -59,3 +69,10 @@ def answered_operation[**P](
       return failure(error)
 
   return answered
+
+
+def bolaget_operation[**P](
+  operation: Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]],
+) -> Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]]:
+  """A register service that answers what it raises as its failure, its writes in one savepoint."""
+  return answered_operation(bolaget_failure, operation)

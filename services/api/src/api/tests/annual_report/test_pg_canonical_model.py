@@ -13,13 +13,13 @@ from api.annual_report import model as closing_model
 from api.annual_report.ixbrl.k2_mapper import ConceptAmount, map_trial_balances_to_k2
 from api.annual_report.trial_balance import TrialBalancePair
 from api.closing import service as closing
-from api.common.port_stub import PortStub
 from api.models.closing import AnnualReportProfile, ArsredovisningSignatureRequest
 from api.models.corporate import ShareRegisterEvent
 from api.tests.annual_report.conftest import SetFlags
 from api.tests.annual_report.report_company import ReportCompany, make_report_company
 from api.tests.annual_report.trial_balance_years import CURRENT, PREVIOUS
 from api.tests.fixtures.pg import scalar
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -139,14 +139,12 @@ class TestTheAktiebok:
   async def test_a_kept_aktiebok_is_reconciled_by_the_corporate_module(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     company = await company_with_books(session, monkeypatch)
     await self._register(company)
-    with pytest.raises(PortStub, match="loadShareCapitalReconciliation"):
-      await canonical(company)
-
-    async def reconciled(*_args: Any) -> Any:
-      return {"status": "mismatch", "register_shares": 500, "settings_shares": 250, "aktiekapital": Decimal(25_000), "kvotvarde": Decimal(100)}
-
-    monkeypatch.setattr("api.corporate.service.load_share_capital_reconciliation", reconciled)
-    assert "AR-SHARE-COUNT-REGISTER-MISMATCH" in codes(await canonical(company))
+    for shares, mismatch in ((250, True), (500, False)):
+      await session.execute(
+        text("UPDATE company_settings SET aktiekapital = 25000, antal_aktier = :n WHERE company_id = :c"), {"n": shares, "c": company.company_id}
+      )
+      session.expire_all()
+      assert ("AR-SHARE-COUNT-REGISTER-MISMATCH" in codes(await canonical(company))) is mismatch
 
   async def test_a_form_without_an_aktiebok_never_reads_one(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     async def never(*_args: Any) -> None:

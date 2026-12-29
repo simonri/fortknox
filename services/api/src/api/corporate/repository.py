@@ -1,30 +1,27 @@
 """Corporate (Bolaget) queries."""
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import AsyncIterator, Collection, Iterable, Sequence
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Uuid, delete, exists, func, insert, select, update
+from sqlalchemy import Uuid, delete, exists, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.like_pattern import escape_like_pattern
 from api.bookkeeping.rows import pg_row, pg_value
 from api.common.invariants.uuid import is_uuid
-from api.corporate.types import ShareClass, ShareEvent
+from api.corporate.types import CompanyRole as CompanyRoleView
+from api.corporate.types import ShareClass, ShareEvent, SignatoryRule
 from api.models.bookkeeping import FiscalPeriod
-from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
+from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent, ShareRegisterSetting
 from api.models.parties import Party, PartyKind, PartyOrigin, PartyPersonPrivate
 from api.models.platform import ShareClass as ShareClassRow
 from api.models.tax import Deadline
-from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
-
-
-async def has_share_register_events(session: AsyncSession, company_id: UUID) -> bool:
-  return bool(await session.scalar(select(exists().where(ShareRegisterEvent.company_id == company_id))))
-
+from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings, CompanySignatoryRule
 
 _SHARE_CLASS = tuple(getattr(ShareClassRow, name) for name in ShareClass.__annotations__)
 _SHARE_EVENT = tuple(getattr(ShareRegisterEvent, name) for name in ShareEvent.__annotations__)
@@ -43,6 +40,60 @@ async def share_events(session: AsyncSession, company_id: UUID) -> list[ShareEve
   """Every aktiebok entry, by number."""
   statement = select(*_SHARE_EVENT).where(ShareRegisterEvent.company_id == company_id).order_by(ShareRegisterEvent.event_number)
   return [cast(ShareEvent, _amounts_kept(row)) for row in (await session.execute(statement)).mappings()]
+
+
+async def insert_share_event(session: AsyncSession, company_id: UUID, **values: Any) -> dict[str, Any]:
+  """Enters it, and has the database replay the whole register now rather than at commit, so a refusal is this entry's. Answers the
+  number and the days the database gave it."""
+  e = ShareRegisterEvent
+  statement = insert(e).values(company_id=company_id, **values).returning(e.id, e.event_number, e.event_date, e.occurred_on)
+  entered = pg_row((await session.execute(statement)).mappings().one())
+  await session.execute(text("SET CONSTRAINTS share_register_events_validate IMMEDIATE"))
+  await session.execute(text("SET CONSTRAINTS share_register_events_validate DEFERRED"))
+  return entered
+
+
+async def insert_share_class(session: AsyncSession, company_id: UUID, **values: Any) -> ShareClass:
+  statement = insert(ShareClassRow).values(company_id=company_id, **values).returning(*_SHARE_CLASS)
+  return cast(ShareClass, _amounts_kept((await session.execute(statement)).mappings().one()))
+
+
+async def update_share_class(session: AsyncSession, company_id: UUID, share_class_id: str, values: dict[str, Any]) -> ShareClass:
+  statement = update(ShareClassRow).where(ShareClassRow.company_id == company_id, ShareClassRow.id == UUID(share_class_id)).values(**values)
+  return cast(ShareClass, _amounts_kept((await session.execute(statement.returning(*_SHARE_CLASS))).mappings().one()))
+
+
+async def register_settings(session: AsyncSession, company_id: UUID) -> dict[str, Any] | None:
+  s = ShareRegisterSetting
+  statement = select(s.is_avstamningsbolag, s.setup_completed_at).where(s.company_id == company_id)
+  row = (await session.execute(statement)).mappings().one_or_none()
+  return pg_row(row) if row is not None else None
+
+
+async def save_register_settings(session: AsyncSession, company_id: UUID, **values: Any) -> str | None:
+  """Writes the settings given and keeps the rest; answers when the setup was completed."""
+  statement = pg_insert(ShareRegisterSetting).values(company_id=company_id, **values)
+  statement = statement.on_conflict_do_update(index_elements=["company_id"], set_=values)
+  completed_at = (await session.execute(statement.returning(ShareRegisterSetting.setup_completed_at))).scalar_one()
+  return cast("str | None", pg_value(completed_at))
+
+
+async def signed_in_member_is_no_admin(session: AsyncSession, company_id: UUID) -> bool:
+  """Whether the transaction has a session user who is neither the company's owner nor an administrator."""
+  check = text("SELECT app.current_user_id() IS NOT NULL AND public.user_is_company_admin(:c) IS NOT TRUE")
+  return bool(await session.scalar(check, {"c": company_id}))
+
+
+@asynccontextmanager
+async def as_service(session: AsyncSession) -> AsyncIterator[None]:
+  """The block's writes in one savepoint and without a session user, as Accounted's service role made them: a viewer's request may be the
+  one that makes them."""
+  set_user = text("SELECT set_config('app.user_id', :u, true)")
+  async with session.begin_nested():
+    user = await session.scalar(text("SELECT current_setting('app.user_id', true)"))
+    await session.execute(set_user, {"u": ""})
+    yield
+    await session.execute(set_user, {"u": user or ""})
 
 
 async def company_name(session: AsyncSession, company_id: UUID) -> str | None:
@@ -204,6 +255,75 @@ async def completed_source_keys(session: AsyncSession, company_id: UUID, source_
 
 async def kontrolluppgifter_enabled(session: AsyncSession, company_id: UUID) -> bool:
   return bool(await session.scalar(select(CompanySettings.kontrolluppgifter_enabled).where(CompanySettings.company_id == company_id)))
+
+
+async def tic_snapshot(session: AsyncSession, company_id: UUID) -> Any:
+  """The registry profile the company already has."""
+  return await session.scalar(select(Company.tic_snapshot).where(Company.id == company_id))
+
+
+async def has_roles(session: AsyncSession, company_id: UUID) -> bool:
+  return bool(await session.scalar(select(exists().where(CompanyRole.company_id == company_id))))
+
+
+async def has_signatory_rules(session: AsyncSession, company_id: UUID) -> bool:
+  return bool(await session.scalar(select(exists().where(CompanySignatoryRule.company_id == company_id))))
+
+
+async def claim_roles_seed(session: AsyncSession, company_id: UUID) -> bool:
+  """Whether this call is the one that seeds the roles: given once per company."""
+  await session.execute(pg_insert(ShareRegisterSetting).values(company_id=company_id).on_conflict_do_nothing(index_elements=["company_id"]))
+  claim = (
+    update(ShareRegisterSetting)
+    .where(ShareRegisterSetting.company_id == company_id, ShareRegisterSetting.roles_seeded_at.is_(None))
+    .values(roles_seeded_at=datetime.now(UTC))
+    .returning(ShareRegisterSetting.company_id)
+  )
+  return await session.scalar(claim) is not None
+
+
+_ROLE = tuple(getattr(CompanyRole, name) for name in CompanyRoleView.__annotations__)
+_SIGNATORY_RULE = tuple(getattr(CompanySignatoryRule, name) for name in SignatoryRule.__annotations__)
+
+
+async def company_roles(session: AsyncSession, company_id: UUID) -> list[CompanyRoleView]:
+  """Every role, ended ones included, by start (an unknown start first)."""
+  r = CompanyRole
+  statement = select(*_ROLE).where(r.company_id == company_id).order_by(r.valid_from.asc().nulls_first(), r.created_at)
+  return [cast(CompanyRoleView, pg_row(row)) for row in (await session.execute(statement)).mappings()]
+
+
+async def company_role(session: AsyncSession, company_id: UUID, role_id: str) -> CompanyRoleView | None:
+  if not is_uuid(role_id):
+    return None
+  statement = select(*_ROLE).where(CompanyRole.company_id == company_id, CompanyRole.id == UUID(role_id))
+  row = (await session.execute(statement)).mappings().one_or_none()
+  return cast(CompanyRoleView, pg_row(row)) if row is not None else None
+
+
+async def insert_company_role(session: AsyncSession, company_id: UUID, **values: Any) -> str:
+  """Stamped by the clock, not the transaction: roles added in one request keep their order."""
+  statement = insert(CompanyRole).values(company_id=company_id, created_at=func.clock_timestamp(), **values).returning(CompanyRole.id)
+  return str((await session.execute(statement)).scalar_one())
+
+
+async def signatory_rules(session: AsyncSession, company_id: UUID) -> list[SignatoryRule]:
+  """Every firmateckning, ended ones included, by start (an unknown start first)."""
+  r = CompanySignatoryRule
+  statement = select(*_SIGNATORY_RULE).where(r.company_id == company_id).order_by(r.valid_from.asc().nulls_first(), r.created_at)
+  return [cast(SignatoryRule, pg_row(row)) for row in (await session.execute(statement)).mappings()]
+
+
+async def insert_signatory_rule(session: AsyncSession, company_id: UUID, **values: Any) -> str:
+  """Stamped by the clock, not the transaction: rules added in one request keep their order."""
+  r = CompanySignatoryRule
+  statement = insert(r).values(company_id=company_id, created_at=func.clock_timestamp(), **values).returning(r.id)
+  return str((await session.execute(statement)).scalar_one())
+
+
+async def end_open_signatory_rules(session: AsyncSession, company_id: UUID, rule_ids: Collection[str], valid_to: date) -> None:
+  r = CompanySignatoryRule
+  await session.execute(update(r).where(r.company_id == company_id, r.id.in_(_uuids(rule_ids)), r.valid_to.is_(None)).values(valid_to=valid_to))
 
 
 async def beneficial_owner_roles(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:

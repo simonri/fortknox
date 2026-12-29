@@ -6008,7 +6008,7 @@ src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,do
 src/lib/bolaget/__tests__/hub.test.ts,test,api,23,corporate,corporate.api.02,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
 src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
 src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
-src/lib/bolaget/__tests__/services.test.ts,test,api,636,corporate,corporate.api.05,todo,
+src/lib/bolaget/__tests__/services.test.ts,test,api,636,corporate,corporate.api.05,done,"cases 44/44: services/api/src/api/tests/corporate/test_share_register.py, test_roles.py and test_beneficial_owners.py (confirmBeneficialOwners)"
 src/lib/bolaget/beneficial-owners.ts,lib,api,352,corporate,corporate.api.01,done,services/api/src/api/corporate/beneficial_owners.py; parity tests/parity/corporate/capital_propose
 src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/briefing.py
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,api,159,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
@@ -6081,10 +6081,10 @@ src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,done,"services/ap
 src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,done,services/api/src/api/corporate/people.py (queries in repository.py); tests services/api/src/api/tests/corporate/test_register_people.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
 src/lib/bolaget/reconcile.ts,lib,api,43,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/share_capital_reconciliation.py; parity tests/parity/corporate/capital_reconcile
 src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,done,services/api/src/api/corporate/register_state.py; tests services/api/src/api/tests/corporate/test_share_register_state.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
-src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,todo,
-src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,todo,
+src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,done,services/api/src/api/corporate/roles.py (boardAndCeoPartyIds has no caller at the pin and is left out); tests services/api/src/api/tests/corporate/test_roles.py
+src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,done,ported early by bookkeeping.api.13: services/api/src/api/corporate/roster.py
 src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
-src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,todo,
+src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,done,services/api/src/api/corporate/share_register.py and share_entry.py (an entry's checks and preview); tests services/api/src/api/tests/corporate/test_share_register.py
 src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
 src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
 src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
