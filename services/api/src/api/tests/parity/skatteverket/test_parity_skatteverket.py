@@ -6,10 +6,10 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.common import dates
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.org_number import FilingIdentityError
 from api.companies.entity_type import ENTITY_TYPES, EntityType
-from api.customers import personal_number_shape
 from api.money import round_ore
 from api.reports import service as reports_service
 from api.skatteverket.mappers import MOMSUPPGIFT_FIELD_BY_RUTA, rutor_to_momsuppgift
@@ -23,7 +23,7 @@ from api.tests.skatteverket.doors import filed_amounts
 def test_the_payment_reference(parity_fixture: Any, assert_parity: Any, monkeypatch: pytest.MonkeyPatch) -> None:
   def generate_at(now_iso: str, number: str, entity_type: EntityType) -> dict[str, str]:
     now = datetime.fromisoformat(now_iso)
-    monkeypatch.setattr(personal_number_shape, "today_iso_stockholm", lambda at=None: today_iso_stockholm(at or now))
+    monkeypatch.setattr(dates, "today_iso_stockholm", lambda at=None: today_iso_stockholm(at or now))
     try:
       return {"ocr": generate_skattekonto_ocr(number, entity_type)}
     except FilingIdentityError as error:

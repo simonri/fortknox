@@ -544,7 +544,7 @@ class TestOriginalBucket:
   async def test_signs_an_sie_original_in_sie_files_and_only_under_the_arrivals_own_company(
     self, session: AsyncSession, seeded: Seeded, signed: list[tuple[str, int]], monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    from api.sie import service as sie
+    from api.sie import intake_storage
 
     company = seeded.company_id
     own = arrival_row(company, source="sie", original_path=f"{company}/sie-originals/a.se", source_meta={"original_bucket": "sie-files"})
@@ -564,7 +564,7 @@ class TestOriginalBucket:
       sie_signed.append((path, ttl))
       return "https://example.com/signed?token=t", None
 
-    monkeypatch.setattr(sie, "sign_sie_files_url", sign_sie)
+    monkeypatch.setattr(intake_storage, "sign_sie_files_url", sign_sie)
     summaries = await summarise_arrivals(session, [own, foreign, unknown])
     assert sie_signed == [(f"{company}/sie-originals/a.se", 300)]
     assert signed == []

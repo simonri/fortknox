@@ -25,6 +25,7 @@ from api.reports import balance_sheet, bokslutsbilagor, systemdokumentation, tri
 from api.reports import full_archive_export as archive
 from api.reports.archive_folder import ArchiveTooLargeError, collect_bytes, js_stringify_pretty
 from api.reports.archive_tables import MASTER_DATA_DUMP_TABLES
+from api.sie import intake_storage
 from api.sie import service as sie_service
 from api.tests.bookkeeping.documents_fakes import FakeBucket
 from api.tests.fixtures.pg import insert_fiscal_period
@@ -53,7 +54,7 @@ def bucket(monkeypatch: pytest.MonkeyPatch) -> FakeBucket:
 @pytest.fixture
 def sie_files(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
   mock = AsyncMock(return_value=(b"test", None))
-  monkeypatch.setattr(sie_service, "download_sie_file", mock)
+  monkeypatch.setattr(intake_storage, "download_sie_file", mock)
   return mock
 
 

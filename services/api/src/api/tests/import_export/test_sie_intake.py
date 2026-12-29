@@ -14,7 +14,6 @@ import pytest
 from api.bookkeeping.documents_bucket import sign_object_token
 from api.common.file_storage import LocalFileStorage, file_storage
 from api.sie import intake, intake_storage
-from api.sie import service as sie
 from api.sie.import_jobs import SIEIntakeNotFoundError, SIEIntakePathError, SIEJobValidationError
 from api.sie.intake import SIEArchiveUnavailableError, archive_sie_intake_text, is_sie_intake_path, read_sie_intake_file
 
@@ -186,7 +185,7 @@ class TestArchivedFileUrls:
 
   async def signed(self, storage: LocalFileStorage, ttl: int = 60) -> str:
     await storage.put(f"sie-files/{self.KEY}", b"#FLAGGA 0", "text/plain")
-    url, error = await sie.sign_sie_files_url(self.KEY, ttl)
+    url, error = await intake_storage.sign_sie_files_url(self.KEY, ttl)
     assert error is None and url is not None
     parts = urlsplit(url)
     return f"{parts.path}?{parts.query}"
@@ -214,10 +213,10 @@ class TestArchivedFileUrls:
       assert (await client.get(f"{route}/{quote(self.KEY)}?token={foreign}")).status_code == 400
 
   async def test_signs_and_reads_no_missing_file(self, client: httpx.AsyncClient, storage: LocalFileStorage) -> None:
-    assert await sie.sign_sie_files_url("company-1/sie-originals/none.se", 60) == (None, "Object not found")
-    assert await sie.download_sie_file("company-1/sie-originals/none.se") == (None, "Object not found")
+    assert await intake_storage.sign_sie_files_url("company-1/sie-originals/none.se", 60) == (None, "Object not found")
+    assert await intake_storage.download_sie_file("company-1/sie-originals/none.se") == (None, "Object not found")
     url = await self.signed(storage)
-    assert await sie.download_sie_file(self.KEY) == (b"#FLAGGA 0", None)
+    assert await intake_storage.download_sie_file(self.KEY) == (b"#FLAGGA 0", None)
     await storage.delete(f"sie-files/{self.KEY}")
     assert (await client.get(url)).status_code == 404
 
@@ -225,5 +224,5 @@ class TestArchivedFileUrls:
     broken = AsyncMock()
     broken.get.side_effect = OSError("bucket unreachable")
     monkeypatch.setattr(intake_storage, "file_storage", lambda: broken)
-    assert await sie.download_sie_file(self.KEY) == (None, "bucket unreachable")
-    assert await sie.sign_sie_files_url(self.KEY, 60) == (None, "bucket unreachable")
+    assert await intake_storage.download_sie_file(self.KEY) == (None, "bucket unreachable")
+    assert await intake_storage.sign_sie_files_url(self.KEY, 60) == (None, "bucket unreachable")
