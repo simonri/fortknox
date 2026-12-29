@@ -109,12 +109,6 @@ export const PALETTE_WORD_ALIASES: readonly PaletteWordAlias[] = [
   },
   { id: "kopplingar", label: "Kopplingar", href: "/settings/connections" },
   {
-    id: "abonnemang",
-    label: "Abonnemang",
-    href: "/settings/billing",
-    keywords: "plan pris betalning",
-  },
-  {
     id: "användare",
     label: "Användare",
     href: "/settings/members",

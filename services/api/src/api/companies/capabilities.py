@@ -20,6 +20,9 @@ Local development is all-on (FORTKNOX_ENV=development, Accounted's NODE_ENV=deve
 exercises the real gate), and FORTKNOX_DISABLE_PAYWALL=true is the escape hatch for a local production build.
 FORTKNOX_FORCE_PAYWALL=true wins over both and runs the real gate.
 
+FORTKNOX_EVERYTHING_FREE (the default, docs/port/RULINGS.md 17) answers the ENTITLEMENT axis with yes on a hosted
+instance; the ENABLEMENT axis still applies, which the bypasses skip.
+
 Accounted's PostgREST plumbing has no counterpart: the URL-length chunking of the bulk reads is one ANY() query per
 table, and the direct-read fallback when the RPC was missing (PGRST202) is gone with PostgREST.
 """
@@ -71,6 +74,12 @@ def _connector_grants_only() -> bool:
 def _is_paywall_bypassed() -> bool:
   """Whether the gate is bypassed for EVERY capability at once (the bulk entitlement shape)."""
   return _is_dev_bypass()
+
+
+def is_everything_free() -> bool:
+  """Whether every company is entitled to every capability without a grant. Not on a self-host, whose connector
+  capabilities run on the hosted operator's services."""
+  return settings.EVERYTHING_FREE and not flag_enabled(settings.FORCE_PAYWALL) and not is_self_hosted()
 
 
 def _grant_is_active(expires_at: datetime | None, now: datetime) -> bool:
@@ -217,6 +226,9 @@ async def get_company_ids_with_capability(session: AsyncSession, company_ids: li
   except SQLAlchemyError as e:
     raise CapabilityResolutionError(f"Failed to resolve capability config: {e}") from e
 
+  if is_everything_free():
+    return {c.id for c in companies if c.id not in disabled_company_ids}
+
   team_ids = list(dict.fromkeys(c.team_id for c in companies if c.team_id))
   only_connector_grants = _connector_grants_only()
   try:
@@ -259,19 +271,7 @@ async def has_capability(session: AsyncSession, company_id: UUID | str, capabili
   if not is_uuid(str(company_id)):
     return False  # fail-closed: never query a non-UUID
 
-  # ENTITLEMENT axis: any unexpired grant on the company or its team.
-  try:
-    grants = await _read_grants_or_raise(session, UUID(str(company_id)), [capability])
-  except (SQLAlchemyError, CapabilityGrantRowsRefused) as e:
-    # Fail closed, but say so: callers (the webshop/Stripe runner, the AGI and VAT receipt crons) read False as "not
-    # entitled" and silently skip the company (accounted#115).
-    log.error(  # noqa: TRY400 (the TS's log.error, no traceback)
-      "capability grants read failed; failing closed",
-      {"companyId": str(company_id), "capability": capability, "code": _sqlstate(e), "reason": str(e)},
-    )
-    return False
-  now = datetime.now(UTC)
-  if not any(_grant_is_active(g.expires_at, now) and _grant_counts(g.source, exclude_trial) for g in grants):
+  if not is_everything_free() and not await _has_live_grant(session, company_id, capability, exclude_trial):
     return False
 
   # ENABLEMENT axis: explicitly turned off for this company? (absence == enabled; a read error reads as absent)
@@ -286,6 +286,22 @@ async def has_capability(session: AsyncSession, company_id: UUID | str, capabili
   except SQLAlchemyError:
     enabled = None
   return enabled is not False
+
+
+async def _has_live_grant(session: AsyncSession, company_id: UUID | str, capability: str, exclude_trial: bool) -> bool:
+  """The ENTITLEMENT axis: any unexpired grant on the company or its team."""
+  try:
+    grants = await _read_grants_or_raise(session, UUID(str(company_id)), [capability])
+  except (SQLAlchemyError, CapabilityGrantRowsRefused) as e:
+    # Fail closed, but say so: callers (the webshop/Stripe runner, the AGI and VAT receipt crons) read False as "not
+    # entitled" and silently skip the company (accounted#115).
+    log.error(  # noqa: TRY400 (the TS's log.error, no traceback)
+      "capability grants read failed; failing closed",
+      {"companyId": str(company_id), "capability": capability, "code": _sqlstate(e), "reason": str(e)},
+    )
+    return False
+  now = datetime.now(UTC)
+  return any(_grant_is_active(g.expires_at, now) and _grant_counts(g.source, exclude_trial) for g in grants)
 
 
 @dataclass(frozen=True, slots=True)
@@ -315,7 +331,8 @@ async def read_capability_axes(session: AsyncSession, company_id: UUID | str, ke
   config_only = [k for k in dict.fromkeys(config_keys or []) if k not in unique]
   if not unique and not config_only:
     return CapabilityAxes(frozenset(), frozenset(), frozenset(), frozenset())
-  queried = [k for k in unique if not _is_bypassed_for(k)]
+  free = is_everything_free()
+  queried = [k for k in unique if not free and not _is_bypassed_for(k)]
 
   try:
     grants = await _read_grants_or_raise(session, UUID(str(company_id)), queried) if queried else []
@@ -337,7 +354,7 @@ async def read_capability_axes(session: AsyncSession, company_id: UUID | str, ke
     raise CapabilityResolutionError(f"Failed to read capability config: {e}") from e
 
   now = datetime.now(UTC)
-  entitled = {k for k in unique if _is_bypassed_for(k)}
+  entitled = {k for k in unique if free or _is_bypassed_for(k)}
   entitled.update(g.capability_key for g in grants if _grant_is_active(g.expires_at, now))
   config_only_set = set(config_only)
   disabled_keys = [r.capability_key for r in rows if r.enabled is not True]
@@ -544,6 +561,11 @@ async def get_company_entitlements(session: AsyncSession, company_id: UUID | str
   config_rows = await _optional(
     session, "SELECT capability_key, enabled FROM company_capability_config WHERE company_id = CAST(:c AS uuid) ORDER BY capability_key", {"c": cid}
   )
+  if is_everything_free():
+    disabled = [c.capability_key for c in config_rows if c.enabled is not True]
+    enabled = [c.capability_key for c in config_rows if c.enabled is True]
+    held = [k for k in PAID_CAPABILITIES if k not in disabled]
+    return CompanyEntitlements(held, None, "paid", None, MultiUserAccess("entitled"), None, list(PAID_CAPABILITIES), disabled, enabled)
   subscription = await _optional(session, "SELECT status FROM company_subscriptions WHERE company_id = CAST(:c AS uuid)", {"c": cid})
   # A self-host serving every connector upstream from its own credentials has nothing to read from grants.
   grants = (await _read_grants(session, UUID(cid), queried_keys) or []) if queried_keys else []

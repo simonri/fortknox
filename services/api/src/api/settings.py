@@ -254,6 +254,9 @@ class Settings(BaseSettings):
   #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
   #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
   MULTI_USER_SEAT_GATE: str = ""
+  # Fortknox is free (docs/port/RULINGS.md 17): every company holds every paid capability and nothing is metered. A
+  # module a company switched off stays off, a self-host still needs its connector key, and FORCE_PAYWALL wins.
+  EVERYTHING_FREE: bool = True
   # The priced services the monthly statements bill (Accounted's USAGE_BILLING_KINDS): comma-separated usage kinds, or *
   # for every priced one. Empty bills nothing (api.billing.service.billed_usage_kinds).
   USAGE_BILLING_KINDS: str = ""

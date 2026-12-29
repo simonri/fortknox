@@ -62,6 +62,22 @@ All approved as recorded. Close the rows they held open.
     `held`, and an upstream change to an enforcement trigger is ported (translate, don't improve) with an integrity
     test, never worked around.
 
+## 2026-12-29: Fortknox is free, billing is not ported
+
+17. **No subscription billing: everything is free for now.** The user decided on 2026-12-29 ("Ta bort följande: Abonemang -
+    allt ska va gratis för nu"). This narrows ruling 16 for one module. Chunks billing.api.01, billing.api.02 and
+    billing.web.01 are dropped: Stripe subscriptions, checkout, portal, webhook, trials, payment packs, usage metering and
+    /settings/billing. billing.tests.01 and .02 stay: they test self-billing invoices, the building tax plan and RLS.
+    - `FORTKNOX_EVERYTHING_FREE` (default true) entitles every company to every paid capability
+      (api.companies.capabilities.is_everything_free). A module the company switched off stays off, and a self-host still
+      needs its connector key. The test suite sets it to false so the ported gate stays tested.
+    - api.billing.service is no stub: its usage gates refuse nothing, nobody pays, no Stripe customer exists. Call it as
+      Accounted's code does; never add a quota, a price or a trial.
+    - Every module ported from now on leaves out what only sells or limits the subscription: links to /settings/billing, trial
+      countdowns, prices and payment terms in onboarding, terms, help and docs texts. Record each omission in DECISIONS.md.
+    - Untouched: Stripe as the customers' own payment provider (webshops, invoice payment links), self-billing invoices,
+      push_subscriptions, safety ceilings and the budgets that protect a provider's quota (TIC).
+
 ## Standing rule (applies to every module from now on)
 
 There is no "awaiting user confirmation" state. When the plan doesn't settle a question, choose what best preserves

@@ -7,6 +7,8 @@ os.environ["FORTKNOX_ENV"] = "testing"
 # A placeholder tenant so the MCP server (which needs an issuer) is mounted the
 # same way in CI, where no env file is present, as locally.
 os.environ["FORTKNOX_AUTH0_DOMAIN"] = "fortknox-test.example.com"
+# The ported entitlement gate is tested as Accounted runs it; tests/billing covers the free default (RULINGS 17).
+os.environ["FORTKNOX_EVERYTHING_FREE"] = "false"
 # Each xdist worker gets a Redis database of its own (as it does a Postgres one) within the run's slot of 16,
 # and none uses the developer's database 0. So at most 15 workers.
 os.environ["FORTKNOX_REDIS_DB"] = str(

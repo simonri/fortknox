@@ -118,13 +118,13 @@ src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,test,banking,5,84
 src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,banking,5,183,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/bank/return/__tests__/route.test.ts,test,banking,5,62,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 src/app/api/betala/__tests__/routes.test.ts,test,banking,20,366,done,services/api/src/api/tests/banking/test_betala_routes.py; cases 20/20
-src/app/api/billing/__tests__/checkout.test.ts,test,billing,30,666,todo,
-src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
-src/app/api/billing/__tests__/payment-packs.test.ts,test,billing,12,250,todo,
-src/app/api/billing/__tests__/portal.test.ts,test,billing,12,277,todo,
-src/app/api/billing/__tests__/status.test.ts,test,billing,31,604,todo,
-src/app/api/billing/__tests__/usage.test.ts,test,billing,7,128,todo,
-src/app/api/billing/usage/requests/__tests__/route.test.ts,test,billing,4,78,todo,
+src/app/api/billing/__tests__/checkout.test.ts,test,billing,30,666,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/payment-packs.test.ts,test,billing,12,250,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/portal.test.ts,test,billing,12,277,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/status.test.ts,test,billing,31,604,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/usage.test.ts,test,billing,7,128,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/usage/requests/__tests__/route.test.ts,test,billing,4,78,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/api/bolaget/__tests__/admin-doors.test.ts,test,corporate,1,202,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
 src/app/api/bolaget/__tests__/routes.test.ts,test,corporate,30,376,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
 src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
@@ -701,7 +701,7 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
-src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,todo,
+src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,done,cases 19/19 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,purchasing,20,384,done,cases 20/20 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,purchasing,6,108,done,"cases 6/6 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py at f55bc8614 (purchasing.delta.02); over the real attest service, not a mock"
@@ -1029,7 +1029,7 @@ src/components/bank-feed/__tests__/return-link.test.ts,test,banking,9,90,done,ba
 src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,done,banking.web.09 part 1: cases 10/10 (vitest: apps/web/src/components/bank-feed/signatory-client.test.ts)
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/bank-feed/verification-mail.test.ts)
 src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
-src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
+src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
 src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
@@ -4520,12 +4520,12 @@ src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,1
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,done,"cases 5/5 (apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts), by tax.web.01"
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,done,cases 3/3 (test_sync_order.py)
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,skatteverket,4,89,done,cases 4/4 (test_handlers.py)
-src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,billing,20,369,todo,
-src/lib/stripe/__tests__/company-subscription.test.ts,test,billing,12,118,todo,
-src/lib/stripe/__tests__/customer-identity.test.ts,test,billing,33,362,todo,
-src/lib/stripe/__tests__/payment-packs.test.ts,test,billing,18,269,todo,
-src/lib/stripe/__tests__/portal-session.test.ts,test,billing,7,171,todo,
-src/lib/stripe/__tests__/subscription-sync.test.ts,test,billing,33,605,todo,
+src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,billing,20,369,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/company-subscription.test.ts,test,billing,12,118,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/customer-identity.test.ts,test,billing,33,362,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/payment-packs.test.ts,test,billing,18,269,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/portal-session.test.ts,test,billing,7,171,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/subscription-sync.test.ts,test,billing,33,605,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/suggestion-log/__tests__/classify.test.ts,test,agent,20,215,todo,
 src/lib/suggestion-log/__tests__/inbox-classify.test.ts,test,agent,13,119,todo,
 src/lib/suggestion-log/__tests__/inbox.test.ts,test,agent,22,370,todo,
@@ -4754,15 +4754,15 @@ src/lib/ui-state/__tests__/ordered-save.test.ts,test,auth,10,193,done,apps/web/s
 src/lib/unexplained/__tests__/checks.test.ts,test,reconciliation,31,497,done,services/api/src/api/tests/reconciliation/test_db_parity_unexplained_checks.py and test_unexplained_registry.py (with test_unexplained_checks.py); cases 31/31
 src/lib/unexplained/__tests__/fixtures.ts,test,reconciliation,0,271,done,services/api/src/api/tests/reconciliation/unexplained_world.py; cases 0/0
 src/lib/unexplained/__tests__/refusals.test.ts,test,reconciliation,18,188,done,"services/api/src/api/tests/reconciliation/test_unexplained_registry.py (with test_db_parity_unexplained_checks.py and test_unexplained_checks.py); cases 18/18, the CHECK_ID_LIST one needs_stub until agent.api.23"
-src/lib/usage/__tests__/bank-accounts.test.ts,test,billing,3,43,todo,
-src/lib/usage/__tests__/byra-billing.test.ts,test,billing,5,66,todo,
-src/lib/usage/__tests__/close-period.test.ts,test,billing,22,405,todo,
-src/lib/usage/__tests__/consent.test.ts,test,billing,3,44,todo,
-src/lib/usage/__tests__/counters.test.ts,test,billing,10,134,todo,
-src/lib/usage/__tests__/gate.test.ts,test,billing,21,234,todo,
-src/lib/usage/__tests__/kinds.test.ts,test,billing,13,89,todo,
-src/lib/usage/__tests__/paying.test.ts,test,billing,18,184,todo,
-src/lib/usage/__tests__/requests.test.ts,test,billing,5,103,todo,
+src/lib/usage/__tests__/bank-accounts.test.ts,test,billing,3,43,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/byra-billing.test.ts,test,billing,5,66,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/close-period.test.ts,test,billing,22,405,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/consent.test.ts,test,billing,3,44,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/counters.test.ts,test,billing,10,134,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/gate.test.ts,test,billing,21,234,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/kinds.test.ts,test,billing,13,89,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/paying.test.ts,test,billing,18,184,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/requests.test.ts,test,billing,5,103,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,vat,12,120,done,cases 12/12 (test_account_vat_box.py; also web: apps/web/src/lib/vat/account-vat-box.test.ts)
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,vat,45,505,done,cases 45/45 (test_account_vat_treatment.py; the inferDomesticSalesRate half of 2 cases waits for reports.api.09 as needs_stub)
 src/lib/vat/__tests__/check-review-service.test.ts,test,vat,9,191,done,"cases 9/9 (test_check_review_service.py; reports' declaration, verdict and period dates faked as the TS mocked them)"
