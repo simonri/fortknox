@@ -478,7 +478,7 @@ channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,sc
 company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,todo,
 corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
 corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,src/lib/bolaget/meetings/payloads.ts,done,
-corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,todo,
+corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,done,
 corporate.api.04,corporate,api,5,16,3368,src/lib/bolaget/owner-tax/ku20-xml.ts,src/lib/bolaget/register-state.ts,todo,
 corporate.api.05,corporate,api,5,16,3436,src/lib/bolaget/roles.ts,src/lib/commitments/securities.ts,todo,
 corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,todo,

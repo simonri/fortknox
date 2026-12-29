@@ -306,3 +306,22 @@ stubs,api.corporate.meetings.store.delete_decision,done,ported by corporate.api.
 stubs,api.corporate.meetings.signing.render_meeting_pdf,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
 stubs,api.corporate.meetings.signing.request_meeting_signatures,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
 stubs,api.corporate.meetings.signing.sign_meeting_manually,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
+files,src/lib/bolaget/meetings/view.ts,done,services/api/src/api/corporate/meetings/view.py; tests services/api/src/api/tests/corporate/test_meeting_view.py; parity (titles) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/arl-note.ts,done,services/api/src/api/corporate/owner_tax/arl_note.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/cost-basis.ts,done,services/api/src/api/corporate/owner_tax/cost_basis.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/insiders.ts,done,services/api/src/api/corporate/owner_tax/insiders.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py
+files,src/lib/bolaget/owner-tax/k10-math.ts,done,services/api/src/api/corporate/owner_tax/k10_math.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/k10.ts,done,services/api/src/api/corporate/owner_tax/k10.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py
+files,src/lib/bolaget/owner-tax/payroll.ts,done,ported early by corporate.api.03: services/api/src/api/corporate/owner_tax/payroll.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; parity (nameKey) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
+files,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
+files,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts are needs_stub until corporate.api.04, which unskips them"
+tests,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
+tests,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
+tests,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts are needs_stub until corporate.api.04, which unskips them"
+stubs,api.corporate.meetings.view.list_meetings_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
+stubs,api.corporate.meetings.view.get_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
+stubs,api.corporate.meetings.view.build_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
+stubs,api.corporate.owner_tax.k10.load_k10_year,done,ported by corporate.api.03: services/api/src/api/corporate/owner_tax/k10.py
+stubs,api.corporate.owner_tax.k10.save_k10_inputs,done,ported by corporate.api.03: services/api/src/api/corporate/owner_tax/k10.py
+chunks,corporate.api.03,done,

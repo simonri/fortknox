@@ -6,7 +6,10 @@
 
 import { meetingTitle } from "@/lib/bolaget/meetings/view";
 import { buildBoardLoansNote } from "@/lib/bolaget/owner-tax/arl-note";
-import { COST_BASIS_GAP_TEXT_SV, costBasisFromRegister } from "@/lib/bolaget/owner-tax/cost-basis";
+import {
+  COST_BASIS_GAP_TEXT_SV,
+  costBasisFromRegister,
+} from "@/lib/bolaget/owner-tax/cost-basis";
 import { computeK10, K10_LINE_KEYS } from "@/lib/bolaget/owner-tax/k10-math";
 import { k10Parameters } from "@/lib/bolaget/owner-tax/k10-parameters";
 import { nameKey } from "@/lib/bolaget/owner-tax/payroll";
@@ -15,7 +18,13 @@ export function k10(input: any) {
   return computeK10({ ...input, params: k10Parameters(2026)! });
 }
 
-export function cost_basis(partyId: string, held: any[], events: any[], asOf: string, contributions: any[]) {
+export function cost_basis(
+  partyId: string,
+  held: any[],
+  events: any[],
+  asOf: string,
+  contributions: any[],
+) {
   return costBasisFromRegister({ partyId, held, events, asOf, contributions });
 }
 
