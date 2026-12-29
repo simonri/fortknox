@@ -486,7 +486,7 @@ corporate.api.07,corporate,api,5,19,3157,src/lib/signing/bankid-provider.ts,src/
 corporate.script.01,corporate,script,5,1,89,scripts/smoke-signing-seal.ts,scripts/smoke-signing-seal.ts,done,
 corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,done,parts 1 and 2
 corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.tsx,src/components/bolaget/OwnerTax.tsx,done,parts 1 and 2
-corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,todo,
+corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,done,
 corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,todo,
 corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,todo,
 import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,todo,

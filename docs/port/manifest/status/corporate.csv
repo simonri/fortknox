@@ -581,3 +581,8 @@ files,src/components/bolaget/share-event-form.ts,done,apps/web/src/components/bo
 files,src/components/bolaget/__tests__/share-event-form.test.ts,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 tests,src/components/bolaget/__tests__/share-event-form.test.ts,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 stubs,web:apps/web/src/components/bolaget/ShareRegister.tsx,done,ported by corporate.web.03: apps/web/src/components/bolaget/ShareRegister.tsx
+files,src/components/commitments/CommitmentDialogs.tsx,done,apps/web/src/components/commitments/CommitmentDialogs.tsx; tests: apps/web/src/components/commitments/CommitmentsRegister.test.tsx
+files,src/components/commitments/CommitmentsRegister.tsx,done,apps/web/src/components/commitments/CommitmentsRegister.tsx; tests: apps/web/src/components/commitments/CommitmentsRegister.test.tsx
+files,src/components/formation/FormationFields.tsx,done,apps/web/src/components/formation/FormationFields.tsx (FormationIssue in apps/web/src/lib/formation/rules.ts); tests: apps/web/src/components/formation/FormationFields.test.tsx
+stubs,web:apps/web/src/components/commitments/CommitmentsRegister.tsx,done,ported by corporate.web.03: apps/web/src/components/commitments/CommitmentsRegister.tsx
+chunks,corporate.web.03,done,
