@@ -19,7 +19,6 @@ pending row never sync, and abandoned handshakes are parked with their keys wipe
 """
 
 import hmac
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -31,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db import as_service
 from api.common.js_error import database_error_fields
+from api.common.js_regex import js_re
 from api.settings import settings
 from api.woocommerce.api_client import WooCredentials
 from api.woocommerce.credentials import decrypt_credential
@@ -51,7 +51,7 @@ HANDSHAKE_EXPIRED_MESSAGE_EN = (
   "The connection timed out before it was completed. Start it again and remove the unused API key in the store's WooCommerce settings."
 )
 
-_MASK = re.compile("[\\s*.\u2026]")
+_MASK = js_re(r"[\s*.\u2026]")
 
 # A row that will not complete keeps nothing of the handshake: the state is consumed, and the staged keys and the store
 # settings the probe read are wiped.

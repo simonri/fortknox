@@ -300,11 +300,11 @@ class TestHandshakeExpiry:
 
 
 class TestKeySuffixProof:
-  @pytest.mark.parametrize("typed", ["1a2b3c4", "***1a2b3c4", "\u20261A2B3C4 ", " 1a2b 3c4"])
+  @pytest.mark.parametrize("typed", ["1a2b3c4", "***1a2b3c4", "\u20261A2B3C4 ", " 1a2b 3c4", "\ufeff1a2b3c4"])
   def test_takes_the_suffix_as_the_store_admin_shows_it(self, typed: str) -> None:
     assert connect.normalize_key_suffix(typed) == SUFFIX
 
-  @pytest.mark.parametrize("typed", ["", "1a2b3c", "01a2b3c4", KEY])
+  @pytest.mark.parametrize("typed", ["", "1a2b3c", "01a2b3c4", "\x1c1a2b3c4", KEY])
   def test_refuses_anything_but_the_shown_number_of_characters(self, typed: str) -> None:
     assert connect.normalize_key_suffix(typed) is None
 
