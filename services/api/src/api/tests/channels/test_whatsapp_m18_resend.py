@@ -14,7 +14,7 @@ from api.whatsapp.phone_crypto import encrypt_phone
 from api.whatsapp.sweep import run_sweep
 from sqlalchemy import text
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("whatsapp_settings"), pytest.mark.needs_stub("api.whatsapp.sweep.run_sweep")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("whatsapp_settings")]
 
 
 @pytest_asyncio.fixture

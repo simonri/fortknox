@@ -180,9 +180,11 @@ async def claim_message(session: AsyncSession, message_id: UUID, attempts: int) 
 
 
 async def release_message(session: AsyncSession, message_id: UUID) -> Fetched:
-  """Put a claimed row back for the sweep."""
+  """Put a claimed row back in 'received': its id, or none when it is no longer claimed."""
   return await fetch(
-    session, "UPDATE whatsapp_messages SET processing_status = 'received' WHERE id = :id AND processing_status = 'processing'", {"id": message_id}
+    session,
+    "UPDATE whatsapp_messages SET processing_status = 'received' WHERE id = :id AND processing_status = 'processing' RETURNING id",
+    {"id": message_id},
   )
 
 
@@ -232,6 +234,126 @@ async def read_unacked_messages(session: AsyncSession, conversation_id: UUID, li
 
 async def mark_messages_acked(session: AsyncSession, ids: list[UUID], now: datetime) -> Fetched:
   return await fetch(session, "UPDATE whatsapp_messages SET acked_at = :now WHERE id = ANY(:ids)", {"ids": ids, "now": now})
+
+
+# ── The sweep ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def read_stuck_received(session: AsyncSession, before: datetime, limit: int) -> Fetched:
+  return await fetch(
+    session,
+    "SELECT * FROM whatsapp_messages WHERE processing_status = 'received' AND created_at < :before ORDER BY created_at LIMIT :limit",
+    {"before": before, "limit": limit},
+  )
+
+
+async def read_stuck_processing(session: AsyncSession, before: datetime, limit: int) -> Fetched:
+  return await fetch(
+    session,
+    "SELECT * FROM whatsapp_messages WHERE processing_status = 'processing' AND updated_at < :before ORDER BY updated_at LIMIT :limit",
+    {"before": before, "limit": limit},
+  )
+
+
+async def fail_stuck_message(session: AsyncSession, message_id: UUID, *, status: str, error: str) -> Fetched:
+  """End a row that still is in `status`: its id, or none when a worker got to it."""
+  return await fetch(
+    session,
+    "UPDATE whatsapp_messages SET processing_status = 'error', error_message = :error WHERE id = :id AND processing_status = :status RETURNING id",
+    {"id": message_id, "status": status, "error": error},
+  )
+
+
+async def read_stale_acks(session: AsyncSession, before: datetime, limit: int) -> Fetched:
+  return await fetch(
+    session, "SELECT id FROM whatsapp_conversations WHERE pending_ack AND debounce_until < :before LIMIT :limit", {"before": before, "limit": limit}
+  )
+
+
+async def read_unacked_conversations(session: AsyncSession, before: datetime, limit: int) -> Fetched:
+  """The conversation of each filed receipt no ack has covered, one row per receipt."""
+  return await fetch(
+    session,
+    """SELECT conversation_id FROM whatsapp_messages
+        WHERE direction = 'inbound' AND processing_status = 'done' AND acked_at IS NULL AND inbox_item_id IS NOT NULL
+          AND conversation_id IS NOT NULL AND updated_at < :before LIMIT :limit""",
+    {"before": before, "limit": limit},
+  )
+
+
+async def rearm_ack(session: AsyncSession, conversation_id: UUID, now: datetime, *, unchanged_since: datetime) -> Fetched:
+  return await fetch(
+    session,
+    """UPDATE whatsapp_conversations SET pending_ack = true, debounce_until = :now
+        WHERE id = :id AND NOT pending_ack AND updated_at < :unchanged_since""",
+    {"id": conversation_id, "now": now, "unchanged_since": unchanged_since},
+  )
+
+
+async def read_asking_conversations(session: AsyncSession, limit: int) -> Fetched:
+  return await fetch(session, "SELECT * FROM whatsapp_conversations WHERE state <> 'idle' LIMIT :limit", {"limit": limit})
+
+
+async def close_question(session: AsyncSession, conversation_id: UUID, state: str, context: dict[str, Any]) -> Fetched:
+  """Back to idle with `context`, unless the conversation has left `state`."""
+  return await fetch(
+    session,
+    "UPDATE whatsapp_conversations SET state = 'idle', context = CAST(:context AS jsonb) WHERE id = :id AND state = :state",
+    {"id": conversation_id, "state": state, "context": json.dumps(context)},
+  )
+
+
+async def read_pinned_conversations(session: AsyncSession, limit: int) -> Fetched:
+  return await fetch(session, "SELECT * FROM whatsapp_conversations WHERE company_id IS NOT NULL LIMIT :limit", {"limit": limit})
+
+
+async def count_failed_sends(session: AsyncSession, since: datetime) -> Fetched:
+  return await fetch(
+    session,
+    "SELECT count(*) AS n FROM whatsapp_messages WHERE direction = 'outbound' AND delivery_status = 'failed' AND created_at >= :since",
+    {"since": since},
+  )
+
+
+async def read_parked_with_context(session: AsyncSession, parked: str, before: datetime, limit: int) -> Fetched:
+  """The conversation and its context of each parked row older than `before`."""
+  return await fetch(
+    session,
+    """SELECT m.conversation_id, c.context FROM whatsapp_messages m JOIN whatsapp_conversations c ON c.id = m.conversation_id
+        WHERE m.processing_status = 'skipped' AND m.error_message = :parked AND m.created_at < :before LIMIT :limit""",
+    {"parked": parked, "before": before, "limit": limit},
+  )
+
+
+async def read_refused_notices(session: AsyncSession, template: str, since: datetime) -> Fetched:
+  """The sends of this template Meta did not take (failed, no wamid), newest first."""
+  return await fetch(
+    session,
+    """SELECT correlation_id, phone_link_id, conversation_id, sender_phone_hash, created_at FROM whatsapp_messages
+        WHERE direction = 'outbound' AND raw_payload->>'template' = :template AND delivery_status = 'failed' AND wamid IS NULL
+          AND correlation_id IS NOT NULL AND phone_link_id IS NOT NULL AND created_at >= :since
+        ORDER BY created_at DESC, id""",
+    {"template": template, "since": since},
+  )
+
+
+async def count_notices(session: AsyncSession, correlation_id: UUID, template: str) -> Fetched:
+  return await fetch(
+    session,
+    """SELECT count(*) AS n FROM whatsapp_messages
+        WHERE direction = 'outbound' AND correlation_id = :correlation AND raw_payload->>'template' = :template""",
+    {"correlation": correlation_id, "template": template},
+  )
+
+
+async def read_expired_list_questions(session: AsyncSession, question_type: str, asked_before: str, limit: int) -> Fetched:
+  """The conversations whose list question was asked before that time. asked_at is toISOString() text, which sorts as time."""
+  return await fetch(
+    session,
+    """SELECT * FROM whatsapp_conversations
+        WHERE context->'pending_question'->>'type' = :type AND context->'pending_question'->>'asked_at' < :before LIMIT :limit""",
+    {"type": question_type, "before": asked_before, "limit": limit},
+  )
 
 
 # ── The pre-binding quota ─────────────────────────────────────────────────────────────────────────────────────────

@@ -237,7 +237,6 @@ class TestTheAnswerWorker:
     assert linked.chat.templates() == [Template.M16_FALLBACK]
 
 
-@pytest.mark.needs_stub("api.whatsapp.sweep.run_sweep")
 class TestThe48hCompanyQuestionExpiry:
   pytestmark = database
 

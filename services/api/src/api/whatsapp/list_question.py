@@ -1,25 +1,29 @@
 """Questions of a company's question list (company_questions) in the chat: src/extensions/general/whatsapp-inbox/lib/list-question.ts.
-Ported here: the button ids, the question in flight, the reply marker and taking an ended question out of the chat. Sending a question
-and applying a reply are stubs (PLAN 4.10) until channels.api.05. The list is switched on per company
+Ported here: the button ids, the question in flight, the reply marker and taking an ended or expired question out of the chat.
+Sending a question and applying a reply are stubs (PLAN 4.10) until channels.api.05. The list is switched on per company
 (COMPANY_QUESTIONS_COMPANY_IDS, off by default), and a stub answers as the TS did where it is off."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, Final, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.common.switches.company_questions_switch import company_questions_rollout, is_company_questions_enabled
+from api.transactions.payments.order_release import keep_written
 from api.whatsapp import repository
 from api.whatsapp.conversation import LIST_QUESTION, QUESTION_TTL, ConversationPatch, parse_iso, update_conversation
 from api.whatsapp.graph_api import ReplyBase
-from api.whatsapp.rows import Conversation, ConversationContext, PhoneLink
+from api.whatsapp.item_context import QuestionEvent
+from api.whatsapp.rows import Conversation, ConversationContext, PhoneLink, iso_ms
 
 log = create_logger("whatsapp-inbox/list-question")
 
@@ -27,6 +31,8 @@ _TS: Final = "src/extensions/general/whatsapp-inbox/lib/list-question.ts"
 
 # Conversations read per scan.
 _SCAN_LIMIT: Final = 50
+# Expired questions a conversation remembers.
+_EXPIRED_MEMORY: Final = 20
 
 # ── Button ids ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -226,3 +232,56 @@ async def settle_list_question(session: AsyncSession, *, company_id: str, questi
   if not is_uuid(question_id) or not (await repository.read_conversations_holding(session, question_id, _SCAN_LIMIT)).rows:
     return
   raise PortStub(f"{_TS}:settleListQuestion")
+
+
+# ── The 48 hours ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def _append_list_question_history(
+  session: AsyncSession, *, company_id: str, question_id: str, event_type: QuestionEvent, correlation_id: UUID | None = None
+) -> None:
+  try:
+    await append_processing_history_with_session(
+      session,
+      AppendEventInput(
+        company_id=UUID(company_id),
+        correlation_id=correlation_id or UUID(question_id),
+        aggregate_type="System",
+        aggregate_id=UUID(question_id),
+        event_type=event_type,
+        payload={"channel": "whatsapp", "question_id": question_id, "question_type": LIST_QUESTION},
+        actor={"type": "system", "id": "whatsapp-inbound"},
+        occurred_at=datetime.now(UTC),
+      ),
+    )
+  except Exception as err:
+    log.error("list question history append failed", err, {"questionId": question_id})  # noqa: TRY400 (the TS log line)
+
+
+async def expire_list_questions(session: AsyncSession, now: datetime) -> int:
+  """Take the list questions past their 48 hours out of the chat, for the sweep: how many. Nothing is sent, and the question stays open on
+  the list. Raises when they cannot be read."""
+  found = await repository.read_expired_list_questions(session, LIST_QUESTION, iso_ms(now - QUESTION_TTL), _SCAN_LIMIT)
+  if found.error:
+    raise RuntimeError(f"pending list questions could not be read: {found.error['message']}")
+  expired = 0
+  for conversation in map(Conversation.of, found.rows):
+    pending = _list_question_of(conversation.context)
+    if pending is None or now - parse_iso(pending["asked_at"]) <= QUESTION_TTL:
+      continue
+    if await update_conversation(session, conversation, partial(_expire, pending)) is None:
+      continue
+    await _append_list_question_history(session, company_id=pending["company_id"], question_id=pending["question_id"], event_type="ChannelQuestionExpired")
+    await keep_written(session)
+    expired += 1
+  return expired
+
+
+def _expire(pending: dict[str, Any], _current: Conversation, context: ConversationContext) -> ConversationPatch | None:
+  held = _list_question_of(context)
+  if held is None or (held["question_id"], held["asked_at"]) != (pending["question_id"], pending["asked_at"]):
+    return None
+  del context["pending_question"]
+  remembered = [question for question in context.get("list_questions_expired") or [] if question != pending["question_id"]]
+  context["list_questions_expired"] = [*remembered, pending["question_id"]][-_EXPIRED_MEMORY:]
+  return {"context": context}

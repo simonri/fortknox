@@ -18,7 +18,7 @@ files,src/extensions/general/push-notifications/manifest.json,dropped,deleted up
 files,src/extensions/general/push-notifications/notification-scheduler.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/notification-sender.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/payload-builders.ts,dropped,deleted upstream at f55bc8614
-files,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep (services/api/src/api/whatsapp/jobs.py); api.whatsapp.sweep.run_sweep is a stub until channels.api.04
+files,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep (services/api/src/api/whatsapp/jobs.py)
 routes,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep
 crons,/api/extensions/whatsapp-inbox/sweep/cron,replaced,"actor whatsapp.inbox_sweep, * * * * * UTC (services/api/src/api/whatsapp/jobs.py)"
 stubs,api.worker.cron_placeholders.whatsapp_inbox_sweep,done,ported: services/api/src/api/whatsapp/jobs.py
@@ -132,7 +132,7 @@ files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported earl
 files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02; the open question is committed before the send)
-files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); the rest are stubs
+files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); expireListQuestions (channels.api.04); the rest are stubs
 files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
 env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)
 env,WHATSAPP_PHONE_NUMBER_ID,replaced,FORTKNOX_WHATSAPP_PHONE_NUMBER_ID (api.whatsapp.graph_api)
@@ -148,10 +148,10 @@ files,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,d
 tests,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 files,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
 tests,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
-files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
-tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
-files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
-tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
+files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
+tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
+files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
+tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
 files,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
 tests,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
 files,src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
@@ -182,3 +182,16 @@ tests,src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,don
 stubs,api.whatsapp.process_inbound.kick_inbound_processing,done,ported by channels.api.04
 stubs,api.whatsapp.process_inbound.process_inbound_message,done,ported by channels.api.04
 stubs,api.whatsapp.process_inbound.finalize_burst,done,ported by channels.api.04
+files,src/extensions/general/whatsapp-inbox/lib/sweep.ts,done,services/api/src/api/whatsapp/sweep.py; queries in whatsapp/repository.py; expireListQuestions in whatsapp/list_question.py
+files,src/lib/notifications/member-email.ts,done,services/api/src/api/notifications/service.py with repository.py
+files,src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
+tests,src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
+files,src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
+tests,src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
+files,src/lib/notifications/__tests__/member-email.test.ts,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
+tests,src/lib/notifications/__tests__/member-email.test.ts,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
+stubs,api.whatsapp.sweep.run_sweep,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_member_email,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_company_admin_emails,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_member_emails,done,ported by channels.api.04
+chunks,channels.api.04,done,

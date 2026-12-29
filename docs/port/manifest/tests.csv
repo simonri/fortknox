@@ -1876,7 +1876,7 @@ src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,
 src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,channels,32,882,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
 src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,24,379,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
-src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
+src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
 src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
 src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
 src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
@@ -1886,16 +1886,16 @@ src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,t
 src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,test,channels,24,571,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,test,channels,14,438,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,channels,160,2694,todo,
-src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
+src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
 src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
 src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
 src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
 src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
 src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,todo,
-src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,
+src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
 src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
-src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,todo,
+src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
 src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,webshops,17,312,todo,
 src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,webshops,25,604,todo,
 src/extensions/general/woocommerce/__tests__/connect.test.ts,test,webshops,11,209,todo,
@@ -3672,7 +3672,7 @@ src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,apps
 src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
-src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,todo,
+src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
 src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
 src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,done,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 27/27; a Python stack exists once raised: the errors are raised and caught first
 src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,done,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 13/13; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV; the hanging adapter waits on real time (50 ms) where the TS advanced fake timers
