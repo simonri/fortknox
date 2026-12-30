@@ -304,3 +304,64 @@ tests,src/lib/pos-sales/__tests__/clearing-balance.test.ts,done,"services/api/sr
 tests,src/lib/pos-sales/__tests__/fake-db.ts,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
 stubs,api.webshop_orders.pos_book_day.book_pos_sales_day,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_book_day.py
 files,src/lib/pos-sales/__tests__/book-day.engine-input.json,done,"services/api/src/api/tests/webshops/fixtures/pos_book_day.engine-input.json, copied verbatim"
+files,src/app/api/pos-sales/clearing-balance/route.ts,done,GET /pos-sales/clearing-balance: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/clearing-balance/route.ts,done,GET /pos-sales/clearing-balance: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/connections/[id]/disconnect/route.ts,done,POST /pos-sales/connections/{connection_id}/disconnect: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/connections/[id]/disconnect/route.ts,done,POST /pos-sales/connections/{connection_id}/disconnect: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/connections/[id]/settings/route.ts,done,PATCH /pos-sales/connections/{connection_id}/settings: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/connections/[id]/settings/route.ts,done,PATCH /pos-sales/connections/{connection_id}/settings: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/connections/route.ts,done,GET POST /pos-sales/connections: services/api/src/api/webshop_orders/pos_endpoints.py; the first fetch after a connect is the actor webshop_orders.pos_first_fetch (jobs.py)
+routes,src/app/api/pos-sales/connections/route.ts,done,GET POST /pos-sales/connections: services/api/src/api/webshop_orders/pos_endpoints.py; the first fetch after a connect is the actor webshop_orders.pos_first_fetch (jobs.py)
+files,src/app/api/pos-sales/days/[id]/book/route.ts,done,POST /pos-sales/days/{day_id}/book: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/days/[id]/book/route.ts,done,POST /pos-sales/days/{day_id}/book: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/days/[id]/report/route.ts,done,GET /pos-sales/days/{day_id}/report: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/days/[id]/report/route.ts,done,GET /pos-sales/days/{day_id}/report: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/days/[id]/route.ts,done,GET /pos-sales/days/{day_id}: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/days/[id]/route.ts,done,GET /pos-sales/days/{day_id}: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/days/route.ts,done,GET /pos-sales/days: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/days/route.ts,done,GET /pos-sales/days: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/fetch/route.ts,done,POST /pos-sales/fetch: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/fetch/route.ts,done,POST /pos-sales/fetch: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/venues/route.ts,done,GET /pos-sales/venues: services/api/src/api/webshop_orders/pos_endpoints.py
+routes,src/app/api/pos-sales/venues/route.ts,done,GET /pos-sales/venues: services/api/src/api/webshop_orders/pos_endpoints.py
+files,src/app/api/pos-sales/cron/route.ts,done,"actor webshop_orders.pos_sales, CronTrigger 25 * * * * UTC (services/api/src/api/webshop_orders/jobs.py)"
+routes,src/app/api/pos-sales/cron/route.ts,replaced,"actor webshop_orders.pos_sales, CronTrigger 25 * * * * UTC (services/api/src/api/webshop_orders/jobs.py)"
+files,src/app/api/webshop-orders/[id]/underlag/route.ts,done,GET POST /webshop-orders/{order_id}/underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
+routes,src/app/api/webshop-orders/[id]/underlag/route.ts,done,GET POST /webshop-orders/{order_id}/underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
+files,src/app/api/webshop-orders/kustom-settlement/route.ts,done,POST /webshop-orders/kustom-settlement: services/api/src/api/webshop_orders/order_file_endpoints.py
+routes,src/app/api/webshop-orders/kustom-settlement/route.ts,done,POST /webshop-orders/kustom-settlement: services/api/src/api/webshop_orders/order_file_endpoints.py
+files,src/app/api/webshop-orders/oss-underlag/route.ts,done,GET /webshop-orders/oss-underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
+routes,src/app/api/webshop-orders/oss-underlag/route.ts,done,GET /webshop-orders/oss-underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
+files,src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,done,GET /webshop-orders/oss-underlag/xlsx: services/api/src/api/webshop_orders/order_file_endpoints.py
+routes,src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,done,GET /webshop-orders/oss-underlag/xlsx: services/api/src/api/webshop_orders/order_file_endpoints.py
+files,src/lib/webshop-orders/ensure-order-underlag.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/ensure_order_underlag.py
+files,src/lib/webshop-orders/kustom-settlement.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/kustom_settlement.py
+files,src/app/api/pos-sales/__tests__/routes.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 8/8 (2 added)
+tests,src/app/api/pos-sales/__tests__/routes.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 8/8 (2 added)
+files,src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/4
+tests,src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/4
+files,src/app/api/pos-sales/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/5 (the cron secret: a cron is an actor, there is no door to refuse; 2 added)"
+tests,src/app/api/pos-sales/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/5 (the cron secret: a cron is an actor, there is no door to refuse; 2 added)"
+files,src/app/api/pos-sales/days/[id]/report/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 3/3 (3 added)
+tests,src/app/api/pos-sales/days/[id]/report/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 3/3 (3 added)
+files,src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 7/7, get_oss_underlag a double as in the TS (webshops.api.08 ports it)"
+tests,src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 7/7, get_oss_underlag a double as in the TS (webshops.api.08 ports it)"
+files,src/app/api/webshop-orders/__tests__/underlag.test.ts,done,services/api/src/api/tests/webshops/test_order_files.py; cases 12/12
+tests,src/app/api/webshop-orders/__tests__/underlag.test.ts,done,services/api/src/api/tests/webshops/test_order_files.py; cases 12/12
+files,src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 9/9 (1 added), against the real ingest"
+tests,src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 9/9 (1 added), against the real ingest"
+files,src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
+tests,src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
+files,src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_kustom_settlement.py; cases 26/26
+tests,src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_kustom_settlement.py; cases 26/26
+files,src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_probe_failure.py; cases 6/6
+tests,src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_probe_failure.py; cases 6/6
+stubs,api.worker.cron_placeholders.webshop_orders_pos_sales,done,replaced by actor webshop_orders.pos_sales (services/api/src/api/webshop_orders/jobs.py)
+files,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+files,src/lib/pos-sales/__tests__/business-day.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
+files,src/lib/pos-sales/__tests__/connect-client.test.ts,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
+files,src/lib/pos-sales/__tests__/day-report-pdf.test.ts,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)
+files,src/lib/pos-sales/__tests__/book-day.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 11/11 (2 added), against real Postgres and the real engine"
+files,src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day_engine_input.py; cases 4/4, the recorded engine runs"
+files,src/lib/pos-sales/__tests__/clearing-balance.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 4/4, the real trial balance"
+files,src/lib/pos-sales/__tests__/fake-db.ts,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py

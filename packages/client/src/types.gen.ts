@@ -9684,14 +9684,341 @@ export type StripeCallbackResponses = {
   200: unknown;
 };
 
-export type ListOrders2Data = {
+export type ImportKustomSettlementData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/kustom-settlement";
+};
+
+export type ImportKustomSettlementResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOssUnderlagData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/oss-underlag";
+};
+
+export type GetOssUnderlagResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOssUnderlagXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/webshop-orders/oss-underlag/xlsx";
+};
+
+export type GetOssUnderlagXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewOrderUnderlagData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/underlag";
+};
+
+export type PreviewOrderUnderlagErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewOrderUnderlagError =
+  PreviewOrderUnderlagErrors[keyof PreviewOrderUnderlagErrors];
+
+export type PreviewOrderUnderlagResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ArchiveOrderUnderlagData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/underlag";
+};
+
+export type ArchiveOrderUnderlagErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ArchiveOrderUnderlagError =
+  ArchiveOrderUnderlagErrors[keyof ArchiveOrderUnderlagErrors];
+
+export type ArchiveOrderUnderlagResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPosConnectionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/connections";
+};
+
+export type ListPosConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConnectPosVenueData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/connections";
+};
+
+export type ConnectPosVenueResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DisconnectPosConnectionData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/pos-sales/connections/{connection_id}/disconnect";
+};
+
+export type DisconnectPosConnectionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisconnectPosConnectionError =
+  DisconnectPosConnectionErrors[keyof DisconnectPosConnectionErrors];
+
+export type DisconnectPosConnectionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdatePosSettingsData = {
+  body?: never;
+  path: {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: "/pos-sales/connections/{connection_id}/settings";
+};
+
+export type UpdatePosSettingsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdatePosSettingsError =
+  UpdatePosSettingsErrors[keyof UpdatePosSettingsErrors];
+
+export type UpdatePosSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPosVenuesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/venues";
+};
+
+export type ListPosVenuesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPosDaysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/days";
+};
+
+export type ListPosDaysResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPosDayData = {
+  body?: never;
+  path: {
+    /**
+     * Day Id
+     */
+    day_id: string;
+  };
+  query?: never;
+  url: "/pos-sales/days/{day_id}";
+};
+
+export type GetPosDayErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPosDayError = GetPosDayErrors[keyof GetPosDayErrors];
+
+export type GetPosDayResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPosDayReportData = {
+  body?: never;
+  path: {
+    /**
+     * Day Id
+     */
+    day_id: string;
+  };
+  query?: never;
+  url: "/pos-sales/days/{day_id}/report";
+};
+
+export type GetPosDayReportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPosDayReportError =
+  GetPosDayReportErrors[keyof GetPosDayReportErrors];
+
+export type GetPosDayReportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookPosDayData = {
+  body?: never;
+  path: {
+    /**
+     * Day Id
+     */
+    day_id: string;
+  };
+  query?: never;
+  url: "/pos-sales/days/{day_id}/book";
+};
+
+export type BookPosDayErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookPosDayError = BookPosDayErrors[keyof BookPosDayErrors];
+
+export type BookPosDayResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type FetchPosDaysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/fetch";
+};
+
+export type FetchPosDaysResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPosClearingBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pos-sales/clearing-balance";
+};
+
+export type GetPosClearingBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListWebshopOrdersData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/webshop-orders";
 };
 
-export type ListOrders2Responses = {
+export type ListWebshopOrdersResponses = {
   /**
    * Successful Response
    */
@@ -9712,28 +10039,28 @@ export type ReadSettingsResponses = {
   200: unknown;
 };
 
-export type UpdateSettings2Data = {
+export type UpdateWebshopSettingsData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/webshop-orders/settings";
 };
 
-export type UpdateSettings2Responses = {
+export type UpdateWebshopSettingsResponses = {
   /**
    * Successful Response
    */
   200: unknown;
 };
 
-export type BulkBook2Data = {
+export type BulkBookOrdersData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/webshop-orders/bulk-book";
 };
 
-export type BulkBook2Responses = {
+export type BulkBookOrdersResponses = {
   /**
    * Successful Response
    */

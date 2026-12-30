@@ -70,7 +70,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
-  _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),
 )
 
 

@@ -25,6 +25,7 @@ from api.stripe_payments import jobs as _stripe_payments_jobs  # noqa: F401
 from api.supplier_invoices import jobs as _supplier_invoices_jobs  # noqa: F401
 from api.transactions import jobs as _transactions_jobs  # noqa: F401
 from api.webhooks import jobs as _webhooks_jobs  # noqa: F401
+from api.webshop_orders import jobs as _webshop_orders_jobs  # noqa: F401
 from api.woocommerce import jobs as _woocommerce_jobs  # noqa: F401
 
 # Last: the placeholders for every cron whose module has not landed yet (PLAN 4.5). An owner deletes its row there.

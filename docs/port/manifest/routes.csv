@@ -596,17 +596,17 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/peppol/inbound/cron,GET POST,src/app/api/peppol/inbound/cron/route.ts,peppol,,custom,,226,todo,
 /api/peppol/outbound/status/cron,GET POST,src/app/api/peppol/outbound/status/cron/route.ts,peppol,,custom,,66,todo,
 /api/permissions/shadow-log/cleanup/cron,GET,src/app/api/permissions/shadow-log/cleanup/cron/route.ts,tenancy,,custom,,33,done,services/api/src/api/companies/jobs.py actor permissions.shadow_log_cleanup (15 2 * * * UTC)
-/api/pos-sales/clearing-balance,GET,src/app/api/pos-sales/clearing-balance/route.ts,webshops,,route_context,,22,todo,
-/api/pos-sales/connections/[id]/disconnect,POST,src/app/api/pos-sales/connections/[id]/disconnect/route.ts,webshops,,route_context,,22,todo,
-/api/pos-sales/connections/[id]/settings,PATCH,src/app/api/pos-sales/connections/[id]/settings/route.ts,webshops,,route_context,,29,todo,
-/api/pos-sales/connections,GET POST,src/app/api/pos-sales/connections/route.ts,webshops,,route_context,,51,todo,
-/api/pos-sales/cron,GET,src/app/api/pos-sales/cron/route.ts,webshops,,custom,,72,todo,
-/api/pos-sales/days/[id]/book,POST,src/app/api/pos-sales/days/[id]/book/route.ts,webshops,,route_context,,29,todo,
-/api/pos-sales/days/[id]/report,GET,src/app/api/pos-sales/days/[id]/report/route.ts,webshops,,route_context,,101,todo,
-/api/pos-sales/days/[id],GET,src/app/api/pos-sales/days/[id]/route.ts,webshops,,route_context,,20,todo,
-/api/pos-sales/days,GET,src/app/api/pos-sales/days/route.ts,webshops,,route_context,,20,todo,
-/api/pos-sales/fetch,POST,src/app/api/pos-sales/fetch/route.ts,webshops,,route_context,,36,todo,
-/api/pos-sales/venues,GET,src/app/api/pos-sales/venues/route.ts,webshops,,route_context,,17,todo,
+/api/pos-sales/clearing-balance,GET,src/app/api/pos-sales/clearing-balance/route.ts,webshops,,route_context,,22,done,GET /pos-sales/clearing-balance: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/connections/[id]/disconnect,POST,src/app/api/pos-sales/connections/[id]/disconnect/route.ts,webshops,,route_context,,22,done,POST /pos-sales/connections/{connection_id}/disconnect: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/connections/[id]/settings,PATCH,src/app/api/pos-sales/connections/[id]/settings/route.ts,webshops,,route_context,,29,done,PATCH /pos-sales/connections/{connection_id}/settings: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/connections,GET POST,src/app/api/pos-sales/connections/route.ts,webshops,,route_context,,51,done,GET POST /pos-sales/connections: services/api/src/api/webshop_orders/pos_endpoints.py; the first fetch after a connect is the actor webshop_orders.pos_first_fetch (jobs.py)
+/api/pos-sales/cron,GET,src/app/api/pos-sales/cron/route.ts,webshops,,custom,,72,replaced,"actor webshop_orders.pos_sales, CronTrigger 25 * * * * UTC (services/api/src/api/webshop_orders/jobs.py)"
+/api/pos-sales/days/[id]/book,POST,src/app/api/pos-sales/days/[id]/book/route.ts,webshops,,route_context,,29,done,POST /pos-sales/days/{day_id}/book: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/days/[id]/report,GET,src/app/api/pos-sales/days/[id]/report/route.ts,webshops,,route_context,,101,done,GET /pos-sales/days/{day_id}/report: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/days/[id],GET,src/app/api/pos-sales/days/[id]/route.ts,webshops,,route_context,,20,done,GET /pos-sales/days/{day_id}: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/days,GET,src/app/api/pos-sales/days/route.ts,webshops,,route_context,,20,done,GET /pos-sales/days: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/fetch,POST,src/app/api/pos-sales/fetch/route.ts,webshops,,route_context,,36,done,POST /pos-sales/fetch: services/api/src/api/webshop_orders/pos_endpoints.py
+/api/pos-sales/venues,GET,src/app/api/pos-sales/venues/route.ts,webshops,,route_context,,17,done,GET /pos-sales/venues: services/api/src/api/webshop_orders/pos_endpoints.py
 /api/questions/[id]/answer,POST,src/app/api/questions/[id]/answer/route.ts,agent,,route_context,,49,todo,
 /api/questions/[id]/close,POST,src/app/api/questions/[id]/close/route.ts,agent,,route_context,,32,todo,
 /api/questions/[id]/reopen,POST,src/app/api/questions/[id]/reopen/route.ts,agent,,route_context,,24,todo,
@@ -1296,11 +1296,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,,91,done,"POST /webshop-orders/{order_id}/book: services/api/src/api/webshop_orders/endpoints.py, book_order.py"
 /api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,done,"POST /webshop-orders/{order_id}/create-invoice: services/api/src/api/webshop_orders/endpoints.py, create_invoice.py"
 /api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,,307,done,POST DELETE /webshop-orders/{order_id}/mark-booked: services/api/src/api/webshop_orders/endpoints.py
-/api/webshop-orders/[id]/underlag,GET POST,src/app/api/webshop-orders/[id]/underlag/route.ts,webshops,,route_context,,91,todo,
+/api/webshop-orders/[id]/underlag,GET POST,src/app/api/webshop-orders/[id]/underlag/route.ts,webshops,,route_context,,91,done,GET POST /webshop-orders/{order_id}/underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
 /api/webshop-orders/bulk-book,POST,src/app/api/webshop-orders/bulk-book/route.ts,webshops,,route_context,,434,done,POST /webshop-orders/bulk-book: services/api/src/api/webshop_orders/endpoints.py
-/api/webshop-orders/kustom-settlement,POST,src/app/api/webshop-orders/kustom-settlement/route.ts,webshops,,route_context,,96,todo,
-/api/webshop-orders/oss-underlag,GET,src/app/api/webshop-orders/oss-underlag/route.ts,webshops,,route_context,,21,todo,
-/api/webshop-orders/oss-underlag/xlsx,GET,src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,webshops,,route_context,,135,todo,
+/api/webshop-orders/kustom-settlement,POST,src/app/api/webshop-orders/kustom-settlement/route.ts,webshops,,route_context,,96,done,POST /webshop-orders/kustom-settlement: services/api/src/api/webshop_orders/order_file_endpoints.py
+/api/webshop-orders/oss-underlag,GET,src/app/api/webshop-orders/oss-underlag/route.ts,webshops,,route_context,,21,done,GET /webshop-orders/oss-underlag: services/api/src/api/webshop_orders/order_file_endpoints.py
+/api/webshop-orders/oss-underlag/xlsx,GET,src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,webshops,,route_context,,135,done,GET /webshop-orders/oss-underlag/xlsx: services/api/src/api/webshop_orders/order_file_endpoints.py
 /api/webshop-orders,GET,src/app/api/webshop-orders/route.ts,webshops,,route_context,,100,done,GET /webshop-orders: services/api/src/api/webshop_orders/endpoints.py
 /api/webshop-orders/settings,GET PUT,src/app/api/webshop-orders/settings/route.ts,webshops,,route_context,,95,done,GET PUT /webshop-orders/settings: services/api/src/api/webshop_orders/endpoints.py
 /api/wiki/context,GET,src/app/api/wiki/context/route.ts,agent,,route_context,,27,todo,

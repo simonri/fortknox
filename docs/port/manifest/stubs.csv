@@ -1217,7 +1217,7 @@ api.worker.cron_placeholders.common_cron_runs_watch,platform,events.delta.03,src
 api.worker.cron_placeholders.transactions_payment_orders_status,banking,events.delta.03,src/app/api/payments/orders/status/cron/route.ts:GET,done,banking.api.17: placeholder deleted: the actor is in services/api/src/api/transactions/jobs.py
 api.worker.cron_placeholders.peppol_daily_report,peppol,events.delta.03,src/app/api/peppol/daily-report/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.companies_permissions_shadow_log_cleanup,tenancy,events.delta.03,src/app/api/permissions/shadow-log/cleanup/cron/route.ts:GET,done,replaced by the real actor permissions.shadow_log_cleanup (services/api/src/api/companies/jobs.py); placeholder row removed
-api.worker.cron_placeholders.webshop_orders_pos_sales,webshops,events.delta.03,src/app/api/pos-sales/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.webshop_orders_pos_sales,webshops,events.delta.03,src/app/api/pos-sales/cron/route.ts:GET,done,replaced by actor webshop_orders.pos_sales (services/api/src/api/webshop_orders/jobs.py)
 api.worker.cron_placeholders.invoices_reminders_batch,invoicing,events.delta.03,src/app/api/reminders/batch/cron/route.ts:GET,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 api.worker.cron_placeholders.reports_ledger_account_days_build,reports,events.delta.03,src/app/api/reports/ledger-account-days/build/cron/route.ts:GET,done,ported by reports.api.10: services/api/src/api/reports/jobs.py; placeholder gone
 api.worker.cron_placeholders.supplier_invoices_attest_mail,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/cron/route.ts:GET,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
@@ -3103,3 +3103,14 @@ api.woocommerce.api_client.test_connection_and_fetch_store_info,webshops,webshop
 api.webshop_orders.order_bank_row.check_order_bank_row,webshops,webshops.api.01,"src/lib/webshop-orders/order-bank-row.ts:checkOrderBankRow (same module, webshops.api.07)",todo,
 api.webshop_orders.order_bank_row.link_order_bank_row,webshops,webshops.api.01,"src/lib/webshop-orders/order-bank-row.ts:linkOrderBankRow (same module, webshops.api.07)",todo,
 api.onboarding.service.sandbox_blocked_response,onboarding,webshops.api.02,src/lib/sandbox/guard.ts:sandboxBlockedResponse (the 403 of an anonymous sandbox session on the Shopify connect and order contact routes),todo,
+api.webshop_orders.pos_service.list_pos_connections,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:listPosConnections (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.list_available_pos_venues,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:listAvailablePosVenues (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.connect_pos_venue,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:connectPosVenue (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.disconnect_pos_connection,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:disconnectPosConnection (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.update_pos_sales_settings,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:updatePosSalesSettings (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.list_pos_sales_days,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:listPosSalesDays (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.get_pos_sales_day,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:getPosSalesDay (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_service.fetch_pos_sales_days,webshops,webshops.api.06,"src/lib/pos-sales/service.ts:fetchPosSalesDays (same module, webshops.api.06 part 2)",todo,
+api.webshop_orders.pos_sync.sync_pos_connection,webshops,webshops.api.06,"src/lib/pos-sales/sync.ts:syncPosConnection (same module, webshops.api.07)",todo,
+api.webshop_orders.pos_sync.reevaluate_pos_days,webshops,webshops.api.06,"src/lib/pos-sales/sync.ts:reevaluatePosDays (same module, webshops.api.07)",todo,
+api.webshop_orders.oss_underlag.get_oss_underlag,webshops,webshops.api.06,"src/lib/webshop-orders/oss-underlag.ts:getOssUnderlag (same module, webshops.api.08)",todo,

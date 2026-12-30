@@ -527,10 +527,10 @@ src/app/api/peppol/daily-report/cron/__tests__/route.test.ts,test,peppol,4,67,to
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,17,370,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,135,todo,
 src/app/api/permissions/shadow-log/cleanup/cron/__tests__/route.test.ts,test,tenancy,3,69,done,services/api/src/api/tests/tenancy/test_shadow_log_cleanup.py; cases 3/3 (the cron secret case is the actor's schedule and no HTTP route)
-src/app/api/pos-sales/__tests__/routes.test.ts,test,webshops,8,191,todo,
-src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,test,webshops,4,66,todo,
-src/app/api/pos-sales/cron/__tests__/route.test.ts,test,webshops,5,84,todo,
-src/app/api/pos-sales/days/[id]/report/__tests__/route.test.ts,test,webshops,3,91,todo,
+src/app/api/pos-sales/__tests__/routes.test.ts,test,webshops,8,191,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 8/8 (2 added)
+src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,test,webshops,4,66,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/4
+src/app/api/pos-sales/cron/__tests__/route.test.ts,test,webshops,5,84,done,"services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/5 (the cron secret: a cron is an actor, there is no door to refuse; 2 added)"
+src/app/api/pos-sales/days/[id]/report/__tests__/route.test.ts,test,webshops,3,91,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 3/3 (3 added)
 src/app/api/questions/__tests__/routes.test.ts,test,agent,24,373,todo,
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
@@ -977,9 +977,9 @@ src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,webshops,66,1535,don
 src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,38,860,done,services/api/src/api/tests/webshops/test_order_create_invoice.py; cases 38/38
 src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,webshops,34,739,done,services/api/src/api/tests/webshops/test_order_list_and_settings.py; cases 34/34
 src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,33,481,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 33/33
-src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,7,136,todo,
-src/app/api/webshop-orders/__tests__/underlag.test.ts,test,webshops,12,219,todo,
-src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,test,webshops,9,194,todo,
+src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,7,136,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 7/7, get_oss_underlag a double as in the TS (webshops.api.08 ports it)"
+src/app/api/webshop-orders/__tests__/underlag.test.ts,test,webshops,12,219,done,services/api/src/api/tests/webshops/test_order_files.py; cases 12/12
+src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,test,webshops,9,194,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 9/9 (1 added), against the real ingest"
 src/app/api/wiki/context/__tests__/route.test.ts,test,agent,5,84,todo,
 src/app/api/wiki/picture/__tests__/route.test.ts,test,agent,12,191,todo,
 src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,agent,5,86,todo,
@@ -1902,7 +1902,7 @@ src/extensions/general/woocommerce/__tests__/connect.test.ts,test,webshops,11,20
 src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,webshops,8,69,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
 src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,webshops,8,71,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
 src/extensions/general/woocommerce/__tests__/order-sync.test.ts,test,webshops,65,1208,done,services/api/src/api/tests/webshops/test_woocommerce_order_sync.py; cases 65/65
-src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,test,webshops,6,94,todo,
+src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,test,webshops,6,94,done,services/api/src/api/tests/webshops/test_woocommerce_probe_failure.py; cases 6/6
 src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,test,webshops,6,62,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.test.ts; cases 6/6
 src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,webshops,18,362,done,services/api/src/api/tests/webshops/test_woocommerce_skipped_orders.py; cases 18/18
 src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,webshops,16,428,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
@@ -4837,9 +4837,9 @@ src/lib/webshop-orders/__tests__/country-routing.test.ts,test,webshops,39,412,do
 src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,webshops,20,297,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
 src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,webshops,3,60,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
-src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,todo,
+src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
-src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,todo,
+src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_kustom_settlement.py; cases 26/26
 src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,todo,
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
 src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,webshops,18,348,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18

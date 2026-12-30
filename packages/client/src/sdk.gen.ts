@@ -80,6 +80,9 @@ import type {
   ArchiveCashAccountData,
   ArchiveCashAccountErrors,
   ArchiveCashAccountResponses,
+  ArchiveOrderUnderlagData,
+  ArchiveOrderUnderlagErrors,
+  ArchiveOrderUnderlagResponses,
   ArLedgerCustomerInvoicesData,
   ArLedgerCustomerInvoicesErrors,
   ArLedgerCustomerInvoicesResponses,
@@ -213,6 +216,9 @@ import type {
   BookPaymentData,
   BookPaymentErrors,
   BookPaymentResponses,
+  BookPosDayData,
+  BookPosDayErrors,
+  BookPosDayResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -237,11 +243,11 @@ import type {
   BookTransactionData,
   BookTransactionErrors,
   BookTransactionResponses,
-  BulkBook2Data,
-  BulkBook2Responses,
   BulkBookData,
   BulkBookInvoicesRouteData,
   BulkBookInvoicesRouteResponses,
+  BulkBookOrdersData,
+  BulkBookOrdersResponses,
   BulkBookResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
@@ -338,6 +344,8 @@ import type {
   ConfirmBeneficialOwnersResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
+  ConnectPosVenueData,
+  ConnectPosVenueResponses,
   ConvertInvoiceData,
   ConvertInvoiceErrors,
   ConvertInvoiceResponses,
@@ -685,6 +693,9 @@ import type {
   DisconnectConnectionData,
   DisconnectConnectionErrors,
   DisconnectConnectionResponses,
+  DisconnectPosConnectionData,
+  DisconnectPosConnectionErrors,
+  DisconnectPosConnectionResponses,
   DismissCollectionPossiblePaymentData,
   DismissCollectionPossiblePaymentErrors,
   DismissCollectionPossiblePaymentResponses,
@@ -787,6 +798,8 @@ import type {
   ExtractionStatusData,
   ExtractionStatusErrors,
   ExtractionStatusResponses,
+  FetchPosDaysData,
+  FetchPosDaysResponses,
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
@@ -1094,6 +1107,10 @@ import type {
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
+  GetOssUnderlagData,
+  GetOssUnderlagResponses,
+  GetOssUnderlagXlsxData,
+  GetOssUnderlagXlsxResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
   GetOwnerTaxData,
@@ -1115,6 +1132,14 @@ import type {
   GetPeriodiskSammanstallningCsvResponses,
   GetPeriodiskSammanstallningData,
   GetPeriodiskSammanstallningResponses,
+  GetPosClearingBalanceData,
+  GetPosClearingBalanceResponses,
+  GetPosDayData,
+  GetPosDayErrors,
+  GetPosDayReportData,
+  GetPosDayReportErrors,
+  GetPosDayReportResponses,
+  GetPosDayResponses,
   GetPreferencesData,
   GetPreferencesResponses,
   GetPublicFeedData,
@@ -1302,6 +1327,8 @@ import type {
   ImportBudgetResponses,
   ImportExistingData,
   ImportExistingResponses,
+  ImportKustomSettlementData,
+  ImportKustomSettlementResponses,
   InboxAvailableData,
   InboxAvailableResponses,
   InlineData,
@@ -1481,8 +1508,6 @@ import type {
   ListNotMomsredovisningResponses,
   ListOpeningBalanceVouchersData,
   ListOpeningBalanceVouchersResponses,
-  ListOrders2Data,
-  ListOrders2Responses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -1502,6 +1527,12 @@ import type {
   ListPeppolFailedInvoicesResponses,
   ListPortalsData,
   ListPortalsResponses,
+  ListPosConnectionsData,
+  ListPosConnectionsResponses,
+  ListPosDaysData,
+  ListPosDaysResponses,
+  ListPosVenuesData,
+  ListPosVenuesResponses,
   ListPremiumRulesData,
   ListPremiumRulesResponses,
   ListRecurringLinesData,
@@ -1560,6 +1591,8 @@ import type {
   ListVoucherGapsResponses,
   ListVoucherSequencesData,
   ListVoucherSequencesResponses,
+  ListWebshopOrdersData,
+  ListWebshopOrdersResponses,
   ListWorkedHoursData,
   ListWorkedHoursErrors,
   ListWorkedHoursResponses,
@@ -1799,6 +1832,9 @@ import type {
   PreviewNextInvoiceNumberResponses,
   PreviewOpeningBalanceSplitData,
   PreviewOpeningBalanceSplitResponses,
+  PreviewOrderUnderlagData,
+  PreviewOrderUnderlagErrors,
+  PreviewOrderUnderlagResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
   PreviewProposalData,
@@ -2467,6 +2503,9 @@ import type {
   UpdatePortalData,
   UpdatePortalErrors,
   UpdatePortalResponses,
+  UpdatePosSettingsData,
+  UpdatePosSettingsErrors,
+  UpdatePosSettingsResponses,
   UpdatePremiumRuleData,
   UpdatePremiumRuleErrors,
   UpdatePremiumRuleResponses,
@@ -2485,8 +2524,6 @@ import type {
   UpdateSecurityData,
   UpdateSecurityErrors,
   UpdateSecurityResponses,
-  UpdateSettings2Data,
-  UpdateSettings2Responses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateShareClassData,
@@ -2510,6 +2547,8 @@ import type {
   UpdateTripData,
   UpdateTripErrors,
   UpdateTripResponses,
+  UpdateWebshopSettingsData,
+  UpdateWebshopSettingsResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
   UploadDocumentData,
@@ -11004,15 +11043,316 @@ export const stripeCallback = <ThrowOnError extends boolean = false>(
   >({ url: "/extensions/stripe/callback", ...options });
 
 /**
+ * Read a Kustom settlement report onto the Orders page
+ *
+ * multipart/form-data `file`: the report's sales as orders and its returns as refunds, through the write the shop feeds use. The
+ * same file read twice changes nothing (rows are keyed by Kustom's capture and refund ids). Answers with the payout as the report
+ * states it, so the user can book the payout's bank row against 1686.
+ *
+ * A sale the shop's own feed already has, by order number, is held rather than imported bookable: booking both would double the
+ * revenue and the VAT.
+ */
+export const importKustomSettlement = <ThrowOnError extends boolean = false>(
+  options?: Options<ImportKustomSettlementData, ThrowOnError>,
+): RequestResult<ImportKustomSettlementResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ImportKustomSettlementResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/kustom-settlement",
+    ...options,
+  });
+
+/**
+ * Get the OSS underlag of a quarter
+ */
+export const getOssUnderlag = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOssUnderlagData, ThrowOnError>,
+): RequestResult<GetOssUnderlagResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOssUnderlagResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/oss-underlag",
+    ...options,
+  });
+
+/**
+ * Get the OSS underlag of a quarter as a workbook
+ */
+export const getOssUnderlagXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOssUnderlagXlsxData, ThrowOnError>,
+): RequestResult<GetOssUnderlagXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOssUnderlagXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/oss-underlag/xlsx",
+    ...options,
+  });
+
+/**
+ * Preview an order's orderunderlag
+ *
+ * The PDF booking archives, from the same renderer, so the booking dialog can show what will land on the verifikat. Refused while
+ * a non-SEK row has no SEK conversion: the booking dialog blocks the same rows.
+ */
+export const previewOrderUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewOrderUnderlagData, ThrowOnError>,
+): RequestResult<
+  PreviewOrderUnderlagResponses,
+  PreviewOrderUnderlagErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PreviewOrderUnderlagResponses,
+    PreviewOrderUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/underlag",
+    ...options,
+  });
+
+/**
+ * Archive a booked order's missing orderunderlag
+ *
+ * Booking never fails on the PDF, so a verifikat can lack it. A repeat answers already_attached instead of filing a second copy.
+ * Attaches a document; the posted entry itself is untouched.
+ */
+export const archiveOrderUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<ArchiveOrderUnderlagData, ThrowOnError>,
+): RequestResult<
+  ArchiveOrderUnderlagResponses,
+  ArchiveOrderUnderlagErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ArchiveOrderUnderlagResponses,
+    ArchiveOrderUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/underlag",
+    ...options,
+  });
+
+/**
+ * List the point-of-sale connections
+ */
+export const listPosConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosConnectionsData, ThrowOnError>,
+): RequestResult<ListPosConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPosConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections",
+    ...options,
+  });
+
+/**
+ * Connect a point-of-sale venue
+ *
+ * The first fetch runs right after the answer, so the days appear without waiting for the morning run. Nothing here books.
+ */
+export const connectPosVenue = <ThrowOnError extends boolean = false>(
+  options?: Options<ConnectPosVenueData, ThrowOnError>,
+): RequestResult<ConnectPosVenueResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ConnectPosVenueResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections",
+    ...options,
+  });
+
+/**
+ * End a point-of-sale connection
+ */
+export const disconnectPosConnection = <ThrowOnError extends boolean = false>(
+  options: Options<DisconnectPosConnectionData, ThrowOnError>,
+): RequestResult<
+  DisconnectPosConnectionResponses,
+  DisconnectPosConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DisconnectPosConnectionResponses,
+    DisconnectPosConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections/{connection_id}/disconnect",
+    ...options,
+  });
+
+/**
+ * Change the accounts a till books to
+ *
+ * Booked days never change.
+ */
+export const updatePosSettings = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePosSettingsData, ThrowOnError>,
+): RequestResult<
+  UpdatePosSettingsResponses,
+  UpdatePosSettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdatePosSettingsResponses,
+    UpdatePosSettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections/{connection_id}/settings",
+    ...options,
+  });
+
+/**
+ * List the venues open to the company
+ */
+export const listPosVenues = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosVenuesData, ThrowOnError>,
+): RequestResult<ListPosVenuesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPosVenuesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/venues",
+    ...options,
+  });
+
+/**
+ * List the point-of-sale days
+ */
+export const listPosDays = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosDaysData, ThrowOnError>,
+): RequestResult<ListPosDaysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListPosDaysResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days",
+    ...options,
+  });
+
+/**
+ * Get a point-of-sale day
+ */
+export const getPosDay = <ThrowOnError extends boolean = false>(
+  options: Options<GetPosDayData, ThrowOnError>,
+): RequestResult<GetPosDayResponses, GetPosDayErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetPosDayResponses,
+    GetPosDayErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}",
+    ...options,
+  });
+
+/**
+ * Get a day report as a PDF
+ *
+ * Rendered on demand: the booked voucher's own lines once the day is booked, the proposal before. The copy archived on the
+ * verifikat at booking is the underlag; this is the view of it, and of an unbooked day, for review.
+ */
+export const getPosDayReport = <ThrowOnError extends boolean = false>(
+  options: Options<GetPosDayReportData, ThrowOnError>,
+): RequestResult<
+  GetPosDayReportResponses,
+  GetPosDayReportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPosDayReportResponses,
+    GetPosDayReportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}/report",
+    ...options,
+  });
+
+/**
+ * Book a point-of-sale day
+ *
+ * The lines are the server's, from the stored day and the connection's mapping; expected_raw_sha256 pins the version of the day
+ * the person reviewed.
+ */
+export const bookPosDay = <ThrowOnError extends boolean = false>(
+  options: Options<BookPosDayData, ThrowOnError>,
+): RequestResult<BookPosDayResponses, BookPosDayErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookPosDayResponses,
+    BookPosDayErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}/book",
+    ...options,
+  });
+
+/**
+ * Fetch point-of-sale days now
+ *
+ * The given closed days, or the regular plan. Nothing is booked.
+ */
+export const fetchPosDays = <ThrowOnError extends boolean = false>(
+  options?: Options<FetchPosDaysData, ThrowOnError>,
+): RequestResult<FetchPosDaysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    FetchPosDaysResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/fetch",
+    ...options,
+  });
+
+/**
+ * Get the till money not yet in the bank
+ */
+export const getPosClearingBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPosClearingBalanceData, ThrowOnError>,
+): RequestResult<GetPosClearingBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPosClearingBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/clearing-balance",
+    ...options,
+  });
+
+/**
  * List webshop orders
  *
  * The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
  * client-side under their parent. booking_released says whether a storno released the row from the verifikat it names.
  */
-export const listOrders2 = <ThrowOnError extends boolean = false>(
-  options?: Options<ListOrders2Data, ThrowOnError>,
-): RequestResult<ListOrders2Responses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ListOrders2Responses, unknown, ThrowOnError>({
+export const listWebshopOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<ListWebshopOrdersData, ThrowOnError>,
+): RequestResult<ListWebshopOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListWebshopOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/webshop-orders",
     ...options,
@@ -11041,11 +11381,11 @@ export const readSettings = <ThrowOnError extends boolean = false>(
  * Only the parts the request carries are written: the payment-method form and the country form save independently and
  * must not reset each other.
  */
-export const updateSettings2 = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateSettings2Data, ThrowOnError>,
-): RequestResult<UpdateSettings2Responses, unknown, ThrowOnError> =>
+export const updateWebshopSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateWebshopSettingsData, ThrowOnError>,
+): RequestResult<UpdateWebshopSettingsResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).put<
-    UpdateSettings2Responses,
+    UpdateWebshopSettingsResponses,
     unknown,
     ThrowOnError
   >({
@@ -11059,10 +11399,14 @@ export const updateSettings2 = <ThrowOnError extends boolean = false>(
  *
  * Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.
  */
-export const bulkBook2 = <ThrowOnError extends boolean = false>(
-  options?: Options<BulkBook2Data, ThrowOnError>,
-): RequestResult<BulkBook2Responses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<BulkBook2Responses, unknown, ThrowOnError>({
+export const bulkBookOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookOrdersData, ThrowOnError>,
+): RequestResult<BulkBookOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BulkBookOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/webshop-orders/bulk-book",
     ...options,

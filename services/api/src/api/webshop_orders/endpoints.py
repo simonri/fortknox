@@ -40,6 +40,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.invoices.insert_row import update_returning
+from api.webshop_orders import order_file_endpoints, pos_endpoints  # noqa: F401 - registers the file and point-of-sale routes on `router`
 from api.webshop_orders.book_order import book_webshop_order, load_webshop_order
 from api.webshop_orders.booking_status import WEBSHOP_ORDER_CANCELLED_STATUS, is_cancelled_in_store, is_cancelled_without_refund, where_webshop_order_booked
 from api.webshop_orders.bulk_book import bulk_book_webshop_orders
@@ -61,7 +62,7 @@ def _json(data: Any, status_code: int = 200) -> JSONResponse:
 
 @router.get("/webshop-orders", summary="List webshop orders", response_model=None)
 @with_route_context("webshop_order.list")
-async def list_orders(request: Request, ctx: RouteContext) -> Response:
+async def list_webshop_orders(request: Request, ctx: RouteContext) -> Response:
   """The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
   client-side under their parent. booking_released says whether a storno released the row from the verifikat it names."""
   try:
@@ -132,7 +133,7 @@ async def read_settings(request: Request, ctx: RouteContext) -> Response:
 
 @router.put("/webshop-orders/settings", summary="Save webshop store settings", response_model=None)
 @with_route_context("webshop_order.settings.update", require_write=True)
-async def update_settings(request: Request, ctx: RouteContext) -> Response:
+async def update_webshop_settings(request: Request, ctx: RouteContext) -> Response:
   """Only the parts the request carries are written: the payment-method form and the country form save independently and
   must not reset each other."""
   try:
@@ -167,7 +168,7 @@ async def update_settings(request: Request, ctx: RouteContext) -> Response:
 
 @router.post("/webshop-orders/bulk-book", summary="Book several webshop orders", response_model=None)
 @with_route_context("webshop_order.bulk_book", require_write=True)
-async def bulk_book(request: Request, ctx: RouteContext) -> Response:
+async def bulk_book_orders(request: Request, ctx: RouteContext) -> Response:
   """Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order."""
   try:
     body = zod_output(await validate_body(request, BulkBookWebshopOrdersSchema, log=ctx.log, operation="webshop_order.bulk_book"))

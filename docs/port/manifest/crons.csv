@@ -15,7 +15,7 @@ path,schedule,module,source,status,notes
 /api/extensions/woocommerce/orders/cron,45 3 * * *,webshops,vercel,replaced,"actor woocommerce.orders, CronTrigger 45 3 * * * UTC (services/api/src/api/woocommerce/jobs.py)"
 /api/extensions/shopify/orders/cron,15 3 * * *,webshops,vercel,replaced,"actor shopify.orders, CronTrigger 15 3 * * * UTC (services/api/src/api/shopify/jobs.py)"
 /api/extensions/zettle/orders/cron,30 3 * * *,webshops,vercel,replaced,"actor zettle.orders, CronTrigger 30 3 * * * UTC (services/api/src/api/zettle/jobs.py)"
-/api/pos-sales/cron,25 * * * *,webshops,vercel,todo,"placeholder actor webshop_orders.pos_sales, 25 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.webshop_orders_pos_sales); the webshops owner replaces it; added by events.delta.03 at f55bc8614"
+/api/pos-sales/cron,25 * * * *,webshops,vercel,replaced,"actor webshop_orders.pos_sales, CronTrigger 25 * * * * UTC (services/api/src/api/webshop_orders/jobs.py)"
 /api/documents/verify/cron,0 3 * * *,documents,vercel,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/documents/reanchor/cron,30 3 * * *,documents,vercel,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/sandbox/cleanup/cron,0 4 * * *,onboarding,vercel,todo,
