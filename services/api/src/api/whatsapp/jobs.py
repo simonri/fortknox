@@ -1,7 +1,8 @@
 """The WhatsApp channel's jobs (PLAN 4.5).
 
 The webhook's rows are processed by `whatsapp.process_inbound`, sent once its transaction has committed (Accounted ran them after the
-response, on the same function).
+response, on the same function). The `whatsapp.list_question_*` jobs say in the chat what an event of the question list asks for, likewise
+once the event's transaction has committed.
 
 The crons replace the routes under src/app/api/extensions/whatsapp-inbox/**/cron. Both are skipped where the whatsapp-inbox extension is
 not enabled.
@@ -16,7 +17,8 @@ not enabled.
 No retries, as Vercel's crons and the deferred run had none: the next scheduled run finds the work again.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID
 
@@ -25,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.ai import with_ai_deadline
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
-from api.whatsapp import process_inbound, retention, sweep
+from api.whatsapp import list_question, list_question_offers, list_question_replies, process_inbound, retention, sweep
 from api.whatsapp.company_question import CompanyChoiceVia
 from api.whatsapp.retention import RetentionSummary
 from api.whatsapp.sweep import SweepSummary
@@ -88,12 +90,37 @@ async def run_retention_cron() -> RetentionSummary | dict[str, Any]:
   return await _run("cron.whatsapp_retention", run)
 
 
+@asynccontextmanager
+async def _channel_session() -> AsyncIterator[AsyncSession]:
+  with db_context(DBContext(actor_type="system", actor_label="whatsapp-inbound")):
+    async with AsyncSessionMaker() as session:
+      yield session
+      await session.commit()
+
+
 # Medium: a burst's ack waits up to 15 seconds in here, which must not hold the high-priority queue.
 @actor(actor_name=process_inbound.PROCESS_ACTOR, priority=TaskPriority.MEDIUM, time_limit=_PROCESS_TIME_LIMIT_MS, max_retries=0)
 async def process_inbound_rows(message_ids: list[str], company_selected_via: CompanyChoiceVia | None = None) -> None:
-  with db_context(DBContext(actor_type="system", actor_label="whatsapp-inbound")):
-    async with AsyncSessionMaker() as session:
-      await process_inbound.run_inbound_processing(session, [UUID(message_id) for message_id in message_ids], company_selected_via=company_selected_via)
+  async with _channel_session() as session:
+    await process_inbound.run_inbound_processing(session, [UUID(message_id) for message_id in message_ids], company_selected_via=company_selected_via)
+
+
+@actor(actor_name=list_question.LIST_QUESTION_FILED, priority=TaskPriority.MEDIUM, max_retries=0)
+async def list_question_filed(company_id: str, question_id: str) -> None:
+  async with _channel_session() as session:
+    await list_question_offers.offer_filed_list_question(session, company_id=company_id, question_id=question_id)
+
+
+@actor(actor_name=list_question.LIST_QUESTION_SETTLED, priority=TaskPriority.MEDIUM, max_retries=0)
+async def list_question_settled(company_id: str, question_id: str) -> None:
+  async with _channel_session() as session:
+    await list_question_replies.settle_list_question(session, company_id=company_id, question_id=question_id)
+
+
+@actor(actor_name=list_question.LIST_QUESTION_PREPARED, priority=TaskPriority.MEDIUM, max_retries=0)
+async def list_question_prepared(company_id: str, question_id: str, operation_id: str) -> None:
+  async with _channel_session() as session:
+    await list_question_replies.tell_list_prepared(session, company_id=company_id, question_id=question_id, operation_id=operation_id)
 
 
 @actor(actor_name="whatsapp.inbox_sweep", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("* * * * *"))

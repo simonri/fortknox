@@ -4,7 +4,10 @@ Receipts sent to the shared WhatsApp number land in the document inbox (Underlag
 
 The webhook verifies the Meta signature over the raw body, parses, persists the inbound rows and answers 200, and defers media and
 answers to the worker. Content that is refused or rate limited is acked too: a retryable status would only buy a redelivery of
-something already dropped. The message handling is api.whatsapp.webhook, the question list in the chat api.whatsapp.list_question."""
+something already dropped. The message handling is api.whatsapp.webhook, the question list in the chat api.whatsapp.list_question.
+
+What an event of the question list makes the chat say runs on the worker once the event's transaction has committed: the message reads the
+question as it was written, and no transaction of the emitter waits on Meta."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,6 +22,7 @@ from api.common.db.context import DBContext, set_session_context
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
 from api.common.own_session import own_session
+from api.common.switches.company_questions_switch import is_company_questions_enabled
 from api.common.zod import ZodModel, ZodValidationError, ZString, parse, uuid
 from api.events.types import CompanyQuestionAnswered, CompanyQuestionClosed, CompanyQuestionFiled, CompanyQuestionPrepared
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext, ExtensionEventHandler
@@ -28,9 +32,11 @@ from api.supplier_invoices.inbox_common import BodyError, read_json, respond, un
 from api.whatsapp import graph_api, list_question, process_inbound, repository, webhook
 from api.whatsapp.last_event import summarize_inbound_event
 from api.whatsapp.linking import LinkCodeRateLimitError, mint_link_code
+from api.whatsapp.list_question import LIST_QUESTION_FILED, LIST_QUESTION_PREPARED, LIST_QUESTION_SETTLED
 from api.whatsapp.phone_crypto import normalize_phone
 from api.whatsapp.webhook_parse import parse_webhook_envelope
 from api.whatsapp.webhook_verify import verify_challenge_token, verify_meta_signature
+from api.worker import enqueue_job
 
 log = create_logger("whatsapp-inbox")
 
@@ -199,27 +205,30 @@ async def _event_session(ctx: ExtensionContext | None) -> AsyncIterator[AsyncSes
     yield session
 
 
-async def _question_filed(payload: CompanyQuestionFiled, ctx: ExtensionContext | None) -> None:
+async def _question_filed(payload: CompanyQuestionFiled, _ctx: ExtensionContext | None) -> None:
+  if is_company_questions_enabled(str(payload.company_id)):
+    enqueue_job(LIST_QUESTION_FILED, str(payload.company_id), payload.question_id)
+
+
+async def _clear_question(question_id: str, ctx: ExtensionContext | None) -> None:
   async with _event_session(ctx) as session:
-    await list_question.offer_filed_list_question(session, company_id=str(payload.company_id), question_id=payload.question_id)
+    await list_question.clear_ended_list_question(session, question_id)
 
 
 async def _question_answered(payload: CompanyQuestionAnswered, ctx: ExtensionContext | None) -> None:
-  async with _event_session(ctx) as session:
-    await list_question.clear_ended_list_question(session, payload.question_id)
+  await _clear_question(payload.question_id, ctx)
 
 
 async def _question_closed(payload: CompanyQuestionClosed, ctx: ExtensionContext | None) -> None:
-  async with _event_session(ctx) as session:
-    if payload.close_reason == "settled":
-      await list_question.settle_list_question(session, company_id=str(payload.company_id), question_id=payload.question_id)
-    else:
-      await list_question.clear_ended_list_question(session, payload.question_id)
+  if payload.close_reason == "settled":
+    enqueue_job(LIST_QUESTION_SETTLED, str(payload.company_id), payload.question_id)
+  else:
+    await _clear_question(payload.question_id, ctx)
 
 
-async def _question_prepared(payload: CompanyQuestionPrepared, ctx: ExtensionContext | None) -> None:
-  async with _event_session(ctx) as session:
-    await list_question.tell_list_prepared(session, company_id=str(payload.company_id), question_id=payload.question_id, operation_id=payload.operation_id)
+async def _question_prepared(payload: CompanyQuestionPrepared, _ctx: ExtensionContext | None) -> None:
+  if is_company_questions_enabled(str(payload.company_id)):
+    enqueue_job(LIST_QUESTION_PREPARED, str(payload.company_id), payload.question_id, payload.operation_id)
 
 
 whatsapp_inbox_extension = Extension(

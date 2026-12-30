@@ -1,13 +1,24 @@
-"""Questions of a company's question list (company_questions) in the chat: src/extensions/general/whatsapp-inbox/lib/list-question.ts.
-Ported here: the button ids, the question in flight, the reply marker and taking an ended or expired question out of the chat.
-Sending a question and applying a reply are stubs (PLAN 4.10) until channels.api.05. The list is switched on per company
-(COMPANY_QUESTIONS_COMPANY_IDS, off by default), and a stub answers as the TS did where it is off."""
+"""The question list in the chat (port of src/extensions/general/whatsapp-inbox/lib/list-question.ts, with list_question_offers and
+list_question_replies). An open question from a company's question list (company_questions, api.agent.questions) is sent to a linked
+person as one message with reply buttons, and their tap or written reply answers it through the path the app uses, with the door
+recorded as whatsapp. The list is switched on per company (COMPANY_QUESTIONS_COMPANY_IDS, off by default).
 
-from collections.abc import Sequence
+Such a question is a "list question" here. The "company question" of company_question.py is something else: the choice of which company a
+receipt belongs to.
+
+State, kept in this module: the question in flight is context.pending_question with type 'list_question', on a conversation that stays
+idle. A receipt question or a company choice that comes after takes the slot as it does on any idle conversation. QUESTION_TTL after it
+was sent the question expires here: nothing is sent, it stays open on the list, and it is not sent in this conversation again
+(context.list_questions_expired). A question that ends through another door leaves every conversation it is in flight in, and nothing is
+said (clear_ended_list_question), except for one closed as settled (list_question_replies.settle_list_question).
+
+A written reply: the webhook marks the inbound row with the question it answers (list_question_reply_marker), and the worker answers that
+question from the marker, whatever happened to the conversation in between."""
+
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
-from typing import Any, Final, Literal
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,18 +27,19 @@ from api.audit.processing_history import AppendEventInput, append_processing_his
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import error_message
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
-from api.common.switches.company_questions_switch import company_questions_rollout, is_company_questions_enabled
+from api.common.switches.company_questions_switch import is_company_questions_enabled
 from api.transactions.payments.order_release import keep_written
 from api.whatsapp import repository
 from api.whatsapp.conversation import LIST_QUESTION, QUESTION_TTL, ConversationPatch, parse_iso, update_conversation
-from api.whatsapp.graph_api import ReplyBase
 from api.whatsapp.item_context import QuestionEvent
-from api.whatsapp.rows import Conversation, ConversationContext, PhoneLink, iso_ms
+from api.whatsapp.rows import Conversation, ConversationContext, iso_ms
 
 log = create_logger("whatsapp-inbox/list-question")
 
-_TS: Final = "src/extensions/general/whatsapp-inbox/lib/list-question.ts"
+# The jobs (api.whatsapp.jobs) of the question list's events that say something in the chat.
+LIST_QUESTION_FILED: Final = "whatsapp.list_question_filed"
+LIST_QUESTION_SETTLED: Final = "whatsapp.list_question_settled"
+LIST_QUESTION_PREPARED: Final = "whatsapp.list_question_prepared"
 
 # Conversations read per scan.
 _SCAN_LIMIT: Final = 50
@@ -85,17 +97,26 @@ class ListQuestionRef:
   question_id: str
 
 
-def _list_question_of(context: ConversationContext) -> dict[str, Any] | None:
+def list_question_of(context: ConversationContext) -> dict[str, Any] | None:
   """The list question in the conversation's slot, whatever its age."""
   pending = context.get("pending_question")
   return pending if pending and pending["type"] == LIST_QUESTION and pending.get("question_id") and pending.get("company_id") else None
 
 
+def list_question_expired(pending: dict[str, Any], now: datetime) -> bool:
+  return now - parse_iso(pending["asked_at"]) > QUESTION_TTL
+
+
+def remember_expired(context: ConversationContext, question_id: str) -> list[str]:
+  kept = [question for question in context.get("list_questions_expired") or [] if question != question_id]
+  return [*kept, question_id][-_EXPIRED_MEMORY:]
+
+
 def pending_list_question(conversation: Conversation, now: datetime | None = None) -> ListQuestionRef | None:
   """The list question a written reply answers: in flight on an idle conversation, inside its 48 hours, and of a company the question
   list is still switched on for."""
-  pending = _list_question_of(conversation.context) if conversation.state == "idle" else None
-  if pending is None or (now or datetime.now(UTC)) - parse_iso(pending["asked_at"]) > QUESTION_TTL:
+  pending = list_question_of(conversation.context) if conversation.state == "idle" else None
+  if pending is None or list_question_expired(pending, now or datetime.now(UTC)):
     return None
   return ListQuestionRef(pending["company_id"], pending["question_id"]) if is_company_questions_enabled(pending["company_id"]) else None
 
@@ -118,83 +139,10 @@ def parse_list_question_reply_marker(marker: str | None) -> ListQuestionRef | No
   return ListQuestionRef(*parts) if len(parts) == 2 and all(map(is_uuid, parts)) else None
 
 
-# ── Sending a question and applying a tap: channels.api.05 ────────────────────────────────────────────────────────
-
-type ListQuestionOffer = Literal["sent", "not_sent", "send_failed"]
-"""sent: the question went out and the conversation holds it. not_sent: a condition did not hold or no question was there to send, and the
-conversation is as it was. send_failed: every condition held, the send failed and the conversation was put back."""
-
-
-async def offer_list_question_on_text(session: AsyncSession, conversation_id: UUID) -> ListQuestionOffer:
-  """The person wrote a text nothing else takes: the next open list question of a company they keep the books of is sent in place of the
-  fallback reply. Never raises."""
-  if not company_questions_rollout():
-    return "not_sent"
-  raise PortStub(f"{_TS}:offerListQuestionOnText")
-
-
-async def offer_list_question_after_burst(session: AsyncSession, conversation_id: UUID, *, admitted: int, company_ids: Sequence[UUID | None]) -> None:
-  """A burst of receipts has its ack: the oldest open question of the routed company is sent when the burst leaves room for one (`admitted`
-  is how many receipt questions it took). Never raises."""
-  if not any(is_company_questions_enabled(str(company_id)) for company_id in company_ids if company_id):
-    return
-  raise PortStub(f"{_TS}:offerListQuestionAfterBurst")
-
-
-async def offer_list_question_when_done(session: AsyncSession, conversation_id: UUID) -> None:
-  """The conversation's receipt questions are done: the next open list question of the routed company is sent when the latest burst has a
-  slot left. Never raises."""
-  if not company_questions_rollout():
-    return
-  raise PortStub(f"{_TS}:offerListQuestionWhenDone")
-
-
-async def apply_list_question_text(
-  session: AsyncSession,
-  *,
-  link: PhoneLink,
-  conversation: Conversation,
-  question: ListQuestionRef,
-  text: str,
-  to: str,
-  reply: ReplyBase,
-  announce_ended: bool,
-) -> None:
-  """A written reply to a list question, the one the webhook marked the row with. `announce_ended` is False on a retry of the same message:
-  what was already said is not said again."""
-  if not is_company_questions_enabled(question.company_id):
-    await _clear_list_question(session, conversation, question.question_id)
-    return
-  raise PortStub(f"{_TS}:applyListQuestionText")
-
-
-async def apply_list_question_tap(
-  session: AsyncSession, *, link: PhoneLink, conversation: Conversation | None, tap: QuestionTap, to: str, reply: ReplyBase
-) -> None:
-  """A tap on a list question's button: the option answers the question, "Vet inte" closes it as dont_know."""
-  if not is_company_questions_enabled(tap.company_id):
-    return
-  raise PortStub(f"{_TS}:applyListQuestionTap")
-
-
-async def offer_filed_list_question(session: AsyncSession, *, company_id: str, question_id: str) -> None:
-  """A question was filed for the company: it is sent to every member the conditions hold for. Never raises."""
-  if not is_company_questions_enabled(company_id):
-    return
-  raise PortStub(f"{_TS}:offerFiledListQuestion")
-
-
-async def tell_list_prepared(session: AsyncSession, *, company_id: str, question_id: str, operation_id: str) -> None:
-  """A staged operation was linked to a question answered in the chat: the person who answered is told once. Never raises."""
-  if not is_uuid(question_id) or not is_company_questions_enabled(company_id):
-    return
-  raise PortStub(f"{_TS}:tellListPrepared")
-
-
 # ── Other doors ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _conversations_holding(session: AsyncSession, question_id: str) -> list[Conversation]:
+async def conversations_holding(session: AsyncSession, question_id: str) -> list[Conversation]:
   """The conversations that hold the question in their slot. Raises when the read fails."""
   found = await repository.read_conversations_holding(session, question_id, _SCAN_LIMIT)
   if found.error:
@@ -202,11 +150,11 @@ async def _conversations_holding(session: AsyncSession, question_id: str) -> lis
   return [Conversation.of(row) for row in found.rows]
 
 
-async def _clear_list_question(session: AsyncSession, conversation: Conversation, question_id: str) -> bool:
+async def clear_list_question(session: AsyncSession, conversation: Conversation, question_id: str) -> bool:
   """Take the question out of the conversation's slot when it is the one in it. True when this call took it out."""
 
   def without(_current: Conversation, context: ConversationContext) -> ConversationPatch | None:
-    held = _list_question_of(context)
+    held = list_question_of(context)
     if held is None or held["question_id"] != question_id:
       return None
     del context["pending_question"]
@@ -221,23 +169,16 @@ async def clear_ended_list_question(session: AsyncSession, question_id: str) -> 
   if not is_uuid(question_id):
     return
   try:
-    for conversation in await _conversations_holding(session, question_id):
-      await _clear_list_question(session, conversation, question_id)
+    for conversation in await conversations_holding(session, question_id):
+      await clear_list_question(session, conversation, question_id)
   except Exception as err:
     log.warn("an ended question was not cleared from its conversations", {"questionId": question_id, "error": error_message(err)})
-
-
-async def settle_list_question(session: AsyncSession, *, company_id: str, question_id: str) -> None:
-  """The question was closed as settled through another door: taken out of the conversations it is in flight in, and each is told."""
-  if not is_uuid(question_id) or not (await repository.read_conversations_holding(session, question_id, _SCAN_LIMIT)).rows:
-    return
-  raise PortStub(f"{_TS}:settleListQuestion")
 
 
 # ── The 48 hours ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def _append_list_question_history(
+async def append_list_question_history(
   session: AsyncSession, *, company_id: str, question_id: str, event_type: QuestionEvent, correlation_id: UUID | None = None
 ) -> None:
   try:
@@ -266,22 +207,21 @@ async def expire_list_questions(session: AsyncSession, now: datetime) -> int:
     raise RuntimeError(f"pending list questions could not be read: {found.error['message']}")
   expired = 0
   for conversation in map(Conversation.of, found.rows):
-    pending = _list_question_of(conversation.context)
-    if pending is None or now - parse_iso(pending["asked_at"]) <= QUESTION_TTL:
+    pending = list_question_of(conversation.context)
+    if pending is None or not list_question_expired(pending, now):
       continue
     if await update_conversation(session, conversation, partial(_expire, pending)) is None:
       continue
-    await _append_list_question_history(session, company_id=pending["company_id"], question_id=pending["question_id"], event_type="ChannelQuestionExpired")
+    await append_list_question_history(session, company_id=pending["company_id"], question_id=pending["question_id"], event_type="ChannelQuestionExpired")
     await keep_written(session)
     expired += 1
   return expired
 
 
 def _expire(pending: dict[str, Any], _current: Conversation, context: ConversationContext) -> ConversationPatch | None:
-  held = _list_question_of(context)
+  held = list_question_of(context)
   if held is None or (held["question_id"], held["asked_at"]) != (pending["question_id"], pending["asked_at"]):
     return None
   del context["pending_question"]
-  remembered = [question for question in context.get("list_questions_expired") or [] if question != pending["question_id"]]
-  context["list_questions_expired"] = [*remembered, pending["question_id"]][-_EXPIRED_MEMORY:]
+  context["list_questions_expired"] = remember_expired(context, pending["question_id"])
   return {"context": context}

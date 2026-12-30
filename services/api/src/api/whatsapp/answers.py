@@ -15,7 +15,7 @@ from api.common.shared_types import InboxChannelContext, InboxChannelContextRepr
 from api.common.zod import js_trim
 from api.rate_limit import agent as agent_rate_limit
 from api.transactions.payments.order_release import keep_written
-from api.whatsapp import interpret_answer, list_question, repository
+from api.whatsapp import interpret_answer, list_question, list_question_offers, list_question_replies, repository
 from api.whatsapp.burst import ask_next_queued_question
 from api.whatsapp.conversation import (
   AnswerTarget,
@@ -191,7 +191,7 @@ async def _answer(session: AsyncSession, row: Message) -> UUID | None:
   # receipt.
   question = list_question.parse_list_question_reply_marker(row.error_message)
   if question and not (quoted_wamid and await repository.find_quoted_item(session, quoted_wamid)):
-    await list_question.apply_list_question_text(
+    await list_question_replies.apply_list_question_text(
       session, link=link, conversation=conversation, question=question, text=text, to=to, reply=reply, announce_ended=first_attempt
     )
     await finish(session, row, "done")
@@ -236,7 +236,7 @@ async def _answer(session: AsyncSession, row: Message) -> UUID | None:
   await finish(session, row, "done", inbox_item_id=item_id)
   if state == "idle":
     # An open question from the company's question list comes last.
-    await list_question.offer_list_question_when_done(session, conversation.id)
+    await list_question_offers.offer_list_question_when_done(session, conversation.id)
   return conversation.id
 
 

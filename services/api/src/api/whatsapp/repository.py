@@ -209,16 +209,20 @@ async def count_parked_messages(session: AsyncSession, conversation_id: UUID, *,
 
 
 async def error_notice_sent(session: AsyncSession, correlation_id: UUID, template: str) -> bool:
-  """Whether the notice went out for this message. A send Meta refused (failed, no wamid) did not: counting it would block every later
+  """Whether the notice went out for this message."""
+  return (await find_notice(session, correlation_id, template)).first is not None
+
+
+async def find_notice(session: AsyncSession, correlation_id: UUID, template: str) -> Fetched:
+  """The notice that went out for this message. A send Meta refused (failed, no wamid) did not: counting it would block every later
   notice, so nothing could ever reach the sender."""
-  found = await fetch(
+  return await fetch(
     session,
     """SELECT id FROM whatsapp_messages
         WHERE direction = 'outbound' AND correlation_id = :correlation AND raw_payload->>'template' = :template
           AND (wamid IS NOT NULL OR delivery_status <> 'failed') LIMIT 1""",
     {"correlation": correlation_id, "template": template},
   )
-  return found.first is not None
 
 
 async def read_unacked_messages(session: AsyncSession, conversation_id: UUID, limit: int) -> Fetched:
@@ -435,6 +439,21 @@ async def find_link(session: AsyncSession, link_id: UUID) -> Fetched:
   return await fetch(session, "SELECT * FROM whatsapp_phone_links WHERE id = :id", {"id": link_id})
 
 
+async def read_company_links(session: AsyncSession, company_id: str) -> Fetched:
+  """The active, unpaused links of the company's members, each with the member's role."""
+  return await fetch(
+    session,
+    """SELECT l.*, m.role FROM whatsapp_phone_links l JOIN company_members m ON m.user_id = l.user_id
+        WHERE m.company_id = CAST(CAST(:c AS text) AS uuid) AND l.revoked_at IS NULL AND l.muted_at IS NULL ORDER BY l.created_at, l.id""",
+    {"c": company_id},
+  )
+
+
+async def find_open_link_of_user(session: AsyncSession, user_id: UUID) -> Fetched:
+  """The user's active, unpaused link."""
+  return await fetch(session, "SELECT * FROM whatsapp_phone_links WHERE user_id = :u AND revoked_at IS NULL AND muted_at IS NULL LIMIT 1", {"u": user_id})
+
+
 async def revoke_links_of_phone(session: AsyncSession, phone_hash: str, now: datetime) -> Fetched:
   return await fetch(
     session, "UPDATE whatsapp_phone_links SET revoked_at = :now WHERE phone_hash = :hash AND revoked_at IS NULL", {"hash": phone_hash, "now": now}
@@ -482,6 +501,10 @@ async def find_conversation_of_link(session: AsyncSession, phone_link_id: UUID) 
 
 async def find_conversation(session: AsyncSession, conversation_id: UUID) -> Fetched:
   return await fetch(session, "SELECT * FROM whatsapp_conversations WHERE id = :id", {"id": conversation_id})
+
+
+async def read_conversations_of_links(session: AsyncSession, link_ids: list[UUID]) -> Fetched:
+  return await fetch(session, "SELECT * FROM whatsapp_conversations WHERE phone_link_id = ANY(:links)", {"links": link_ids})
 
 
 async def insert_conversation(session: AsyncSession, row: dict[str, Any]) -> Fetched:
@@ -567,6 +590,25 @@ async def find_live_membership(session: AsyncSession, user_id: UUID, company_id:
   )
 
 
+async def read_memberships(session: AsyncSession, user_id: UUID) -> Fetched:
+  """The user's memberships in companies that are not archived: company id and name, and the role."""
+  return await fetch(
+    session,
+    """SELECT c.id, c.name, m.role FROM company_members m JOIN companies c ON c.id = m.company_id
+        WHERE m.user_id = :u AND c.archived_at IS NULL ORDER BY c.id""",
+    {"u": user_id},
+  )
+
+
+async def find_live_role(session: AsyncSession, user_id: UUID, company_id: str) -> Fetched:
+  return await fetch(
+    session,
+    """SELECT m.role FROM company_members m JOIN companies c ON c.id = m.company_id
+        WHERE m.user_id = :u AND m.company_id = CAST(CAST(:c AS text) AS uuid) AND c.archived_at IS NULL LIMIT 1""",
+    {"u": user_id, "c": company_id},
+  )
+
+
 async def read_live_companies(session: AsyncSession, user_id: UUID) -> list[UUID]:
   found = await fetch(
     session,
@@ -580,6 +622,31 @@ async def read_live_companies(session: AsyncSession, user_id: UUID) -> list[UUID
 async def read_company_name(session: AsyncSession, company_id: UUID | str) -> str | None:
   found = await fetch(session, "SELECT name FROM companies WHERE id = CAST(CAST(:c AS text) AS uuid)", {"c": str(company_id)})
   return found.first["name"] if found.first else None
+
+
+# ── The question list ─────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def read_question_ending(session: AsyncSession, company_id: str, question_id: str) -> Fetched:
+  """How the question stands: its status and, when it has ended, what ended it."""
+  return await fetch(
+    session,
+    """SELECT status, close_reason, answer_option, answered_by, answered_via FROM company_questions
+        WHERE id = CAST(CAST(:q AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)""",
+    {"q": question_id, "c": company_id},
+  )
+
+
+async def read_first_linked_operation(session: AsyncSession, company_id: str, question_id: str) -> Fetched:
+  """The first staged operation linked to the question, and its status (null when the company has no such operation)."""
+  return await fetch(
+    session,
+    """SELECT l.operation_id, o.status FROM company_question_operations l
+         LEFT JOIN pending_operations o ON o.id = l.operation_id AND o.company_id = l.company_id
+        WHERE l.company_id = CAST(CAST(:c AS text) AS uuid) AND l.question_id = CAST(CAST(:q AS text) AS uuid)
+        ORDER BY l.created_at, l.operation_id LIMIT 1""",
+    {"c": company_id, "q": question_id},
+  )
 
 
 # ── Inbox items ───────────────────────────────────────────────────────────────────────────────────────────────────

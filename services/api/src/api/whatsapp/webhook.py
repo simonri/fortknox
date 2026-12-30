@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.common.zod import js_trim
-from api.whatsapp import graph_api, list_question, process_inbound, repository
+from api.whatsapp import graph_api, list_question_offers, list_question_replies, process_inbound, repository
 from api.whatsapp.chat_mime import CHAT_ALLOWED_MIME_TYPES, normalize_chat_mime
 from api.whatsapp.company_question import AppliedCompanyChoice, CompanyChoiceVia, apply_company_choice
 from api.whatsapp.conversation import (
@@ -336,7 +336,7 @@ async def _handle_durable(
       return
     await _choose_company(session, msg, disposition.choice, link, conversation, reply)
   elif isinstance(disposition, QuestionTap):
-    await list_question.apply_list_question_tap(session, link=link, conversation=conversation, tap=disposition, to=msg.sender, reply=reply)
+    await list_question_replies.apply_list_question_tap(session, link=link, conversation=conversation, tap=disposition, to=msg.sender, reply=reply)
   elif disposition == "byt":
     if conversation:
       await update_conversation(session, conversation, _without_pin)
@@ -425,6 +425,6 @@ async def _handle_persist_first(
   elif disposition == "fallback":
     # An open list question goes out in place of the fallback when one may be sent now. A question whose send failed is taken back and
     # nothing more is sent.
-    offer = await list_question.offer_list_question_on_text(session, reply.conversation_id) if reply.conversation_id else "not_sent"
+    offer = await list_question_offers.offer_list_question_on_text(session, reply.conversation_id) if reply.conversation_id else "not_sent"
     if offer == "not_sent":
       await _reply(session, msg, reply, Template.M16_FALLBACK, copy.m16_fallback())

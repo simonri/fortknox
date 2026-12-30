@@ -14,7 +14,7 @@ from api.common.logger import create_logger
 from api.common.shared_types import InboxChannelContext
 from api.common.zod import js_trim
 from api.transactions.payments.order_release import keep_written
-from api.whatsapp import list_question, repository
+from api.whatsapp import list_question_offers, repository
 from api.whatsapp.conversation import (
   MAX_QUESTIONS_PER_BURST,
   MAX_QUESTIONS_PER_DAY,
@@ -291,7 +291,7 @@ async def _finalize(session: AsyncSession, conversation_id: UUID) -> None:
   await repository.mark_messages_acked(session, row_ids, now)
   await keep_written(session)
   # An open question from the company's question list comes after the burst's own.
-  await list_question.offer_list_question_after_burst(
+  await list_question_offers.offer_list_question_after_burst(
     session, conversation_id, admitted=plan.admitted, company_ids=[receipt.company_id for receipt in receipts]
   )
 
