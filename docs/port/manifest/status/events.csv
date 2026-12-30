@@ -118,7 +118,7 @@ crons,/api/bank/open-payments/sync/cron,todo,blocked by open stubs api.mcp.servi
 crons,/api/bank/open-payments/unended-consents/cron,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_unended_consents is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_unended_consents (5 4 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
 crons,/api/billing/usage/cron,dropped,"Fortknox is free, no usage metering (RULINGS 17); placeholder actor removed"
 crons,/api/bookkeeping/auto-lock/cron,replaced,"actor bookkeeping.auto_lock, CronTrigger 40 1 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
-crons,/api/digital-mailboxes/cron,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *); ported by channels.api.05"
+crons,/api/digital-mailboxes/cron,replaced,"actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/notifications/jobs.py); ported by channels.api.05"
 crons,/api/events/dispatch/cron,replaced,"actor events.dispatch, CronTrigger * * * * * UTC (services/api/src/api/events/jobs.py); placeholder removed from services/api/src/api/worker/cron_placeholders.py"
 crons,/api/extensions/arcim-migration/document-import/cron,replaced,"actor migration_providers.arcim_document_import, * * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
 crons,/api/extensions/arcim-migration/fortnox-topup/cron,replaced,"actor migration_providers.arcim_fortnox_topup, 0 2,4 * * * UTC (services/api/src/api/migration_providers/jobs.py)"

@@ -44,7 +44,7 @@ path,schedule,module,source,status,notes
 /api/bookkeeping/auto-lock/cron,40 1 * * *,bookkeeping,vercel,replaced,"actor bookkeeping.auto_lock, CronTrigger 40 1 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
 /api/receipt-hunt/cron,30 5 * * *,purchasing,vercel,replaced,"actor expenses.receipt_hunt, 30 5 * * * UTC (services/api/src/api/expenses/jobs.py)"
 /api/peppol/inbound/cron,*/10 * * * *,peppol,vercel,todo,
-/api/digital-mailboxes/cron,3-59/10 * * * *,channels,vercel,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *); ported by channels.api.05"
+/api/digital-mailboxes/cron,3-59/10 * * * *,channels,vercel,replaced,"actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/notifications/jobs.py); ported by channels.api.05"
 /api/billing/usage/cron,0 6 1 * *,billing,vercel,dropped,"Fortknox is free, no usage metering (RULINGS 17); placeholder actor removed"
 /api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,
 /api/peppol/outbound/status/cron,"5,20,35,50 * * * *",peppol,vercel,todo,
