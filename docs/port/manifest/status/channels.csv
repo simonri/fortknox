@@ -132,7 +132,7 @@ files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported earl
 files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02; the open question is committed before the send)
-files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); expireListQuestions (channels.api.04); the rest are stubs
+files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,done,services/api/src/api/whatsapp/list_question.py (state); list_question_offers.py (sending and its moments); list_question_replies.py (taps; written replies; settled; prepared); queries in whatsapp/repository.py; event jobs in whatsapp/jobs.py
 files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
 env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)
 env,WHATSAPP_PHONE_NUMBER_ID,replaced,FORTKNOX_WHATSAPP_PHONE_NUMBER_ID (api.whatsapp.graph_api)
@@ -257,3 +257,23 @@ stubs,api.notifications.digital_mailboxes.personnummer12,done,ported by channels
 stubs,api.notifications.digital_mailboxes.payslip_employer_contact,done,ported by channels.api.05
 stubs,api.notifications.digital_mailboxes.phone_to_e164,done,ported by channels.api.05
 stubs,api.worker.cron_placeholders.notifications_digital_mailboxes,done,"replaced by services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question.py; test_whatsapp_list_question_offers.py; test_whatsapp_list_question_replies.py; cases 158/160 (the 8 second limit and the 600 character cut are reply-reader.ts; agent.api.25)
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question.py; test_whatsapp_list_question_offers.py; test_whatsapp_list_question_replies.py; cases 158/160 (the 8 second limit and the 600 character cut are reply-reader.ts; agent.api.25)
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_on_text.py; cases 27/28 (the 8 second limit is reply-reader.ts; agent.api.25)
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_on_text.py; cases 27/28 (the 8 second limit is reply-reader.ts; agent.api.25)
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_prepared.py; cases 19/19
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_prepared.py; cases 19/19
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 14/14
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 14/14
+files,src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_routing.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_routing.py; cases 9/9
+stubs,api.whatsapp.list_question.apply_list_question_tap,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_on_text,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_filed_list_question,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.settle_list_question,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.tell_list_prepared,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_after_burst,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_when_done,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.apply_list_question_text,done,ported by channels.api.05

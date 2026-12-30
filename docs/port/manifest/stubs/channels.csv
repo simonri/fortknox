@@ -25,3 +25,11 @@ api.notifications.digital_mailboxes.receive.sync_connection,channels,channels.ap
 api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,channels.api.05,src/lib/digital-mailboxes/sweep.ts:sweepDigitalMailboxes (ported by channels.api.06)
 api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06)
 api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06)
+api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion
+api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross
+api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson
+api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson
+api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/questions/app-answer.ts:APP_ANSWER_MAX and WHATSAPP_DOOR (value stubs)
+api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one)
+api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply
+api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub)

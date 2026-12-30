@@ -792,16 +792,16 @@ api.tax.service.skattekonto_shape_accounts,tax,bookkeeping.tests.07,"function:sk
 "agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations",agent,bookkeeping (mcp_tools rows),"the operation registry entries that define gnubok_create/replan/cancel_accrual_schedule (accrual-schedules.ts, agent.api.17), gnubok_get_counterparty_balance (counterparty-setoff.ts, agent.api.19), gnubok_rename/update_counterparty_template (counterparty-templates.ts, agent.api.19), gnubok_commit_k3_transition (k3.ts, agent.api.21) and gnubok_get_pos_clearing_balance (pos-sales.ts, agent.api.22); gnubok_delete_fiscal_period is with fiscal-periods.ts",todo,
 api.whatsapp.sweep.run_sweep,channels,channels.api.01,src/extensions/general/whatsapp-inbox/lib/sweep.ts:runSweep (whatsapp.inbox_sweep; ported by channels.api.04),done,ported by channels.api.04
 api.whatsapp.process_inbound.kick_inbound_processing,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:kickInboundProcessing (ported by channels.api.04),done,ported by channels.api.04
-api.whatsapp.list_question.apply_list_question_tap,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionTap (ported by channels.api.05),todo,
-api.whatsapp.list_question.offer_list_question_on_text,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionOnText (ported by channels.api.05),todo,
-api.whatsapp.list_question.offer_filed_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerFiledListQuestion (ported by channels.api.05),todo,
-api.whatsapp.list_question.settle_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:settleListQuestion (ported by channels.api.05),todo,
-api.whatsapp.list_question.tell_list_prepared,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:tellListPrepared (ported by channels.api.05),todo,
+api.whatsapp.list_question.apply_list_question_tap,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionTap (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.offer_list_question_on_text,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionOnText (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.offer_filed_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerFiledListQuestion (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.settle_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:settleListQuestion (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.tell_list_prepared,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:tellListPrepared (ported by channels.api.05),done,ported by channels.api.05
 api.whatsapp.process_inbound.process_inbound_message,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:processInboundMessage (ported by channels.api.04),done,ported by channels.api.04
 api.whatsapp.process_inbound.finalize_burst,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:finalizeBurst (ported by channels.api.04),done,ported by channels.api.04
-api.whatsapp.list_question.offer_list_question_after_burst,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionAfterBurst (ported by channels.api.05),todo,
-api.whatsapp.list_question.offer_list_question_when_done,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionWhenDone (ported by channels.api.05),todo,
-api.whatsapp.list_question.apply_list_question_text,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionText (ported by channels.api.05),todo,
+api.whatsapp.list_question.offer_list_question_after_burst,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionAfterBurst (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.offer_list_question_when_done,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionWhenDone (ported by channels.api.05),done,ported by channels.api.05
+api.whatsapp.list_question.apply_list_question_text,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionText (ported by channels.api.05),done,ported by channels.api.05
 api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,channels,channels.api.05,src/lib/digital-mailboxes/company-mailbox.ts:kivraCompanyMailboxForCompany (ported by channels.api.05),todo,
 api.notifications.digital_mailboxes.connect.load_company_identity,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:loadCompanyIdentity (ported by channels.api.05),todo,
 api.notifications.digital_mailboxes.connect.connect_kivra_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectKivraReceive (ported by channels.api.05),todo,
@@ -816,6 +816,14 @@ api.notifications.digital_mailboxes.receive.sync_connection,channels,channels.ap
 api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,channels.api.05,src/lib/digital-mailboxes/sweep.ts:sweepDigitalMailboxes (ported by channels.api.06),todo,
 api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06),todo,
 api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06),todo,
+api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion,todo,
+api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross,todo,
+api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson,todo,
+api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson,todo,
+api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/questions/app-answer.ts:APP_ANSWER_MAX and WHATSAPP_DOOR (value stubs),todo,
+api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one),todo,
+api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply,todo,
+api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub),todo,
 api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
 api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)",done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/document/generate.py
 api.reports.service.generate_kassaflodesanalys,reports,closing.api.02,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys,done,ported: services/api/src/api/reports/kassaflodesanalys.py
