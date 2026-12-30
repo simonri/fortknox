@@ -2,8 +2,9 @@
 
 from typing import Final, Literal, TypedDict
 
+from api.events.types import QuestionCloseReason
+
 type QuestionStatus = Literal["open", "answered", "closed"]
-type QuestionCloseReason = Literal["dont_know", "not_relevant", "settled", "withdrawn"]
 type EvidenceKind = Literal["transaction", "journal_entry", "document", "invoice", "supplier_invoice", "fact", "account"]
 
 # Characters in the note on a question closed as settled (QUESTION_LIMITS.maxCloseNote).

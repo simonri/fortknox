@@ -10,7 +10,7 @@ from api.common.dates import today_iso_stockholm
 from api.rate_limit import agent as agent_rate_limit
 from api.rate_limit.agent import AgentLimitResult
 from api.tests.channels.whatsapp_harness import PHONE, Linked, ago, context_of, current, inbox_item, question_events, received
-from api.whatsapp import interpret_answer, list_question
+from api.whatsapp import interpret_answer, list_question_replies
 from api.whatsapp.interpret_answer import AnswerParticipant, ChatAnswer
 from api.whatsapp.list_question import ListQuestionRef, list_question_reply_marker
 from api.whatsapp.messages import Template
@@ -230,7 +230,7 @@ class TestBeyondTheTsCases:
     async def apply(_session: Any, *, question: ListQuestionRef, text: str, announce_ended: bool, **_: Any) -> None:
       replies.append((question, text, announce_ended))
 
-    monkeypatch.setattr(list_question, "apply_list_question_text", apply)
+    monkeypatch.setattr(list_question_replies, "apply_list_question_text", apply)
     item = await asked_about(linked, "context")
     question = ListQuestionRef(str(linked.companies[0]), str(item))
     conversation = await linked.conversation()

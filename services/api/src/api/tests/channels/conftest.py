@@ -17,6 +17,7 @@ from api.mail.mail_extension import mail_extension
 from api.settings import settings
 from api.supplier_invoices.resend_inbound import ResendResult
 from api.tests.banking.enable_banking_harness import RecordingLog
+from api.tests.channels.list_question_harness import Desk, make_desk
 from api.tests.channels.whatsapp_harness import PHONE, Chat, Linked
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.import_export.backup_wire import Wire
@@ -192,6 +193,12 @@ async def linked(chat: Chat) -> Linked:
     await insert_company_member(chat.session, company, user, "owner")
   link = await chat.insert("whatsapp_phone_links", user_id=user, phone_hash=hash_phone(PHONE), phone_enc="enc", phone_masked="+46 70 *** ** 67")
   return Linked(chat, user, companies, link)
+
+
+@pytest_asyncio.fixture
+async def desk(whatsapp_settings: pytest.MonkeyPatch, linked: Linked) -> Desk:
+  """The question list, on for Bolag A AB; the linked person keeps the books of Bolag A AB and Bolag B AB."""
+  return await make_desk(linked, whatsapp_settings)
 
 
 @pytest.fixture
