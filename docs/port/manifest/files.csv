@@ -842,16 +842,16 @@ src/app/api/deadlines/[id]/route.ts,route,api,115,tax,tax.api.01,done,services/a
 src/app/api/deadlines/route.ts,route,api,99,tax,tax.api.01,done,services/api/src/api/deadlines/endpoints.py
 src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,api,44,tax,tax.api.01,done,services/api/src/api/tests/tax/test_deadline_jobs.py
 src/app/api/deadlines/status/cron/route.ts,route,api,29,tax,tax.api.01,done,services/api/src/api/deadlines/jobs.py actor deadlines.status
-src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,api,129,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/[provider]/receive/route.ts,route,api,100,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/[provider]/representative/route.ts,route,api,44,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/[provider]/send/route.ts,route,api,39,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,api,84,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/[provider]/sync/route.ts,route,api,60,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/__tests__/route.test.ts,test,api,76,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,api,55,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/cron/route.ts,route,api,53,channels,channels.api.05,todo,
-src/app/api/digital-mailboxes/route.ts,route,api,39,channels,channels.api.05,todo,
+src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,api,129,channels,channels.api.05,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+src/app/api/digital-mailboxes/[provider]/receive/route.ts,route,api,100,channels,channels.api.05,done,services/api/src/api/notifications/endpoints.py
+src/app/api/digital-mailboxes/[provider]/representative/route.ts,route,api,44,channels,channels.api.05,done,services/api/src/api/notifications/endpoints.py
+src/app/api/digital-mailboxes/[provider]/send/route.ts,route,api,39,channels,channels.api.05,done,services/api/src/api/notifications/endpoints.py
+src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,api,84,channels,channels.api.05,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+src/app/api/digital-mailboxes/[provider]/sync/route.ts,route,api,60,channels,channels.api.05,done,services/api/src/api/notifications/endpoints.py
+src/app/api/digital-mailboxes/__tests__/route.test.ts,test,api,76,channels,channels.api.05,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,api,55,channels,channels.api.05,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
+src/app/api/digital-mailboxes/cron/route.ts,route,api,53,channels,channels.api.05,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+src/app/api/digital-mailboxes/route.ts,route,api,39,channels,channels.api.05,done,services/api/src/api/notifications/endpoints.py
 src/app/api/dimensions/[id]/route.ts,route,api,59,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,85,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id}); delta b0b481b9d..f55bc8614: PATCH delegates to registry_service.update_dimension_value (rules and dimension_value.* events), uuid path guard on PATCH and DELETE (VALUE_ID_PARAMS)"
 src/app/api/dimensions/[id]/values/route.ts,route,api,40,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
@@ -4941,7 +4941,7 @@ src/extensions/general/tic/lib/tic-client.ts,extension,api,344,company_lookup,co
 src/extensions/general/tic/lib/tic-types.ts,extension,api,448,company_lookup,company_lookup.api.03,todo,
 src/extensions/general/tic/manifest.json,extension,api,31,company_lookup,company_lookup.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,api,466,channels,channels.api.04,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
-src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,api,113,channels,channels.api.05,todo,
+src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,api,113,channels,channels.api.05,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
 src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,api,408,channels,channels.api.04,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
 src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,api,882,channels,channels.api.03,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,api,174,channels,channels.api.04,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
@@ -7172,12 +7172,12 @@ src/lib/deadlines/removal.ts,lib,api,102,tax,tax.api.04,done,services/api/src/ap
 src/lib/deadlines/status-engine.ts,lib,api,135,tax,tax.api.01,done,services/api/src/api/deadlines/status_engine.py
 src/lib/digital-mailboxes/__tests__/billo.test.ts,test,api,264,channels,channels.api.05,todo,
 src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,api,246,channels,channels.api.05,todo,
-src/lib/digital-mailboxes/__tests__/connections.test.ts,test,api,96,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,api,93,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/__tests__/connections.test.ts,test,api,96,channels,channels.api.06,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,api,93,channels,channels.api.06,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py (channels.api.05); the two token cache cases come with http.ts
 src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,api,328,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/__tests__/kivra.test.ts,test,api,413,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/__tests__/receive.test.ts,test,api,237,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,api,87,channels,channels.api.05,todo,
+src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,api,87,channels,channels.api.05,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; the two of connecting outside the rollout come with connect.ts (part 3)
 src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,api,282,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,api,74,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,api,63,channels,channels.api.06,todo,
@@ -7185,11 +7185,11 @@ src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,api,251,channels,channels
 src/lib/digital-mailboxes/billo.ts,lib,api,584,channels,channels.api.05,todo,
 src/lib/digital-mailboxes/company-mailbox.ts,lib,api,155,channels,channels.api.05,todo,
 src/lib/digital-mailboxes/connect.ts,lib,api,713,channels,channels.api.05,todo,
-src/lib/digital-mailboxes/connections.ts,lib,api,305,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/connections.ts,lib,api,305,channels,channels.api.06,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/connections.py
 src/lib/digital-mailboxes/http.ts,lib,api,228,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/identifiers.ts,lib,api,74,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/identifiers.ts,lib,api,74,channels,channels.api.06,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/identifiers.py
 src/lib/digital-mailboxes/kivra.ts,lib,api,633,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/providers.ts,lib,api,80,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/providers.ts,lib,api,80,channels,channels.api.06,todo,services/api/src/api/notifications/digital_mailboxes/providers.py has the rollout and availability (channels.api.05); the registry is a stub
 src/lib/digital-mailboxes/receive.ts,lib,api,301,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/sending-not-active.ts,lib,api,112,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/sending-status.ts,lib,api,71,channels,channels.api.06,todo,

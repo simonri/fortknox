@@ -221,3 +221,39 @@ stubs,api.mail.service.sync_profile_email,done,ported by channels.tests.01
 stubs,api.mail.service.claim_email_change_request,done,ported by channels.tests.01
 stubs,api.mail.service.release_email_change_request,done,ported by channels.tests.01
 chunks,channels.tests.01,done,
+files,src/app/api/digital-mailboxes/[provider]/receive/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/receive/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/representative/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/representative/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/send/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/send/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/sync/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/sync/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/cron/route.ts,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+routes,src/app/api/digital-mailboxes/cron/route.ts,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+files,src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+tests,src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+files,src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+tests,src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+files,src/app/api/digital-mailboxes/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+tests,src/app/api/digital-mailboxes/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+files,src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
+tests,src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
+files,src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
+tests,src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
+files,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+files,src/lib/digital-mailboxes/connections.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/connections.py
+files,src/lib/digital-mailboxes/identifiers.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/identifiers.py
+files,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py (channels.api.05); the two token cache cases come with http.ts
+files,src/lib/digital-mailboxes/__tests__/rollout.test.ts,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; the two of connecting outside the rollout come with connect.ts (part 3)
+files,src/lib/digital-mailboxes/providers.ts,todo,services/api/src/api/notifications/digital_mailboxes/providers.py has the rollout and availability (channels.api.05); the registry is a stub
+env,DIGITAL_MAILBOX_COMPANY_IDS,done,FORTKNOX_DIGITAL_MAILBOX_COMPANY_IDS (services/api/src/api/settings.py)
+stubs,api.notifications.digital_mailboxes.find_receiving_connection,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.get_connection,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.personnummer12,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.payslip_employer_contact,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.phone_to_e164,done,ported by channels.api.05
+stubs,api.worker.cron_placeholders.notifications_digital_mailboxes,done,"replaced by services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"

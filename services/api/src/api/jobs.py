@@ -15,6 +15,7 @@ from api.expenses import jobs as _expenses_jobs  # noqa: F401
 from api.idempotency import jobs as _idempotency_jobs  # noqa: F401
 from api.invoices import jobs as _invoices_jobs  # noqa: F401
 from api.migration_providers import jobs as _migration_providers_jobs  # noqa: F401
+from api.notifications import jobs as _notifications_jobs  # noqa: F401
 from api.open_banking import jobs as _open_banking_jobs  # noqa: F401
 from api.parties import jobs as _parties_jobs  # noqa: F401
 from api.reports import jobs as _reports_jobs  # noqa: F401

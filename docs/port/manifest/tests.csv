@@ -286,10 +286,10 @@ src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,p
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 10/10
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 13/13
 src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 2/3 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
-src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,channels,7,129,todo,
-src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,todo,
-src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,todo,
-src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,todo,
+src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,channels,7,129,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
 src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7; delta b0b481b9d..f55bc8614: the created events asserted
@@ -1871,7 +1871,7 @@ src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,company_look
 src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,company_lookup,6,93,todo,
 src/extensions/general/tic/__tests__/tic-client.test.ts,test,company_lookup,26,405,todo,
 src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
-src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,todo,
+src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
 src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
 src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,channels,32,882,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
@@ -2935,7 +2935,7 @@ src/lib/deadlines/__tests__/removal.test.ts,test,tax,7,164,done,services/api/src
 src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,tax,3,59,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
 src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,todo,
 src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,todo,
-src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,todo,
+src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
 src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,channels,6,93,todo,
 src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,channels,19,328,todo,
 src/lib/digital-mailboxes/__tests__/kivra.test.ts,test,channels,23,413,todo,

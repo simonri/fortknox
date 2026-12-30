@@ -357,6 +357,9 @@ class Settings(BaseSettings):
   GOOGLE_MAIL_CONNECT_COMPANY_IDS: str = ""
   # 32 bytes of hex sealing the mailbox tokens (api.mail.token_crypto); empty: a key derived from CREDENTIALS_ENCRYPTION_KEY.
   MAIL_TOKEN_ENCRYPTION_KEY: str = ""
+  # Which companies Kivra and Billo are open to (api.notifications.digital_mailboxes.providers): empty nobody, `*` everybody, else a
+  # comma-separated list of company ids.
+  DIGITAL_MAILBOX_COMPANY_IDS: str = ""
   # The WhatsApp receipt channel (api.whatsapp), Accounted's names: Meta's Cloud API token and phone number id, the app secret
   # that signs the webhook, the subscription handshake's token, the pepper of the phone hashes, 32 bytes of hex sealing the phone
   # numbers, and the number of the wa.me link (empty: asked of Meta).

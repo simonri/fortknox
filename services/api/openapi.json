@@ -15207,6 +15207,303 @@
         }
       }
     },
+    "/digital-mailboxes": {
+      "get": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "List the digital mailbox connections",
+        "description": "What Kivra and Billo can do for the active company and its connection to each. With `?company_mailbox=1`, and while Kivra is not\nconnected for receiving, Kivra's answer also says whether the company already has a mailbox there (`has`, `none` or `unknown`): one\ncall to the provider, so only the list of mailboxes asks for it.",
+        "operationId": "list_digital_mailboxes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/digital-mailboxes/{provider}/receive": {
+      "post": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Connect a digital mailbox",
+        "description": "Start reading the company's mailbox into the Inkorg.\n\n- kivra: no body. Answers the connection and, until Kivra confirms the activation, the onboarding_url where the admin activates\n  Fortknox.\n- billo: `{ email, phone }` of the representative. Creates the company's Billo business mailbox with the admin (BankID-verified) as\n  its representative and starts reading it.",
+        "operationId": "connect_digital_mailbox",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Disconnect a digital mailbox",
+        "description": "Stop reading the mailbox. Billo's enrolment is ended at Billo; a Kivra company switches Fortknox off in Kivra itself. What was\nalready filed stays (BFL 7 kap).",
+        "operationId": "disconnect_digital_mailbox",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/digital-mailboxes/{provider}/representative": {
+      "get": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Preview the Billo representative",
+        "description": "What the \"Skapa Billo-brevl\u00e5da\" dialog shows before anything leaves Fortknox: the company's name and address as Billo will get\nthem, and the admin as the representative (BankID name, whether a BankID personnummer is on file, their email). The personnummer\nitself is never answered. Billo only: Kivra's onboarding happens at Kivra.",
+        "operationId": "get_digital_mailbox_representative",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/digital-mailboxes/{provider}/send": {
+      "post": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Start sending to digital mailboxes",
+        "description": "Register the company as a sender at the provider, so its invoices and payslips can be sent to recipients' mailboxes. Idempotent.",
+        "operationId": "activate_digital_mailbox_sending",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Stop sending to digital mailboxes",
+        "description": "Stop sending through the provider from Fortknox.",
+        "operationId": "deactivate_digital_mailbox_sending",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/digital-mailboxes/{provider}/sync": {
+      "post": {
+        "tags": [
+          "digital-mailboxes"
+        ],
+        "summary": "Read a digital mailbox now",
+        "description": "Read the company's mailbox at once instead of at the next cron run; a Kivra connection still waiting for its activation is looked\nup first. Files at most one run's worth (the rest follows with the cron).",
+        "operationId": "sync_digital_mailbox",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reconciliation/accounts/{accountKey}/attachments": {
       "get": {
         "tags": [
