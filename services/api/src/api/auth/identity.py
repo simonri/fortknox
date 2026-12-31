@@ -139,6 +139,12 @@ class IdentityProvider(Protocol):
     password is saved. Returns the ticket URL; nothing is mailed (POST /auth/password-reset sends the mail)."""
     ...
 
+  async def create_email_verification_ticket(self, sub: str, *, result_url: str) -> str:
+    """A link that marks the account's address verified when followed (Auth0's Management API
+    POST /tickets/email-verification), valid as long as GoTrue's magic link was (24 hours). The provider then sends the
+    browser to `result_url`. Returns the ticket URL; nothing is mailed."""
+    ...
+
 
 type SignupStatus = Literal["session", "duplicate", "confirmation_sent"]
 
@@ -264,6 +270,10 @@ class InMemoryIdentityProvider:
       args["identity"] = identity.user_id
     self._check("create_password_reset_ticket", sub, args)
     return f"https://identity.test/lo/reset?ticket=ticket-{uuid4().hex}#"
+
+  async def create_email_verification_ticket(self, sub: str, *, result_url: str) -> str:
+    self._check("create_email_verification_ticket", sub, {"result_url": result_url})
+    return f"https://identity.test/u/email-verification?ticket=ticket-{uuid4().hex}#"
 
   async def find_users_by_email(self, email: str) -> list[IdentityUser]:
     self._check("find_users_by_email", email, {})
@@ -457,9 +467,17 @@ class Auth0ManagementProvider:
       raise IdentityError("Error sending recovery email", code="unexpected_failure", status=500)
     return str(data["ticket"])
 
+  async def create_email_verification_ticket(self, sub: str, *, result_url: str) -> str:
+    body = {"user_id": sub, "result_url": result_url, "ttl_sec": EMAIL_VERIFICATION_TICKET_TTL_SEC}
+    data = await self._request("POST", "/tickets/email-verification", json=body)
+    if not data or not data.get("ticket"):
+      raise IdentityError("Error creating the email verification link", code="unexpected_failure", status=500)
+    return str(data["ticket"])
 
-# GoTrue's recovery link lifetime (its mailer OTP default, as the email-change links use).
+
+# GoTrue's recovery link lifetime (its mailer OTP default, as the email-change links use), and its magic link's.
 PASSWORD_RESET_TICKET_TTL_SEC = 24 * 60 * 60
+EMAIL_VERIFICATION_TICKET_TTL_SEC = 24 * 60 * 60
 
 
 def _identity_user(data: dict[str, Any]) -> IdentityUser:

@@ -4,3 +4,4 @@
 services/api/src/api/companies/scoping.py
 services/api/src/api/storage/repository.py
 services/api/src/api/idempotency/service.py
+services/api/src/api/company_lookup/repository.py

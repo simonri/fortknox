@@ -1,0 +1,7 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.company_lookup.tic.bankid_confirmation_mail.send_bankid_signup_confirmation,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/bankid-confirmation-mail.ts:sendBankIdSignupConfirmation (same chunk, part 2; an Auth0 email-verification ticket)"
+api.company_lookup.tic.lookup.lookup_company_by_org_number,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/lookup.ts:lookupCompanyByOrgNumber (same chunk, part 2)"
+api.company_lookup.tic.lookup.lookup_company_outcome,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/lookup.ts:lookupCompanyOutcome (same chunk, part 2)"
+api.company_lookup.tic.lookup.search_companies_for_lookup,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/lookup.ts:searchCompaniesForLookup (same chunk, part 2)"
+api.company_lookup.tic.extension service fetchCompanyProfile,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/profile.ts:buildCompanyProfile (company_lookup.api.04): add services[fetchCompanyProfile] to tic_extension; purpose through toTicCallPurpose"
+api.company_lookup.tic.extension services bankIdSigningServices,company_lookup,company_lookup.api.02,"src/extensions/general/tic/lib/bankid-signing.ts:bankIdSigningServices (company_lookup.api.04): add startBankIdSignature, pollBankIdSignature and cancelBankIdSignature to tic_extension"

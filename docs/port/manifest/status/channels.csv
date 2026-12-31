@@ -287,8 +287,8 @@ files,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services
 tests,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
 tests,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
 tests,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
-files,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
-tests,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19; ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19; ported early by channels.api.05
 files,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
 tests,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
 stubs,api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,done,ported by channels.api.05

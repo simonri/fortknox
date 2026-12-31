@@ -43,6 +43,7 @@ from api.companies.capabilities import get_company_entitlements
 from api.companies.entity_type import parse_entity_type
 from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
 from api.companies.permissions import invoicer_company_ids, user_company_ids
+from api.company_lookup.engagements import may_have_bankid_engagements
 from api.integrations import catalog as integrations_catalog
 from api.integrations import service as integrations_service
 from api.integrations.registry import extension_registry
@@ -82,8 +83,8 @@ ONBOARDING_HREF = "/onboarding"
 # The extension that writes bankid_enrichment at every BankID login (src/extensions/general/tic, module company_lookup)
 # and the service it registers for core: `(session, user_id, member_org_numbers)` -> the engagements worth offering
 # under "Lägg till företag" (lib/company-lookup/engagements.ts addableEngagements over the stored company_roles; an
-# empty list when the account has no row), raising when the read fails. Core never imports company_lookup (PLAN 4.8):
-# it finds the service through the registry.
+# empty list when the account has no row), raising when the read fails. Core never imports the tic integration
+# (PLAN 4.8): it finds the service through the registry.
 BANKID_ENGAGEMENTS_EXTENSION_ID = "tic"
 ADDABLE_BANKID_ENGAGEMENTS_SERVICE = "addableBankIdEngagements"
 
@@ -249,13 +250,6 @@ def _company_entries(memberships: list[dict[str, Any]], name_by_company: dict[st
     for m in memberships
     if m["companies"]
   ]
-
-
-def may_have_bankid_engagements(app_metadata: Mapping[str, Any] | None) -> bool:
-  """lib/company-lookup/engagements.ts mayHaveBankIdEngagements: only a BankID session writes bankid_enrichment, and
-  the same flow marks the account with bankid_pending and then bankid_linked; unlinking sets the flag to false but
-  keeps the key. So an account with neither key has no engagements (key presence, not the flag's value)."""
-  return app_metadata is not None and ("bankid_linked" in app_metadata or "bankid_pending" in app_metadata)
 
 
 async def _add_company_href(session: AsyncSession, user_id: UUID, app_metadata: Mapping[str, Any] | None, memberships: list[dict[str, Any]]) -> str:

@@ -391,7 +391,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,done,"actor skatteverket.vat_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,done,"GET /extensions/stripe/callback: services/api/src/api/stripe_payments/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/stripe/callback.tsx"
 /api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,replaced,actor stripe_payments.transactions (services/api/src/api/stripe_payments/jobs.py); no HTTP cron endpoint
-/api/extensions/tic/budget/cron,GET,src/app/api/extensions/tic/budget/cron/route.ts,company_lookup,,custom,,60,todo,
+/api/extensions/tic/budget/cron,GET,src/app/api/extensions/tic/budget/cron/route.ts,company_lookup,,custom,,60,done,"services/api/src/api/company_lookup/jobs.py (actor company_lookup.tic_budget, 20 6 * * *)"
 /api/extensions/whatsapp-inbox/retention/cron,GET,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,channels,,custom,,29,replaced,actor whatsapp.inbox_retention
 /api/extensions/whatsapp-inbox/sweep/cron,GET,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,channels,,custom,,58,replaced,actor whatsapp.inbox_sweep
 /api/extensions/woocommerce/callback,POST,src/app/api/extensions/woocommerce/callback/route.ts,webshops,,custom,,199,done,"POST /extensions/woocommerce/callback: services/api/src/api/woocommerce/callback.py, endpoints.py"
