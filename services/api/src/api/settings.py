@@ -491,6 +491,11 @@ class Settings(BaseSettings):
   # The model tier that reads history (api.documents.read.lanes): `cheap` moves it to the cheap tier, anything else
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
+  # Arkiv's rollouts (api.arkiv.flag, Accounted's names): the companies with the Dokument section in the app, and the
+  # companies with the brain (extraction, facts, agreements, findings). `*` for every company, else comma-separated
+  # company ids; unset is nobody.
+  ARKIV_COMPANY_IDS: str = ""
+  ARKIV_BRAIN_COMPANY_IDS: str = ""
 
   # The new Inkorg page's rollout (api.documents.inkorg_flag, Accounted's INKORG_V2_COMPANY_IDS): `*` for every
   # company, else comma-separated company ids, matched as written; unset is nobody.

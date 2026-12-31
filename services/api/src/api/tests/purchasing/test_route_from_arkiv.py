@@ -19,6 +19,7 @@ from api.agent import service as agent_service
 from api.documents import repository as document_repository
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.models.user import User
+from api.settings import settings
 from api.supplier_invoices import route_from_arkiv
 from api.supplier_invoices.route_from_arkiv import (
   inbox_saw_a_bill,
@@ -40,7 +41,7 @@ ROUTED_AT = datetime(2026, 9, 16, 5, 0, tzinfo=UTC)
 @pytest.fixture(autouse=True)
 def _section(monkeypatch: pytest.MonkeyPatch, company: UUID) -> None:
   # co-1 sees the Dokument section unless a case says otherwise.
-  monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+  monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", str(company))
 
 
 @pytest_asyncio.fixture
@@ -481,14 +482,14 @@ class TestSectionVisibility:
   async def test_keeps_a_document_in_underlag_when_the_company_cannot_see_the_dokument_section_and_still_queues_a_receipt(
     self, session: AsyncSession, company: UUID, user: User, other: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.delenv("ARKIV_COMPANY_IDS")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     d = await doc(session, company, user, extracted={"lineItems": []})
     waiting = await item(session, company, user, d)
     assert await classified(session, company, user, d, "other") == "left"
     assert await classified(session, company, user, d, "agreement.loan") == "left"
     assert in_underlag(await item_row(session, waiting))
 
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(other))
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", str(other))
     receipt = await doc(session, company, user, extracted={"lineItems": []})
     assert await classified(session, company, user, receipt, "receipt") == "queued"
     assert len(await items_of(session, receipt)) == 1
@@ -499,7 +500,7 @@ class TestRouteStaleQueueItems:
   async def test_asks_nothing_when_no_company_sees_the_dokument_section(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.delenv("ARKIV_COMPANY_IDS")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     d = await doc(session, company, user, doc_type="agreement.loan", admission="admitted")
     waiting = await item(session, company, user, d)
     assert await route_stale_queue_items(session) == 0
@@ -509,7 +510,7 @@ class TestRouteStaleQueueItems:
     self, session: AsyncSession, company: UUID, user: User, other: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     outside = await make_company(session, user, name="Tredje AB", active=False)
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", f"{company},{other}")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", f"{company},{other}")
     loan = await item(session, company, user, await doc(session, company, user, doc_type="agreement.loan", admission="admitted"))
     receipt = await item(session, other, user, await doc(session, other, user, doc_type="receipt", admission="admitted"))
     held = await item(session, other, user, await doc(session, other, user, doc_type="other", admission="held"))
@@ -524,7 +525,7 @@ class TestRouteStaleQueueItems:
   async def test_scans_every_company_when_the_section_is_open_for_everyone(
     self, session: AsyncSession, company: UUID, user: User, other: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "*")
     assert await route_stale_queue_items(session) == 0
     loan = await item(session, other, user, await doc(session, other, user, doc_type="agreement.loan", admission="admitted"))
     assert await route_stale_queue_items(session) == 1
@@ -536,7 +537,7 @@ class TestRequeueHiddenRoutedItems:
   async def test_brings_back_every_routed_row_when_no_company_sees_the_section(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.delenv("ARKIV_COMPANY_IDS")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     d = await doc(session, company, user)
     first = await item(session, company, user, d, routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     second = await item(session, company, user, d, routed_to_arkiv_at=ROUTED_AT, routed_doc_type="minutes.board")
@@ -548,7 +549,7 @@ class TestRequeueHiddenRoutedItems:
     self, session: AsyncSession, company: UUID, user: User, other: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     outside = await make_company(session, user, name="Tredje AB", active=False)
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", f"{company},{other}")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", f"{company},{other}")
     shown_routed = await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     hidden = await item(session, outside, user, await doc(session, outside, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     assert await requeue_hidden_routed_items(session) == 1
@@ -556,7 +557,7 @@ class TestRequeueHiddenRoutedItems:
     assert (await item_row(session, shown_routed))["routed_doc_type"] == "agreement.loan"
 
   async def test_writes_nothing_when_no_routed_row_is_hidden(self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ARKIV_COMPANY_IDS")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     waiting = await item(session, company, user, await doc(session, company, user))
     assert await requeue_hidden_routed_items(session) == 0
     assert in_underlag(await item_row(session, waiting))
@@ -564,7 +565,7 @@ class TestRequeueHiddenRoutedItems:
   async def test_touches_nothing_when_the_section_is_open_for_everyone(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "*")
     routed = await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     assert await requeue_hidden_routed_items(session) == 0
     assert (await item_row(session, routed))["routed_doc_type"] == "agreement.loan"
@@ -572,7 +573,7 @@ class TestRequeueHiddenRoutedItems:
   async def test_throws_on_a_failed_update_so_the_sweep_logs_it(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.delenv("ARKIV_COMPANY_IDS")
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     routed = await item(session, company, user, await doc(session, company, user), routed_to_arkiv_at=ROUTED_AT, routed_doc_type="agreement.loan")
     async with refuse(session, "invoice_inbox_items", "UPDATE"):
       with pytest.raises(route_from_arkiv.RouteFromArkivError, match="routed item requeue failed: .*boom"):

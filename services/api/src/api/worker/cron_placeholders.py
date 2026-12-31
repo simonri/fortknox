@@ -59,8 +59,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
   _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),
   _route("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", "peppol", "peppol.outbound_status"),
-  _route("/api/arkiv/derive/cron", "40 4 * * *", "arkiv", "arkiv.derive"),
-  _route("/api/arkiv/lint/cron", "10 5 * * *", "arkiv", "arkiv.lint"),
   _route("/api/community/sync/cron", "23 * * * *", "agent", "agent.community_sync"),
   _route("/api/bank/open-payments/switch-reminders/cron", "30 6 * * *", "banking", "transactions.open_payments_switch_reminders"),
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),

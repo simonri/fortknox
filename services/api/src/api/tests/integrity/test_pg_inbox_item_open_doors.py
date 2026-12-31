@@ -192,8 +192,6 @@ async def tool(session: AsyncSession, seeded: Seeded, name: str, args: dict[str,
 
 
 class TestEveryReaderOfAnOpenItem:
-  # item_stage is ported (documents.delta.02); the Inkorg read still waits for the Arkiv flag.
-  @pytest.mark.needs_stub("api.arkiv.service.is_arkiv_section_enabled")
   async def test_the_inkorg_reads_the_stage_the_same_way(self, session: AsyncSession, world: World) -> None:
     items = await inkorg_items(session, world.seeded)
     stages = {world.name_of(item["id"]): item_stage(item) for item in items}

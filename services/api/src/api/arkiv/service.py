@@ -1,45 +1,51 @@
-"""Arkiv services. Stubs for the parts other modules need before arkiv is ported (PLAN 4.10)."""
+"""Arkiv services: what the other modules and the routes call. What is still a stub waits for the rest of arkiv.api.01 and
+arkiv.api.02 (PLAN 4.10)."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.arkiv.agreements.derive import DeadlineDraft, ObligationDraft
+from api.arkiv.events import capture_arkiv_event
+from api.arkiv.flag import arkiv_brain_rollout, arkiv_section_rollout, is_arkiv_brain_enabled, is_arkiv_section_enabled
 from api.common.port_stub import PortStub
 
-
-def is_arkiv_section_enabled(company_id: str | None) -> bool:
-  """src/lib/arkiv/flag.ts isArkivSectionEnabled: the Arkiv sidebar section rollout. ARKIV_COMPANY_IDS '*' is on for
-  every company, a comma-separated list for those companies; unset (or no company) is off."""
-  raise PortStub("src/lib/arkiv/flag.ts:isArkivSectionEnabled")
-
-
-def arkiv_section_rollout() -> Literal["all"] | list[str]:
-  """src/lib/arkiv/flag.ts arkivSectionRollout: the companies that see the Dokument section, ARKIV_COMPANY_IDS as 'all'
-  ('*') or its company ids, each once in order ([] when unset). Stub (PLAN 4.10), needed by purchasing.api.01 (the
-  invoice-inbox sweep's route-from-arkiv passes)."""
-  raise PortStub("src/lib/arkiv/flag.ts:arkivSectionRollout")
-
-
-def is_arkiv_enabled(company_id: Any) -> bool:
-  """src/lib/arkiv/flag.ts isArkivEnabled: the shelf, on for every company; a company id is still required. Stub
-  (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/arkiv/flag.ts:isArkivEnabled")
-
-
-def is_arkiv_brain_enabled(company_id: Any) -> bool:
-  """src/lib/arkiv/flag.ts isArkivBrainEnabled: the brain (extraction, facts, agreements), only for the companies in
-  ARKIV_BRAIN_COMPANY_IDS (ids or '*'; unset is nobody). Stub (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/arkiv/flag.ts:isArkivBrainEnabled")
-
-
-def capture_arkiv_event(event: str, properties: dict[str, Any]) -> None:
-  """src/lib/arkiv/events.ts captureArkivEvent: one PostHog product event (`companyId`, optional `userId`, the rest
-  properties). Never throws. Stub (PLAN 4.10), needed by documents.api.01 (the classifier)."""
-  raise PortStub("src/lib/arkiv/events.ts:captureArkivEvent")
+__all__ = [
+  "FIELD_PREDICATES",
+  "FieldPredicate",
+  "LinkByPersonResult",
+  "ObserveSummary",
+  "WithdrawOutcome",
+  "agreement_kind_for",
+  "arkiv_brain_rollout",
+  "arkiv_section_rollout",
+  "audit_one_in",
+  "capture_arkiv_event",
+  "derive_company_facts",
+  "derive_document",
+  "document_date",
+  "document_title",
+  "has_fact_predicates",
+  "is_arkiv_brain_enabled",
+  "is_arkiv_section_enabled",
+  "link_by_person",
+  "lint_companies",
+  "mark_company_graph_stale",
+  "needs_rederivation",
+  "observe_obligations",
+  "record_arkiv_usage",
+  "record_facts_for_document",
+  "refresh_stale_graphs",
+  "settings_mismatches",
+  "sync_agreement_deadlines",
+  "sync_obligations",
+  "underlag_payload",
+  "withdraw_derived_agreement",
+]
 
 
 async def mark_company_graph_stale(session: AsyncSession, company_id: str) -> None:
@@ -122,6 +128,59 @@ def document_title(*, doc_type: str | None, file_name: str, payload: Any, agreem
   """src/lib/arkiv/documents/title.ts documentTitle: the title a document shows, from its type, record and file name.
   Stub (PLAN 4.10), needed by documents.api.01 (GET /documents/{id}/pipeline)."""
   raise PortStub("src/lib/arkiv/documents/title.ts:documentTitle")
+
+
+def document_date(doc_type: str | None, payload: Mapping[str, Any] | None) -> str | None:
+  """src/lib/arkiv/documents/title.ts documentDate: the date printed on the document (issued, signed, decided or held), None
+  when the record has none. Stub, needed by GET /arkiv/documents; arkiv.api.01's own."""
+  raise PortStub("src/lib/arkiv/documents/title.ts:documentDate")
+
+
+def underlag_payload(extracted: Mapping[str, Any] | None, doc_type: str | None) -> dict[str, Any]:
+  """src/lib/arkiv/documents/title.ts underlagPayload: the Underlag reader's fields (extracted_data) in the payload shape
+  the title and the date read. Stub, needed by GET /arkiv/documents and /arkiv/documents/{id}; arkiv.api.01's own."""
+  raise PortStub("src/lib/arkiv/documents/title.ts:underlagPayload")
+
+
+# What the two arkiv crons (api.arkiv.jobs) call; the rest of arkiv.api.01 and arkiv.api.02 port them.
+
+
+@dataclass(frozen=True, slots=True)
+class ObserveSummary:
+  """ObserveSummary of src/lib/arkiv/agreements/observe.ts."""
+
+  checked: int
+  matched: int
+  missed: int
+
+
+async def observe_obligations(session: AsyncSession, company_id: str, today: str, *, agreement_ids: Sequence[str] | None = None) -> ObserveSummary:
+  """src/lib/arkiv/agreements/observe.ts observeObligations: the company's expected payments (or those of `agreement_ids`)
+  compared with its bank transactions. Stub, arkiv.api.01's own."""
+  raise PortStub("src/lib/arkiv/agreements/observe.ts:observeObligations")
+
+
+def needs_rederivation(derived_at: datetime) -> bool:
+  """src/lib/arkiv/agreements/store.ts needsRederivation: the derivation is older than a week. Stub, arkiv.api.01's own."""
+  raise PortStub("src/lib/arkiv/agreements/store.ts:needsRederivation")
+
+
+async def derive_company_facts(session: AsyncSession, company_id: str, today: str, account_name: Callable[[str], str | None]) -> dict[str, int]:
+  """src/lib/arkiv/facts/derive-company.ts deriveCompanyFacts: the company's facts from the ledger, the registers and the
+  Bolagsverket snapshot, as `{recorded, retired}`. Stub, arkiv.api.02's."""
+  raise PortStub("src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts")
+
+
+async def lint_companies(session: AsyncSession, company_ids: Sequence[str], today: str) -> dict[str, dict[str, Any]]:
+  """src/lib/arkiv/lint/run.ts lintCompanies: per company `{findings, opened, closed, autonomy}`, or `{error}` for one whose
+  lint failed. Stub, arkiv.api.02's."""
+  raise PortStub("src/lib/arkiv/lint/run.ts:lintCompanies")
+
+
+async def refresh_stale_graphs(session: AsyncSession, company_ids: Sequence[str], limit: int, today: str) -> dict[str, int]:
+  """src/lib/arkiv/graph/snapshot.ts refreshStaleGraphs: rebuild at most `limit` stale graphs, as `{refreshed, failed}`.
+  Stub, arkiv.api.02's."""
+  raise PortStub("src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs")
 
 
 # What documents.api.02's extraction (src/lib/documents/extract/) needs of arkiv (stubs/documents.csv).
@@ -329,12 +388,6 @@ def audit_one_in(level: int | None) -> int:
 
 
 # What documents.api.03's pipeline queue and reader (src/lib/documents/jobs, read/) need of arkiv (stubs/documents.csv).
-
-
-def arkiv_brain_rollout() -> Literal["all"] | list[str]:
-  """src/lib/arkiv/flag.ts arkivBrainRollout: ARKIV_BRAIN_COMPANY_IDS as 'all' ('*'), or its company ids, each once in
-  order ([] when unset). Stub (PLAN 4.10), needed by documents.api.03."""
-  raise PortStub("src/lib/arkiv/flag.ts:arkivBrainRollout")
 
 
 async def record_arkiv_usage(session: AsyncSession, company_id: str, activity: str, units: float = 1) -> None:
