@@ -535,6 +535,11 @@ class TestApplySendingDomainStatusFromWebhook:
     row = await domain_row(world.session, world.company) or {}
     assert (row["status"], row["verified_at"]) == ("failed", verified_at)
 
+  async def test_an_event_without_a_status_leaves_the_domain_pending(self, world: SimpleNamespace) -> None:
+    await insert_domain(world.session, world.company)
+    assert await sd.apply_sending_domain_status_from_webhook(world.session, {"id": "rd_1"}) == "applied"
+    assert (await domain_row(world.session, world.company) or {})["status"] == "pending"
+
 
 @pytest.mark.parametrize("code", ALL_CODES)
 async def test_every_provider_code_has_a_swedish_sentence_the_settings_toast_shows_unchanged(code: str) -> None:

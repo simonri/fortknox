@@ -188,7 +188,7 @@ async def delivery_status(request: Request, _ctx: ExtensionContext | None) -> Re
   session: AsyncSession = request.state.async_session
   await set_session_context(session, DBContext(actor_type="system", actor_label="resend-delivery"))
 
-  if event["type"] == "domain.updated":
+  if event.get("type") == "domain.updated":
     return await _domain_updated(session, event["data"])
 
   report = delivery_webhook.to_delivery_report(event)

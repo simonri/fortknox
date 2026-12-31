@@ -100,7 +100,7 @@ async def store_verification(session: AsyncSession, company_id: UUID, row_id: UU
   return await _update_as_service(session, "id = :id AND company_id = :c", values, {"id": row_id, "c": company_id})
 
 
-async def read_by_resend_domain(session: AsyncSession, resend_domain_id: str) -> Fetched:
+async def read_by_resend_domain(session: AsyncSession, resend_domain_id: str | None) -> Fetched:
   """The row a Resend domain belongs to, whichever company's (the webhook names no company)."""
   return await fetch(session, "SELECT id, company_id, domain, verified_at FROM company_sending_domains WHERE resend_domain_id = :r", {"r": resend_domain_id})
 

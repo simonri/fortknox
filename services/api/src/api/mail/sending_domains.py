@@ -138,7 +138,7 @@ def _resend_name_matches_row(resend_name: str | None, row_domain: str) -> bool:
   return (normalize_domain_name(resend_name) or resend_name.lower()) == row_domain.lower()
 
 
-def map_resend_sending_status(status: str) -> CompanySendingDomainStatus:
+def map_resend_sending_status(status: str | None) -> CompanySendingDomainStatus:
   # temporary_failure: a verified domain failed a DNS re-check and Resend keeps it active while it retries (~72h). Keep
   # sending rather than flipping every invoice back to the platform sender on a DNS blip.
   if status in ("verified", "temporary_failure"):
@@ -421,13 +421,13 @@ async def apply_sending_domain_status_from_webhook(session: AsyncSession, event:
   """Apply a Resend `domain.updated` event (`{ id, status, records? }`) so verification flips without the user pressing
   "Kontrollera igen". The event's status has no capability breakdown, so before a row flips to verified the sending
   capability is confirmed with Resend; when that fails the stored status is kept (the manual check remains)."""
-  found = await repository.read_by_resend_domain(session, event["id"])
+  found = await repository.read_by_resend_domain(session, event.get("id"))
   if found.error is not None:
     return "error"
   if (row := found.first) is None:
     return "no_match"
 
-  status = map_resend_sending_status(event["status"])
+  status = map_resend_sending_status(event.get("status"))
   now = datetime.now(UTC)
   values: Row = {"last_checked_at": now}
   # An event without records leaves the stored ones.

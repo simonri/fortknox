@@ -233,6 +233,19 @@ class TestDeliveryStatusRoute:
     assert "General bounce" in row.provider_status_detail
 
   @pytest.mark.parametrize(
+    ("payload", "reason"),
+    [
+      ({"data": {"email_id": "m"}}, "ignored_event"),
+      ({"type": "domain.updated", "data": {"status": "verified"}}, "no_matching_domain"),
+      ({"type": "domain.updated", "data": {"id": "rd_unknown"}}, "no_matching_domain"),
+    ],
+    ids=["no type", "a domain without its id", "a domain without its status"],
+  )
+  async def test_acknowledges_an_event_without_one_of_its_fields(self, door: SimpleNamespace, payload: dict[str, Any], reason: str) -> None:
+    response = await door.post(payload)
+    assert (response.status_code, response.json()) == (200, {"data": {"applied": False, "reason": reason}})
+
+  @pytest.mark.parametrize(
     ("to", "detail"),
     [
       (["forward@other.se"], "General bounce Transient/General (reported for ***@other.se)"),
