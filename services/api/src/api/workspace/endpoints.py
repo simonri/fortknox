@@ -3,18 +3,19 @@
 POST /support/contact   the in-app support form's mail (src/app/api/support/contact/route.ts)
 """
 
-import json
 from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from starlette.datastructures import UploadFile
+from starlette.datastructures import FormData, UploadFile
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
 from api.common.error_messages import get_error_message
+from api.common.js_json import json_parse
 from api.companies.context import require_company_id
 from api.companies.http import RouteUser, require_auth
+from api.middlewares import body_limit
 from api.postgres import DBSession
 from api.workspace.support_contact import SupportRefusal, send_support_message, validated_message
 
@@ -49,6 +50,12 @@ def _invalid_body() -> JSONResponse:
   return _refused(get_error_message("Invalid request body", status_code=400))
 
 
+def _form_text(form: FormData, name: str) -> str | None:
+  """FormData.get where it is text: a repeated field's first value, None when that is a file or absent."""
+  value = next(iter(form.getlist(name)), None)
+  return value if isinstance(value, str) else None
+
+
 @router.post("/support/contact", summary="Mail a message, with any attachments, to support", response_model=None, openapi_extra=_BODY_SCHEMA)
 async def support_contact(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
   """JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to."""
@@ -62,15 +69,15 @@ async def support_contact(request: Request, route_session: DBSession, route_user
   uploads: list[UploadFile] = []
   if "multipart/form-data" in request.headers.get("content-type", ""):
     try:
-      form = await request.form()
+      # No limit of the form's own: a long message gets its length error below.
+      form = await request.form(max_part_size=body_limit(request.url.path))
     except HTTPException:
       return _invalid_body()
-    # FormData.get: the first value of a repeated field.
-    subject, message = (next((v for v in form.getlist(name) if isinstance(v, str)), None) for name in ("subject", "message"))
+    subject, message = _form_text(form, "subject"), _form_text(form, "message")
     uploads = [f for f in form.getlist("files") if isinstance(f, UploadFile)]
   else:
     try:
-      body = json.loads(await request.body())
+      body = json_parse(await request.body())
     except ValueError:
       return _invalid_body()
     if body is None:

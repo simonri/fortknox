@@ -158,6 +158,23 @@ class TestSupportContact:
       assert body == {"error": error}
     assert mail.sent == []
 
+  async def test_a_repeated_field_is_its_first_value_and_a_file_there_is_no_text(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    file, text = ("message", ("m.txt", b"En fil, ingen text", "text/plain")), ("message", (None, "Hjälp tack"))
+    response = await client.post(URL, files=[file, text])
+    assert (response.status_code, response.json()) == (400, {"error": "Meddelandet måste vara minst 5 tecken"})
+    assert mail.sent == []
+    assert (await client.post(URL, files=[text, file])).status_code == 200
+    assert "Hjälp tack" in (mail.sent[0].text or "")
+
+  async def test_a_form_message_over_a_megabyte_gets_the_length_error(self, client: httpx.AsyncClient) -> None:
+    response = await client.post(URL, files=[("message", (None, "a" * 1_100_000))])
+    assert (response.status_code, response.json()) == (400, {"error": "Meddelandet får vara max 5000 tecken"})
+
+  async def test_an_invalid_utf8_byte_in_the_json_body_becomes_the_replacement_character(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    response = await client.post(URL, content=b'{"message": "Hj\xe4lp tack"}', headers={"Content-Type": "application/json"})
+    assert response.status_code == 200
+    assert "Hj\ufffdlp tack" in (mail.sent[0].text or "")
+
   async def test_returns_503_when_the_email_service_is_not_configured(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
     mail.configured = False
     response = await client.post(URL, json={"message": "Hjälp tack"})
