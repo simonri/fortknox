@@ -109,3 +109,18 @@ stubs,web:apps/web/src/components/billing/TrialExpiredDialog.tsx,dropped,"Fortkn
 chunks,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 chunks,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 chunks,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+files,tests/pg/self-billing-invoice.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_self_billing_invoice.py; cases 4/4
+files,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_trial_suppression_byra.py; cases 6/6
+tests,tests/pg/self-billing-invoice.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_self_billing_invoice.py; cases 4/4
+tests,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_trial_suppression_byra.py; cases 6/6
+chunks,billing.tests.01,done,
+files,tests/pg/building-tax-plan.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_building_tax_plan.py; cases 5/5
+files,tests/pg/rls-initplan-hot-tables.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_rls_initplan_hot_tables.py; cases 6/7 (the initplan form of the 30 policies is dropped: Fortknox has no RLS, PLAN 4.1 step 4, asserted by test_db_baseline.py); the notice_dismissals write half waits for POST /notices/dismiss (agent.api.01, needs_stub)"
+tests,tests/pg/building-tax-plan.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_building_tax_plan.py; cases 5/5
+tests,tests/pg/rls-initplan-hot-tables.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_rls_initplan_hot_tables.py; cases 6/7 (the initplan form of the 30 policies is dropped: Fortknox has no RLS, PLAN 4.1 step 4, asserted by test_db_baseline.py); the notice_dismissals write half waits for POST /notices/dismiss (agent.api.01, needs_stub)"
+chunks,billing.tests.02,done,
+db_objects,policy:company_subscriptions.members read company_subscriptions,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: CompanySubscription is CompanyScoped)
+db_objects,policy:push_subscriptions.push_subscriptions_delete,dropped,"no route or service reads or writes push_subscriptions: its only TS code, the push-notifications extension, is deleted upstream at f55bc8614; only account erasure clears it (test_pg_account_erasure.py)"
+db_objects,policy:push_subscriptions.push_subscriptions_insert,dropped,"no route or service reads or writes push_subscriptions: its only TS code, the push-notifications extension, is deleted upstream at f55bc8614; only account erasure clears it (test_pg_account_erasure.py)"
+db_objects,policy:push_subscriptions.push_subscriptions_select,dropped,"no route or service reads or writes push_subscriptions: its only TS code, the push-notifications extension, is deleted upstream at f55bc8614; only account erasure clears it (test_pg_account_erasure.py)"
+db_objects,policy:push_subscriptions.push_subscriptions_update,dropped,"no route or service reads or writes push_subscriptions: its only TS code, the push-notifications extension, is deleted upstream at f55bc8614; only account erasure clears it (test_pg_account_erasure.py)"
