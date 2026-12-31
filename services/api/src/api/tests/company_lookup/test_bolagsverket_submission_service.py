@@ -14,10 +14,12 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.annual_report.ixbrl.input_warnings import NOT_ALL_SIGNED_WARNING
 from api.annual_report.version_service import _json_value
 from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.company_lookup.bolagsverket import submission_service
 from api.company_lookup.bolagsverket.client import BolagsverketClient, BolagsverketClientConfig
+from api.company_lookup.bolagsverket.schemas import PollSchema, RevisionsberattelseSchema, SubmitSchema
 from api.company_lookup.bolagsverket.submission_service import (
   BolagsverketSubmissionError,
   ServiceDeps,
@@ -244,7 +246,10 @@ class TestEnsureSubscription:
     assert world.client.create_subscription.last == (HOOK, ORGNR, stored.auth_secret)
     assert timedelta(days=180) < stored.expires_at - stored.subscribed_at < timedelta(days=185)
 
-  async def test_renews_the_companys_subscription_with_its_stored_secret(self, world: World) -> None:
+  async def test_renews_the_companys_subscription_with_its_stored_secret(self, world: World, make_world: Callable[..., Any]) -> None:
+    # A company that shares the orgnr but not the secret.
+    other: World = await make_world()
+    await other.subscribe("another-secret")
     subscription_id = await world.subscribe("stored-secret")
     await self.subscribe(world)
     assert world.client.create_subscription.last == (HOOK, ORGNR, "stored-secret")
@@ -259,6 +264,10 @@ class TestEnsureSubscription:
       await self.subscribe(other)
     assert other.client.create_subscription.last == (HOOK, ORGNR, "shared")
     assert (await other.only(BolagsverketSubscription)).auth_secret == "shared"
+
+  async def test_no_route_takes_a_secret(self) -> None:
+    for body in (SubmitSchema, RevisionsberattelseSchema, PollSchema):
+      assert not {"secret", "auth_secret"} & set(body.model_fields)
 
   async def test_refuses_an_address_bolagsverket_cannot_reach(self, world: World) -> None:
     deps = dataclasses.replace(world.deps, app_url="")
@@ -445,7 +454,8 @@ class TestSubmitArsredovisning:
 
   async def test_files_the_exact_bytes_it_validated_and_archived(self, world: World, bucket: FakeBucket) -> None:
     await world.accept()
-    version_id = await world.version()
+    # The lock froze a warning the signatures have answered since.
+    version_id = await world.version(ixbrl=make_input() | {"warnings": [NOT_ALL_SIGNED_WARNING]})
     result = await submit_arsredovisning(world.deps, world.params(version_id, kvittens_epost=["kvitto@example.com"]))
     stored = await world.only(ArsredovisningSubmission)
     assert result == {
@@ -480,6 +490,7 @@ class TestSubmitArsredovisning:
       "local": ("passed", digest, version_id),
       "arelle": ("passed", digest, version_id),
     }
+    assert runs["local"].issues == []
     stored = await world.only(ArsredovisningSubmission)
     assert (stored.status, stored.archive_status, stored.idnummer, stored.kontrollsumma) == ("uploaded", "stored", "49679", "ksum")
     assert (stored.undertecknare_namn, stored.undertecknare_pnr_hash, stored.avsandare_pnr_hash) == ("Karl Karlsson", None, None)
