@@ -247,8 +247,8 @@ files,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/
 tests,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
 files,src/lib/digital-mailboxes/connections.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/connections.py
 files,src/lib/digital-mailboxes/identifiers.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/identifiers.py
-files,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py (channels.api.05); the two token cache cases come with http.ts
-files,src/lib/digital-mailboxes/__tests__/rollout.test.ts,todo,cases 4/6 in services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; the two of connecting outside the rollout come with connect.ts (part 3)
+files,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
 files,src/lib/digital-mailboxes/providers.ts,todo,services/api/src/api/notifications/digital_mailboxes/providers.py has the rollout and availability (channels.api.05); the registry is a stub
 env,DIGITAL_MAILBOX_COMPANY_IDS,done,FORTKNOX_DIGITAL_MAILBOX_COMPANY_IDS (services/api/src/api/settings.py)
 stubs,api.notifications.digital_mailboxes.find_receiving_connection,done,ported by channels.api.05
@@ -277,3 +277,38 @@ stubs,api.whatsapp.list_question.tell_list_prepared,done,ported by channels.api.
 stubs,api.whatsapp.list_question.offer_list_question_after_burst,done,ported by channels.api.05
 stubs,api.whatsapp.list_question.offer_list_question_when_done,done,ported by channels.api.05
 stubs,api.whatsapp.list_question.apply_list_question_text,done,ported by channels.api.05
+files,src/lib/digital-mailboxes/billo.ts,done,services/api/src/api/notifications/digital_mailboxes/billo.py
+files,src/lib/digital-mailboxes/company-mailbox.ts,done,services/api/src/api/notifications/digital_mailboxes/company_mailbox.py
+files,src/lib/digital-mailboxes/connect.ts,done,services/api/src/api/notifications/digital_mailboxes/connect.py; reads in notifications/repository.py and connections.py; bankIdSignatoryProof is a company_lookup stub
+files,src/lib/digital-mailboxes/http.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/http.py
+files,src/lib/digital-mailboxes/__tests__/billo.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+tests,src/lib/digital-mailboxes/__tests__/billo.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+files,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
+tests,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
+tests,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
+tests,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
+stubs,api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.load_company_identity,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.connect_kivra_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.activate_pending_kivra,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.billo_representative_preview,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.connect_billo_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.disconnect_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.activate_sending,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.check_pending_sender_requests,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.deactivate_sending,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.DigitalMailboxApiError,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.parse_billo_webhook,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.on_kivra_integration_created,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.on_kivra_integration_deleted,done,ported by channels.api.05
+env,KIVRA_MATCH_TENANT_KEY,done,FORTKNOX_KIVRA_MATCH_TENANT_KEY (services/api/src/api/settings.py)
+env,BILLO_ENVIRONMENT,done,FORTKNOX_BILLO_ENVIRONMENT (services/api/src/api/settings.py)
+env,BILLO_PARTNER_API_KEY,done,FORTKNOX_BILLO_PARTNER_API_KEY (services/api/src/api/settings.py)
+env,BILLO_SENDER_CLIENT_ID,done,FORTKNOX_BILLO_SENDER_CLIENT_ID (services/api/src/api/settings.py)
+env,BILLO_SENDER_CLIENT_SECRET,done,FORTKNOX_BILLO_SENDER_CLIENT_SECRET (services/api/src/api/settings.py)
+chunks,channels.api.05,done,

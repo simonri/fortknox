@@ -33,3 +33,5 @@ api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/
 api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one)
 api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply
 api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub)
+api.company_lookup.service.bankid_signatory_proof,company_lookup,channels.api.05,src/lib/company-lookup/signatory.ts:bankIdSignatoryProof (company_lookup.api.04)
+api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,channels,channels.api.05,src/lib/digital-mailboxes/kivra.ts:KIVRA_SENDER_ELSEWHERE (value stub; ported by channels.api.06)

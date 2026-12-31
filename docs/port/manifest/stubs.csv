@@ -802,19 +802,19 @@ api.whatsapp.process_inbound.finalize_burst,channels,channels.api.03,src/extensi
 api.whatsapp.list_question.offer_list_question_after_burst,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionAfterBurst (ported by channels.api.05),done,ported by channels.api.05
 api.whatsapp.list_question.offer_list_question_when_done,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionWhenDone (ported by channels.api.05),done,ported by channels.api.05
 api.whatsapp.list_question.apply_list_question_text,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionText (ported by channels.api.05),done,ported by channels.api.05
-api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,channels,channels.api.05,src/lib/digital-mailboxes/company-mailbox.ts:kivraCompanyMailboxForCompany (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.load_company_identity,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:loadCompanyIdentity (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.connect_kivra_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectKivraReceive (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.activate_pending_kivra,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activatePendingKivra (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.billo_representative_preview,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:billoRepresentativePreview (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.connect_billo_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectBilloReceive (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.disconnect_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:disconnectReceive (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.activate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activateSending (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.check_pending_sender_requests,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:checkPendingSenderRequests (ported by channels.api.05),todo,
-api.notifications.digital_mailboxes.connect.deactivate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:deactivateSending (ported by channels.api.05),todo,
+api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,channels,channels.api.05,src/lib/digital-mailboxes/company-mailbox.ts:kivraCompanyMailboxForCompany (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.load_company_identity,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:loadCompanyIdentity (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.connect_kivra_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectKivraReceive (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.activate_pending_kivra,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activatePendingKivra (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.billo_representative_preview,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:billoRepresentativePreview (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.connect_billo_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectBilloReceive (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.disconnect_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:disconnectReceive (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.activate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activateSending (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.check_pending_sender_requests,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:checkPendingSenderRequests (ported by channels.api.05),done,ported by channels.api.05
+api.notifications.digital_mailboxes.connect.deactivate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:deactivateSending (ported by channels.api.05),done,ported by channels.api.05
 api.notifications.digital_mailboxes.receive.sync_connection,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:syncConnection (ported by channels.api.06),todo,
 api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,channels.api.05,src/lib/digital-mailboxes/sweep.ts:sweepDigitalMailboxes (ported by channels.api.06),todo,
-api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06),todo,
+api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06),done,ported by channels.api.05
 api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06),todo,
 api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion,todo,
 api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross,todo,
@@ -824,6 +824,8 @@ api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/
 api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one),todo,
 api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply,todo,
 api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub),todo,
+api.company_lookup.service.bankid_signatory_proof,company_lookup,channels.api.05,src/lib/company-lookup/signatory.ts:bankIdSignatoryProof (company_lookup.api.04),todo,
+api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,channels,channels.api.05,src/lib/digital-mailboxes/kivra.ts:KIVRA_SENDER_ELSEWHERE (value stub; ported by channels.api.06),todo,
 api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
 api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)",done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/document/generate.py
 api.reports.service.generate_kassaflodesanalys,reports,closing.api.02,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys,done,ported: services/api/src/api/reports/kassaflodesanalys.py
@@ -1264,14 +1266,14 @@ api.agent.service.follow_receipts_of_supplier_invoice,agent,events.api.03,src/li
 api.transactions.service.disconnect_bank_feed_connection,banking,events.api.03,src/lib/bank-feed/service.ts:disconnectBankFeedConnection,done,ported: services/api/src/api/transactions/service.py (wraps bank_feed_service)
 api.transactions.service.OPEN_PAYMENTS_AGGREGATOR,banking,events.api.03,src/lib/bank-sync/aggregator.ts:OPEN_PAYMENTS_AGGREGATOR (owner value; pinned by tests/events/test_handlers.py),done,re-exported from api.transactions.bank_aggregator (banking.delta.07)
 api.notifications.digital_mailboxes.get_digital_mailbox_providers,channels,events.api.03,src/lib/digital-mailboxes/providers.ts:getDigitalMailboxProviders,todo,
-api.notifications.digital_mailboxes.parse_billo_webhook,channels,events.api.03,src/lib/digital-mailboxes/billo.ts:parseBilloWebhook,todo,
+api.notifications.digital_mailboxes.parse_billo_webhook,channels,events.api.03,src/lib/digital-mailboxes/billo.ts:parseBilloWebhook,done,ported by channels.api.05
 api.notifications.digital_mailboxes.parse_kivra_webhook,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:parseKivraWebhook,todo,
 api.notifications.digital_mailboxes.verify_kivra_webhook_signature,channels,events.api.03,src/lib/digital-mailboxes/kivra.ts:verifyKivraWebhookSignature,todo,
 api.notifications.digital_mailboxes.find_receiving_connection,channels,events.api.03,src/lib/digital-mailboxes/connections.ts:findReceivingConnection,done,ported by channels.api.05
 api.notifications.digital_mailboxes.resolve_inbox_owner,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:resolveInboxOwner,todo,
 api.notifications.digital_mailboxes.deliver_mailbox_document,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:deliverMailboxDocument,todo,
-api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationCreated,todo,
-api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted,todo,
+api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationCreated,done,ported by channels.api.05
+api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted,done,ported by channels.api.05
 api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker,done,ported by import_export.api.04: services/api/src/api/migration_providers/service.py over migration_job_worker.py
 api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion,done,ported by import_export.api.03: services/api/src/api/migration_providers/invoice_completion_worker.py
 api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion,done,ported: services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py run_bokio_supplier_completion (stub removed; the cron calls it there)
@@ -1702,7 +1704,7 @@ api.agent.daily_batch_staging.expire_stale_daily_batches,agent,invoicing.api.16,
 api.agent.daily_batch_staging.resolve_daily_batch_owner,agent,invoicing.api.16,src/lib/pending-operations/daily-batch-staging.ts:resolveDailyBatchOwner (agent.api.24),todo,
 api.mcp.connect_delivery_contract,mcp,invoicing.api.23,"packages/connect-contract/src/index.ts: the delivery family (DELIVERY_OPERATIONS and its schemas) (value stub, RULINGS 1; pinned by tests/parity/invoicing/test_parity_delivery_adapters.py)",todo,
 api.mcp.service.delivery_connector_mode,mcp,invoicing.api.23,"src/lib/connect/instance/upstreams.ts:deliveryConnectorMode (value stub, RULINGS 1; pinned by tests/invoicing/test_distribution_adapters.py)",todo,
-api.notifications.digital_mailboxes.DigitalMailboxApiError,channels,invoicing.api.23,"src/lib/digital-mailboxes/http.ts:DigitalMailboxApiError (value stub, RULINGS 1; pinned by tests/invoicing/test_digital_mailbox_send.py)",todo,
+api.notifications.digital_mailboxes.DigitalMailboxApiError,channels,invoicing.api.23,"src/lib/digital-mailboxes/http.ts:DigitalMailboxApiError (value stub, RULINGS 1; pinned by tests/invoicing/test_digital_mailbox_send.py)",done,ported by channels.api.05
 api.public_v1.invoice_columns.INVOICE_PDF_COLUMNS,public_api,invoicing.api.27,"src/lib/api/v1/invoice-columns.ts:INVOICE_PDF_COLUMNS (value stub, RULINGS 1; pinned by tests/invoicing/test_stored_invoice_pdf.py; public_api.api.11)",todo,
 web:apps/web/src/lib/webshop-orders/country-rule-checks.ts,webshops,invoicing.web.10,"src/lib/webshop-orders/country-rule-checks.ts:CountryRuleProblem,CountryRuleProblemCode (types only, verbatim; CountryAccountRulesForm)",todo,
 web:apps/web/src/components/reminders/InvoiceListReminders.tsx POST /notices/dismiss,agent,invoicing.web.10,src/app/api/notices/dismiss/route.ts:POST (agent.api.01; until it lands the dismissed offer shows again on the next visit),todo,

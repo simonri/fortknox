@@ -2933,15 +2933,15 @@ src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,tax,4,26,done,servi
 src/lib/deadlines/__tests__/open.test.ts,test,tax,4,48,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4; ported early by tax.api.01
 src/lib/deadlines/__tests__/removal.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 7/7; ported early by tax.api.01
 src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,tax,3,59,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
-src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,todo,
-src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,todo,
+src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
 src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
-src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,channels,6,93,todo,
-src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,channels,19,328,todo,
+src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,channels,6,93,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,channels,19,328,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
 src/lib/digital-mailboxes/__tests__/kivra.test.ts,test,channels,23,413,todo,
 src/lib/digital-mailboxes/__tests__/receive.test.ts,test,channels,8,237,todo,
-src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,channels,6,87,todo,
-src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,todo,
+src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,channels,6,87,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
+src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
 src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,74,todo,
 src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,todo,
 src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,

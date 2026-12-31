@@ -121,7 +121,13 @@ async def test_a_webhook_that_cannot_be_registered_does_not_fail_the_connection_
   monkeypatch.setattr(settings, "BILLO_WEBHOOK_URL", WEBHOOK)
   billo.responder = lambda url: answer({}, 500) if url.endswith("/webhook") else answer({"enrollmentId": "en-1"})
   assert (await connect_billo(session, company, user))["ok"] is True
-  assert connect._billo_webhook_registered is False
+  # Tried again with the next mailbox, and once it is registered no more in this process.
+  billo.responder = lambda url: answer({"enrollmentId": f"en-{len(billo.requests)}"})
+  for _ in range(2):
+    company_id = await make_company(session, user, active=False)
+    await upsert_settings(session, company_id, user.id, company_name="Testbolaget AB", org_number=ORG, **ADDRESS)
+    assert (await connect_billo(session, company_id, user))["ok"] is True
+  assert [str(call.url).endswith("/webhook") for call in billo.api_calls] == [False, True, False, True, False]
 
 
 async def test_refuses_an_admin_without_a_bankid_login(session: AsyncSession, company: UUID, user: User, billo: BilloFake) -> None:
