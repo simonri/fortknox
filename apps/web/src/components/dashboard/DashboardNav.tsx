@@ -14,7 +14,6 @@ import {
 import { useTranslations } from "use-intl";
 import AgentAvatar from "@/components/agent/AgentAvatar";
 import { useAgentSheet } from "@/components/agent/AgentSheetProvider";
-import SubscriptionTouchpoint from "@/components/billing/SubscriptionTouchpoint";
 import { BrandHomeLink } from "@/components/branding/BrandHomeLink";
 import type { PaletteNavGate } from "@/components/common/CommandPalette";
 import { openCommandPalette } from "@/components/common/open-command-palette";
@@ -691,7 +690,6 @@ export default function DashboardNav({
             userBlock={
               <div className="flex-shrink-0">
                 {showDiscordInvite && <DiscordInviteCard />}
-                <SubscriptionTouchpoint variant="sidebar" />
                 <div className="border-t-hairline px-2.5 py-1.5">
                   <UserMenu
                     userName={userName}
@@ -1048,13 +1046,6 @@ export default function DashboardNav({
               </div>
 
               <div className="space-y-0.5">
-                {/* Subscription touchpoint: mobile had no trial surface at
-                    all before this row (trial countdown or lapsed upgrade
-                    link; hides itself for sandbox and paying companies). */}
-                <SubscriptionTouchpoint
-                  variant="mobile"
-                  onNavigate={closeMobileMenu}
-                />
                 {[
                   // Cockpit: settings open in byrå scope (account-level
                   // sections only) and say so, same as the desktop user menu.

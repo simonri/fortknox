@@ -681,24 +681,14 @@ class TestCompanyIdentityOnItsStripeCustomer:
     await session.execute(text("INSERT INTO company_subscriptions (company_id, stripe_customer_id) VALUES (:c, 'cus_1')"), {"c": company})
     return await put(client, {"company_name": "Nya Bolaget AB"})
 
-  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
-  async def test_writes_a_changed_company_name_onto_the_stripe_customer(
+  async def test_saves_without_reaching_stripe(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
   ) -> None:
-    assert (await self.rename(client, session, user, company)).status_code == 200
-    assert stripe_customer.updates[0][0] == "cus_1"
-    assert {"name": "Nya Bolaget AB", "business_name": "Nya Bolaget AB"}.items() <= stripe_customer.updates[0][1].items()
-    # The tax ID it already has is kept.
-    assert stripe_customer.created_tax_ids == []
-
-  @pytest.mark.needs_stub("api.billing.service.sync_company_stripe_identity")
-  async def test_still_saves_when_stripe_refuses_the_update(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer
-  ) -> None:
-    stripe_customer.fail = True
+    """Fortknox is free (RULINGS 17): no identity is written to Stripe, and the save goes through."""
     res = await self.rename(client, session, user, company)
     assert res.status_code == 200
     assert res.json()["data"]["company_name"] == "Nya Bolaget AB"
+    assert stripe_customer.updates == []
 
   async def test_leaves_stripe_alone_when_no_identity_column_changed(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, stripe_customer: StripeCustomer

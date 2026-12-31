@@ -6,7 +6,6 @@ import { AgentSheetProvider } from "@/components/agent/AgentSheetProvider";
 import AgentTrigger from "@/components/agent/AgentTrigger";
 import { BrowserSessionGuard } from "@/components/auth/BrowserSessionGuard";
 import { SessionTimeoutController } from "@/components/auth/SessionTimeoutController";
-import TrialExpiredDialog from "@/components/billing/TrialExpiredDialog";
 import LazyCommandPalette from "@/components/common/LazyCommandPalette";
 import CompanyTabSync from "@/components/dashboard/CompanyTabSync";
 import DashboardNav from "@/components/dashboard/DashboardNav";
@@ -215,20 +214,6 @@ export function DashboardShell({
                     <MainContainer companyId={companyId}>{body}</MainContainer>
                   </main>
                 </DashboardNav>
-                {/* One-time post-trial invitation. Sandbox/anonymous demo users have
-                    no billing (their companies carry trial grants too), so the gate
-                    lives here where both flags are known. Acknowledgement persists
-                    per user AND company in user_preferences.ui_state, read with the
-                    context so an acked dialog never flashes. */}
-                {!isSandbox && !context.user.isAnonymous && (
-                  <TrialExpiredDialog
-                    state={context.trialDialog.state}
-                    companyId={companyId}
-                    initialAcknowledged={
-                      context.trialDialog.initialAcknowledged
-                    }
-                  />
-                )}
                 {/* The palette lists the shell's own rows, gated as the sidebar gates them. */}
                 <LazyCommandPalette navGate={navGate} />
                 <SettingsHotkey />

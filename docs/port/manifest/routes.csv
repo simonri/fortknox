@@ -97,14 +97,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/betala/[token]/signing/[id]/poll,POST,src/app/api/betala/[token]/signing/[id]/poll/route.ts,banking,,custom,,45,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py poll_link_signing
 /api/betala/[token]/signing/[id]/restart,POST,src/app/api/betala/[token]/signing/[id]/restart/route.ts,banking,,custom,,50,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
 /api/betala/[token]/signing,POST,src/app/api/betala/[token]/signing/route.ts,banking,,custom,,74,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
-/api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,218,todo,
-/api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,todo,
-/api/billing/payment-packs,GET POST,src/app/api/billing/payment-packs/route.ts,billing,,route_context,,88,todo,
-/api/billing/portal,POST,src/app/api/billing/portal/route.ts,billing,,route_context,,63,todo,
-/api/billing/status,GET,src/app/api/billing/status/route.ts,billing,,custom,,173,todo,
-/api/billing/usage/cron,GET,src/app/api/billing/usage/cron/route.ts,billing,,custom,,49,todo,
-/api/billing/usage/requests,POST,src/app/api/billing/usage/requests/route.ts,billing,,route_context,,42,todo,
-/api/billing/usage,GET,src/app/api/billing/usage/route.ts,billing,,route_context,,18,todo,
+/api/billing/checkout,POST,src/app/api/billing/checkout/route.ts,billing,,route_context,,218,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/invoices,GET,src/app/api/billing/invoices/route.ts,billing,,route_context,,85,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/payment-packs,GET POST,src/app/api/billing/payment-packs/route.ts,billing,,route_context,,88,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/portal,POST,src/app/api/billing/portal/route.ts,billing,,route_context,,63,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/status,GET,src/app/api/billing/status/route.ts,billing,,custom,,173,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/usage/cron,GET,src/app/api/billing/usage/cron/route.ts,billing,,custom,,49,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/usage/requests,POST,src/app/api/billing/usage/requests/route.ts,billing,,route_context,,42,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+/api/billing/usage,GET,src/app/api/billing/usage/route.ts,billing,,route_context,,18,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 /api/bolaget/aktiebok/export,GET,src/app/api/bolaget/aktiebok/export/route.ts,corporate,,route_context,,51,done,GET /bolaget/aktiebok/export: services/api/src/api/corporate/register_endpoints.py
 /api/bolaget/aktiebrev/[eventId],GET,src/app/api/bolaget/aktiebrev/[eventId]/route.ts,corporate,,route_context,,41,done,GET /bolaget/aktiebrev/[eventId]: services/api/src/api/corporate/register_endpoints.py
 /api/bolaget/beneficial-owners/assessments,POST,src/app/api/bolaget/beneficial-owners/assessments/route.ts,corporate,,route_context,,27,done,POST /bolaget/beneficial-owners/assessments: services/api/src/api/corporate/register_endpoints.py
@@ -823,7 +823,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,,59,todo,
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
 /api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,314,done,"delta b0b481b9d..f55bc8614; GET/HEAD/PUT/OPTIONS /storage/{path} at the pin; the header token reaches bookkeeping's storage-proxy.ts through the stubs storage_token_from_authorization and resolve_upstream_storage_url_with_token (stubs/platform.csv, bookkeeping.delta.28), so every proxied request raises PortStub until then"
-/api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,68,todo,
+/api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,68,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 /api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
 /api/supplier-invoices/[id]/attestations,GET,src/app/api/supplier-invoices/[id]/attestations/route.ts,purchasing,,route_context,,22,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 /api/supplier-invoices/[id]/bank-entered,POST,src/app/api/supplier-invoices/[id]/bank-entered/route.ts,purchasing,,route_context,,42,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
