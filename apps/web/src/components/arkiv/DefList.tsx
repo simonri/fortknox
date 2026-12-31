@@ -1,12 +1,37 @@
+// Port of Accounted's src/components/arkiv/DefList.tsx.
+
 import type { ReactNode } from "react";
-import { PortStub } from "@/lib/port-stub";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { fileLinkProps } from "@/lib/arkiv/file-link";
 import { cn } from "@/lib/utils";
 
 /**
- * The definition rows of Accounted's src/components/arkiv/DefList.tsx (arkiv.web.01), ported ahead for the import's
- * result step: the label left, the value right and the source at the far edge. Its SourceLink, inlineHref and
- * shortFileName come with arkiv.
+ * The record vocabulary of the canvas (artboard Avtal): a section with a
+ * hairline under its title, definition rows with the label left, the value
+ * right and the source page at the far edge.
  */
+export function Section({
+  title,
+  help,
+  children,
+  className,
+}: {
+  title: string;
+  help?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("min-w-0 space-y-2", className)}>
+      <div className="flex items-center gap-2 border-b-hairline pb-2">
+        <h2 className="text-sm font-medium">{title}</h2>
+        {help ? <HelpPopover>{help}</HelpPopover> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function DefList({
   children,
   className,
@@ -51,16 +76,32 @@ export function DefRow({
   );
 }
 
-/**
- * Stub of Accounted's src/components/arkiv/DefList.tsx (arkiv.web.01): the Section of an Arkiv record, with its
- * props, for SigningRequestsSection (corporate.web.04), which only the Arkiv record draws. Rendering it throws until
- * arkiv ports it.
- */
-export function Section(_props: {
-  title: string;
-  help?: string;
-  children: ReactNode;
-  className?: string;
-}): never {
-  throw new PortStub("src/components/arkiv/DefList.tsx:Section");
+/** "Hyresavtal, s. 4": the page a value was read from, opening the file there. */
+export function SourceLink({
+  href,
+  label,
+}: {
+  href: string | null;
+  label: string;
+}) {
+  const className =
+    "whitespace-nowrap text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-2 hover:text-foreground";
+  if (!href)
+    return <span className={className.replace(" underline", "")}>{label}</span>;
+  return (
+    <a {...fileLinkProps(href)} className={className}>
+      {label}
+    </a>
+  );
+}
+
+export const inlineHref = (
+  documentId: string,
+  page: number | null | undefined,
+) => `/documents/${documentId}/inline${page ? `#page=${page}` : ""}`;
+
+/** A file name short enough for a source reference: "Hyresavtal Vasagatan 12" stays, a 60-character scan name is cut. */
+export function shortFileName(name: string, max = 28): string {
+  const stem = name.replace(/\.[a-z0-9]{2,5}$/i, "");
+  return stem.length > max ? `${stem.slice(0, max - 1)}…` : stem;
 }

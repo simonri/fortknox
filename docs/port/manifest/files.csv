@@ -43,12 +43,12 @@ src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,api,52,
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,api,56,web_shell,web_shell.delta.01,done,"new at f55bc8614; the deep-link cases rendered in apps/web/src/components/shell/DashboardShell.test.tsx, the support dialog cases in apps/web/src/routes/_app/-support-deep-link.test.ts (wait for web_shell.delta.02); cases 5/5"
 src/app/(dashboard)/accounts/page.tsx,page,web,24,ledger,ledger.web.01,done,apps/web/src/routes/_app/accounts.tsx; delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
 src/app/(dashboard)/agent-knowledge/page.tsx,page,web,19,agent,agent.web.01,todo,
-src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/avtal/page.tsx,page,web,15,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,todo,
+src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/avtal/page.tsx,page,web,15,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/granska.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/historik.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/arkiv/signeringar/page.tsx,page,web,17,arkiv,arkiv.web.02,todo,
 src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/articles/[id]/page.tsx,page,web,387,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; rot-rut-rules read from invoicing's web copy, still lib/invoices); tests apps/web/src/routes/_app/articles/-articles-pages.test.tsx"
@@ -2691,21 +2691,21 @@ src/components/agent-picture/agent-card-text.ts,component,web,98,agent,agent.web
 src/components/agent-picture/agent-panel-parts.ts,component,web,65,agent,agent.web.06,todo,
 src/components/agent-picture/picture-card-ink.ts,component,web,27,agent,agent.web.06,todo,
 src/components/agent-picture/picture-marks.tsx,component,web,113,agent,agent.web.06,todo,
-src/components/arkiv/AgreementLinksGraph.tsx,component,web,109,arkiv,arkiv.web.01,todo,
-src/components/arkiv/AgreementRecord.tsx,component,web,305,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivAgreements.tsx,component,web,174,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivHistory.tsx,component,web,89,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivHome.tsx,component,web,91,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivReview.tsx,component,web,125,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivSearch.tsx,component,web,221,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivTree.tsx,component,web,318,arkiv,arkiv.web.01,todo,
-src/components/arkiv/DefList.tsx,component,web,55,arkiv,arkiv.web.01,todo,
+src/components/arkiv/AgreementLinksGraph.tsx,component,web,109,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/AgreementLinksGraph.tsx
+src/components/arkiv/AgreementRecord.tsx,component,web,305,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/AgreementRecord.tsx
+src/components/arkiv/ArkivAgreements.tsx,component,web,174,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivAgreements.tsx
+src/components/arkiv/ArkivHistory.tsx,component,web,89,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivHistory.tsx
+src/components/arkiv/ArkivHome.tsx,component,web,91,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivHome.tsx
+src/components/arkiv/ArkivReview.tsx,component,web,125,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivReview.tsx
+src/components/arkiv/ArkivSearch.tsx,component,web,221,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivSearch.tsx
+src/components/arkiv/ArkivTree.tsx,component,web,318,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivTree.tsx
+src/components/arkiv/DefList.tsx,component,web,55,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DefList.tsx
 src/components/arkiv/DocumentDecision.tsx,component,web,392,arkiv,arkiv.web.01,todo,
 src/components/arkiv/DocumentRecord.tsx,component,web,451,arkiv,arkiv.web.01,todo,
 src/components/arkiv/QuestionCard.tsx,component,web,359,arkiv,arkiv.web.01,todo,
 src/components/arkiv/UploadDrop.tsx,component,web,211,arkiv,arkiv.web.01,todo,
-src/components/arkiv/__tests__/arkiv-layout.test.ts,test,web,25,arkiv,arkiv.web.01,todo,
-src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
+src/components/arkiv/__tests__/arkiv-layout.test.ts,test,web,25,arkiv,arkiv.web.01,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
+src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/palette.ts
 src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
 src/components/articles/ArticleForm.tsx,component,web,628,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +40/-35; apps/web/src/components/articles/ArticleForm.tsx (currencies from GET /currencies); at the pin: computeLineVat and roundOre
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +4/-4; apps/web/src/components/auth/AuthFormError.tsx (p -> div; the heroicons set waits for web_shell.web.06, FOLLOWUPS)"
@@ -5399,7 +5399,7 @@ src/lib/arkiv/__tests__/list-records-originals.test.ts,test,api,108,arkiv,arkiv.
 src/lib/arkiv/__tests__/list-records.test.ts,test,api,80,arkiv,arkiv.api.02,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
 src/lib/arkiv/__tests__/map.test.ts,test,api,130,arkiv,arkiv.api.02,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
 src/lib/arkiv/__tests__/questions.test.ts,test,api,90,arkiv,arkiv.api.02,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
-src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,api,73,arkiv,arkiv.api.03,todo,
+src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,api,73,arkiv,arkiv.api.03,done,ported early by arkiv.web.01; cases 6/6: apps/web/src/lib/arkiv/refresh-coalescer.test.ts
 src/lib/arkiv/__tests__/search.test.ts,test,api,85,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
 src/lib/arkiv/__tests__/suggested-type.test.ts,test,api,17,arkiv,arkiv.api.02,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
 src/lib/arkiv/__tests__/untrusted.test.ts,test,api,31,arkiv,arkiv.api.02,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
@@ -5451,7 +5451,7 @@ src/lib/arkiv/lint/run.ts,lib,api,308,arkiv,arkiv.api.02,done,services/api/src/a
 src/lib/arkiv/list-records.ts,lib,api,231,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/list_records.py (queries in repository.py)
 src/lib/arkiv/map.ts,lib,api,273,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/map.py (queries in repository.py)
 src/lib/arkiv/questions.ts,lib,api,112,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/questions.ts: only pages call it; GET /arkiv/review serves its ReviewData
-src/lib/arkiv/refresh-coalescer.ts,lib,api,42,arkiv,arkiv.api.03,todo,
+src/lib/arkiv/refresh-coalescer.ts,lib,api,42,arkiv,arkiv.api.03,done,ported early by arkiv.web.01: apps/web/src/lib/arkiv/refresh-coalescer.ts (only ArkivHome calls it)
 src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/search.py (searchRecords ported early by arkiv.api.01; queries in repository.py)
 src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/suggested-type.ts: only DocumentDecision.tsx calls it
 src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,done,ported early by documents.api.05: services/api/src/api/arkiv/untrusted.py

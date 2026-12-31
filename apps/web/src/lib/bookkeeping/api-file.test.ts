@@ -85,6 +85,20 @@ describe("openApiFile", () => {
     expect(result).toEqual({ ok: true, filename: "ar.pdf" });
   });
 
+  it("opens an inline PDF at the path's page", async () => {
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    vi.stubGlobal("window", { open: vi.fn(() => tab) });
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:pdf"),
+      revokeObjectURL: vi.fn(),
+    });
+    apiFetch.mockResolvedValue(new Response("%PDF", { status: 200 }));
+    await openApiFile("/documents/d1/inline#page=4", { newTab: true });
+    expect(apiFetch).toHaveBeenCalledWith("/documents/d1/inline");
+    expect(tab.location.href).toBe("blob:pdf#page=4");
+  });
+
   it("hands back a failed route's body and closes the tab it opened", async () => {
     const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
     vi.stubGlobal("window", { open: vi.fn(() => tab) });

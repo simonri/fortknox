@@ -1011,7 +1011,7 @@ src/components/agent-picture/__tests__/agent-panel.test.ts,test,agent,17,268,tod
 src/components/agent-picture/__tests__/picture-address.test.ts,test,agent,10,83,todo,
 src/components/agent-picture/__tests__/picture-card-ink.test.ts,test,agent,5,83,todo,
 src/components/agent-picture/__tests__/waiting-line.test.ts,test,agent,12,157,todo,
-src/components/arkiv/__tests__/arkiv-layout.test.ts,test,arkiv,3,25,todo,
+src/components/arkiv/__tests__/arkiv-layout.test.ts,test,arkiv,3,25,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
 src/components/bank-feed/__tests__/account-selection.test.ts,test,banking,21,248,done,banking.web.08 part 2: cases 21/21 (vitest: apps/web/src/components/bank-feed/account-selection.test.ts)
 src/components/bank-feed/__tests__/bank-help.test.ts,test,banking,10,101,done,banking.web.08 part 2: cases 10/10 (vitest: apps/web/src/components/bank-feed/bank-help.test.ts)
 src/components/bank-feed/__tests__/bank-id-step.test.ts,test,banking,10,165,done,banking.web.09 part 1: cases 10/10 (vitest: apps/web/src/components/bank-feed/steps/bank-id-step.test.ts)
@@ -2101,7 +2101,7 @@ src/lib/arkiv/__tests__/list-records-originals.test.ts,test,arkiv,3,108,done,"ca
 src/lib/arkiv/__tests__/list-records.test.ts,test,arkiv,4,80,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
 src/lib/arkiv/__tests__/map.test.ts,test,arkiv,4,130,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
 src/lib/arkiv/__tests__/questions.test.ts,test,arkiv,6,90,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
-src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,arkiv,6,73,todo,
+src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,arkiv,6,73,done,ported early by arkiv.web.01; cases 6/6: apps/web/src/lib/arkiv/refresh-coalescer.test.ts
 src/lib/arkiv/__tests__/search.test.ts,test,arkiv,6,85,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
 src/lib/arkiv/__tests__/suggested-type.test.ts,test,arkiv,2,17,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
 src/lib/arkiv/__tests__/untrusted.test.ts,test,arkiv,3,31,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py

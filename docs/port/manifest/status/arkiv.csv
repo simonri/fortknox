@@ -209,3 +209,33 @@ tests,src/lib/arkiv/__tests__/suggested-type.test.ts,done,cases 2/2: apps/web/sr
 tests,src/lib/arkiv/__tests__/untrusted.test.ts,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
 stubs,api.arkiv.untrusted,done,arkiv.api.02 part 3: the whole file landed with documents.api.05
 chunks,arkiv.api.02,done,
+files,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx
+files,src/app/(dashboard)/arkiv/avtal/page.tsx,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/avtal/page.tsx,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx
+files,src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx
+files,src/app/(dashboard)/arkiv/granska/page.tsx,done,apps/web/src/routes/_app/arkiv/granska.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/granska/page.tsx,done,apps/web/src/routes/_app/arkiv/granska.tsx
+files,src/app/(dashboard)/arkiv/historik/page.tsx,done,apps/web/src/routes/_app/arkiv/historik.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/historik/page.tsx,done,apps/web/src/routes/_app/arkiv/historik.tsx
+files,src/app/(dashboard)/arkiv/page.tsx,done,apps/web/src/routes/_app/arkiv/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/page.tsx,done,apps/web/src/routes/_app/arkiv/index.tsx
+files,src/components/arkiv/AgreementLinksGraph.tsx,done,apps/web/src/components/arkiv/AgreementLinksGraph.tsx
+files,src/components/arkiv/AgreementRecord.tsx,done,apps/web/src/components/arkiv/AgreementRecord.tsx
+files,src/components/arkiv/ArkivAgreements.tsx,done,apps/web/src/components/arkiv/ArkivAgreements.tsx
+files,src/components/arkiv/ArkivHistory.tsx,done,apps/web/src/components/arkiv/ArkivHistory.tsx
+files,src/components/arkiv/ArkivHome.tsx,done,apps/web/src/components/arkiv/ArkivHome.tsx
+files,src/components/arkiv/ArkivReview.tsx,done,apps/web/src/components/arkiv/ArkivReview.tsx
+files,src/components/arkiv/ArkivSearch.tsx,done,apps/web/src/components/arkiv/ArkivSearch.tsx
+files,src/components/arkiv/ArkivTree.tsx,done,apps/web/src/components/arkiv/ArkivTree.tsx
+files,src/components/arkiv/DefList.tsx,done,apps/web/src/components/arkiv/DefList.tsx
+files,src/components/arkiv/palette.ts,done,apps/web/src/components/arkiv/palette.ts
+files,src/components/arkiv/__tests__/arkiv-layout.test.ts,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
+tests,src/components/arkiv/__tests__/arkiv-layout.test.ts,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
+files,src/lib/arkiv/refresh-coalescer.ts,done,ported early by arkiv.web.01: apps/web/src/lib/arkiv/refresh-coalescer.ts (only ArkivHome calls it)
+files,src/lib/arkiv/__tests__/refresh-coalescer.test.ts,done,ported early by arkiv.web.01; cases 6/6: apps/web/src/lib/arkiv/refresh-coalescer.test.ts
+tests,src/lib/arkiv/__tests__/refresh-coalescer.test.ts,done,ported early by arkiv.web.01; cases 6/6: apps/web/src/lib/arkiv/refresh-coalescer.test.ts
+chunks,arkiv.api.03,done,ported early by arkiv.web.01
+stubs,web:apps/web/src/components/arkiv/DefList.tsx,done,arkiv.web.01 part 1: the whole file
+stubs,web:apps/web/src/lib/arkiv/document-row.ts,done,arkiv.web.01 part 1: the web type of the ported GET /arkiv/documents row

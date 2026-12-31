@@ -37,7 +37,8 @@ export function contentDispositionFilename(
 /**
  * Fetch `path` (Accounted's route path minus `/api`) and open it as its Content-Disposition says. `newTab` is the
  * link's `target="_blank"`: the tab is then opened before the request, inside the click, so a popup blocker lets it
- * through, and closed again when the route fails or answers an attachment.
+ * through, and closed again when the route fails or answers an attachment. A `#page=N` on the path opens an inline
+ * PDF at that page.
  */
 export async function openApiFile(
   path: string,
@@ -46,7 +47,8 @@ export async function openApiFile(
   const tab =
     newTab && typeof window !== "undefined" ? window.open("", "_blank") : null;
   try {
-    const res = await apiFetch(path);
+    const [route, fragment] = path.split("#", 2);
+    const res = await apiFetch(route);
     if (!res.ok) {
       tab?.close();
       const body = await res.json().catch(() => null);
@@ -61,12 +63,13 @@ export async function openApiFile(
       return { ok: true, filename };
     }
     const url = URL.createObjectURL(blob);
+    const target = fragment ? `${url}#${fragment}` : url;
     if (tab) {
       tab.opener = null;
-      tab.location.href = url;
+      tab.location.href = target;
     } else {
       // Accounted's link navigated this tab to the file; the SPA keeps its state and shows it beside.
-      window.open(url, "_blank", "noopener,noreferrer");
+      window.open(target, "_blank", "noopener,noreferrer");
     }
     // The tab has its own handle on the blob once it has loaded it; release ours after a while.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
