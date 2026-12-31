@@ -11043,7 +11043,7 @@ src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,w
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,api,111,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,698,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,api,441,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_kustom_settlement.py; cases 26/26
-src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,api,267,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,api,267,webshops,webshops.api.07,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,api,271,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
 src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,api,348,webshops,webshops.web.01,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
 src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,api,284,webshops,webshops.api.08,todo,
@@ -11065,7 +11065,7 @@ src/lib/webshop-orders/ensure-accounts.ts,lib,api,168,webshops,webshops.api.05,d
 src/lib/webshop-orders/ensure-order-underlag.ts,lib,api,71,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/ensure_order_underlag.py
 src/lib/webshop-orders/ingest.ts,lib,api,634,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/ingest.py
 src/lib/webshop-orders/kustom-settlement.ts,lib,api,528,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/kustom_settlement.py
-src/lib/webshop-orders/order-bank-row.ts,lib,api,217,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/order-bank-row.ts,lib,api,217,webshops,webshops.api.07,done,services/api/src/api/webshop_orders/order_bank_row.py
 src/lib/webshop-orders/order-cron.ts,lib,api,301,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/order_cron.py
 src/lib/webshop-orders/order-underlag.tsx,lib,web,569,webshops,webshops.web.01,done,"ported early by webshops.api.01: services/api/src/api/webshop_orders/order_underlag.py, templates/order_underlag.html (WeasyPrint)"
 src/lib/webshop-orders/oss-underlag.ts,lib,api,1359,webshops,webshops.api.08,todo,

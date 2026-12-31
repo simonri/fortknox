@@ -4840,7 +4840,7 @@ src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,don
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_kustom_settlement.py; cases 26/26
-src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,todo,
+src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
 src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,webshops,18,348,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
 src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,webshops,6,284,todo,

@@ -396,3 +396,8 @@ tests,src/lib/webshop-orders/__tests__/book-day.test.ts,done,"services/api/src/a
 files,src/lib/webshop-orders/day-underlag.tsx,done,ported early by webshops.api.07: services/api/src/api/webshop_orders/day_underlag.py and templates/day_underlag.html
 files,src/lib/webshop-orders/__tests__/day-underlag.test.ts,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3
 tests,src/lib/webshop-orders/__tests__/day-underlag.test.ts,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3
+files,src/lib/webshop-orders/order-bank-row.ts,done,services/api/src/api/webshop_orders/order_bank_row.py
+files,src/lib/webshop-orders/__tests__/order-bank-row.test.ts,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
+tests,src/lib/webshop-orders/__tests__/order-bank-row.test.ts,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
+stubs,api.webshop_orders.order_bank_row.check_order_bank_row,done,ported by webshops.api.07: services/api/src/api/webshop_orders/order_bank_row.py
+stubs,api.webshop_orders.order_bank_row.link_order_bank_row,done,ported by webshops.api.07: services/api/src/api/webshop_orders/order_bank_row.py

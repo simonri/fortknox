@@ -329,7 +329,7 @@ async def book_webshop_order(
     return {"ok": False, "kind": "fx_unresolved", "currency": order["currency"]}
 
   if transaction_id:
-    bank_row = await order_bank_row.check_order_bank_row(session, company_id, resolved, input_["lines"], transaction_id)
+    bank_row = await order_bank_row.check_order_bank_row(session, company_id, resolved, input_["lines"], transaction_id, log)
     if not bank_row["ok"]:
       return {"ok": False, "kind": "bank_row_refused", "code": bank_row["code"], "details": bank_row["details"]}
 
@@ -338,5 +338,5 @@ async def book_webshop_order(
     return outcome
   if not transaction_id:
     return {**outcome, "order": resolved}
-  link = await order_bank_row.link_order_bank_row(session, company_id, user_id, transaction_id, outcome["journal_entry_id"])
+  link = await order_bank_row.link_order_bank_row(session, company_id, user_id, transaction_id, outcome["journal_entry_id"], log)
   return {**outcome, "order": resolved, "transaction_link": link}
