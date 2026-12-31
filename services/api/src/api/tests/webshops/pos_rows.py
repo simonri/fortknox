@@ -24,6 +24,7 @@ async def insert_pos_connection(session: AsyncSession, company_id: UUID, *, sett
     "status": "active",
     "sync_from": date(2026, 9, 1),
     "settings": json.dumps(settings or {}),
+    **({"ended_at": datetime.now(UTC)} if overrides.get("status") == "disconnected" else {}),
     **overrides,
   }
   return await insert(session, "pos_connections", **values)

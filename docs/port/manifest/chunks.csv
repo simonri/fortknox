@@ -498,7 +498,7 @@ import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepos
 onboarding.api.03,onboarding,api,5,13,1534,src/app/api/sandbox/seed/representation.ts,src/lib/sandbox/demo-pages.ts,todo,
 onboarding.web.05,onboarding,web,5,9,311,src/app/sandbox/agenter/layout.tsx,src/components/onboarding/books/ui/use-ai-connection.ts,todo,
 peppol.api.02,peppol,api,5,1,26,src/app/api/peppol/daily-report/cron/route.ts,src/app/api/peppol/daily-report/cron/route.ts,todo,
-webshops.api.06,webshops,api,5,29,3428,src/app/api/pos-sales/clearing-balance/route.ts,src/lib/pos-sales/service.ts,todo,
+webshops.api.06,webshops,api,5,29,3428,src/app/api/pos-sales/clearing-balance/route.ts,src/lib/pos-sales/service.ts,done,"point-of-sale and order file routes, the pos-sales services, payout proposals and cron; ported in 2 parts; the fetch itself (sync_pos_connection) is a stub of webshops.api.07"
 webshops.api.07,webshops,api,5,12,3444,src/lib/pos-sales/settings.ts,src/lib/webshop-orders/order-cron.ts,todo,
 webshops.api.08,webshops,api,5,5,2341,src/lib/webshop-orders/oss-underlag.ts,src/lib/webshop-orders/unattended-lines.ts,todo,
 webshops.web.02,webshops,web,5,6,1146,src/app/(dashboard)/kassa/page.tsx,src/lib/webshop-orders/day-underlag.tsx,todo,

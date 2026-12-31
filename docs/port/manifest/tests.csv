@@ -3991,9 +3991,9 @@ src/lib/pos-sales/__tests__/connect-client.test.ts,test,webshops,7,126,done,serv
 src/lib/pos-sales/__tests__/day-report-pdf.test.ts,test,webshops,3,77,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)
 src/lib/pos-sales/__tests__/evaluate.test.ts,test,webshops,14,235,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
 src/lib/pos-sales/__tests__/fake-db.ts,test,webshops,0,168,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
-src/lib/pos-sales/__tests__/payout-match.test.ts,test,webshops,19,268,todo,
-src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,webshops,12,213,todo,
-src/lib/pos-sales/__tests__/service.test.ts,test,webshops,14,261,todo,
+src/lib/pos-sales/__tests__/payout-match.test.ts,test,webshops,19,268,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
+src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,webshops,12,213,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
+src/lib/pos-sales/__tests__/service.test.ts,test,webshops,14,261,done,"services/api/src/api/tests/webshops/test_pos_service.py; cases 14/14 (6 added), against real Postgres"
 src/lib/pos-sales/__tests__/settings.test.ts,test,webshops,6,73,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
 src/lib/pos-sales/__tests__/sync.test.ts,test,webshops,14,341,todo,
 src/lib/posting/__tests__/category-children.test.ts,test,bookkeeping,9,142,done,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 9/9

@@ -1,20 +1,23 @@
 """Reading a till's closed business days through Connect (src/lib/pos-sales/sync.ts).
 
-Stub (PLAN 4.10): webshops.api.07 ports the file. Needed by webshops.api.06 (the cron, the first fetch after a connect, and
-pos_service).
+sync_pos_connection is a stub (PLAN 4.10): webshops.api.07 ports the rest of the file. Needed by webshops.api.06 (the cron, the first
+fetch after a connect, and pos_service).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.js_json import js_stringify
 from api.common.port_stub import PortStub
 from api.logging import Logger
 from api.webshop_orders.pos_connect_client import PosConnectDeps
+from api.webshop_orders.pos_evaluate import evaluate_pos_day
 from api.webshop_orders.pos_settings import PosSalesSettings
 
 type PosSyncStatus = Literal["synced", "locked", "inactive", "failed"]
@@ -52,6 +55,18 @@ async def sync_pos_connection(
   raise PortStub("src/lib/pos-sales/sync.ts:syncPosConnection")
 
 
-async def reevaluate_pos_days(session: AsyncSession, connection_id: UUID | str, settings: PosSalesSettings | Mapping[str, Any]) -> int:
-  """reevaluatePosDays: the unbooked days of the connection judged again under new settings; how many changed."""
-  raise PortStub("src/lib/pos-sales/sync.ts:reevaluatePosDays")
+async def reevaluate_pos_days(session: AsyncSession, connection_id: UUID | str, settings: PosSalesSettings) -> int:
+  """reevaluatePosDays: the unbooked days of the connection judged again under new settings; how many were judged. A day
+  that waited on an account may now be ready."""
+  days = await session.execute(
+    text("SELECT id, day FROM pos_sales_days WHERE connection_id = CAST(:id AS uuid) AND journal_entry_id IS NULL"), {"id": str(connection_id)}
+  )
+  judged = 0
+  for day_id, day in days.all():
+    evaluation = evaluate_pos_day(day, settings)
+    await session.execute(
+      text("UPDATE pos_sales_days SET status = :status, review_reasons = CAST(:reasons AS jsonb) WHERE id = :id AND journal_entry_id IS NULL"),
+      {"id": day_id, "status": evaluation.status, "reasons": js_stringify(evaluation.reasons)},
+    )
+    judged += 1
+  return judged

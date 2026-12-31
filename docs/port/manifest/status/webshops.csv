@@ -365,3 +365,24 @@ files,src/lib/pos-sales/__tests__/book-day.test.ts,done,"services/api/src/api/te
 files,src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day_engine_input.py; cases 4/4, the recorded engine runs"
 files,src/lib/pos-sales/__tests__/clearing-balance.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 4/4, the real trial balance"
 files,src/lib/pos-sales/__tests__/fake-db.ts,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
+files,src/lib/pos-sales/payout-match.ts,done,services/api/src/api/webshop_orders/pos_payout_match.py; parity-recorded (record_webshops_pos_payouts.py)
+files,src/lib/pos-sales/payout-proposals.ts,done,services/api/src/api/webshop_orders/pos_payout_proposals.py; the wording and receipt-date rules parity-recorded
+files,src/lib/pos-sales/service.ts,done,services/api/src/api/webshop_orders/pos_service.py; fetch_pos_sales_days calls the pos_sync.sync_pos_connection stub (webshops.api.07)
+files,src/lib/pos-sales/__tests__/payout-match.test.ts,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
+tests,src/lib/pos-sales/__tests__/payout-match.test.ts,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
+files,src/lib/pos-sales/__tests__/payout-proposals.test.ts,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
+tests,src/lib/pos-sales/__tests__/payout-proposals.test.ts,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
+files,src/lib/pos-sales/__tests__/service.test.ts,done,"services/api/src/api/tests/webshops/test_pos_service.py; cases 14/14 (6 added), against real Postgres"
+tests,src/lib/pos-sales/__tests__/service.test.ts,done,"services/api/src/api/tests/webshops/test_pos_service.py; cases 14/14 (6 added), against real Postgres"
+files,src/lib/pos-sales/__tests__/settings.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
+stubs,api.webshop_orders.pos_service.list_pos_connections,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.list_available_pos_venues,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.connect_pos_venue,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.disconnect_pos_connection,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.update_pos_sales_settings,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.list_pos_sales_days,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.get_pos_sales_day,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_service.fetch_pos_sales_days,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_service.py
+stubs,api.webshop_orders.pos_payout_proposals.POS_PAYOUT_PROPOSER,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_payout_proposals.py
+stubs,api.webshop_orders.pos_sync.reevaluate_pos_days,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_sync.py
+chunks,webshops.api.06,done,"point-of-sale and order file routes, the pos-sales services, payout proposals and cron; ported in 2 parts; the fetch itself (sync_pos_connection) is a stub of webshops.api.07"
