@@ -29,6 +29,10 @@ FACT_COLUMNS = """
 """
 """FactRow (src/lib/arkiv/facts/store.ts)."""
 
+_CONFIDENCE = "CAST(CAST(confidence AS text) AS double precision) AS confidence"
+"""document_classifications.confidence is a real, which asyncpg reads as the nearest double (0.4 as 0.4000000059604645); PostgREST
+answered its shortest decimal."""
+
 
 def ilike_pattern(query: str) -> str:
   """likePattern: the person's words as an ILIKE pattern, the wildcards in them plain spaces."""
@@ -356,7 +360,7 @@ async def current_classification(session: AsyncSession, document_id: str) -> Fet
   return await fetch(
     session,
     f"""
-      SELECT summary, confidence, decided_by, signals, suggested_type, doc_type FROM document_classifications
+      SELECT summary, {_CONFIDENCE}, decided_by, signals, suggested_type, doc_type FROM document_classifications
       WHERE document_id = {_ID} AND is_current = true
     """,
     {"id": document_id},
@@ -398,9 +402,10 @@ async def held_documents(session: AsyncSession, company_id: UUID) -> Fetched:
 async def unsure_classifications(session: AsyncSession, company_id: UUID) -> Fetched:
   return await fetch(
     session,
-    """
-      SELECT document_id, doc_type, confidence, relevance, relevance_reason, addressed_to, summary, suggested_type FROM document_classifications
-      WHERE company_id = :c AND is_current = true AND decided_by = 'model' AND (relevance <> 'relevant' OR doc_type = 'other' OR confidence < 0.6)
+    f"""
+      SELECT document_id, doc_type, {_CONFIDENCE}, relevance, relevance_reason, addressed_to, summary, suggested_type FROM document_classifications
+      WHERE company_id = :c AND is_current = true AND decided_by = 'model'
+        AND (relevance <> 'relevant' OR doc_type = 'other' OR document_classifications.confidence < 0.6)
       LIMIT 200
     """,
     {"c": company_id},

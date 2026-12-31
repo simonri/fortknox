@@ -49,7 +49,7 @@ async def _run(name: str, run: Callable[[AsyncSession, CronContext], Awaitable[d
 
 def _account_name(account: str) -> str | None:
   reference = get_bas_reference(account)
-  return reference.account_name if reference else None
+  return reference["account_name"] if reference else None
 
 
 async def run_derive(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
@@ -106,9 +106,9 @@ async def run_derive(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
     # One error per run: each failure is a warning above with its reason.
     ctx.log.error(
       "arkiv derive failed for some companies",
-      observe_failed=totals["failed"],
-      facts_failed=facts["failed"],
-      manual_failed=manual["failed"] if manual is not None else 0,
+      observeFailed=totals["failed"],
+      factsFailed=facts["failed"],
+      manualFailed=manual["failed"] if manual is not None else 0,
       companies=list(failed_companies)[:20],
     )
   if companies and totals["failed"] == len(companies):
@@ -167,7 +167,7 @@ async def run_lint(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   graphs = await arkiv.refresh_stale_graphs(session, companies, MAX_GRAPH_REBUILDS, today)
   ctx.log.info("arkiv lint", **totals, graphs=graphs)
   if failed:
-    ctx.log.error("arkiv lint failed for some companies", failed=len(failed), companies=list(failed)[:20], first_reason=next(iter(failed.values())))
+    ctx.log.error("arkiv lint failed for some companies", failed=len(failed), companies=list(failed)[:20], firstReason=next(iter(failed.values())))
   if companies and len(failed) == len(companies):
     raise RuntimeError(f"arkiv lint failed for all {len(companies)} companies")
   return {"ok": True, **totals, "graphs": graphs}
