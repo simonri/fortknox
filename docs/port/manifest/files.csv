@@ -11195,7 +11195,7 @@ scripts/__tests__/generate-crontabs.test.ts,test,api,300,tooling,public_api.scri
 scripts/__tests__/generate-extension-registry.test.ts,test,api,75,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-notice.test.ts,test,api,89,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-skill-bodies.test.ts,test,api,178,tooling,agent.script.01,replaced,
-scripts/__tests__/generate-support-page-texts.test.ts,test,web,438,tooling,workspace.script.02,replaced,
+scripts/__tests__/generate-support-page-texts.test.ts,test,web,438,tooling,workspace.script.02,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,done,services/api/src/api/tests/salary/test_salary_scripts.py (TestParseLine)
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/page-js.test.ts,test,api,71,tooling,agent.script.01,replaced,
@@ -11476,7 +11476,7 @@ scripts/generate-crontabs.ts,script,script,376,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,336,tooling,,replaced,
 scripts/generate-notice.ts,script,script,178,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,338,agent,agent.script.01,todo,
-scripts/generate-support-page-texts.ts,script,script,688,workspace,workspace.script.02,todo,
+scripts/generate-support-page-texts.ts,script,script,688,workspace,workspace.script.02,done,"apps/web/scripts/generate-support-page-texts.ts (a web script, not a CLI command: it parses TSX, with Vite's parser since TypeScript 7 has no compiler API); writes services/api/src/api/agent/_generated/page-texts.json, run by pnpm dev, pnpm build and deploy.yml; analyseSource checked equal to Accounted's on 14277 source files"
 scripts/generate-taxonomy-registry.ts,script,script,650,ledger,ledger.script.01,done,"services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out-dir]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator; delta b0b481b9d..f55bc8614: K2 comp-base enumerations and the K3 package registry (k3-ab-2021-10-31.json; build_package_registry), CLI --out-dir; parity tests/parity/ledger/taxonomy_registry_k3_ab.expected.json.gz byte for byte except _meta.generator"
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking heal-twin-cash-accounts --env <file> ...`, same flags and checks) over api.cash_accounts.heal_twins; tests api/tests/banking/test_banking_scripts.py (the --inspect-history case needs_stub reports' report_historical_cash_twin_repairs)"
 scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,done,"services/api/src/api/cli/salary.py (api.cli salary import-tax-tables; input committed as docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt, reproduces api/salary/tax_tables_fallback.py row for row)"

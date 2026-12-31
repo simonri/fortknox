@@ -528,7 +528,7 @@ public_api.api.15,public_api,api,6,33,1136,src/app/api/v1/companies/[companyId]/
 public_api.package.11,public_api,package,6,4,3024,skills/accounted-api/references/byra-tasks.md,skills/accounted-api/references/owner-tax.md,todo,
 public_api.package.12,public_api,package,6,2,815,skills/accounted-api/references/pending-operations.md,skills/accounted-start-company/SKILL.md,todo,
 workspace.api.02,workspace,api,6,10,1139,src/app/api/legal/accept/route.ts,src/lib/support/assistant-stream.ts,done,all 15 file rows closed
-workspace.script.02,workspace,script,6,1,688,scripts/generate-support-page-texts.ts,scripts/generate-support-page-texts.ts,todo,
+workspace.script.02,workspace,script,6,1,688,scripts/generate-support-page-texts.ts,scripts/generate-support-page-texts.ts,done,
 workspace.web.02,workspace,web,6,13,2169,src/app/(dashboard)/hem-first-thing-section.tsx,src/lib/support/dock.ts,todo,
 agent.tests.02,agent,tests,6,10,1936,tests/pg/agent-identities.pg.test.ts,tests/pg/pending-operations-system-rejection-categories.pg.test.ts,todo,
 assets.tests.02,assets,tests,3,3,1830,tests/pg/asset-components.pg.test.ts,tests/pg/posting-parity-tax-assets.pg.test.ts,done,"3 pg test files (39 of 39 original cases: 35 run, 4 needs_stub; +5 company-scope cases); 3 stubs for the posting-parity doors (stubs/assets.csv)"

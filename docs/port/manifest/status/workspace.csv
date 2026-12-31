@@ -89,3 +89,7 @@ stubs,api.workspace.service.DATA_CHOICES,done,implemented by workspace.api.02
 stubs,web:apps/web/src/lib/legal/data-choices.ts,done,implemented by workspace.api.02
 stubs,web:apps/web/src/lib/support/assistant-handoff.ts,done,implemented by workspace.api.02
 chunks,workspace.api.02,done,all 15 file rows closed
+files,scripts/generate-support-page-texts.ts,done,"apps/web/scripts/generate-support-page-texts.ts (a web script, not a CLI command: it parses TSX, with Vite's parser since TypeScript 7 has no compiler API); writes services/api/src/api/agent/_generated/page-texts.json, run by pnpm dev, pnpm build and deploy.yml; analyseSource checked equal to Accounted's on 14277 source files"
+files,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
+tests,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
+chunks,workspace.script.02,done,

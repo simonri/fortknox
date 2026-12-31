@@ -4,8 +4,9 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "dev": "vp dev --port 3001 --strictPort",
-    "build": "vp build && node scripts/write-serve-config.mjs && node scripts/write-service-worker.mjs",
+    "support:pages": "node scripts/generate-support-page-texts.ts",
+    "dev": "node scripts/generate-support-page-texts.ts && vp dev --port 3001 --strictPort",
+    "build": "node scripts/generate-support-page-texts.ts && vp build && node scripts/write-serve-config.mjs && node scripts/write-service-worker.mjs",
     "preview": "vp preview",
     "test": "vp test run"
   },

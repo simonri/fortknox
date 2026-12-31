@@ -94,6 +94,9 @@ __pycache__
 .pytest_cache
 .ruff_cache
 
+# The support assistant's page texts, written by apps/web/scripts/generate-support-page-texts.ts (pnpm dev, pnpm build)
+services/api/src/api/agent/_generated/
+
 # Claude Code: worktrees and personal settings stay local; the shared settings and hooks are versioned.
 .claude/*
 !.claude/settings.json
