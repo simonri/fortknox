@@ -32,6 +32,10 @@ async def read_profile_emails(session: AsyncSession, user_ids: Sequence[UUID]) -
   return await fetch(session, "SELECT id, email, deleted_at FROM profiles WHERE id = ANY(:ids)", {"ids": list(user_ids)})
 
 
+async def join_byra_teams(session: AsyncSession, user_id: UUID) -> None:
+  await session.execute(text("SELECT public.join_byra_teams_for_user(:u)"), {"u": user_id})
+
+
 async def read_company_identity(session: AsyncSession, company_id: UUID | str) -> RowMapping | None:
   statement = text("SELECT company_name, org_number, address_line1, postal_code, city, is_sandbox FROM company_settings WHERE company_id = :c")
   return (await session.execute(statement, {"c": UUID(str(company_id))})).mappings().one_or_none()

@@ -1,9 +1,7 @@
 """Notification services (the channels module's src/lib/notifications): who a notification mail may go to.
 
 A mail goes only to active members of the company: that a notification exists is itself sensitive. The lookups are best effort. A failed read
-is logged and answers "no recipient", because a mail must never fail the sync or cron that sends it.
-
-join_byra_teams_on_confirmed_email is still a stub (PLAN 4.10)."""
+is logged and answers "no recipient", because a mail must never fail the sync or cron that sends it."""
 
 from collections.abc import Sequence
 from typing import Any
@@ -12,7 +10,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.documents.repository import Fetched
 from api.notifications import repository
 
@@ -64,9 +61,11 @@ def _failed(found: Fetched, message: str, where: dict[str, Any]) -> bool:
 
 
 async def join_byra_teams_on_confirmed_email(session: AsyncSession, user_id: UUID) -> None:
-  """function:join_byra_teams_on_confirmed_email (Accounted's AFTER INSERT and AFTER UPDATE OF email_confirmed_at, email
-  triggers on auth.users, 20261103231023_allowlist_team_role_auto_join.sql): call public.join_byra_teams_for_user when a
-  user is created with users.email_verified true, when email_verified flips to true and when a verified user's address
-  changes, catching and logging any failure as the trigger's RAISE WARNING did. Stub (PLAN 4.10), needed by
-  platform.schema.04; nothing calls it until channels ports it with its call sites."""
-  raise PortStub("function:join_byra_teams_on_confirmed_email")
+  """function:join_byra_teams_on_confirmed_email (Accounted's triggers on auth.users): an allowlisted byrå person joins the brand's team.
+  Every writer of users calls it when an account is created with a confirmed address, when its address is confirmed and when a confirmed
+  account changes its address. A failure never blocks a signup or a confirmation: ops can still add the member by hand."""
+  try:
+    async with session.begin_nested():
+      await repository.join_byra_teams(session, user_id)
+  except Exception as err:
+    log.warn("join_byra_teams_on_confirmed_email failed", {"userId": str(user_id), "error": str(err)})

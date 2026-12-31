@@ -364,3 +364,9 @@ tests,tests/pg/payment-failed-notification.pg.test.ts,done,services/api/src/api/
 db_objects,policy:digital_mailbox_connections.digital_mailbox_connections_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxConnections
 db_objects,policy:digital_mailbox_dispatches.digital_mailbox_dispatches_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxDispatches
 chunks,channels.tests.02,done,
+stubs,api.notifications.service.join_byra_teams_on_confirmed_email,done,ported at the module gate: services/api/src/api/notifications/service.py
+db_objects,policy:notification_log.notification_log_select,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationLog and the generic services/api/src/api/tests/tenancy/test_cross_tenant.py
+db_objects,policy:notification_settings.notification_settings_select,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings (a person's own row)
+db_objects,policy:notification_settings.notification_settings_insert,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings (a person's own row)
+db_objects,policy:notification_settings.notification_settings_update,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings; tests/purchasing/test_supplier_invoice_attest_routes.py (the route refuses a user_id)
+db_objects,policy:notification_settings.notification_settings_delete,done,no code deletes a settings row on a person's behalf (nor did Accounted's); it goes with the account (user_id ON DELETE CASCADE)

@@ -7,6 +7,7 @@ from api.common.db.postgres import AsyncSession
 from api.common.repository.get_or_create import get_or_create
 from api.mail import service as mail_service
 from api.models.user import User
+from api.notifications import service as notifications_service
 from api.users.repository import UserRepository
 
 log = structlog.get_logger()
@@ -55,6 +56,9 @@ class UserService:
         await repo.update(user, update_dict=changes, flush=True)
         if "email" in changes:
           await mail_service.sync_profile_email(session, user.id, email)
+        # Only an address this token vouches for: without the claim users.email_verified still speaks of the old one.
+        if email_verified and user.email:
+          await notifications_service.join_byra_teams_on_confirmed_email(session, user.id)
       return user
 
     user, created = await get_or_create(
@@ -72,6 +76,8 @@ class UserService:
         text("INSERT INTO profiles (id, email, full_name) VALUES (:id, :email, NULL) ON CONFLICT (id) DO NOTHING"),
         {"id": user.id, "email": email},
       )
+      if email_verified and email:
+        await notifications_service.join_byra_teams_on_confirmed_email(session, user.id)
       log.info("Created new user", user_id=str(user.id))
     return user
 
