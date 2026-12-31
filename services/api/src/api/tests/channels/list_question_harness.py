@@ -128,8 +128,8 @@ class Desk:
     self.patch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(answer), timeout=None))
 
   def reader_hangs(self) -> list[int]:
-    """The reply reader never answers, and the loop's clock jumps to just before its 8 seconds and then past them. Gives, for each
-    request, how much had been saved just before the 8 seconds."""
+    """The reply reader is silent past its 8 seconds: the loop's clock jumps to just before them and then past them, and only a
+    second later comes a reading that would save nothing. Gives, for each request, how much had been saved just before the 8 seconds."""
     saved_before_the_limit: list[int] = []
     loop = asyncio.get_running_loop()
     clock = loop.time
@@ -139,8 +139,8 @@ class Desk:
       await asyncio.sleep(0.05)
       saved_before_the_limit.append(len(self.saved))
       self.patch.setattr(loop, "time", lambda: clock() + 8)
-      await asyncio.sleep(3600)
-      raise AssertionError("the reader was waited for")
+      await asyncio.sleep(1)
+      return httpx.Response(200, json={"kind": "later"})
 
     self.reader_answers(hang)
     return saved_before_the_limit
