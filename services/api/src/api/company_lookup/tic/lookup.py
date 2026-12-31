@@ -56,9 +56,7 @@ def pick_company_name(names: Sequence[dict[str, Any]]) -> str:
   def first(*types: str) -> dict[str, Any] | None:
     return next((n for n in names if n.get("companyNamingType") in types), None)
 
-  entry = (
-    first("legalName") or first("name") or next((n for n in names if n.get("companyNamingType") != "particularName"), None) or next(iter(names), None)
-  )
+  entry = first("legalName") or first("name") or next((n for n in names if n.get("companyNamingType") != "particularName"), None) or next(iter(names), None)
   return (entry or {}).get("nameOrIdentifier") or ""
 
 

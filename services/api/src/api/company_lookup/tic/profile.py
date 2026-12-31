@@ -12,15 +12,7 @@ from api.common.logger import create_logger
 from api.common.zod import js_trim
 from api.company_lookup.tic import tic_client
 from api.company_lookup.tic.lens_status import is_lens_document_ceased
-from api.company_lookup.tic.lookup import (
-  lens_address,
-  lens_bankgiros,
-  lens_email,
-  lens_phone,
-  lens_sni_codes,
-  pick_company_name,
-  registration_date_to_ms,
-)
+from api.company_lookup.tic.lookup import lens_address, lens_bankgiros, lens_email, lens_phone, lens_sni_codes, pick_company_name, registration_date_to_ms
 
 log = create_logger("tic")
 
@@ -63,9 +55,7 @@ def _financial_report_summary(doc: dict[str, Any]) -> dict[str, Any]:
 
 def _fiscal_years(rows: _Rows) -> tuple[dict[str, Any] | None, _Rows]:
   """The fiscal year in use (the latest updated row with both ends) and the distinct start/end pairs, newest first."""
-  entries = [
-    {**_pick(row, "startMonthDay", "endMonthDay"), "description": row.get("startEndDescription")} for row in _newest(rows, "lastUpdatedAtUtc")
-  ]
+  entries = [{**_pick(row, "startMonthDay", "endMonthDay"), "description": row.get("startEndDescription")} for row in _newest(rows, "lastUpdatedAtUtc")]
   history: dict[tuple[str, str], dict[str, Any]] = {}
   for entry in entries:
     if entry["startMonthDay"] or entry["endMonthDay"]:

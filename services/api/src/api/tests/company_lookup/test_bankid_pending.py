@@ -52,9 +52,7 @@ class TestRevokePendingIdentity:
     assert await revoke(bankid, user, {"bankid_pending": True, "has_password": True, "provider": "email"}) is True
     assert [row["user_id"] for row in await bankid.identities()] == [other.id]
     # Never bankid_linked, the MFA exemption, on the way out.
-    assert bankid.provider_calls("update_user") == [
-      (user.auth0_sub, {"app_metadata": {"bankid_pending": None, "has_password": True, "provider": "email"}})
-    ]
+    assert bankid.provider_calls("update_user") == [(user.auth0_sub, {"app_metadata": {"bankid_pending": None, "has_password": True, "provider": "email"}})]
 
   async def test_leaves_a_verified_identity_alone(self, bankid: BankIdHarness) -> None:
     user = await bankid.account()

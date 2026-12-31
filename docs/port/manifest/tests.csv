@@ -1856,20 +1856,20 @@ src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,webshops,2
 src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,webshops,84,1944,done,"services/api/src/api/tests/webshops/test_stripe_transaction_sync.py, test_stripe_balance_rows.py, test_stripe_managed_payments.py; cases 84/84"
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,9,207,done,services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9
 src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,company_lookup,62,1870,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62
-src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,company_lookup,9,222,todo,
+src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,company_lookup,9,222,done,"services/api/src/api/tests/company_lookup/test_bankid_confirmation_mail.py; cases 9/9 and the it.each of 5, plus the Auth0 ticket request"
 src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,auth,3,72,done,"services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment; cases 2/3 (the two read cases against the gate's has_bankid_enrichment, the table's one reader; 'denies INSERT from authenticated role' dropped: no authenticated role, PLAN 4.1 step 4)"
-src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,company_lookup,27,292,todo,
-src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,company_lookup,7,80,todo,
-src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,company_lookup,10,155,todo,
+src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,company_lookup,27,292,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py; cases 27/27
+src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,company_lookup,7,80,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py TestSealedResult; cases 7/7
+src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,company_lookup,10,155,done,services/api/src/api/tests/company_lookup/test_bankid_pending.py; cases 10/10
 src/extensions/general/tic/__tests__/bankid-signing.test.ts,test,company_lookup,10,160,todo,
 src/extensions/general/tic/__tests__/bankid-unlink.test.ts,test,company_lookup,17,459,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
-src/extensions/general/tic/__tests__/lookup.test.ts,test,company_lookup,31,442,todo,
-src/extensions/general/tic/__tests__/pick-company-name.test.ts,test,company_lookup,4,43,todo,
-src/extensions/general/tic/__tests__/profile.test.ts,test,company_lookup,11,428,todo,
-src/extensions/general/tic/__tests__/search.test.ts,test,company_lookup,21,273,todo,
-src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,company_lookup,9,147,todo,
-src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,company_lookup,6,93,todo,
-src/extensions/general/tic/__tests__/tic-client.test.ts,test,company_lookup,26,405,todo,
+src/extensions/general/tic/__tests__/lookup.test.ts,test,company_lookup,31,442,done,services/api/src/api/tests/company_lookup/test_tic_routes.py (route and SCB fallback) and test_tic_lookup.py (document mapping and the service); cases 31/31
+src/extensions/general/tic/__tests__/pick-company-name.test.ts,test,company_lookup,4,43,done,services/api/src/api/tests/company_lookup/test_tic_lookup.py TestPickCompanyName; cases 4/4
+src/extensions/general/tic/__tests__/profile.test.ts,test,company_lookup,11,428,done,services/api/src/api/tests/company_lookup/test_tic_profile.py; cases 11/11
+src/extensions/general/tic/__tests__/search.test.ts,test,company_lookup,21,273,done,"services/api/src/api/tests/company_lookup/test_tic_routes.py (route) and test_tic_lookup.py (searchCompaniesForLookup, lensRegistrationToOrgNumber); cases 21/21"
+src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,company_lookup,9,147,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestBudgetAndSharedCache; cases 9/9
+src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,company_lookup,6,93,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestSearchCompaniesByName; cases 6/6
+src/extensions/general/tic/__tests__/tic-client.test.ts,test,company_lookup,26,405,done,services/api/src/api/tests/company_lookup/test_tic_client.py; cases 26/26
 src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
 src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
 src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
@@ -4641,8 +4641,8 @@ src/lib/tax/__tests__/deadline-generator.test.ts,test,tax,106,2123,done,"service
 src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,test,tax,12,184,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
 src/lib/tax/__tests__/ku-signal.test.ts,test,tax,8,67,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
 src/lib/theme/__tests__/palettes.test.ts,test,web_shell,3,25,done,apps/web/src/lib/theme/palettes.test.ts; cases 3/3
-src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,todo,
-src/lib/tic-budget/__tests__/cache.test.ts,test,company_lookup,5,71,todo,
+src/lib/tic-budget/__tests__/budget.test.ts,test,company_lookup,13,160,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 13/13; ported early by company_lookup.api.02
+src/lib/tic-budget/__tests__/cache.test.ts,test,company_lookup,5,71,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 5/5; ported early by company_lookup.api.02
 src/lib/tic-budget/__tests__/status.test.ts,test,company_lookup,7,119,todo,
 src/lib/transactions/__tests__/announce-synced.test.ts,test,banking,4,75,done,banking.api.17: services/api/src/api/tests/banking/test_announce_synced.py; cases 4/4
 src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,done,ported by banking.delta.10: cases 4/4 (13 with the it.each; test_bank_link_parity.py)

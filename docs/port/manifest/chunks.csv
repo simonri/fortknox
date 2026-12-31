@@ -212,7 +212,7 @@ channels.api.03,channels,api,5,9,2891,src/extensions/general/whatsapp-inbox/lib/
 channels.api.04,channels,api,5,9,3216,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,src/lib/notifications/member-email.ts,done,
 channels.web.01,channels,web,5,3,15,src/app/(dashboard)/settings/mail/page.tsx,src/app/(dashboard)/settings/whatsapp/page.tsx,done,
 company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsverket/index.ts,src/extensions/general/bolagsverket/types.ts,done,
-company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,todo,
+company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,done,
 company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,todo,
 company_lookup.script.01,company_lookup,script,5,1,44,scripts/scb/discover.ts,scripts/scb/discover.ts,todo,
 import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,done,

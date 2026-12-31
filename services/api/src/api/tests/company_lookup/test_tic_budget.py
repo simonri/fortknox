@@ -7,14 +7,7 @@ from typing import Any
 import pytest
 from api.common import logger
 from api.company_lookup.tic_budget import budget
-from api.company_lookup.tic_budget.budget import (
-  TIC_CALL_PURPOSES,
-  TicReservation,
-  reserve_tic_call,
-  tic_budget_caps,
-  tic_cycle_start,
-  to_tic_call_purpose,
-)
+from api.company_lookup.tic_budget.budget import TIC_CALL_PURPOSES, TicReservation, reserve_tic_call, tic_budget_caps, tic_cycle_start, to_tic_call_purpose
 from api.company_lookup.tic_budget.cache import TicCacheHit, read_tic_response_cache, tic_cache_key, write_tic_response_cache
 from api.settings import settings
 from api.tests.banking.bank_feed_fakes import AsyncSpy

@@ -117,9 +117,7 @@ async def search_company_by_org_number(org_number: str, *, purpose: str | None =
   The search is typo-tolerant: a number that is not in the index comes back as the closest lookalike, an unrelated company. A hit is only
   accepted when its number is the one asked for or embeds it (a sole trader's 16 digits embed the 10-digit personnummer)."""
   cleaned = _SEPARATORS.sub("", org_number)
-  data = await tic_api_fetch(
-    f"/search-public/companies?q={_lens_query_number(cleaned)}&query_by=registrationNumber", purpose=purpose, subject=subject
-  )
+  data = await tic_api_fetch(f"/search-public/companies?q={_lens_query_number(cleaned)}&query_by=registrationNumber", purpose=purpose, subject=subject)
 
   def related(document: dict[str, Any]) -> bool:
     returned = _SEPARATORS.sub("", document.get("registrationNumber") or "")
