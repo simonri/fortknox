@@ -409,3 +409,7 @@ tests,src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,done,"services/
 tests,src/lib/webshop-orders/__tests__/oss-underlag.test.ts,done,"services/api/src/api/tests/webshops/test_oss_underlag.py; cases 36/36, plus 1,500 recorded quarters (test_parity_webshops_oss_underlag.py)"
 stubs,api.webshop_orders.oss_underlag.get_oss_underlag,done,ported by webshops.api.08: services/api/src/api/webshop_orders/oss_underlag.py
 stubs,web:apps/web/src/lib/webshop-orders/oss-underlag.ts,done,the underlag is ported by webshops.api.08 (services/api/src/api/webshop_orders/oss_underlag.py); the web keeps the types it reads
+files,src/lib/webshop-orders/service.ts,done,services/api/src/api/webshop_orders/service.py; the advisories are parity recorded (test_parity_webshops_service.py)
+files,src/lib/webshop-orders/__tests__/service-released.test.ts,done,"services/api/src/api/tests/webshops/test_order_service.py; cases 6/6 against real Postgres (29 added); the list and read run without their operation wrappers (lib/operations/webshop-orders.ts, agent.api.23)"
+tests,src/lib/webshop-orders/__tests__/service-released.test.ts,done,"services/api/src/api/tests/webshops/test_order_service.py; cases 6/6 against real Postgres (29 added); the list and read run without their operation wrappers (lib/operations/webshop-orders.ts, agent.api.23)"
+chunks,webshops.api.08,done,"the OSS underlag and the machine doors' order service; ported in 2 parts, 3 of the 5 sources early by webshops.api.01"

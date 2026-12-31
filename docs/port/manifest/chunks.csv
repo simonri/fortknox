@@ -500,7 +500,7 @@ onboarding.web.05,onboarding,web,5,9,311,src/app/sandbox/agenter/layout.tsx,src/
 peppol.api.02,peppol,api,5,1,26,src/app/api/peppol/daily-report/cron/route.ts,src/app/api/peppol/daily-report/cron/route.ts,todo,
 webshops.api.06,webshops,api,5,29,3428,src/app/api/pos-sales/clearing-balance/route.ts,src/lib/pos-sales/service.ts,done,"point-of-sale and order file routes, the pos-sales services, payout proposals and cron; ported in 2 parts; the fetch itself (sync_pos_connection) is a stub of webshops.api.07"
 webshops.api.07,webshops,api,5,12,3444,src/lib/pos-sales/settings.ts,src/lib/webshop-orders/order-cron.ts,done,"the point-of-sale sync, day booking, order bank row, country rules, Kustom settlement and nightly order cron; ported in 3 parts, 9 of the 12 sources early by webshops.api.01 and .06"
-webshops.api.08,webshops,api,5,5,2341,src/lib/webshop-orders/oss-underlag.ts,src/lib/webshop-orders/unattended-lines.ts,todo,
+webshops.api.08,webshops,api,5,5,2341,src/lib/webshop-orders/oss-underlag.ts,src/lib/webshop-orders/unattended-lines.ts,done,"the OSS underlag and the machine doors' order service; ported in 2 parts, 3 of the 5 sources early by webshops.api.01"
 webshops.web.02,webshops,web,5,6,1146,src/app/(dashboard)/kassa/page.tsx,src/lib/webshop-orders/day-underlag.tsx,todo,
 agent.api.15,agent,api,6,23,3398,src/app/(dashboard)/chat/chat-switch.ts,src/lib/agent-context/profile-line.ts,todo,
 agent.api.16,agent,api,6,26,3240,src/lib/agent-context/remembered-facts.ts,src/lib/community/discord-invite.ts,todo,
