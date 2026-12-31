@@ -5334,6 +5334,51 @@
         }
       }
     },
+    "/legal/accept": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Accept the legal documents at their current version",
+        "description": "Records that the signed-in person accepted every document in ACCEPTED_DOCUMENTS at its current version, stores their\nanalytics choice, and, when an owner or admin turned it on, the company's content contribution. A request naming an\nolder version is refused with 409: the prompt was opened before the documents changed, and the person has to see the\nnew ones first.\n\nWithout a company context: a byr\u00e5 consultant or a person between companies has none and must still be able to accept.\nBrowser-only on purpose (session-route-parity: ui-only): an agent or API key never accepts terms or consents for a\nperson.",
+        "operationId": "accept_legal_documents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/ask": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Ask the support assistant; the answer is streamed as NDJSON",
+        "description": "Who may ask: any member of a company the assistant is switched on for (SUPPORT_ASSISTANT_COMPANY_IDS), on every plan:\nthis is support, not the paid chat. The invoicing-only role is refused by the route wrapper (the assistant reads the\nwhole company), the sandbox by guard_sandbox, and a company that switched AI off by the AI layer itself.\n\nWhat it can do: read. The assistant gets the company's menu, the texts on its pages and the read-only ledger tools; no\nwrite or staging tool exists on this route.",
+        "operationId": "ask_support",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/hem": {
       "get": {
         "tags": [

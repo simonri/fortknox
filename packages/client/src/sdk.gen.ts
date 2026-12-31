@@ -14,6 +14,8 @@ import type {
   AbandonLinkConnectionResponses,
   AcceptInviteData,
   AcceptInviteResponses,
+  AcceptLegalDocumentsData,
+  AcceptLegalDocumentsResponses,
   AccountBalancesData,
   AccountBalancesResponses,
   AccountItemsData,
@@ -137,6 +139,8 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AskSupportData,
+  AskSupportResponses,
   AttachDepositSpecificationData,
   AttachDepositSpecificationResponses,
   AttachDocumentData,
@@ -5644,6 +5648,46 @@ export const supportContact = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Accept the legal documents at their current version
+ *
+ * Records that the signed-in person accepted every document in ACCEPTED_DOCUMENTS at its current version, stores their
+ * analytics choice, and, when an owner or admin turned it on, the company's content contribution. A request naming an
+ * older version is refused with 409: the prompt was opened before the documents changed, and the person has to see the
+ * new ones first.
+ *
+ * Without a company context: a byrå consultant or a person between companies has none and must still be able to accept.
+ * Browser-only on purpose (session-route-parity: ui-only): an agent or API key never accepts terms or consents for a
+ * person.
+ */
+export const acceptLegalDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<AcceptLegalDocumentsData, ThrowOnError>,
+): RequestResult<AcceptLegalDocumentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AcceptLegalDocumentsResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/legal/accept", ...options });
+
+/**
+ * Ask the support assistant; the answer is streamed as NDJSON
+ *
+ * Who may ask: any member of a company the assistant is switched on for (SUPPORT_ASSISTANT_COMPANY_IDS), on every plan:
+ * this is support, not the paid chat. The invoicing-only role is refused by the route wrapper (the assistant reads the
+ * whole company), the sandbox by guard_sandbox, and a company that switched AI off by the AI layer itself.
+ *
+ * What it can do: read. The assistant gets the company's menu, the texts on its pages and the read-only ledger tools; no
+ * write or staging tool exists on this route.
+ */
+export const askSupport = <ThrowOnError extends boolean = false>(
+  options?: Options<AskSupportData, ThrowOnError>,
+): RequestResult<AskSupportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<AskSupportResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/support/ask",
+    ...options,
   });
 
 /**

@@ -28,8 +28,7 @@ stubs,web:apps/web/src/lib/support/submit-feedback.ts,done,implemented by worksp
 chunks,workspace.api.01,done,all rows closed
 files,src/app/(public)/dpa/page.tsx,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 pages,src/app/(public)/dpa/page.tsx,done,apps/web/src/routes/dpa.tsx
-files,src/components/legal/LegalShell.tsx,done,"apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01"
-files,src/lib/legal/documents.ts,todo,"also web: apps/web/src/lib/legal/documents.ts (workspace.web.01); workspace.api.02 ports the server side (api.workspace.legal.LEGAL_PATHS is its value stub)"
+files,src/components/legal/LegalShell.tsx,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
 files,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,done,apps/web/src/components/extensions/ExtensionWorkspaceLoading.tsx (the route's pendingComponent)
 files,src/app/(dashboard)/e/[sector]/[slug]/page.tsx,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py); no upgrade offer (RULINGS 17)
 files,src/app/(dashboard)/hem-sections.tsx,done,"apps/web/src/components/dashboard/HemSections.tsx over GET /hem/notices, /hem/checklist and /hem/panes (services/api/src/api/workspace/hem.py)"
@@ -54,5 +53,39 @@ pages,src/app/(public)/privacy/page.tsx,done,apps/web/src/routes/privacy.tsx
 files,src/components/support/SupportDialogHost.tsx,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
 stubs,web:apps/web/src/components/support/SupportDialogHost.tsx,done,implemented by workspace.web.01
 files,src/components/legal/RecipientTable.tsx,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
-files,src/lib/legal/subprocessors.ts,todo,"also web: apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); the only readers are the web's legal pages, so workspace.api.02 closes the row on the web copy"
 chunks,workspace.web.01,done,all rows closed
+files,src/app/api/legal/accept/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
+files,src/app/api/support/ask/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+files,src/lib/legal/acceptance.ts,done,services/api/src/api/workspace/acceptance.py
+files,src/lib/legal/data-choices-store.ts,done,services/api/src/api/workspace/data_choices.py (re-exported by api.workspace.service)
+files,src/lib/legal/data-choices.ts,done,services/api/src/api/workspace/data_choices.py; also web: apps/web/src/lib/legal/data-choices.ts
+files,src/lib/legal/documents.ts,done,"services/api/src/api/workspace/legal_documents.py; also web: apps/web/src/lib/legal/documents.ts (workspace.web.01), pinned to each other by apps/web/src/routes/-legal-disclosures.test.ts"
+files,src/lib/legal/subprocessors.ts,done,"apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); only the web legal pages read it"
+files,src/lib/support/assistant-handoff.ts,done,apps/web/src/lib/support/assistant-handoff.ts (browser code)
+files,src/lib/support/assistant-session.ts,done,apps/web/src/lib/support/assistant-session.ts (browser code)
+files,src/lib/support/assistant-stream.ts,done,apps/web/src/lib/support/assistant-stream.ts (the reader); the server writes the events in services/api/src/api/workspace/support_ask.py
+files,src/app/api/legal/accept/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
+tests,src/app/api/legal/accept/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
+files,src/app/api/support/ask/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+tests,src/app/api/support/ask/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+files,src/lib/legal/__tests__/acceptance.test.ts,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+tests,src/lib/legal/__tests__/acceptance.test.ts,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+files,src/lib/legal/__tests__/data-choices-store.test.ts,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
+tests,src/lib/legal/__tests__/data-choices-store.test.ts,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
+files,src/lib/support/__tests__/assistant-client.test.ts,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+tests,src/lib/support/__tests__/assistant-client.test.ts,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+routes,src/app/api/legal/accept/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
+routes,src/app/api/support/ask/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+stubs,api.workspace.legal.record_signup_acceptances,done,implemented by workspace.api.02
+stubs,api.workspace.legal.LEGAL_PATHS,done,implemented by workspace.api.02
+stubs,api.workspace.legal.store_analytics_consent,done,implemented by workspace.api.02
+stubs,api.workspace.acceptance.read_acceptance_state,done,implemented by workspace.api.02
+stubs,api.workspace.service.companies_with_pooling_off,done,implemented by workspace.api.02
+stubs,api.workspace.service.is_pooling_on,done,implemented by workspace.api.02
+stubs,api.workspace.service.is_ai_switched_off,done,implemented by workspace.api.02
+stubs,api.workspace.service.read_company_data_choices,done,implemented by workspace.api.02
+stubs,api.workspace.service.set_company_data_choice,done,implemented by workspace.api.02
+stubs,api.workspace.service.DATA_CHOICES,done,implemented by workspace.api.02
+stubs,web:apps/web/src/lib/legal/data-choices.ts,done,implemented by workspace.api.02
+stubs,web:apps/web/src/lib/support/assistant-handoff.ts,done,implemented by workspace.api.02
+chunks,workspace.api.02,done,all 15 file rows closed

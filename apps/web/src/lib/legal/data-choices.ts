@@ -1,7 +1,5 @@
 /**
- * Web copy of Accounted's src/lib/legal/data-choices.ts (workspace, workspace.api.02's row) at the pin, TS body
- * unchanged, copied by tenancy.web.09 for DataSharingSettingsContent; the owner's port replaces it.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * The web's copy of api.workspace.data_choices (Accounted's src/lib/legal/data-choices.ts).
  *
  * A company's data choices (Inställningar → Datadelning och AI), product
  * decisions of 2026-10-21. Stored as company_capability_config rows and

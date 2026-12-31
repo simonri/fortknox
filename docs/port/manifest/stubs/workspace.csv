@@ -28,3 +28,16 @@ web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,workspace,workspa
 web:legal page cases waiting on workspace.web.02,workspace,workspace.web.01,"apps/web/src/routes/-legal-disclosures.test.ts otherPagesIt: 4 halves reading routes/terms.tsx, routes/subprocessors.tsx and LegalAcceptanceGate (PROMPT_ENABLED); closing workspace.web.02 in the ledger un-skips them"
 test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,agent,workspace.web.01,src/app/api/agent/categorize/outcome/route.ts (agent.api.01): remove the needs_stub marker of test_the_pooling_switch_stops_the_calibration_statistics
 test:services/api/src/api/tests/workspace/test_legal_disclosures.py backtest,agent,workspace.web.01,scripts/backtest-categorize.ts (agent.script.01): remove the needs_stub marker of test_evaluation_runs_never_default_to_live_customer_books
+api.agent.support_inputs.SUPPORT_DAY_LIMIT_MESSAGE,agent,workspace.api.02,"src/lib/agent/support/rate-limit.ts:SUPPORT_DAY_LIMIT_MESSAGE (value stub, RULINGS 1)"
+api.agent.support_inputs.check_support_rate_limit,agent,workspace.api.02,src/lib/agent/support/rate-limit.ts:checkSupportRateLimit (POST /support/ask)
+api.agent.support_inputs.resolve_support_conversation,agent,workspace.api.02,src/lib/agent/support/conversation.ts:resolveSupportConversation (POST /support/ask; None is not_found)
+api.agent.support_inputs.load_chat_history,agent,workspace.api.02,src/lib/agent/ask/persist.ts:loadChatHistory (POST /support/ask)
+api.agent.support_inputs.persist_user_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistUserTurn (POST /support/ask)
+api.agent.support_inputs.persist_assistant_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistAssistantTurn (POST /support/ask)
+api.agent.support_inputs.answer_support_question,agent,workspace.api.02,"src/lib/agent/support/service.ts:answerSupportQuestion with SupportAskRequest, SupportAskResult and HandoffOffer (POST /support/ask)"
+api.agent.support_inputs.load_page_text_index,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:loadPageTextIndex (the hand-off record of POST /support/ask)
+api.agent.support_inputs.match_route,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:matchRoute (the hand-off record of POST /support/ask)
+api.agent.support_inputs.EmptyModelAnswerError,agent,workspace.api.02,"src/lib/agent/ask/errors.ts:EmptyModelAnswerError (class, RULINGS 1)"
+api.agent.support_inputs.empty_answer_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:emptyAnswerMessage (POST /support/ask)
+api.agent.support_inputs.provider_unavailable_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:providerUnavailableMessage (POST /support/ask)
+api.agent.support_inputs.is_ai_provider_unavailable,agent,workspace.api.02,src/lib/agent/ask/errors.ts:isAiProviderUnavailable (POST /support/ask)

@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/legal/documents.ts (workspace.api.02), ahead for the public legal pages.
+// The web's copy of api.workspace.legal_documents (Accounted's src/lib/legal/documents.ts): a date or version changes in both.
 
 /**
  * The published legal documents: the one place their dates and versions live.

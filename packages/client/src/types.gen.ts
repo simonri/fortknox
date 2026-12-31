@@ -3487,6 +3487,34 @@ export type SupportContactResponses = {
   200: unknown;
 };
 
+export type AcceptLegalDocumentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/legal/accept";
+};
+
+export type AcceptLegalDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AskSupportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/support/ask";
+};
+
+export type AskSupportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetHemData = {
   body?: never;
   path?: never;

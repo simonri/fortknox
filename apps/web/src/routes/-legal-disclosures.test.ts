@@ -125,12 +125,22 @@ describe("sign-in and access disclosures match the code", () => {
     // Accounted's middleware is the API's session gate (api.auth.proxy).
     const gate = readRepo("services/api/src/api/auth/proxy.py");
     expect(gate).toContain("if pathname in LEGAL_PATHS:\n    return response");
-    const served = readRepo("services/api/src/api/workspace/legal.py").match(
-      /^LEGAL_PATHS[^=]*= \((.*)\)$/m,
-    )?.[1];
-    expect(
-      served?.split(", ").map((quoted) => quoted.replace(/"/g, "")),
-    ).toEqual(LEGAL_PATHS);
+    // The API's documents (api.workspace.legal_documents) are the web's: a path
+    // the API does not know would ask for a session.
+    const documents = readRepo(
+      "services/api/src/api/workspace/legal_documents.py",
+    );
+    for (const d of Object.values(LEGAL_DOCUMENTS)) {
+      const accepted = d.acceptanceVersion
+        ? `"${d.acceptanceVersion}"`
+        : "None";
+      const previous = d.previousVersionPaths
+        ? `, (${d.previousVersionPaths.map((path) => `"${path}",`).join(" ")})`
+        : "";
+      expect(documents).toContain(
+        `LegalDocument("${d.key}", "${d.path}", "${d.updatedAt}", ${accepted}${previous})`,
+      );
+    }
     expect([...LEGAL_PATHS].sort()).toEqual(
       Object.values(LEGAL_DOCUMENTS)
         .flatMap((d) => [d.path, ...(d.previousVersionPaths ?? [])])

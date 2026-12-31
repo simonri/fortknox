@@ -474,7 +474,7 @@ src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,1
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,12,363,done,delta b0b481b9d..f55bc8614: +32/-1; cases 12/12 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,done,services/api/src/api/tests/banking/test_koppla_routes.py; cases 18/18; maxDuration has no counterpart
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
-src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,todo,
+src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,236,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,94,2109,todo,
 src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,mcp,27,324,todo,
@@ -735,7 +735,7 @@ src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,10,201,done,"del
 src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
+src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
@@ -3624,8 +3624,8 @@ src/lib/invoices/editor/__tests__/voucher-preview-matches-booking.test.ts,test,i
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,20,294,done,delta b0b481b9d..f55bc8614: +153/-0; services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 20/20; brought to head early by invoicing.delta.05
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,done,delta b0b481b9d..f55bc8614: +7/-0; cases 14/14 (test_peppol_connector_transport.py); invoicing.delta.17 part 3
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,done,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case); invoicing.delta.17 part 3"
-src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,todo,
-src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,todo,
+src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
@@ -4625,7 +4625,7 @@ src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,done,ser
 src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
-src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,todo,
+src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
 src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
 src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
