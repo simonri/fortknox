@@ -18,3 +18,355 @@ files,src/extensions/general/push-notifications/manifest.json,dropped,deleted up
 files,src/extensions/general/push-notifications/notification-scheduler.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/notification-sender.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/payload-builders.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep (services/api/src/api/whatsapp/jobs.py)
+routes,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep
+crons,/api/extensions/whatsapp-inbox/sweep/cron,replaced,"actor whatsapp.inbox_sweep, * * * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+stubs,api.worker.cron_placeholders.whatsapp_inbox_sweep,done,ported: services/api/src/api/whatsapp/jobs.py
+files,src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
+tests,src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
+files,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,replaced,actor whatsapp.inbox_retention (services/api/src/api/whatsapp/jobs.py)
+routes,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,replaced,actor whatsapp.inbox_retention
+crons,/api/extensions/whatsapp-inbox/retention/cron,replaced,"actor whatsapp.inbox_retention, 15 4 * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+stubs,api.worker.cron_placeholders.whatsapp_inbox_retention,done,ported: services/api/src/api/whatsapp/jobs.py
+files,src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+tests,src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+files,src/extensions/general/email/index.ts,done,services/api/src/api/mail/email_extension.py; registerEmailService is api.mailer.provider.configure_email_service (api.common.init)
+files,src/extensions/general/email/lib/delivery-webhook.ts,done,services/api/src/api/mail/delivery_webhook.py
+files,src/extensions/general/email/lib/email-provider.ts,done,services/api/src/api/mailer/provider.py
+files,src/extensions/general/email/lib/resend-service.ts,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request); the shipped MAIL_FROM placeholder counts as no sender"
+files,src/extensions/general/email/lib/sending-domains.ts,done,"services/api/src/api/mail/sending_domains.py, queries in mail/repository.py"
+files,src/extensions/general/email/lib/smtp-service.ts,done,services/api/src/api/mailer/smtp.py (the transport was ported by the platform module gate)
+files,src/extensions/general/email/__tests__/delivery-webhook.test.ts,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+tests,src/extensions/general/email/__tests__/delivery-webhook.test.ts,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+files,src/extensions/general/email/__tests__/email-provider.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+tests,src/extensions/general/email/__tests__/email-provider.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+files,src/extensions/general/email/__tests__/resend-service.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+tests,src/extensions/general/email/__tests__/resend-service.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+files,src/extensions/general/email/__tests__/sending-domain-routes.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+tests,src/extensions/general/email/__tests__/sending-domain-routes.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+files,src/extensions/general/email/__tests__/sending-domains.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+tests,src/extensions/general/email/__tests__/sending-domains.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+files,src/extensions/general/email/__tests__/smtp-service.test.ts,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
+tests,src/extensions/general/email/__tests__/smtp-service.test.ts,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
+stubs,api.mail.service.claim_sending_domain,done,ported: services/api/src/api/mail/sending_domains.py
+stubs,api.mail.service.update_sending_domain_settings,done,ported: services/api/src/api/mail/sending_domains.py
+stubs,api.mail.service.remove_sending_domain,done,ported: services/api/src/api/mail/sending_domains.py
+env,EMAIL_PROVIDER,replaced,FORTKNOX_EMAIL_PROVIDER (api.mailer.provider)
+env,RESEND_API_KEY,replaced,FORTKNOX_RESEND_API_KEY
+env,RESEND_FROM_EMAIL,replaced,FORTKNOX_MAIL_FROM
+env,SMTP_HOST,replaced,FORTKNOX_SMTP_HOST
+env,SMTP_PORT,replaced,FORTKNOX_SMTP_PORT
+env,SMTP_SECURE,replaced,FORTKNOX_SMTP_USE_TLS
+env,SMTP_USER,replaced,FORTKNOX_SMTP_USERNAME
+env,SMTP_PASS,replaced,FORTKNOX_SMTP_PASSWORD
+env,SMTP_FROM_EMAIL,replaced,FORTKNOX_MAIL_FROM
+env,SMTP_REQUIRE_TLS,replaced,FORTKNOX_SMTP_REQUIRE_TLS
+env,SMTP_TLS_REJECT_UNAUTHORIZED,replaced,FORTKNOX_SMTP_TLS_REJECT_UNAUTHORIZED
+env,RESEND_INBOUND_WEBHOOK_SECRET,replaced,FORTKNOX_RESEND_INBOUND_WEBHOOK_SECRET
+files,src/extensions/general/whatsapp-inbox/lib/retention.ts,done,"ported early by channels.api.01: services/api/src/api/whatsapp/retention.py, queries in whatsapp/repository.py"
+files,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
+tests,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
+files,src/extensions/general/email/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+files,src/extensions/general/mail/index.ts,done,services/api/src/api/mail/mail_extension.py; registerMailSearchService comes with search-service.ts (channels.api.02); also web: apps/web/src/routes/extensions/ext/mail/oauth/callback.tsx
+files,src/extensions/general/mail/lib/connect-gate.ts,done,services/api/src/api/mail/connect_gate.py
+files,src/extensions/general/mail/lib/connections.ts,done,"services/api/src/api/mail/connections.py, queries in mail/connections_repository.py"
+files,src/extensions/general/mail/lib/crypto.ts,done,services/api/src/api/mail/token_crypto.py (legacy key derived from CREDENTIALS_ENCRYPTION_KEY)
+files,src/extensions/general/mail/lib/gmail-client.ts,done,services/api/src/api/mail/gmail_client.py
+files,src/extensions/general/mail/lib/gmail-query.ts,done,services/api/src/api/mail/gmail_query.py
+files,src/extensions/general/mail/lib/google-oauth.ts,done,services/api/src/api/mail/google_oauth.py
+files,src/extensions/general/mail/__tests__/connect-gate.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+tests,src/extensions/general/mail/__tests__/connect-gate.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+files,src/extensions/general/mail/__tests__/oauth-callback.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+tests,src/extensions/general/mail/__tests__/oauth-callback.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+files,src/extensions/general/mail/__tests__/routes.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+tests,src/extensions/general/mail/__tests__/routes.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+files,src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+tests,src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+files,src/extensions/general/mail/lib/__tests__/crypto.test.ts,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+tests,src/extensions/general/mail/lib/__tests__/crypto.test.ts,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+files,src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
+tests,src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
+files,src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+tests,src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+files,src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+tests,src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+files,src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+tests,src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+files,src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
+tests,src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
+files,src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
+tests,src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
+env,GOOGLE_MAIL_CLIENT_ID,replaced,FORTKNOX_GOOGLE_MAIL_CLIENT_ID
+env,GOOGLE_MAIL_CLIENT_SECRET,replaced,FORTKNOX_GOOGLE_MAIL_CLIENT_SECRET
+env,MAIL_TOKEN_ENCRYPTION_KEY,replaced,FORTKNOX_MAIL_TOKEN_ENCRYPTION_KEY
+env,GOOGLE_MAIL_CONNECT_COMPANY_IDS,replaced,FORTKNOX_GOOGLE_MAIL_CONNECT_COMPANY_IDS
+chunks,channels.api.01,done,
+files,src/extensions/general/mail/lib/search-service.ts,done,services/api/src/api/mail/search_service.py
+files,src/extensions/general/mail/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+files,src/lib/mail-search/service.ts,done,ported early by channels.api.02: services/api/src/api/mail/service.py (the seam and its no-op) and mail/types.py
+files,src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+tests,src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+files,src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 2/2
+tests,src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 2/2
+files,src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+tests,src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+stubs,api.mail.service.prepare_grant_revocation,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.mail_search_is_configured,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.search_mail,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.mail_search_failure_count,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.release_mail_search_cache,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.fetch_mail_attachment,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.end_company_grants,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+files,src/extensions/general/whatsapp-inbox/index.ts,done,services/api/src/api/whatsapp/extension.py (routes and event handlers) and webhook.py (message handling)
+files,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,done,services/api/src/api/whatsapp/chat_mime.py
+files,src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
+files,src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
+tests,src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
+files,src/extensions/general/whatsapp-inbox/lib/conversation.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/conversation.py and rows.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/graph-api.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/graph_api.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/last-event.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/last_event.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/linking.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/linking.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/messages.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/messages.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/phone_crypto.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02; the open question is committed before the send)
+files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,done,services/api/src/api/whatsapp/list_question.py (state); list_question_offers.py (sending and its moments); list_question_replies.py (taps; written replies; settled; prepared); queries in whatsapp/repository.py; event jobs in whatsapp/jobs.py
+files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)
+env,WHATSAPP_PHONE_NUMBER_ID,replaced,FORTKNOX_WHATSAPP_PHONE_NUMBER_ID (api.whatsapp.graph_api)
+env,WHATSAPP_APP_SECRET,replaced,FORTKNOX_WHATSAPP_APP_SECRET (api.whatsapp.extension)
+env,WHATSAPP_VERIFY_TOKEN,replaced,FORTKNOX_WHATSAPP_VERIFY_TOKEN (api.whatsapp.extension)
+env,WHATSAPP_PHONE_HASH_KEY,replaced,FORTKNOX_WHATSAPP_PHONE_HASH_KEY (api.whatsapp.phone_crypto)
+env,WHATSAPP_PHONE_ENCRYPTION_KEY,replaced,FORTKNOX_WHATSAPP_PHONE_ENCRYPTION_KEY (api.whatsapp.phone_crypto)
+env,WHATSAPP_PUBLIC_NUMBER,replaced,FORTKNOX_WHATSAPP_PUBLIC_NUMBER (api.whatsapp.extension)
+db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_select_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestGetLink test_includes_the_7_day_health_counters_for_the_caller_link_only
+db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_update_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestUnmute / TestRevoke / TestDefaultCompany (the other user's link is untouched)
+chunks,channels.api.02,done,
+files,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
+tests,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
+files,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
+tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
+files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
+tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
+files,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+tests,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+files,src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
+tests,src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
+files,src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
+tests,src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
+files,src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
+tests,src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
+files,src/extensions/general/whatsapp-inbox/lib/interpret-answer.ts,done,services/api/src/api/whatsapp/interpret_answer.py
+files,src/extensions/general/whatsapp-inbox/lib/item-context.ts,done,services/api/src/api/whatsapp/item_context.py; tested by test_whatsapp_item_context.py (no TS test file of its own)
+chunks,channels.api.03,done,
+files,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,done,services/api/src/api/whatsapp/process_inbound.py with burst.py answers.py worker_steps.py and jobs.py
+files,src/extensions/general/whatsapp-inbox/lib/questions.ts,done,services/api/src/api/whatsapp/questions.py
+files,src/extensions/general/whatsapp-inbox/lib/routing.ts,done,ported early by channels.api.04: services/api/src/api/whatsapp/routing.py
+files,src/extensions/general/whatsapp-inbox/lib/arrival.ts,done,ported early by channels.api.04: services/api/src/api/whatsapp/arrival.py
+files,src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+tests,src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+files,src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
+tests,src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
+files,src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
+files,src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
+tests,src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
+files,src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
+tests,src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
+stubs,api.whatsapp.process_inbound.kick_inbound_processing,done,ported by channels.api.04
+stubs,api.whatsapp.process_inbound.process_inbound_message,done,ported by channels.api.04
+stubs,api.whatsapp.process_inbound.finalize_burst,done,ported by channels.api.04
+files,src/extensions/general/whatsapp-inbox/lib/sweep.ts,done,services/api/src/api/whatsapp/sweep.py; queries in whatsapp/repository.py; expireListQuestions in whatsapp/list_question.py
+files,src/lib/notifications/member-email.ts,done,services/api/src/api/notifications/service.py with repository.py
+files,src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
+tests,src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
+files,src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
+tests,src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
+files,src/lib/notifications/__tests__/member-email.test.ts,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
+tests,src/lib/notifications/__tests__/member-email.test.ts,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
+stubs,api.whatsapp.sweep.run_sweep,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_member_email,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_company_admin_emails,done,ported by channels.api.04
+stubs,api.notifications.service.resolve_member_emails,done,ported by channels.api.04
+chunks,channels.api.04,done,
+files,src/app/(dashboard)/settings/mail/page.tsx,done,apps/web/src/routes/_app/settings/mail.tsx
+pages,src/app/(dashboard)/settings/mail/page.tsx,done,apps/web/src/routes/_app/settings/mail.tsx
+files,src/app/(dashboard)/settings/sending/page.tsx,done,apps/web/src/routes/_app/settings/sending.tsx
+pages,src/app/(dashboard)/settings/sending/page.tsx,done,apps/web/src/routes/_app/settings/sending.tsx
+files,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
+pages,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
+chunks,channels.web.01,done,
+files,tests/pg/check-email-exists.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
+tests,tests/pg/check-email-exists.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
+files,tests/pg/inbox-inbound-mail-received.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
+tests,tests/pg/inbox-inbound-mail-received.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
+files,tests/pg/mail-connections.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+tests,tests/pg/mail-connections.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+files,tests/pg/mail-hunt-file-dedupe.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
+tests,tests/pg/mail-hunt-file-dedupe.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
+files,tests/pg/profile-email-sync.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
+tests,tests/pg/profile-email-sync.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
+files,tests/pg/whatsapp-channel.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
+tests,tests/pg/whatsapp-channel.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
+db_objects,function:check_email_exists,done,services/api/src/api/mail/service.py check_email_exists; tests/channels/test_pg_check_email_exists.py
+db_objects,function:release_email_change_request,done,services/api/src/api/mail/service.py release_email_change_request; tests/auth/test_pg_email_change_claim.py
+stubs,api.mail.service.check_email_exists,done,ported by channels.tests.01
+stubs,api.mail.service.sync_profile_email,done,ported by channels.tests.01
+stubs,api.mail.service.claim_email_change_request,done,ported by channels.tests.01
+stubs,api.mail.service.release_email_change_request,done,ported by channels.tests.01
+chunks,channels.tests.01,done,
+files,src/app/api/digital-mailboxes/[provider]/receive/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/receive/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/representative/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/representative/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/send/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/send/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/[provider]/sync/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/[provider]/sync/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/route.ts,done,services/api/src/api/notifications/endpoints.py
+routes,src/app/api/digital-mailboxes/route.ts,done,services/api/src/api/notifications/endpoints.py
+files,src/app/api/digital-mailboxes/cron/route.ts,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+routes,src/app/api/digital-mailboxes/cron/route.ts,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+files,src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+tests,src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+files,src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+tests,src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+files,src/app/api/digital-mailboxes/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+tests,src/app/api/digital-mailboxes/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+files,src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
+tests,src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
+files,src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
+tests,src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
+files,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/connections.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+files,src/lib/digital-mailboxes/connections.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/connections.py
+files,src/lib/digital-mailboxes/identifiers.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/identifiers.py
+files,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
+files,src/lib/digital-mailboxes/providers.ts,done,services/api/src/api/notifications/digital_mailboxes/providers.py
+env,DIGITAL_MAILBOX_COMPANY_IDS,done,FORTKNOX_DIGITAL_MAILBOX_COMPANY_IDS (services/api/src/api/settings.py)
+stubs,api.notifications.digital_mailboxes.find_receiving_connection,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.get_connection,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.personnummer12,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.payslip_employer_contact,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.phone_to_e164,done,ported by channels.api.05
+stubs,api.worker.cron_placeholders.notifications_digital_mailboxes,done,"replaced by services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question.py; test_whatsapp_list_question_offers.py; test_whatsapp_list_question_replies.py; cases 160/160 (needs_stub: the 8 second limit and the 600 character cut are reply-reader.ts; agent.api.25)
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question.py; test_whatsapp_list_question_offers.py; test_whatsapp_list_question_replies.py; cases 160/160 (needs_stub: the 8 second limit and the 600 character cut are reply-reader.ts; agent.api.25)
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_on_text.py; cases 28/28 (needs_stub: the 8 second limit is reply-reader.ts; agent.api.25)
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_on_text.py; cases 28/28 (needs_stub: the 8 second limit is reply-reader.ts; agent.api.25)
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_prepared.py; cases 19/19
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_prepared.py; cases 19/19
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 14/14
+tests,src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 14/14
+files,src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_routing.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_routing.py; cases 9/9
+stubs,api.whatsapp.list_question.apply_list_question_tap,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_on_text,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_filed_list_question,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.settle_list_question,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.tell_list_prepared,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_after_burst,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.offer_list_question_when_done,done,ported by channels.api.05
+stubs,api.whatsapp.list_question.apply_list_question_text,done,ported by channels.api.05
+files,src/lib/digital-mailboxes/billo.ts,done,services/api/src/api/notifications/digital_mailboxes/billo.py
+files,src/lib/digital-mailboxes/company-mailbox.ts,done,services/api/src/api/notifications/digital_mailboxes/company_mailbox.py
+files,src/lib/digital-mailboxes/connect.ts,done,services/api/src/api/notifications/digital_mailboxes/connect.py; reads in notifications/repository.py and connections.py; bankIdSignatoryProof is a company_lookup stub
+files,src/lib/digital-mailboxes/http.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/http.py
+files,src/lib/digital-mailboxes/__tests__/billo.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+tests,src/lib/digital-mailboxes/__tests__/billo.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+files,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
+tests,src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
+tests,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
+tests,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+files,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
+tests,src/lib/digital-mailboxes/__tests__/sender-request.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
+stubs,api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.load_company_identity,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.connect_kivra_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.activate_pending_kivra,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.billo_representative_preview,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.connect_billo_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.disconnect_receive,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.activate_sending,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.check_pending_sender_requests,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.connect.deactivate_sending,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.DigitalMailboxApiError,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.parse_billo_webhook,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.on_kivra_integration_created,done,ported by channels.api.05
+stubs,api.notifications.digital_mailboxes.on_kivra_integration_deleted,done,ported by channels.api.05
+env,KIVRA_MATCH_TENANT_KEY,done,FORTKNOX_KIVRA_MATCH_TENANT_KEY (services/api/src/api/settings.py)
+env,BILLO_ENVIRONMENT,done,FORTKNOX_BILLO_ENVIRONMENT (services/api/src/api/settings.py)
+env,BILLO_PARTNER_API_KEY,done,FORTKNOX_BILLO_PARTNER_API_KEY (services/api/src/api/settings.py)
+env,BILLO_SENDER_CLIENT_ID,done,FORTKNOX_BILLO_SENDER_CLIENT_ID (services/api/src/api/settings.py)
+env,BILLO_SENDER_CLIENT_SECRET,done,FORTKNOX_BILLO_SENDER_CLIENT_SECRET (services/api/src/api/settings.py)
+chunks,channels.api.05,done,
+files,src/lib/digital-mailboxes/kivra.ts,done,"services/api/src/api/notifications/digital_mailboxes/kivra.py and region_names_en.json (Intl.DisplayNames, recorded by docs/port/tools/parity/record_channels_region_names.mjs)"
+files,src/lib/digital-mailboxes/receive.ts,done,services/api/src/api/notifications/digital_mailboxes/receive.py
+files,src/lib/digital-mailboxes/sending-not-active.ts,done,services/api/src/api/notifications/digital_mailboxes/sending_not_active.py
+files,src/lib/digital-mailboxes/__tests__/kivra.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra.py; cases 23/23
+tests,src/lib/digital-mailboxes/__tests__/kivra.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra.py; cases 23/23
+files,src/lib/digital-mailboxes/__tests__/receive.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_receive.py; cases 8/8
+tests,src/lib/digital-mailboxes/__tests__/receive.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_receive.py; cases 8/8
+files,src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
+tests,src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
+stubs,api.notifications.digital_mailboxes.receive.sync_connection,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.receive.InboxUnavailableError,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.get_digital_mailbox_providers,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.parse_kivra_webhook,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.verify_kivra_webhook_signature,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.resolve_inbox_owner,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.deliver_mailbox_document,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.is_active_sender,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.sending_not_active_refusal,done,ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/connections.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/identifiers.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/providers.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/receive.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+env,KIVRA_ENVIRONMENT,done,FORTKNOX_KIVRA_ENVIRONMENT (services/api/src/api/settings.py)
+env,KIVRA_CLIENT_ID,done,FORTKNOX_KIVRA_CLIENT_ID (services/api/src/api/settings.py)
+env,KIVRA_CLIENT_SECRET,done,FORTKNOX_KIVRA_CLIENT_SECRET (services/api/src/api/settings.py)
+env,KIVRA_PARTNER_CLIENT_ID,done,FORTKNOX_KIVRA_PARTNER_CLIENT_ID (services/api/src/api/settings.py)
+env,KIVRA_PARTNER_CLIENT_SECRET,done,FORTKNOX_KIVRA_PARTNER_CLIENT_SECRET (services/api/src/api/settings.py)
+env,KIVRA_ONBOARDING_URL,done,FORTKNOX_KIVRA_ONBOARDING_URL (services/api/src/api/settings.py)
+files,src/lib/digital-mailboxes/sending-status.ts,done,services/api/src/api/notifications/digital_mailboxes/sending_status.py (the names and sendingStateOf); activeSendingProviders and fetchActiveSendingProviders run in the browser only; also web: apps/web/src/lib/digital-mailboxes/sending-status.ts
+files,src/lib/digital-mailboxes/sweep.ts,done,services/api/src/api/notifications/digital_mailboxes/sweep.py
+files,src/lib/digital-mailboxes/types.ts,done,services/api/src/api/notifications/digital_mailboxes/types.py; also web: apps/web/src/lib/digital-mailboxes/types.ts
+files,src/lib/digital-mailboxes/__tests__/sending-status.test.ts,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+tests,src/lib/digital-mailboxes/__tests__/sending-status.test.ts,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+files,src/lib/digital-mailboxes/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
+tests,src/lib/digital-mailboxes/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
+stubs,api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,done,ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts DIGITAL_MAILBOX_PROVIDER_NAMES,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts fetchActiveSendingProviders,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/types.ts,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/components/inkorg/AddMailboxDialog.tsx digital-mailboxes routes,done,the routes are ported by channels.api.05 (services/api/src/api/notifications/endpoints.py)
+chunks,channels.api.06,done,
+files,scripts/digital-mailboxes/probe.ts,done,"services/api/src/api/cli/digital_mailboxes.py (`python -m api.cli digital-mailboxes kivra-companies|kivra-inbox|kivra-match|billo-token|billo-sender-token`); tests services/api/src/api/tests/channels/test_digital_mailbox_probe_script.py (0 original cases, 22 new)"
+chunks,channels.script.01,done,
+files,tests/pg/digital-mailboxes.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py; cases 5/6 (the grants of the three database roles have no counterpart: no end-user database role; a member's refused write is the admin routes' 403 in test_digital_mailbox_routes.py)
+tests,tests/pg/digital-mailboxes.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py; cases 5/6 (the grants of the three database roles have no counterpart: no end-user database role; a member's refused write is the admin routes' 403 in test_digital_mailbox_routes.py)
+files,tests/pg/payment-failed-notification.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_payment_failed_notification.py; cases 4/4 (through order_outcome_notify's claim and settle writes)
+tests,tests/pg/payment-failed-notification.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_payment_failed_notification.py; cases 4/4 (through order_outcome_notify's claim and settle writes)
+db_objects,policy:digital_mailbox_connections.digital_mailbox_connections_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxConnections
+db_objects,policy:digital_mailbox_dispatches.digital_mailbox_dispatches_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxDispatches
+chunks,channels.tests.02,done,
+stubs,api.notifications.service.join_byra_teams_on_confirmed_email,done,ported at the module gate: services/api/src/api/notifications/service.py
+db_objects,policy:notification_log.notification_log_select,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationLog and the generic services/api/src/api/tests/tenancy/test_cross_tenant.py
+db_objects,policy:notification_settings.notification_settings_select,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings (a person's own row)
+db_objects,policy:notification_settings.notification_settings_insert,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings (a person's own row)
+db_objects,policy:notification_settings.notification_settings_update,done,services/api/src/api/tests/channels/test_pg_notification_tables.py TestNotificationSettings; tests/purchasing/test_supplier_invoice_attest_routes.py (the route refuses a user_id)
+db_objects,policy:notification_settings.notification_settings_delete,done,no code deletes a settings row on a person's behalf (nor did Accounted's); it goes with the account (user_id ON DELETE CASCADE)

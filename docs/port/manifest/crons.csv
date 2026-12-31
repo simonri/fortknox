@@ -30,8 +30,8 @@ path,schedule,module,source,status,notes
 /api/extensions/skatteverket/agi/kvittenser/cron,*/15 * * * *,skatteverket,vercel,replaced,"actor skatteverket.agi_kvittenser, */15 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/extensions/skatteverket/vat/kvittenser/cron,30 */2 * * *,skatteverket,vercel,replaced,"actor skatteverket.vat_kvittenser, 30 */2 * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/webhooks/dispatch/cron,* * * * *,events,vercel,replaced,"actor webhooks.dispatch, CronTrigger * * * * * UTC (services/api/src/api/webhooks/jobs.py)"
-/api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,todo,
-/api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,todo,
+/api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,replaced,"actor whatsapp.inbox_sweep, * * * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+/api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,replaced,"actor whatsapp.inbox_retention, 15 4 * * * UTC (services/api/src/api/whatsapp/jobs.py)"
 /api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,replaced,"actor supplier_invoices.inbox_sweep, */2 * * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,45 5 * * *,purchasing,vercel,replaced,"actor supplier_invoices.underlag_reconcile, 45 5 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,replaced,"actor migration_providers.arcim_worker, * * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
@@ -44,7 +44,7 @@ path,schedule,module,source,status,notes
 /api/bookkeeping/auto-lock/cron,40 1 * * *,bookkeeping,vercel,replaced,"actor bookkeeping.auto_lock, CronTrigger 40 1 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
 /api/receipt-hunt/cron,30 5 * * *,purchasing,vercel,replaced,"actor expenses.receipt_hunt, 30 5 * * * UTC (services/api/src/api/expenses/jobs.py)"
 /api/peppol/inbound/cron,*/10 * * * *,peppol,vercel,todo,
-/api/digital-mailboxes/cron,3-59/10 * * * *,channels,vercel,todo,"placeholder actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.notifications_digital_mailboxes); the channels owner replaces it; added by events.delta.03 at f55bc8614"
+/api/digital-mailboxes/cron,3-59/10 * * * *,channels,vercel,replaced,"actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/notifications/jobs.py); ported by channels.api.05"
 /api/billing/usage/cron,0 6 1 * *,billing,vercel,dropped,"Fortknox is free, no usage metering (RULINGS 17); placeholder actor removed"
 /api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,
 /api/peppol/outbound/status/cron,"5,20,35,50 * * * *",peppol,vercel,todo,

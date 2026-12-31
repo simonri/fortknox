@@ -111,14 +111,17 @@ import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settin
 import { Route as AppSettingsDataSharingRouteImport } from './routes/_app/settings/data-sharing'
 import { Route as AppSettingsFiscalYearsRouteImport } from './routes/_app/settings/fiscal-years'
 import { Route as AppSettingsInvoicingRouteImport } from './routes/_app/settings/invoicing'
+import { Route as AppSettingsMailRouteImport } from './routes/_app/settings/mail'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
 import { Route as AppSettingsPosRouteImport } from './routes/_app/settings/pos'
 import { Route as AppSettingsSalaryRouteImport } from './routes/_app/settings/salary'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
+import { Route as AppSettingsSendingRouteImport } from './routes/_app/settings/sending'
 import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/settings/skatteverket'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppSettingsWhatsappRouteImport } from './routes/_app/settings/whatsapp'
 import { Route as AppSigneringSignerIdRouteImport } from './routes/_app/signering/$signerId'
 import { Route as AppSupplierInvoicesIndexRouteImport } from './routes/_app/supplier-invoices/index'
 import { Route as AppSupplierInvoicesIdRouteImport } from './routes/_app/supplier-invoices/$id'
@@ -154,6 +157,7 @@ import { Route as ExtensionsExtSkatteverketCallbackRouteImport } from './routes/
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
 import { Route as ExtensionsExtCloudBackupOauthCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/callback'
 import { Route as ExtensionsExtCloudBackupOauthCompleteRouteImport } from './routes/extensions/ext/cloud-backup/oauth/complete'
+import { Route as ExtensionsExtMailOauthCallbackRouteImport } from './routes/extensions/ext/mail/oauth/callback'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
 import { Route as ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/dropbox/callback'
 
@@ -670,6 +674,11 @@ const AppSettingsInvoicingRoute = AppSettingsInvoicingRouteImport.update({
   path: '/invoicing',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsMailRoute = AppSettingsMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -690,6 +699,11 @@ const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsSendingRoute = AppSettingsSendingRouteImport.update({
+  id: '/sending',
+  path: '/sending',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsSkatteverketRoute = AppSettingsSkatteverketRouteImport.update({
   id: '/skatteverket',
   path: '/skatteverket',
@@ -708,6 +722,11 @@ const AppSettingsTeamRoute = AppSettingsTeamRouteImport.update({
 const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsWhatsappRoute = AppSettingsWhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSigneringSignerIdRoute = AppSigneringSignerIdRouteImport.update({
@@ -905,6 +924,12 @@ const ExtensionsExtCloudBackupOauthCompleteRoute =
     path: '/extensions/ext/cloud-backup/oauth/complete',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ExtensionsExtMailOauthCallbackRoute =
+  ExtensionsExtMailOauthCallbackRouteImport.update({
+    id: '/extensions/ext/mail/oauth/callback',
+    path: '/extensions/ext/mail/oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSalaryRunsIdEmployeesEmployeeIdRoute =
   AppSalaryRunsIdEmployeesEmployeeIdRouteImport.update({
     id: '/salary/runs/$id/employees/$employeeId',
@@ -1001,14 +1026,17 @@ export interface FileRoutesByFullPath {
   '/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/settings/mail': typeof AppSettingsMailRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/pos': typeof AppSettingsPosRoute
   '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/sending': typeof AppSettingsSendingRoute
   '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
@@ -1062,6 +1090,7 @@ export interface FileRoutesByFullPath {
   '/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
   '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
   '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  '/extensions/ext/mail/oauth/callback': typeof ExtensionsExtMailOauthCallbackRoute
   '/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
   '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
@@ -1148,14 +1177,17 @@ export interface FileRoutesByTo {
   '/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/settings/mail': typeof AppSettingsMailRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/pos': typeof AppSettingsPosRoute
   '/settings/salary': typeof AppSettingsSalaryRoute
   '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/sending': typeof AppSettingsSendingRoute
   '/settings/skatteverket': typeof AppSettingsSkatteverketRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
@@ -1209,6 +1241,7 @@ export interface FileRoutesByTo {
   '/sales-orders/$id': typeof AppSalesOrdersIdIndexRoute
   '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
   '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  '/extensions/ext/mail/oauth/callback': typeof ExtensionsExtMailOauthCallbackRoute
   '/salary/runs/$id': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
   '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
@@ -1298,14 +1331,17 @@ export interface FileRoutesById {
   '/_app/settings/data-sharing': typeof AppSettingsDataSharingRoute
   '/_app/settings/fiscal-years': typeof AppSettingsFiscalYearsRoute
   '/_app/settings/invoicing': typeof AppSettingsInvoicingRoute
+  '/_app/settings/mail': typeof AppSettingsMailRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/pos': typeof AppSettingsPosRoute
   '/_app/settings/salary': typeof AppSettingsSalaryRoute
   '/_app/settings/security': typeof AppSettingsSecurityRoute
+  '/_app/settings/sending': typeof AppSettingsSendingRoute
   '/_app/settings/skatteverket': typeof AppSettingsSkatteverketRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/_app/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/_app/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
@@ -1359,6 +1395,7 @@ export interface FileRoutesById {
   '/_app/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
   '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
   '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  '/extensions/ext/mail/oauth/callback': typeof ExtensionsExtMailOauthCallbackRoute
   '/_app/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/_app/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
   '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
@@ -1448,14 +1485,17 @@ export interface FileRouteTypes {
     | '/settings/data-sharing'
     | '/settings/fiscal-years'
     | '/settings/invoicing'
+    | '/settings/mail'
     | '/settings/members'
     | '/settings/pos'
     | '/settings/salary'
     | '/settings/security'
+    | '/settings/sending'
     | '/settings/skatteverket'
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/settings/whatsapp'
     | '/signering/$signerId'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
@@ -1509,6 +1549,7 @@ export interface FileRouteTypes {
     | '/sales-orders/$id/'
     | '/extensions/ext/cloud-backup/oauth/callback'
     | '/extensions/ext/cloud-backup/oauth/complete'
+    | '/extensions/ext/mail/oauth/callback'
     | '/salary/runs/$id/'
     | '/salary/runs/$id/employees/$employeeId'
     | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
@@ -1595,14 +1636,17 @@ export interface FileRouteTypes {
     | '/settings/data-sharing'
     | '/settings/fiscal-years'
     | '/settings/invoicing'
+    | '/settings/mail'
     | '/settings/members'
     | '/settings/pos'
     | '/settings/salary'
     | '/settings/security'
+    | '/settings/sending'
     | '/settings/skatteverket'
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/settings/whatsapp'
     | '/signering/$signerId'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
@@ -1656,6 +1700,7 @@ export interface FileRouteTypes {
     | '/sales-orders/$id'
     | '/extensions/ext/cloud-backup/oauth/callback'
     | '/extensions/ext/cloud-backup/oauth/complete'
+    | '/extensions/ext/mail/oauth/callback'
     | '/salary/runs/$id'
     | '/salary/runs/$id/employees/$employeeId'
     | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
@@ -1744,14 +1789,17 @@ export interface FileRouteTypes {
     | '/_app/settings/data-sharing'
     | '/_app/settings/fiscal-years'
     | '/_app/settings/invoicing'
+    | '/_app/settings/mail'
     | '/_app/settings/members'
     | '/_app/settings/pos'
     | '/_app/settings/salary'
     | '/_app/settings/security'
+    | '/_app/settings/sending'
     | '/_app/settings/skatteverket'
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/settings/whatsapp'
     | '/_app/signering/$signerId'
     | '/_app/supplier-invoices/$id'
     | '/_app/supplier-invoices/new'
@@ -1805,6 +1853,7 @@ export interface FileRouteTypes {
     | '/_app/sales-orders/$id/'
     | '/extensions/ext/cloud-backup/oauth/callback'
     | '/extensions/ext/cloud-backup/oauth/complete'
+    | '/extensions/ext/mail/oauth/callback'
     | '/_app/salary/runs/$id/'
     | '/_app/salary/runs/$id/employees/$employeeId'
     | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
@@ -1843,6 +1892,7 @@ export interface RootRouteChildren {
   ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
   ExtensionsExtCloudBackupOauthCallbackRoute: typeof ExtensionsExtCloudBackupOauthCallbackRoute
   ExtensionsExtCloudBackupOauthCompleteRoute: typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  ExtensionsExtMailOauthCallbackRoute: typeof ExtensionsExtMailOauthCallbackRoute
   ExtensionsExtCloudBackupOauthDropboxCallbackRoute: typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 
@@ -2562,6 +2612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsInvoicingRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/mail': {
+      id: '/_app/settings/mail'
+      path: '/mail'
+      fullPath: '/settings/mail'
+      preLoaderRoute: typeof AppSettingsMailRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/members': {
       id: '/_app/settings/members'
       path: '/members'
@@ -2590,6 +2647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSecurityRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/sending': {
+      id: '/_app/settings/sending'
+      path: '/sending'
+      fullPath: '/settings/sending'
+      preLoaderRoute: typeof AppSettingsSendingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/skatteverket': {
       id: '/_app/settings/skatteverket'
       path: '/skatteverket'
@@ -2616,6 +2680,13 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/settings/templates'
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/whatsapp': {
+      id: '/_app/settings/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/settings/whatsapp'
+      preLoaderRoute: typeof AppSettingsWhatsappRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/signering/$signerId': {
@@ -2863,6 +2934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionsExtCloudBackupOauthCompleteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/extensions/ext/mail/oauth/callback': {
+      id: '/extensions/ext/mail/oauth/callback'
+      path: '/extensions/ext/mail/oauth/callback'
+      fullPath: '/extensions/ext/mail/oauth/callback'
+      preLoaderRoute: typeof ExtensionsExtMailOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/salary/runs/$id/employees/$employeeId': {
       id: '/_app/salary/runs/$id/employees/$employeeId'
       path: '/salary/runs/$id/employees/$employeeId'
@@ -2897,14 +2975,17 @@ interface AppSettingsRouteChildren {
   AppSettingsDataSharingRoute: typeof AppSettingsDataSharingRoute
   AppSettingsFiscalYearsRoute: typeof AppSettingsFiscalYearsRoute
   AppSettingsInvoicingRoute: typeof AppSettingsInvoicingRoute
+  AppSettingsMailRoute: typeof AppSettingsMailRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsPosRoute: typeof AppSettingsPosRoute
   AppSettingsSalaryRoute: typeof AppSettingsSalaryRoute
   AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
+  AppSettingsSendingRoute: typeof AppSettingsSendingRoute
   AppSettingsSkatteverketRoute: typeof AppSettingsSkatteverketRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppSettingsTeamRoute: typeof AppSettingsTeamRoute
   AppSettingsTemplatesRoute: typeof AppSettingsTemplatesRoute
+  AppSettingsWhatsappRoute: typeof AppSettingsWhatsappRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -2925,14 +3006,17 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsDataSharingRoute: AppSettingsDataSharingRoute,
   AppSettingsFiscalYearsRoute: AppSettingsFiscalYearsRoute,
   AppSettingsInvoicingRoute: AppSettingsInvoicingRoute,
+  AppSettingsMailRoute: AppSettingsMailRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsPosRoute: AppSettingsPosRoute,
   AppSettingsSalaryRoute: AppSettingsSalaryRoute,
   AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppSettingsSendingRoute: AppSettingsSendingRoute,
   AppSettingsSkatteverketRoute: AppSettingsSkatteverketRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppSettingsTeamRoute: AppSettingsTeamRoute,
   AppSettingsTemplatesRoute: AppSettingsTemplatesRoute,
+  AppSettingsWhatsappRoute: AppSettingsWhatsappRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
@@ -3169,6 +3253,7 @@ const rootRouteChildren: RootRouteChildren = {
     ExtensionsExtCloudBackupOauthCallbackRoute,
   ExtensionsExtCloudBackupOauthCompleteRoute:
     ExtensionsExtCloudBackupOauthCompleteRoute,
+  ExtensionsExtMailOauthCallbackRoute: ExtensionsExtMailOauthCallbackRoute,
   ExtensionsExtCloudBackupOauthDropboxCallbackRoute:
     ExtensionsExtCloudBackupOauthDropboxCallbackRoute,
 }

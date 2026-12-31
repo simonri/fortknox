@@ -47,6 +47,7 @@ from api.invoices import send_endpoints as invoice_send_endpoints  # noqa: F401 
 from api.invoices.endpoints import router as invoices_router
 from api.kpi.endpoints import router as kpi_router
 from api.mcp.endpoints import router as mcp_router
+from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
@@ -154,6 +155,7 @@ router.include_router(stripe_payments_router)
 router.include_router(webshop_orders_router)
 router.include_router(woocommerce_router)
 router.include_router(zettle_router)
+router.include_router(notifications_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)
 router.include_router(suppliers_router)

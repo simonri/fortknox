@@ -1,0 +1,37 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.whatsapp.sweep.run_sweep,channels,channels.api.01,src/extensions/general/whatsapp-inbox/lib/sweep.ts:runSweep (whatsapp.inbox_sweep; ported by channels.api.04)
+api.whatsapp.process_inbound.kick_inbound_processing,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:kickInboundProcessing (ported by channels.api.04)
+api.whatsapp.list_question.apply_list_question_tap,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionTap (ported by channels.api.05)
+api.whatsapp.list_question.offer_list_question_on_text,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionOnText (ported by channels.api.05)
+api.whatsapp.list_question.offer_filed_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerFiledListQuestion (ported by channels.api.05)
+api.whatsapp.list_question.settle_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:settleListQuestion (ported by channels.api.05)
+api.whatsapp.list_question.tell_list_prepared,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:tellListPrepared (ported by channels.api.05)
+api.whatsapp.process_inbound.process_inbound_message,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:processInboundMessage (ported by channels.api.04)
+api.whatsapp.process_inbound.finalize_burst,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:finalizeBurst (ported by channels.api.04)
+api.whatsapp.list_question.offer_list_question_after_burst,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionAfterBurst (ported by channels.api.05)
+api.whatsapp.list_question.offer_list_question_when_done,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionWhenDone (ported by channels.api.05)
+api.whatsapp.list_question.apply_list_question_text,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionText (ported by channels.api.05)
+api.notifications.digital_mailboxes.company_mailbox.kivra_company_mailbox_for_company,channels,channels.api.05,src/lib/digital-mailboxes/company-mailbox.ts:kivraCompanyMailboxForCompany (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.load_company_identity,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:loadCompanyIdentity (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.connect_kivra_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectKivraReceive (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.activate_pending_kivra,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activatePendingKivra (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.billo_representative_preview,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:billoRepresentativePreview (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.connect_billo_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:connectBilloReceive (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.disconnect_receive,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:disconnectReceive (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.activate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:activateSending (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.check_pending_sender_requests,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:checkPendingSenderRequests (ported by channels.api.05)
+api.notifications.digital_mailboxes.connect.deactivate_sending,channels,channels.api.05,src/lib/digital-mailboxes/connect.ts:deactivateSending (ported by channels.api.05)
+api.notifications.digital_mailboxes.receive.sync_connection,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:syncConnection (ported by channels.api.06)
+api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,channels.api.05,src/lib/digital-mailboxes/sweep.ts:sweepDigitalMailboxes (ported by channels.api.06)
+api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06)
+api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06)
+api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion
+api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross
+api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson
+api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson
+api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/questions/app-answer.ts:APP_ANSWER_MAX and WHATSAPP_DOOR (value stubs)
+api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one)
+api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply
+api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub)
+api.company_lookup.service.bankid_signatory_proof,company_lookup,channels.api.05,src/lib/company-lookup/signatory.ts:bankIdSignatoryProof (company_lookup.api.04)
+api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,channels,channels.api.05,src/lib/digital-mailboxes/kivra.ts:KIVRA_SENDER_ELSEWHERE (value stub; ported by channels.api.06)

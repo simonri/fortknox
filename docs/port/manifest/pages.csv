@@ -120,18 +120,18 @@ url,file,module,lines,status,notes
 /settings/data-sharing,src/app/(dashboard)/settings/data-sharing/page.tsx,tenancy,16,done,apps/web/src/routes/_app/settings/data-sharing.tsx over GET /settings/data-sharing
 /settings/fiscal-years,src/app/(dashboard)/settings/fiscal-years/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/fiscal-years.tsx renders FiscalYearsSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods lands (then bookkeeping's suggest-fiscal-period, validate-period-duration and FiscalPeriodDateFields stubs) (RULINGS 14)"
 /settings/invoicing,src/app/(dashboard)/settings/invoicing/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/invoicing.tsx renders InvoicingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until invoicing's isInvoiceTypeEnabled and printedLegacySekAccount stubs land (RULINGS 14)
-/settings/mail,src/app/(dashboard)/settings/mail/page.tsx,channels,5,todo,
+/settings/mail,src/app/(dashboard)/settings/mail/page.tsx,channels,5,done,apps/web/src/routes/_app/settings/mail.tsx
 /settings/members,src/app/(dashboard)/settings/members/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/members.tsx renders MembersSettingsContent (ported early by tenancy.web.01); renders fully (sections-render.test.tsx) (RULINGS 14)
 /settings/peppol,src/app/(dashboard)/settings/peppol/page.tsx,peppol,5,todo,
 /settings/pos,src/app/(dashboard)/settings/pos/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/pos.tsx
 /settings/salary,src/app/(dashboard)/settings/salary/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/salary.tsx renders SalarySettingsContent (ported early by tenancy.web.01); lands on the page boundary until bookkeeping's resolveDefaultSeriesForSource and salary's vacation-year stubs land (RULINGS 14)
 /settings/security,src/app/(dashboard)/settings/security/page.tsx,auth,5,done,apps/web/src/routes/_app/settings/security.tsx; its body is tenancy's stub (stubs/auth.csv)
-/settings/sending,src/app/(dashboard)/settings/sending/page.tsx,channels,5,todo,
+/settings/sending,src/app/(dashboard)/settings/sending/page.tsx,channels,5,done,apps/web/src/routes/_app/settings/sending.tsx
 /settings/skatteverket,src/app/(dashboard)/settings/skatteverket/page.tsx,tenancy,12,done,apps/web/src/routes/_app/settings/skatteverket.tsx renders SkatteverketSettingsContent inside a Suspense boundary (ported early by tenancy.web.01); skatteverket's useOmbudAppointWithToasts landed with skatteverket.web.01
 /settings/tax,src/app/(dashboard)/settings/tax/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/tax.tsx renders TaxSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods (web_shell's FiscalYearSelector in the tax assessment panel) lands (RULINGS 14)
 /settings/team,src/app/(dashboard)/settings/team/page.tsx,tenancy,7,done,apps/web/src/routes/_app/settings/team.tsx renders TeamPanel (ported early by tenancy.web.01); renders fully (RULINGS 14)
 /settings/templates,src/app/(dashboard)/settings/templates/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
-/settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,todo,
+/settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,done,apps/web/src/routes/_app/settings/whatsapp.tsx
 /signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page)
 /skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,

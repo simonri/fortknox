@@ -1,4 +1,4 @@
-"""A recording email service and recorders for channels' email-change claim stubs, shared by the auth mail tests."""
+"""A recording email service and recorders for channels' email-change claims, shared by the auth mail tests."""
 
 from typing import Any
 from uuid import UUID
@@ -7,7 +7,6 @@ import pytest
 from api.mail import service as mail_service
 from api.mailer import service as mailer_service
 from api.mailer.service import SendEmailOptions, SendEmailResult
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -32,8 +31,7 @@ def mailer(monkeypatch: pytest.MonkeyPatch) -> Mailer:
 
 
 class Claims:
-  """claim_email_change_request / release_email_change_request / sync_profile_email in place of channels' stubs,
-  recording the order of calls with the mails sent."""
+  """claim_email_change_request / release_email_change_request, recording the order of calls with the mails sent."""
 
   def __init__(self, mailer: Mailer) -> None:
     self.mailer = mailer
@@ -49,10 +47,6 @@ class Claims:
   async def release(self, session: AsyncSession, user_id: UUID | None) -> None:
     self.calls.append(("release", user_id))
 
-  async def sync_profile_email(self, session: AsyncSession, user_id: UUID, email: str | None) -> None:
-    # sync_profile_email's body: profiles.email follows the login address.
-    await session.execute(text("UPDATE profiles SET email = :e WHERE id = :u"), {"e": email, "u": user_id})
-
   def names(self) -> list[str]:
     return [name for name, _ in self.calls]
 
@@ -62,5 +56,4 @@ def claims(monkeypatch: pytest.MonkeyPatch, mailer: Mailer) -> Claims:
   recorder = Claims(mailer)
   monkeypatch.setattr(mail_service, "claim_email_change_request", recorder.claim)
   monkeypatch.setattr(mail_service, "release_email_change_request", recorder.release)
-  monkeypatch.setattr(mail_service, "sync_profile_email", recorder.sync_profile_email)
   return recorder

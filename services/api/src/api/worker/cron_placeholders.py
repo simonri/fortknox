@@ -56,8 +56,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
-  _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
-  _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
   _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),
   _route("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", "peppol", "peppol.outbound_status"),
@@ -67,7 +65,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/switch-reminders/cron", "30 6 * * *", "banking", "transactions.open_payments_switch_reminders"),
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
-  _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
 )

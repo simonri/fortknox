@@ -18,6 +18,7 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  activateDigitalMailboxSending,
   actOnCollectionForward,
   actOnInvoiceCollection,
   actOnSieImport,
@@ -137,6 +138,7 @@ import {
   completeShareRegisterSetup,
   confirmBeneficialOwners,
   confirmSuggestions,
+  connectDigitalMailbox,
   connectPosVenue,
   convertInvoice,
   convertInvoiceToOrder,
@@ -217,6 +219,7 @@ import {
   currencyRate,
   dashboardContext,
   deactivateAccounts,
+  deactivateDigitalMailboxSending,
   decide,
   decideInvoicePayee,
   decideUndo,
@@ -277,6 +280,7 @@ import {
   detachDocument,
   detachUnderlag,
   disconnectConnection,
+  disconnectDigitalMailbox,
   disconnectPosConnection,
   dismissCollectionPossiblePayment,
   disposeAsset,
@@ -374,6 +378,7 @@ import {
   getDecisionReceipts,
   getDeductionShareBooked,
   getDeferredTax,
+  getDigitalMailboxRepresentative,
   getDimensionCross,
   getDimensionCrossLines,
   getDimensionCrossPdf,
@@ -586,6 +591,7 @@ import {
   listDeadlines,
   listDeductionHistory,
   listDeletedCompanies,
+  listDigitalMailboxes,
   listDimensionRules,
   listDimensions,
   listDocuments,
@@ -933,6 +939,7 @@ import {
   switchPackage,
   switchProgress,
   syncConnection,
+  syncDigitalMailbox,
   syncLinkConnection,
   taggingApply,
   taggingLines,
@@ -1063,6 +1070,8 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  ActivateDigitalMailboxSendingData,
+  ActivateDigitalMailboxSendingError,
   ActOnCollectionForwardData,
   ActOnCollectionForwardError,
   ActOnInvoiceCollectionData,
@@ -1254,6 +1263,8 @@ import type {
   CompleteShareRegisterSetupData,
   ConfirmBeneficialOwnersData,
   ConfirmSuggestionsData,
+  ConnectDigitalMailboxData,
+  ConnectDigitalMailboxError,
   ConnectPosVenueData,
   ConvertInvoiceData,
   ConvertInvoiceError,
@@ -1354,6 +1365,8 @@ import type {
   DashboardContextData,
   DashboardContextError,
   DeactivateAccountsData,
+  DeactivateDigitalMailboxSendingData,
+  DeactivateDigitalMailboxSendingError,
   DecideData,
   DecideInvoicePayeeData,
   DecideInvoicePayeeError,
@@ -1463,6 +1476,8 @@ import type {
   DetachUnderlagError,
   DisconnectConnectionData,
   DisconnectConnectionError,
+  DisconnectDigitalMailboxData,
+  DisconnectDigitalMailboxError,
   DisconnectPosConnectionData,
   DisconnectPosConnectionError,
   DismissCollectionPossiblePaymentData,
@@ -1607,6 +1622,8 @@ import type {
   GetDeductionShareBookedError,
   GetDeferredTaxData,
   GetDeferredTaxError,
+  GetDigitalMailboxRepresentativeData,
+  GetDigitalMailboxRepresentativeError,
   GetDimensionCrossData,
   GetDimensionCrossLinesData,
   GetDimensionCrossPdfData,
@@ -1905,6 +1922,7 @@ import type {
   ListDeductionHistoryData,
   ListDeductionHistoryError,
   ListDeletedCompaniesData,
+  ListDigitalMailboxesData,
   ListDimensionRulesData,
   ListDimensionsData,
   ListDocumentsData,
@@ -2410,6 +2428,8 @@ import type {
   SwitchProgressData,
   SyncConnectionData,
   SyncConnectionError,
+  SyncDigitalMailboxData,
+  SyncDigitalMailboxError,
   SyncLinkConnectionData,
   SyncLinkConnectionError,
   TaggingApplyData,
@@ -16190,6 +16210,222 @@ export const zettleCallbackOptions = (options?: Options<ZettleCallbackData>) =>
     },
     queryKey: zettleCallbackQueryKey(options),
   });
+
+export const listDigitalMailboxesQueryKey = (
+  options?: Options<ListDigitalMailboxesData>,
+) => createQueryKey("listDigitalMailboxes", options);
+
+/**
+ * List the digital mailbox connections
+ *
+ * What Kivra and Billo can do for the active company and its connection to each. With `?company_mailbox=1`, and while Kivra is not
+ * connected for receiving, Kivra's answer also says whether the company already has a mailbox there (`has`, `none` or `unknown`): one
+ * call to the provider, so only the list of mailboxes asks for it.
+ */
+export const listDigitalMailboxesOptions = (
+  options?: Options<ListDigitalMailboxesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDigitalMailboxesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDigitalMailboxes({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDigitalMailboxesQueryKey(options),
+  });
+
+/**
+ * Disconnect a digital mailbox
+ *
+ * Stop reading the mailbox. Billo's enrolment is ended at Billo; a Kivra company switches Fortknox off in Kivra itself. What was
+ * already filed stays (BFL 7 kap).
+ */
+export const disconnectDigitalMailboxMutation = (
+  options?: Partial<Options<DisconnectDigitalMailboxData>>,
+): UseMutationOptions<
+  unknown,
+  DisconnectDigitalMailboxError,
+  Options<DisconnectDigitalMailboxData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DisconnectDigitalMailboxError,
+    Options<DisconnectDigitalMailboxData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disconnectDigitalMailbox({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Connect a digital mailbox
+ *
+ * Start reading the company's mailbox into the Inkorg.
+ *
+ * - kivra: no body. Answers the connection and, until Kivra confirms the activation, the onboarding_url where the admin activates
+ * Fortknox.
+ * - billo: `{ email, phone }` of the representative. Creates the company's Billo business mailbox with the admin (BankID-verified) as
+ * its representative and starts reading it.
+ */
+export const connectDigitalMailboxMutation = (
+  options?: Partial<Options<ConnectDigitalMailboxData>>,
+): UseMutationOptions<
+  unknown,
+  ConnectDigitalMailboxError,
+  Options<ConnectDigitalMailboxData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ConnectDigitalMailboxError,
+    Options<ConnectDigitalMailboxData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await connectDigitalMailbox({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDigitalMailboxRepresentativeQueryKey = (
+  options: Options<GetDigitalMailboxRepresentativeData>,
+) => createQueryKey("getDigitalMailboxRepresentative", options);
+
+/**
+ * Preview the Billo representative
+ *
+ * What the "Skapa Billo-brevlåda" dialog shows before anything leaves Fortknox: the company's name and address as Billo will get
+ * them, and the admin as the representative (BankID name, whether a BankID personnummer is on file, their email). The personnummer
+ * itself is never answered. Billo only: Kivra's onboarding happens at Kivra.
+ */
+export const getDigitalMailboxRepresentativeOptions = (
+  options: Options<GetDigitalMailboxRepresentativeData>,
+) =>
+  queryOptions<
+    unknown,
+    GetDigitalMailboxRepresentativeError,
+    unknown,
+    ReturnType<typeof getDigitalMailboxRepresentativeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDigitalMailboxRepresentative({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDigitalMailboxRepresentativeQueryKey(options),
+  });
+
+/**
+ * Stop sending to digital mailboxes
+ *
+ * Stop sending through the provider from Fortknox.
+ */
+export const deactivateDigitalMailboxSendingMutation = (
+  options?: Partial<Options<DeactivateDigitalMailboxSendingData>>,
+): UseMutationOptions<
+  unknown,
+  DeactivateDigitalMailboxSendingError,
+  Options<DeactivateDigitalMailboxSendingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeactivateDigitalMailboxSendingError,
+    Options<DeactivateDigitalMailboxSendingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deactivateDigitalMailboxSending({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start sending to digital mailboxes
+ *
+ * Register the company as a sender at the provider, so its invoices and payslips can be sent to recipients' mailboxes. Idempotent.
+ */
+export const activateDigitalMailboxSendingMutation = (
+  options?: Partial<Options<ActivateDigitalMailboxSendingData>>,
+): UseMutationOptions<
+  unknown,
+  ActivateDigitalMailboxSendingError,
+  Options<ActivateDigitalMailboxSendingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ActivateDigitalMailboxSendingError,
+    Options<ActivateDigitalMailboxSendingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await activateDigitalMailboxSending({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Read a digital mailbox now
+ *
+ * Read the company's mailbox at once instead of at the next cron run; a Kivra connection still waiting for its activation is looked
+ * up first. Files at most one run's worth (the rest follows with the cron).
+ */
+export const syncDigitalMailboxMutation = (
+  options?: Partial<Options<SyncDigitalMailboxData>>,
+): UseMutationOptions<
+  unknown,
+  SyncDigitalMailboxError,
+  Options<SyncDigitalMailboxData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SyncDigitalMailboxError,
+    Options<SyncDigitalMailboxData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await syncDigitalMailbox({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const listAttachmentsQueryKey = (
   options: Options<ListAttachmentsData>,

@@ -34,6 +34,9 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  ActivateDigitalMailboxSendingData,
+  ActivateDigitalMailboxSendingErrors,
+  ActivateDigitalMailboxSendingResponses,
   ActOnCollectionForwardData,
   ActOnCollectionForwardErrors,
   ActOnCollectionForwardResponses,
@@ -344,6 +347,9 @@ import type {
   ConfirmBeneficialOwnersResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
+  ConnectDigitalMailboxData,
+  ConnectDigitalMailboxErrors,
+  ConnectDigitalMailboxResponses,
   ConnectPosVenueData,
   ConnectPosVenueResponses,
   ConvertInvoiceData,
@@ -524,6 +530,9 @@ import type {
   DashboardContextResponses,
   DeactivateAccountsData,
   DeactivateAccountsResponses,
+  DeactivateDigitalMailboxSendingData,
+  DeactivateDigitalMailboxSendingErrors,
+  DeactivateDigitalMailboxSendingResponses,
   DecideData,
   DecideInvoicePayeeData,
   DecideInvoicePayeeErrors,
@@ -693,6 +702,9 @@ import type {
   DisconnectConnectionData,
   DisconnectConnectionErrors,
   DisconnectConnectionResponses,
+  DisconnectDigitalMailboxData,
+  DisconnectDigitalMailboxErrors,
+  DisconnectDigitalMailboxResponses,
   DisconnectPosConnectionData,
   DisconnectPosConnectionErrors,
   DisconnectPosConnectionResponses,
@@ -934,6 +946,9 @@ import type {
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
+  GetDigitalMailboxRepresentativeData,
+  GetDigitalMailboxRepresentativeErrors,
+  GetDigitalMailboxRepresentativeResponses,
   GetDimensionCrossData,
   GetDimensionCrossLinesData,
   GetDimensionCrossLinesResponses,
@@ -1441,6 +1456,8 @@ import type {
   ListDeductionHistoryResponses,
   ListDeletedCompaniesData,
   ListDeletedCompaniesResponses,
+  ListDigitalMailboxesData,
+  ListDigitalMailboxesResponses,
   ListDimensionRulesData,
   ListDimensionRulesResponses,
   ListDimensionsData,
@@ -2292,6 +2309,9 @@ import type {
   SyncConnectionData,
   SyncConnectionErrors,
   SyncConnectionResponses,
+  SyncDigitalMailboxData,
+  SyncDigitalMailboxErrors,
+  SyncDigitalMailboxResponses,
   SyncLinkConnectionData,
   SyncLinkConnectionErrors,
   SyncLinkConnectionResponses,
@@ -11528,6 +11548,173 @@ export const zettleCallback = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/extensions/zettle/callback", ...options });
+
+/**
+ * List the digital mailbox connections
+ *
+ * What Kivra and Billo can do for the active company and its connection to each. With `?company_mailbox=1`, and while Kivra is not
+ * connected for receiving, Kivra's answer also says whether the company already has a mailbox there (`has`, `none` or `unknown`): one
+ * call to the provider, so only the list of mailboxes asks for it.
+ */
+export const listDigitalMailboxes = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDigitalMailboxesData, ThrowOnError>,
+): RequestResult<ListDigitalMailboxesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDigitalMailboxesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes",
+    ...options,
+  });
+
+/**
+ * Disconnect a digital mailbox
+ *
+ * Stop reading the mailbox. Billo's enrolment is ended at Billo; a Kivra company switches Fortknox off in Kivra itself. What was
+ * already filed stays (BFL 7 kap).
+ */
+export const disconnectDigitalMailbox = <ThrowOnError extends boolean = false>(
+  options: Options<DisconnectDigitalMailboxData, ThrowOnError>,
+): RequestResult<
+  DisconnectDigitalMailboxResponses,
+  DisconnectDigitalMailboxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DisconnectDigitalMailboxResponses,
+    DisconnectDigitalMailboxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/receive",
+    ...options,
+  });
+
+/**
+ * Connect a digital mailbox
+ *
+ * Start reading the company's mailbox into the Inkorg.
+ *
+ * - kivra: no body. Answers the connection and, until Kivra confirms the activation, the onboarding_url where the admin activates
+ * Fortknox.
+ * - billo: `{ email, phone }` of the representative. Creates the company's Billo business mailbox with the admin (BankID-verified) as
+ * its representative and starts reading it.
+ */
+export const connectDigitalMailbox = <ThrowOnError extends boolean = false>(
+  options: Options<ConnectDigitalMailboxData, ThrowOnError>,
+): RequestResult<
+  ConnectDigitalMailboxResponses,
+  ConnectDigitalMailboxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ConnectDigitalMailboxResponses,
+    ConnectDigitalMailboxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/receive",
+    ...options,
+  });
+
+/**
+ * Preview the Billo representative
+ *
+ * What the "Skapa Billo-brevlåda" dialog shows before anything leaves Fortknox: the company's name and address as Billo will get
+ * them, and the admin as the representative (BankID name, whether a BankID personnummer is on file, their email). The personnummer
+ * itself is never answered. Billo only: Kivra's onboarding happens at Kivra.
+ */
+export const getDigitalMailboxRepresentative = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetDigitalMailboxRepresentativeData, ThrowOnError>,
+): RequestResult<
+  GetDigitalMailboxRepresentativeResponses,
+  GetDigitalMailboxRepresentativeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetDigitalMailboxRepresentativeResponses,
+    GetDigitalMailboxRepresentativeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/representative",
+    ...options,
+  });
+
+/**
+ * Stop sending to digital mailboxes
+ *
+ * Stop sending through the provider from Fortknox.
+ */
+export const deactivateDigitalMailboxSending = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DeactivateDigitalMailboxSendingData, ThrowOnError>,
+): RequestResult<
+  DeactivateDigitalMailboxSendingResponses,
+  DeactivateDigitalMailboxSendingErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeactivateDigitalMailboxSendingResponses,
+    DeactivateDigitalMailboxSendingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/send",
+    ...options,
+  });
+
+/**
+ * Start sending to digital mailboxes
+ *
+ * Register the company as a sender at the provider, so its invoices and payslips can be sent to recipients' mailboxes. Idempotent.
+ */
+export const activateDigitalMailboxSending = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ActivateDigitalMailboxSendingData, ThrowOnError>,
+): RequestResult<
+  ActivateDigitalMailboxSendingResponses,
+  ActivateDigitalMailboxSendingErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ActivateDigitalMailboxSendingResponses,
+    ActivateDigitalMailboxSendingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/send",
+    ...options,
+  });
+
+/**
+ * Read a digital mailbox now
+ *
+ * Read the company's mailbox at once instead of at the next cron run; a Kivra connection still waiting for its activation is looked
+ * up first. Files at most one run's worth (the rest follows with the cron).
+ */
+export const syncDigitalMailbox = <ThrowOnError extends boolean = false>(
+  options: Options<SyncDigitalMailboxData, ThrowOnError>,
+): RequestResult<
+  SyncDigitalMailboxResponses,
+  SyncDigitalMailboxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SyncDigitalMailboxResponses,
+    SyncDigitalMailboxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/digital-mailboxes/{provider}/sync",
+    ...options,
+  });
 
 /**
  * List a balansdag's underlag

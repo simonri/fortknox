@@ -4,10 +4,9 @@ address is confirmed, from either side (the account confirms, or the row gets it
 without a team_role (the cockpit's client signups) never join anyone, an existing membership is never changed, and the
 cockpit cannot set the role.
 
-- needs_stub (the account side, 7 cases): Accounted's triggers on auth.users (join_byra_teams_on_confirmed_email)
-  are channels' api.notifications.service.join_byra_teams_on_confirmed_email (stubs/platform.csv). users.email_verified
-  stands in for auth.users.email_confirmed_at; each case calls the stub where the trigger fired (the account inserted,
-  its address confirmed or changed).
+- the account side: Accounted's triggers on auth.users are api.notifications.service.join_byra_teams_on_confirmed_email,
+  called by the login sync (api.users.service.get_or_create_by_sub), which these cases run, and by the completed address
+  change (tests/auth/test_auth_callback.py). users.email_verified stands in for auth.users.email_confirmed_at.
 - run (the allowlist side, 3 cases): the brand_signup_allowlist_join_team trigger and the team_role CHECK are kept SQL.
 - run (tenancy gate, the cockpit side): the brand_signup_allowlist_insert policy (team_role must be NULL) and the
   missing UPDATE policy were RLS; Fortknox has no RLS (PLAN 4.1 step 4). The cockpit writes the allowlist only through
@@ -20,14 +19,13 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
-from api.notifications.service import join_byra_teams_on_confirmed_email
+from api.tests.banking.conftest import refuse
 from api.tests.fixtures.pg import insert_company, insert_user, refused, scalar
+from api.users.service import user_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-ACCOUNT_SIDE = pytest.mark.needs_stub("api.notifications.service.join_byra_teams_on_confirmed_email")
 
 
 async def insert_byra_team(session: AsyncSession, owner_id: UUID | None = None) -> tuple[UUID, UUID]:
@@ -60,20 +58,21 @@ async def allowlist(session: AsyncSession, brand_id: UUID, email: str, team_role
 
 
 async def insert_account(session: AsyncSession, email: str, confirmed: bool) -> UUID:
-  """An account with a chosen address, confirmed (Google, a clicked link) or not yet; then what Accounted's AFTER INSERT
-  trigger on auth.users did."""
-  user_id = uuid4()
-  await session.execute(
-    text("INSERT INTO users (id, auth0_sub, email, email_verified) VALUES (:id, :sub, :e, :v)"),
-    {"id": user_id, "sub": f"auth0|{user_id}", "e": email, "v": confirmed},
-  )
-  await join_byra_teams_on_confirmed_email(session, user_id)
-  return user_id
+  """An account with a chosen address, confirmed (Google, a clicked link) or not yet, as its first login creates it."""
+  return await login(session, f"auth0|{uuid4()}", email, confirmed)
+
+
+async def login(session: AsyncSession, sub: str, email: str, confirmed: bool | None) -> UUID:
+  return (await user_service.get_or_create_by_sub(session, sub, email, email_verified=confirmed)).id
+
+
+async def login_again(session: AsyncSession, user_id: UUID, *, email: str | None = None, confirmed: bool | None = True) -> None:
+  account = (await session.execute(text("SELECT auth0_sub, email FROM users WHERE id = :u"), {"u": user_id})).one()
+  assert await login(session, account.auth0_sub, email or account.email, confirmed) == user_id
 
 
 async def confirm(session: AsyncSession, user_id: UUID) -> None:
-  await session.execute(text("UPDATE users SET email_verified = true WHERE id = :u"), {"u": user_id})
-  await join_byra_teams_on_confirmed_email(session, user_id)
+  await login_again(session, user_id)
 
 
 async def team_role(session: AsyncSession, team_id: UUID, user_id: UUID) -> str | None:
@@ -85,7 +84,6 @@ def new_address() -> str:
 
 
 class TestAccountSide:
-  @ACCOUNT_SIDE
   async def test_an_unconfirmed_signup_joins_nothing_confirming_the_address_makes_the_owner(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -98,7 +96,6 @@ class TestAccountSide:
     await confirm(session, user_id)
     assert await team_role(session, team_id, user_id) == "owner"
 
-  @ACCOUNT_SIDE
   async def test_an_address_confirmed_at_creation_joins_at_once_with_the_allowlisted_role(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -108,7 +105,6 @@ class TestAccountSide:
     user_id = await insert_account(session, address, True)
     assert await team_role(session, team_id, user_id) == "admin"
 
-  @ACCOUNT_SIDE
   async def test_reaches_the_client_companies_already_in_the_team_as_company_admin(self, session: AsyncSession) -> None:
     team_id, owner_id = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -122,7 +118,6 @@ class TestAccountSide:
     roles = (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": company_id, "u": user_id})).all()
     assert [r.role for r in roles] == ["admin"]
 
-  @ACCOUNT_SIDE
   async def test_matches_the_address_case_insensitively(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -132,7 +127,6 @@ class TestAccountSide:
     user_id = await insert_account(session, address.upper(), True)
     assert await team_role(session, team_id, user_id) == "owner"
 
-  @ACCOUNT_SIDE
   async def test_a_client_row_and_an_address_with_no_row_join_nothing(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -145,7 +139,6 @@ class TestAccountSide:
     assert await team_role(session, team_id, client) is None
     assert await team_role(session, team_id, stranger) is None
 
-  @ACCOUNT_SIDE
   async def test_leaves_an_existing_membership_as_it_is_no_promotion_no_error(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -157,7 +150,6 @@ class TestAccountSide:
     await confirm(session, user_id)
     assert await team_role(session, team_id, user_id) == "member"
 
-  @ACCOUNT_SIDE
   async def test_a_confirmed_account_that_changes_to_an_allowlisted_address_joins(self, session: AsyncSession) -> None:
     team_id, _ = await insert_byra_team(session)
     brand_id = await insert_brand(session, team_id)
@@ -166,9 +158,29 @@ class TestAccountSide:
     user_id = await insert_account(session, new_address(), True)
     assert await team_role(session, team_id, user_id) is None
 
-    await session.execute(text("UPDATE users SET email = :e WHERE id = :u"), {"u": user_id, "e": address})
-    await join_byra_teams_on_confirmed_email(session, user_id)
+    await login_again(session, user_id, email=address)
     assert await team_role(session, team_id, user_id) == "owner"
+
+  async def test_a_changed_address_the_token_does_not_vouch_for_joins_nothing(self, session: AsyncSession) -> None:
+    team_id, _ = await insert_byra_team(session)
+    brand_id = await insert_brand(session, team_id)
+    address = new_address()
+    await allowlist(session, brand_id, address, "owner")
+    user_id = await insert_account(session, new_address(), True)
+
+    await login_again(session, user_id, email=address, confirmed=None)
+    assert await team_role(session, team_id, user_id) is None
+
+  async def test_a_failing_join_never_blocks_the_signup(self, session: AsyncSession) -> None:
+    team_id, _ = await insert_byra_team(session)
+    brand_id = await insert_brand(session, team_id)
+    address = new_address()
+    await allowlist(session, brand_id, address, "owner")
+
+    async with refuse(session, "team_members", "INSERT", "no more members", "23514"):
+      user_id = await insert_account(session, address, True)
+    assert await scalar(session, "SELECT email FROM users WHERE id = :u", u=user_id) == address
+    assert await team_role(session, team_id, user_id) is None
 
 
 async def insert_account_row(session: AsyncSession, email: str, confirmed: bool) -> UUID:

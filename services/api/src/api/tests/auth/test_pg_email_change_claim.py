@@ -1,8 +1,7 @@
 """Accounted's src/lib/auth/__tests__/email-change-claim.pg.test.ts: claim_email_change_request /
 release_email_change_request (migration 20260903083000), the cross-instance gate in front of an email change.
 
-Both RPCs are channels' python_service rows; until channels ports them they are PortStubs in api.mail.service, so
-these cases are needs_stub. The claim's point is what a SECOND transaction sees, so like the TS (which committed
+Both are ported in api.mail.service. The claim's point is what a SECOND transaction sees, so like the TS (which committed
 instead of rolling back) they run on a scratch database where every call commits. The TS's "authenticated user"
 refusal is a call without a user id (Fortknox's caller is the trusted server path with the user passed in). Its last
 case, that an end-user role can neither read nor write email_change_requests directly (RLS without policies), has no
@@ -20,7 +19,7 @@ from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.mail.service.claim_email_change_request")]
+pytestmark = pytest.mark.asyncio
 
 WINDOW = 30 * 60
 

@@ -1,7 +1,7 @@
 """Company lookup services. Stubs for the parts other modules need before company_lookup is ported (PLAN 4.10)."""
 
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,3 +73,10 @@ async def read_tic_purpose_spent(purpose: str) -> dict[str, Any] | None:
   from Accounted's own counters (no Lens call), and the day the next cycle starts: {spent, resumesOn (YYYY-MM-DD)}.
   None when the counters cannot be read: the caller then claims nothing about the budget."""
   raise PortStub("src/lib/tic-budget/status.ts:readTicPurposeSpent")
+
+
+async def bankid_signatory_proof(session: AsyncSession, user_ids: Sequence[str], org_number: str) -> Literal["proven", "not_signatory", "no_bankid"]:
+  """src/lib/company-lookup/signatory.ts bankIdSignatoryProof: whether any of the people is a firmatecknare of the number by their own
+  BankID (the register roles stored at their BankID login, counted only for a proven link and when read after it was linked). A failed
+  read raises: not knowing is not a proof."""
+  raise PortStub("src/lib/company-lookup/signatory.ts:bankIdSignatoryProof")
