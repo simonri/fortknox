@@ -1,13 +1,15 @@
-"""The shared response cache's queries (external_call_cache). The budget counters' are api.rate_limit.external_call_budget's."""
+"""The shared response cache's queries (external_call_cache) and the read of the budget counters (external_call_budget), which only
+api.rate_limit.external_call_budget writes."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.models.platform import ExternalCallCache
+from api.accounts.ops import attempt
+from api.models.platform import ExternalCallBudget, ExternalCallCache
 
 
 class ExternalCallCacheRepository:
@@ -28,3 +30,15 @@ class ExternalCallCacheRepository:
 
   async def delete_expired(self, now: datetime) -> None:
     await self.session.execute(delete(ExternalCallCache).where(ExternalCallCache.provider == self.provider, ExternalCallCache.expires_at < now))
+
+
+class ExternalCallBudgetRepository:
+  def __init__(self, session: AsyncSession, provider: str) -> None:
+    self.session = session
+    self.provider = provider
+
+  async def calls_by_purpose(self, cycle_start: date) -> dict[str, int] | None:
+    """The cycle's counters, `_total` among them. None when the read failed."""
+    c = ExternalCallBudget.__table__.c
+    read = await attempt(self.session, select(c.purpose, c.calls).where(c.provider == self.provider, c.cycle_start == cycle_start))
+    return None if read.error is not None else {row["purpose"]: row["calls"] for row in read.rows}

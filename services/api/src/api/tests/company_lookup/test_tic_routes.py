@@ -11,6 +11,7 @@ from api.company_lookup.tic.tic_types import TICAPIError
 from api.integrations.loader import FIRST_PARTY_ENTRY_POINTS
 from api.parties.scb.client import ScbLookupResult
 from api.parties.scb.map import facts_from_scb_company
+from api.signing.bankid_provider import SERVICE_KEYS
 from api.tests.banking.bank_feed_fakes import AsyncSpy
 from api.tests.banking.enable_banking_harness import body_of
 from api.tests.company_lookup.bankid_harness import BankIdHarness, route
@@ -227,7 +228,7 @@ class TestSearchRoute:
 class TestServicesForCore:
   async def test_the_extension_is_loaded_and_serves_what_core_looks_up(self) -> None:
     assert FIRST_PARTY_ENTRY_POINTS[BANKID_ENGAGEMENTS_EXTENSION_ID] == "api.company_lookup.tic.extension:tic_extension"
-    assert set(extension.tic_extension.services or {}) == {"fetchCompanyProfile", "lookupCompanyByOrgNumber", ADDABLE_BANKID_ENGAGEMENTS_SERVICE}
+    assert set(extension.tic_extension.services or {}) == {"fetchCompanyProfile", "lookupCompanyByOrgNumber", ADDABLE_BANKID_ENGAGEMENTS_SERVICE, *SERVICE_KEYS}
 
   async def test_the_lookup_is_charged_as_core_asked(self, monkeypatch: pytest.MonkeyPatch) -> None:
     outcome = AsyncSpy({"status": "not_found"})

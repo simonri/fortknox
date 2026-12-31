@@ -1,6 +1,6 @@
 """Port of src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts, against real companies, members and connections. The proof
-itself (bankIdSignatoryProof) is company_lookup's, a stub: here it is answered per person, and the cases of what counts as one wait for
-it. PostgREST's pages have no counterpart, so the two paging cases keep what they were about: every holder and every member counts."""
+itself (bankIdSignatoryProof) is company_lookup's: here it is answered per person, except in the cases of what counts as one.
+PostgREST's pages have no counterpart, so the two paging cases keep what they were about: every holder and every member counts."""
 
 import json
 from collections.abc import Sequence
@@ -109,7 +109,6 @@ class TestConnectKivraReceive:
     assert await rows(session) == []
     assert kivra.asked == []
 
-  @pytest.mark.needs_stub("api.company_lookup.service.bankid_signatory_proof")
   @pytest.mark.parametrize(
     ("org_number", "positions", "confirmed", "read_at", "code"),
     [

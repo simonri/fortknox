@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import DbResult, attempt
 from api.companies.scoping import unscoped
+from api.models.auth import BankidEnrichment, BankidIdentity
 from api.models.base import Model
 from api.models.bookkeeping import FiscalPeriod
 from api.models.closing import AnnualReportVersion, ArsredovisningSubmission
@@ -159,3 +160,13 @@ async def subscriptions_of_orgnr(session: AsyncSession, orgnr: str) -> list[dict
   c = BolagsverketSubscription.__table__.c
   async with unscoped(reason="a Bolagsverket delivery names an orgnr, not a company"):
     return (await attempt(session, select(c.company_id, c.auth_secret).where(c.orgnr == orgnr))).rows
+
+
+async def bankid_links(session: AsyncSession, user_ids: Sequence[UUID]) -> DbResult:
+  c = BankidIdentity.__table__.c
+  return await attempt(session, select(c.user_id, c.email_verified_at, c.linked_at).where(c.user_id.in_(user_ids)))
+
+
+async def bankid_register_roles(session: AsyncSession, user_ids: Sequence[UUID]) -> DbResult:
+  c = BankidEnrichment.__table__.c
+  return await attempt(session, select(c.user_id, c.company_roles, c.updated_at).where(c.user_id.in_(user_ids)))

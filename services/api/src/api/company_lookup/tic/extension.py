@@ -1,7 +1,4 @@
-"""Bolagsuppgifter: TIC's company lookups and BankID (port of src/extensions/general/tic/index.ts).
-
-The BankID signing services (bankid-signing.ts) are registered here by company_lookup.api.04; until then core finds no such service and
-answers as it does with the integration off."""
+"""Bolagsuppgifter: TIC's company lookups and BankID (port of src/extensions/general/tic/index.ts)."""
 
 import json
 import re
@@ -18,9 +15,10 @@ from api.common.invariants.org_number import is_legal_person_org_number
 from api.common.logger import create_logger
 from api.common.route_context import request_user
 from api.common.zod import js_trim
+from api.company_lookup.engagements import addable_engagements
 from api.company_lookup.own_firm import offerable_search_hits, own_personal_number_hash
-from api.company_lookup.service import addable_engagements
 from api.company_lookup.tic import bankid_routes, lookup
+from api.company_lookup.tic.bankid_signing import BANKID_SIGNING_SERVICES
 from api.company_lookup.tic.profile import build_company_profile
 from api.company_lookup.tic.repository import BankIdRepository
 from api.company_lookup.tic.tic_types import TICAPIError, TICCompanyProfile
@@ -156,6 +154,7 @@ tic_extension = Extension(
     "fetchCompanyProfile": fetch_company_profile,
     LOOKUP_COMPANY_SERVICE: lookup_company,
     "addableBankIdEngagements": addable_bankid_engagements,
+    **BANKID_SIGNING_SERVICES,
   },
   api_routes=[
     ApiRouteDefinition("POST", "/lookup", _lookup, skip_company_context=True),

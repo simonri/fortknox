@@ -65,7 +65,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/switch-reminders/cron", "30 6 * * *", "banking", "transactions.open_payments_switch_reminders"),
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
-  _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
 )
 
