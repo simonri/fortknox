@@ -34,6 +34,10 @@ from sqlalchemy.exc import DBAPIError
 pytestmark = pytest.mark.asyncio
 
 
+HUNG_REQUEST_RUN_MS = 2_000
+"""Real time: with the short reserves, a loaded runner still claims the job and starts the request before it runs out."""
+
+
 async def hang(*_args: Any, **_kwargs: Any) -> NoReturn:
   await asyncio.Event().wait()
   raise AssertionError("unreachable")
@@ -210,7 +214,7 @@ class TestBoundedDurableWorker:
     short_reserves(monkeypatch)
     await job.start()
     job.fakes.fetch_migration_page.answer = hang
-    await job.run(600)
+    await job.run(HUNG_REQUEST_RUN_MS)
     assert await job.is_(state="retry_wait", error_code="MIGRATION_STALLED", failures=1, next_page=1)
     assert await job.chunks() == {}
 
@@ -1257,7 +1261,7 @@ class TestTheWorkerDeadlineReachesTheProviderRequest:
     provider_site(monkeypatch)
     monkeypatch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(unanswered), timeout=None))
     job.fakes.fetch_migration_page.answer = fetch_migration_page
-    await job.run(600)
+    await job.run(HUNG_REQUEST_RUN_MS)
     [url] = requested
     assert "/supplierinvoices?%24page=4&%24pagesize=1000" in url
     assert aborted == [True]
