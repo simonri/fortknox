@@ -519,7 +519,7 @@ agent.web.06,agent,web,6,26,3400,src/app/(dashboard)/pending/[id]/loading.tsx,sr
 agent.web.07,agent,web,6,16,3471,src/components/context-graph/node-text.ts,src/components/pending-operations/spot-check.ts,todo,
 agent.web.08,agent,web,6,13,2072,src/components/pending-operations/use-rows-underlag.ts,src/components/wiki/wiki-parts.tsx,todo,
 arkiv.api.03,arkiv,api,6,1,42,src/lib/arkiv/refresh-coalescer.ts,src/lib/arkiv/refresh-coalescer.ts,done,ported early by arkiv.web.01
-arkiv.web.02,arkiv,web,6,1,17,src/app/(dashboard)/arkiv/signeringar/page.tsx,src/app/(dashboard)/arkiv/signeringar/page.tsx,todo,
+arkiv.web.02,arkiv,web,6,1,17,src/app/(dashboard)/arkiv/signeringar/page.tsx,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,
 mcp.api.07,mcp,api,6,19,3364,src/extensions/general/mcp-server/client-label.ts,src/extensions/general/mcp-server/retry-key.ts,todo,
 mcp.api.08,mcp,api,6,9,1199,src/extensions/general/mcp-server/server-instructions.ts,src/lib/connect/return-bounce.ts,todo,
 mcp.package.02,mcp,package,6,5,90,packages/claude-plugin/.claude-plugin/icon.png,packages/claude-plugin/skills/start-company/SKILL.md,todo,

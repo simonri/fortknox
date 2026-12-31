@@ -49,7 +49,7 @@ src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,
 src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/granska.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/historik.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
-src/app/(dashboard)/arkiv/signeringar/page.tsx,page,web,17,arkiv,arkiv.web.02,todo,
+src/app/(dashboard)/arkiv/signeringar/page.tsx,page,web,17,arkiv,arkiv.web.02,done,apps/web/src/routes/_app/arkiv/signeringar.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/articles/[id]/page.tsx,page,web,387,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; rot-rut-rules read from invoicing's web copy, still lib/invoices); tests apps/web/src/routes/_app/articles/-articles-pages.test.tsx"
 src/app/(dashboard)/articles/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/articles/index.tsx pendingComponent (ListPageSkeleton)

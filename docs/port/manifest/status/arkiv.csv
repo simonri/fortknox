@@ -277,3 +277,6 @@ db_objects,policy:arkiv_findings.close own-company arkiv findings,done,services/
 db_objects,policy:arkiv_findings.view own-company arkiv findings,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: every CompanyScoped model's ORM SELECT/UPDATE/DELETE carries company_id = the scope); services/api/src/api/tests/arkiv/test_pg_lint.py
 db_objects,policy:arkiv_usage_daily.view own-company arkiv usage,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: every CompanyScoped model's ORM SELECT/UPDATE/DELETE carries company_id = the scope); services/api/src/api/tests/arkiv/test_pg_usage.py
 chunks,arkiv.tests.01,done,
+files,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,apps/web/src/routes/_app/arkiv/signeringar.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+pages,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,apps/web/src/routes/_app/arkiv/signeringar.tsx
+chunks,arkiv.web.02,done,

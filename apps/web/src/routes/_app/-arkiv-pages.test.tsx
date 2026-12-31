@@ -28,8 +28,9 @@ import { Route as DocumentRoute } from "@/routes/_app/arkiv/dokument/$id";
 import { Route as ReviewRoute } from "@/routes/_app/arkiv/granska";
 import { Route as HistoryRoute } from "@/routes/_app/arkiv/historik";
 import { Route as HomeRoute } from "@/routes/_app/arkiv/index";
+import { Route as SigningRequestsRoute } from "@/routes/_app/arkiv/signeringar";
 
-/** The Arkiv pages of arkiv.web.01, which no Accounted test renders: the 404 gate, and what each page reads and shows. */
+/** The Arkiv pages of arkiv.web.01 and arkiv.web.02, which no Accounted test renders: the 404 gate, and what each page reads and shows. */
 
 const api = vi.hoisted(() => ({
   answers: {} as Record<string, () => Response>,
@@ -246,12 +247,14 @@ describe("the rollout gate", () => {
     history: HistoryRoute,
     agreements: AgreementsRoute,
     review: ReviewRoute,
+    signingRequests: SigningRequestsRoute,
   };
   it.each([
     ["home", gate(false, true)],
     ["history", gate(false, true)],
     ["agreements", gate(true, false)],
     ["review", gate(false, false)],
+    ["signingRequests", gate(false, true)],
     ["home", { shell: "no_company" }],
   ] as const)("%s answers 404 outside it", async (name, context) => {
     state.context = context;
@@ -389,6 +392,20 @@ describe("/arkiv/historik", () => {
   it("says when nothing has happened", async () => {
     await show(HistoryRoute, "/arkiv/historik");
     expect(await screen.findByText(sv.arkiv.history_empty)).toBeTruthy();
+  });
+});
+
+describe("/arkiv/signeringar", () => {
+  it("lists the requests without the brain, and where signing is not open", async () => {
+    state.context = gate(true, false);
+    api.answers["/signing/availability"] = data({ offered: false });
+    api.answers["/signing-requests"] = data([]);
+    await show(SigningRequestsRoute, "/arkiv/signeringar");
+    expect(await screen.findByText(sv.signing.list_empty_title)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: sv.signing.list_title }),
+    ).toBeTruthy();
+    expect(screen.queryByText(sv.signing.upload_for_signing)).toBeNull();
   });
 });
 

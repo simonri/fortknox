@@ -15,7 +15,7 @@ url,file,module,lines,status,notes
 /arkiv/granska,src/app/(dashboard)/arkiv/granska/page.tsx,arkiv,17,done,apps/web/src/routes/_app/arkiv/granska.tsx
 /arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,done,apps/web/src/routes/_app/arkiv/historik.tsx
 /arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,done,apps/web/src/routes/_app/arkiv/index.tsx
-/arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,todo,
+/arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,done,apps/web/src/routes/_app/arkiv/signeringar.tsx
 /articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,done,apps/web/src/routes/_app/articles/$id.tsx
 /articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,done,assets.delta.01 b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx

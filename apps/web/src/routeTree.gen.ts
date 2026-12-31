@@ -53,6 +53,7 @@ import { Route as SigneraTokenRouteImport } from './routes/signera/$token'
 import { Route as AppArkivIndexRouteImport } from './routes/_app/arkiv/index'
 import { Route as AppArkivGranskaRouteImport } from './routes/_app/arkiv/granska'
 import { Route as AppArkivHistorikRouteImport } from './routes/_app/arkiv/historik'
+import { Route as AppArkivSigneringarRouteImport } from './routes/_app/arkiv/signeringar'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
 import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
@@ -384,6 +385,11 @@ const AppArkivGranskaRoute = AppArkivGranskaRouteImport.update({
 const AppArkivHistorikRoute = AppArkivHistorikRouteImport.update({
   id: '/arkiv/historik',
   path: '/arkiv/historik',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivSigneringarRoute = AppArkivSigneringarRouteImport.update({
+  id: '/arkiv/signeringar',
+  path: '/arkiv/signeringar',
   getParentRoute: () => AppRoute,
 } as any)
 const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
@@ -1022,6 +1028,7 @@ export interface FileRoutesByFullPath {
   '/signera/$token': typeof SigneraTokenRoute
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
+  '/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/articles/$id': typeof AppArticlesIdRoute
   '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1179,6 +1186,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
+  '/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/articles/$id': typeof AppArticlesIdRoute
   '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1339,6 +1347,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/arkiv/granska': typeof AppArkivGranskaRoute
   '/_app/arkiv/historik': typeof AppArkivHistorikRoute
+  '/_app/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/_app/articles/$id': typeof AppArticlesIdRoute
   '/_app/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/_app/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1499,6 +1508,7 @@ export interface FileRouteTypes {
     | '/signera/$token'
     | '/arkiv/granska'
     | '/arkiv/historik'
+    | '/arkiv/signeringar'
     | '/articles/$id'
     | '/bolaget/agarskatt'
     | '/bolaget/aktiebok'
@@ -1656,6 +1666,7 @@ export interface FileRouteTypes {
     | '/'
     | '/arkiv/granska'
     | '/arkiv/historik'
+    | '/arkiv/signeringar'
     | '/articles/$id'
     | '/bolaget/agarskatt'
     | '/bolaget/aktiebok'
@@ -1815,6 +1826,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/arkiv/granska'
     | '/_app/arkiv/historik'
+    | '/_app/arkiv/signeringar'
     | '/_app/articles/$id'
     | '/_app/bolaget/agarskatt'
     | '/_app/bolaget/aktiebok'
@@ -2276,6 +2288,13 @@ declare module '@tanstack/react-router' {
       path: '/arkiv/historik'
       fullPath: '/arkiv/historik'
       preLoaderRoute: typeof AppArkivHistorikRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/signeringar': {
+      id: '/_app/arkiv/signeringar'
+      path: '/arkiv/signeringar'
+      fullPath: '/arkiv/signeringar'
+      preLoaderRoute: typeof AppArkivSigneringarRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/articles/': {
@@ -3160,6 +3179,7 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppArkivGranskaRoute: typeof AppArkivGranskaRoute
   AppArkivHistorikRoute: typeof AppArkivHistorikRoute
+  AppArkivSigneringarRoute: typeof AppArkivSigneringarRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
   AppBolagetAgarskattRoute: typeof AppBolagetAgarskattRoute
   AppBolagetAktiebokRoute: typeof AppBolagetAktiebokRoute
@@ -3258,6 +3278,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppArkivGranskaRoute: AppArkivGranskaRoute,
   AppArkivHistorikRoute: AppArkivHistorikRoute,
+  AppArkivSigneringarRoute: AppArkivSigneringarRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,
   AppBolagetAgarskattRoute: AppBolagetAgarskattRoute,
   AppBolagetAktiebokRoute: AppBolagetAktiebokRoute,
