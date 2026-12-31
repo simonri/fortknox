@@ -5401,8 +5401,8 @@ src/lib/arkiv/__tests__/map.test.ts,test,api,130,arkiv,arkiv.api.02,done,cases 4
 src/lib/arkiv/__tests__/questions.test.ts,test,api,90,arkiv,arkiv.api.02,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
 src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,api,73,arkiv,arkiv.api.03,todo,
 src/lib/arkiv/__tests__/search.test.ts,test,api,85,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
-src/lib/arkiv/__tests__/suggested-type.test.ts,test,api,17,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/untrusted.test.ts,test,api,31,arkiv,arkiv.api.02,todo,
+src/lib/arkiv/__tests__/suggested-type.test.ts,test,api,17,arkiv,arkiv.api.02,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
+src/lib/arkiv/__tests__/untrusted.test.ts,test,api,31,arkiv,arkiv.api.02,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
 src/lib/arkiv/__tests__/usage.test.ts,test,api,80,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_usage.py
 src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,api,79,arkiv,arkiv.api.01,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
 src/lib/arkiv/agreements/__tests__/dates.test.ts,test,api,23,arkiv,arkiv.api.01,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
@@ -5452,9 +5452,9 @@ src/lib/arkiv/list-records.ts,lib,api,231,arkiv,arkiv.api.02,done,services/api/s
 src/lib/arkiv/map.ts,lib,api,273,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/map.py (queries in repository.py)
 src/lib/arkiv/questions.ts,lib,api,112,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/questions.ts: only pages call it; GET /arkiv/review serves its ReviewData
 src/lib/arkiv/refresh-coalescer.ts,lib,api,42,arkiv,arkiv.api.03,todo,
-src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,todo,searchRecords is ported early by arkiv.api.01 (services/api/src/api/arkiv/search.py); searchArchive and countUnreadDocuments remain
-src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,todo,
+src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/search.py (searchRecords ported early by arkiv.api.01; queries in repository.py)
+src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/suggested-type.ts: only DocumentDecision.tsx calls it
+src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,done,ported early by documents.api.05: services/api/src/api/arkiv/untrusted.py
 src/lib/arkiv/usage.ts,lib,api,55,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/usage.py
 src/lib/articles/__tests__/article-commands.test.ts,test,api,181,parties,parties.api.04,done,api/tests/parties/test_article_commands.py; cases 19/19; ported early by parties.delta.01
 src/lib/articles/__tests__/currency-scope.test.ts,test,api,78,parties,parties.api.01,done,apps/web/src/lib/articles/currency-scope.test.ts

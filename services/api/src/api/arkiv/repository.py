@@ -883,6 +883,17 @@ async def search_facts(session: AsyncSession, company_id: UUID | str, query: str
   )
 
 
+async def unread_count(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(
+    session,
+    f"""
+      SELECT count(*) AS n FROM document_attachments
+      WHERE company_id = :c AND admission_state IN ('admitted', 'held') AND pages_read_at IS NULL AND {NOT_STRUCTURED_MIME_SQL}
+    """,
+    {"c": str(company_id)},
+  )
+
+
 async def titled_documents(session: AsyncSession, company_id: UUID, ids: Sequence[Any]) -> Fetched:
   return await _by_ids(
     session, "SELECT id, file_name, doc_type FROM document_attachments WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))", ids, c=company_id

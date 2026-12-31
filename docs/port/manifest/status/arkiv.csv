@@ -49,7 +49,7 @@ files,src/lib/arkiv/flag.ts,done,"ported early by arkiv.api.01: services/api/src
 files,src/lib/arkiv/events.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/events.py
 files,src/lib/arkiv/folders.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/folders.py
 files,src/lib/arkiv/history.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/history.py (queries in repository.py)
-files,src/lib/arkiv/search.ts,todo,searchRecords is ported early by arkiv.api.01 (services/api/src/api/arkiv/search.py); searchArchive and countUnreadDocuments remain
+files,src/lib/arkiv/search.ts,done,services/api/src/api/arkiv/search.py (searchRecords ported early by arkiv.api.01; queries in repository.py)
 files,src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
 tests,src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
 files,src/app/api/arkiv/agreements/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
@@ -201,3 +201,11 @@ stubs,api.arkiv.service.refresh_stale_graphs,done,arkiv.api.02 part 2: api.arkiv
 stubs,api.arkiv.service.audit_one_in,done,arkiv.api.02 part 2: api.arkiv.lint.autonomy
 stubs,api.arkiv.service.settings_mismatches,done,arkiv.api.02 part 2: api.arkiv.lint.checks
 stubs,web:apps/web/src/lib/arkiv/questions.ts,done,"arkiv.api.02 part 2: the port, with FindingKind typed"
+files,src/lib/arkiv/suggested-type.ts,done,apps/web/src/lib/arkiv/suggested-type.ts: only DocumentDecision.tsx calls it
+files,src/lib/arkiv/untrusted.ts,done,ported early by documents.api.05: services/api/src/api/arkiv/untrusted.py
+files,src/lib/arkiv/__tests__/suggested-type.test.ts,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
+files,src/lib/arkiv/__tests__/untrusted.test.ts,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
+tests,src/lib/arkiv/__tests__/suggested-type.test.ts,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
+tests,src/lib/arkiv/__tests__/untrusted.test.ts,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
+stubs,api.arkiv.untrusted,done,arkiv.api.02 part 3: the whole file landed with documents.api.05
+chunks,arkiv.api.02,done,

@@ -2,9 +2,8 @@
 found by page text (best page first, with the matching passage) and by file name (any part of it, so a half-typed word
 or a document nobody has read yet is found too), agreements by title or counterparty, facts by value or by the Swedish
 name of the predicate. Every hit carries a record_ref and, where it was read from a page, the page. Retrieval only: how
-a hit is titled for a person is the route's job.
-
-searchArchive and countUnreadDocuments, the answer an agent or an integration gets, are arkiv.api.02's."""
+a hit is titled for a person is the route's job. search_archive below is the answer an agent or an integration gets
+(gnubok_search_records, GET /documents/search)."""
 
 import math
 from collections.abc import Collection
@@ -14,6 +13,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.arkiv import repository
+from api.arkiv.flag import is_arkiv_brain_enabled
+from api.arkiv.list_records import originals_of
 from api.arkiv.predicates import PREDICATE_LABELS
 from api.common.db_error import db_error
 from api.common.zod import js_trim
@@ -114,3 +115,42 @@ async def search_records(
       )
 
   return items
+
+
+class ArchiveSearchItem(SearchItem):
+  duplicate_of: str | None
+  """On a later copy of a document (the same file or the same text archived again), the earliest one's record_ref
+  (originals_of): a sum counts each document once."""
+
+
+class ArchiveSearch(TypedDict):
+  items: list[ArchiveSearchItem]
+  unread: int
+  """Documents not read yet: their page text is not searched, only their file names."""
+
+
+async def count_unread_documents(session: AsyncSession, company_id: UUID | str) -> int:
+  """Documents not read yet, among the ones search reaches."""
+  counted = await repository.unread_count(session, company_id)
+  if counted.error is not None:
+    raise db_error(counted.error)
+  return counted.rows[0]["n"]
+
+
+async def search_archive(
+  session: AsyncSession, company_id: UUID | str, query: str, *, kinds: Collection[SearchKind] = (), limit: float = SEARCH_LIMIT_DEFAULT
+) -> ArchiveSearch:
+  """The archive searched for an agent or an integration, one answer for both doors (each words its own hint):
+  search_records' hits, a later copy of a document marked with the original it copies, and how many documents are not
+  read yet, so an empty answer from an archive nobody has read yet is not taken for "no such document". Agreements and
+  facts are the brain's interpretations: outside it the documents are the archive, whatever kinds were asked for."""
+  wanted: Collection[SearchKind] = kinds if is_arkiv_brain_enabled(company_id) else ("document",)
+  items = await search_records(session, company_id, query, kinds=wanted, limit=limit)
+  # Each hit counted once (seen 2026-09-25: one invoice archived twice summed twice).
+  hit_ids = list(dict.fromkeys(i["document_id"] for i in items if i["document_id"]))
+  originals = await originals_of(session, company_id, hit_ids) if hit_ids else {}
+  marked: list[ArchiveSearchItem] = []
+  for item in items:
+    original = originals.get(item["document_id"]) if item["document_id"] else None
+    marked.append({**item, "duplicate_of": f"document:{original}" if original else None})
+  return {"items": marked, "unread": await count_unread_documents(session, company_id)}

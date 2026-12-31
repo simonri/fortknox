@@ -273,7 +273,7 @@ agent.web.03,agent,web,6,20,3915,src/components/agent/ApprovalCard.tsx,src/compo
 agent.web.04,agent,web,6,24,3804,src/components/pending-operations/vocabulary.ts,src/components/skills/StartNote.tsx,todo,
 agent.web.05,agent,web,6,9,1454,src/components/skills/StrataField.tsx,src/components/skills/track.ts,todo,
 arkiv.api.01,arkiv,api,6,24,3662,src/app/api/arkiv/agreements/[id]/route.ts,src/lib/arkiv/documents/title.ts,done,
-arkiv.api.02,arkiv,api,6,24,3731,src/lib/arkiv/events.ts,src/lib/arkiv/usage.ts,todo,
+arkiv.api.02,arkiv,api,6,24,3731,src/lib/arkiv/events.ts,src/lib/arkiv/usage.ts,done,
 arkiv.web.01,arkiv,web,6,21,3005,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,src/components/arkiv/useFieldLabel.ts,todo,
 mcp.api.01,mcp,api,6,14,3107,src/app/.well-known/oauth-authorization-server/route.ts,src/extensions/general/mcp-server/arg-guard.ts,todo,
 mcp.api.02,mcp,api,6,15,4071,src/extensions/general/mcp-server/arkiv-tools.ts,src/extensions/general/mcp-server/reconciliation-key-error.ts,todo,

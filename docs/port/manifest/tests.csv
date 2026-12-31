@@ -2103,8 +2103,8 @@ src/lib/arkiv/__tests__/map.test.ts,test,arkiv,4,130,done,cases 4/4: services/ap
 src/lib/arkiv/__tests__/questions.test.ts,test,arkiv,6,90,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
 src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,arkiv,6,73,todo,
 src/lib/arkiv/__tests__/search.test.ts,test,arkiv,6,85,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
-src/lib/arkiv/__tests__/suggested-type.test.ts,test,arkiv,2,17,todo,
-src/lib/arkiv/__tests__/untrusted.test.ts,test,arkiv,3,31,todo,
+src/lib/arkiv/__tests__/suggested-type.test.ts,test,arkiv,2,17,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
+src/lib/arkiv/__tests__/untrusted.test.ts,test,arkiv,3,31,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
 src/lib/arkiv/__tests__/usage.test.ts,test,arkiv,6,80,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_usage.py
 src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,arkiv,6,79,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
 src/lib/arkiv/agreements/__tests__/dates.test.ts,test,arkiv,3,23,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
