@@ -2943,8 +2943,8 @@ src/lib/digital-mailboxes/__tests__/receive.test.ts,test,channels,8,237,done,ser
 src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,channels,6,87,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
 src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
 src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,74,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
-src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,todo,
-src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,
+src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 11/11 (the two accounted#193 event cases added by ledger.delta.02)
 src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,done,services/api/src/api/tests/ledger/test_retag_lock.py + test_retag_service.py; cases 15/15
 src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01

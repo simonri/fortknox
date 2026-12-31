@@ -1,9 +1,6 @@
 """Digital mailboxes (port of src/lib/digital-mailboxes: Kivra and Billo). One module per TS file; the names other modules call are
 re-exported here. Rows and results are dicts with the TS's field names: a digital_mailbox_connections row carries its values as
-PostgREST's JSON did (uuids and timestamps as text).
-
-The sweep (sweep.py) raises PortStub until channels.api.06 lands (PLAN 4.10); the owner replaces the
-body and keeps the signature."""
+PostgREST's JSON did (uuids and timestamps as text)."""
 
 from api.notifications.digital_mailboxes.billo import parse_billo_webhook
 from api.notifications.digital_mailboxes.connect import on_kivra_integration_created, on_kivra_integration_deleted

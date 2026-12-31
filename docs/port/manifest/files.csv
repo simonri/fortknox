@@ -7180,8 +7180,8 @@ src/lib/digital-mailboxes/__tests__/receive.test.ts,test,api,237,channels,channe
 src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,api,87,channels,channels.api.05,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
 src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,api,282,channels,channels.api.06,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
 src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,api,74,channels,channels.api.06,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
-src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,api,63,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,api,251,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,api,63,channels,channels.api.06,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,api,251,channels,channels.api.06,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
 src/lib/digital-mailboxes/billo.ts,lib,api,584,channels,channels.api.05,done,services/api/src/api/notifications/digital_mailboxes/billo.py
 src/lib/digital-mailboxes/company-mailbox.ts,lib,api,155,channels,channels.api.05,done,services/api/src/api/notifications/digital_mailboxes/company_mailbox.py
 src/lib/digital-mailboxes/connect.ts,lib,api,713,channels,channels.api.05,done,services/api/src/api/notifications/digital_mailboxes/connect.py; reads in notifications/repository.py and connections.py; bankIdSignatoryProof is a company_lookup stub
@@ -7192,9 +7192,9 @@ src/lib/digital-mailboxes/kivra.ts,lib,api,633,channels,channels.api.06,done,"se
 src/lib/digital-mailboxes/providers.ts,lib,api,80,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/providers.py
 src/lib/digital-mailboxes/receive.ts,lib,api,301,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/receive.py
 src/lib/digital-mailboxes/sending-not-active.ts,lib,api,112,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/sending_not_active.py
-src/lib/digital-mailboxes/sending-status.ts,lib,api,71,channels,channels.api.06,todo,services/api/src/api/notifications/digital_mailboxes/sending_status.py has DIGITAL_MAILBOX_PROVIDER_NAMES and sendingStateOf (channels.api.06 part 1); activeSendingProviders and the web copy remain
-src/lib/digital-mailboxes/sweep.ts,lib,api,181,channels,channels.api.06,todo,
-src/lib/digital-mailboxes/types.ts,lib,api,192,channels,channels.api.06,todo,
+src/lib/digital-mailboxes/sending-status.ts,lib,api,71,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/sending_status.py (the names and sendingStateOf); activeSendingProviders and fetchActiveSendingProviders run in the browser only; also web: apps/web/src/lib/digital-mailboxes/sending-status.ts
+src/lib/digital-mailboxes/sweep.ts,lib,api,181,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/sweep.py
+src/lib/digital-mailboxes/types.ts,lib,api,192,channels,channels.api.06,done,services/api/src/api/notifications/digital_mailboxes/types.py; also web: apps/web/src/lib/digital-mailboxes/types.ts
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,api,214,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; ledger.delta.02: the two accounted#193 event cases added
 src/lib/dimensions/__tests__/retag-lock.test.ts,test,api,172,ledger,ledger.api.09,done,"services/api/src/api/tests/ledger/test_retag_lock.py (fetchRetagLockFacts on real rows, the grouping cases; the seven retagBlockOf cases live since bookkeeping.delta.26) and test_retag_service.py (the sentence and warning cases, ledger.delta.02)"
 src/lib/dimensions/__tests__/value-events.test.ts,test,api,113,ledger,ledger.api.09,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01

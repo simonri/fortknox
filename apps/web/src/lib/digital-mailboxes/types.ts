@@ -1,5 +1,5 @@
-// Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/types.ts (channels, channels.api.06): the
-// provider ids and their guard only, verbatim, for the Inkorg's mailbox row (documents.api.06). The owner's port replaces it.
+// Web copy of Accounted's src/lib/digital-mailboxes/types.ts (the server's port is
+// api.notifications.digital_mailboxes.types): the provider ids and their guard.
 
 export const DIGITAL_MAILBOX_PROVIDERS = ["kivra", "billo"] as const;
 export type DigitalMailboxProviderId =

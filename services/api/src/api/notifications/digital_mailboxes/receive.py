@@ -29,6 +29,7 @@ from api.integrations.registry import extension_registry
 from api.notifications.digital_mailboxes.connections import Connection, connection_error, update_connection
 from api.notifications.digital_mailboxes.http import DigitalMailboxApiError
 from api.notifications.digital_mailboxes.logs import CallerLog, log_info, log_warning
+from api.notifications.digital_mailboxes.types import MailboxReceiver
 
 # Documents filed per connection per run; the rest wait for the next run.
 MAX_DOCUMENTS_PER_RUN = 25
@@ -76,7 +77,7 @@ def _file_inbox_delivery() -> FileInboxDelivery:
 
 
 async def deliver_mailbox_document(
-  session: AsyncSession, *, connection: Connection, receiver: Any, ref: str, owner_id: str, actor: ArrivalActor, log: CallerLog
+  session: AsyncSession, *, connection: Connection, receiver: MailboxReceiver, ref: str, owner_id: str, actor: ArrivalActor, log: CallerLog
 ) -> DeliveryOutcome:
   """File one mailbox document into the company's Inkorg. Idempotent: a document an arrival already records answers 'already' without a
   call to the provider. A failure leaves nothing of the document in the database, and the session usable."""
@@ -174,7 +175,7 @@ async def _file_document(
 
 
 async def sync_connection(
-  session: AsyncSession, *, connection: Connection, receiver: Any, actor: ArrivalActor, log: CallerLog, max_documents: int = MAX_DOCUMENTS_PER_RUN
+  session: AsyncSession, *, connection: Connection, receiver: MailboxReceiver, actor: ArrivalActor, log: CallerLog, max_documents: int = MAX_DOCUMENTS_PER_RUN
 ) -> dict[str, Any]:
   """Read one connection's mailbox: `{filed, already, noFile, failed, more}`, `more` when more documents wait than one run files. A
   provider or storage failure on one document is logged and counted, and the run goes on; a failure to list is recorded on the

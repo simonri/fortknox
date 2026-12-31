@@ -341,4 +341,17 @@ env,KIVRA_CLIENT_SECRET,done,FORTKNOX_KIVRA_CLIENT_SECRET (services/api/src/api/
 env,KIVRA_PARTNER_CLIENT_ID,done,FORTKNOX_KIVRA_PARTNER_CLIENT_ID (services/api/src/api/settings.py)
 env,KIVRA_PARTNER_CLIENT_SECRET,done,FORTKNOX_KIVRA_PARTNER_CLIENT_SECRET (services/api/src/api/settings.py)
 env,KIVRA_ONBOARDING_URL,done,FORTKNOX_KIVRA_ONBOARDING_URL (services/api/src/api/settings.py)
-files,src/lib/digital-mailboxes/sending-status.ts,todo,services/api/src/api/notifications/digital_mailboxes/sending_status.py has DIGITAL_MAILBOX_PROVIDER_NAMES and sendingStateOf (channels.api.06 part 1); activeSendingProviders and the web copy remain
+files,src/lib/digital-mailboxes/sending-status.ts,done,services/api/src/api/notifications/digital_mailboxes/sending_status.py (the names and sendingStateOf); activeSendingProviders and fetchActiveSendingProviders run in the browser only; also web: apps/web/src/lib/digital-mailboxes/sending-status.ts
+files,src/lib/digital-mailboxes/sweep.ts,done,services/api/src/api/notifications/digital_mailboxes/sweep.py
+files,src/lib/digital-mailboxes/types.ts,done,services/api/src/api/notifications/digital_mailboxes/types.py; also web: apps/web/src/lib/digital-mailboxes/types.ts
+files,src/lib/digital-mailboxes/__tests__/sending-status.test.ts,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+tests,src/lib/digital-mailboxes/__tests__/sending-status.test.ts,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+files,src/lib/digital-mailboxes/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
+tests,src/lib/digital-mailboxes/__tests__/sweep.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
+stubs,api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,done,ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts DIGITAL_MAILBOX_PROVIDER_NAMES,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts fetchActiveSendingProviders,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/types.ts,done,the web copy stays; the source is ported by channels.api.06
+stubs,web:apps/web/src/components/inkorg/AddMailboxDialog.tsx digital-mailboxes routes,done,the routes are ported by channels.api.05 (services/api/src/api/notifications/endpoints.py)
+chunks,channels.api.06,done,

@@ -473,7 +473,7 @@ vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/rev
 vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02
 billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,src/lib/usage/summary.ts,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,done,
-channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,todo,
+channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,done,
 channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,scripts/digital-mailboxes/probe.ts,todo,
 company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,todo,
 corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,done,part 1 and part 2; fix round: signer-door database errors and the blank person email

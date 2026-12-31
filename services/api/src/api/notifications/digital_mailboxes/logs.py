@@ -21,3 +21,10 @@ def log_warning(log: CallerLog, message: str, **fields: Any) -> None:
     log.warn(message, fields)
   else:
     log.warning(message, **fields)
+
+
+def log_error(log: CallerLog, message: str, **fields: Any) -> None:
+  if isinstance(log, ported_logger.Logger):
+    log.error(message, fields)
+  else:
+    log.error(message, **fields)
