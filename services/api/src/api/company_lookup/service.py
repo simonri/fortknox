@@ -9,16 +9,8 @@ from api.common.invariants.org_number import org_number_key, registration_number
 from api.common.port_stub import PortStub
 from api.company_lookup.own_firm import offerable_search_hits as offerable_search_hits
 from api.company_lookup.own_firm import own_personal_number_hash as own_personal_number_hash
-
-# src/lib/company-lookup/types.ts COMPANY_SUGGEST_MAX (stub value copied verbatim): rows the picker shows.
-COMPANY_SUGGEST_MAX = 6
-
-
-def to_company_suggestion(candidate: Any) -> dict[str, Any]:
-  """src/lib/company-lookup/scb-suggestion.ts toCompanySuggestion: {orgNumber, name, city, legalEntityType, active},
-  the SCB legal form code mapped to the TIC vocabulary (49 AB, 10 EF, 61 Ideell förening, ...) or None."""
-  raise PortStub("src/lib/company-lookup/scb-suggestion.ts:toCompanySuggestion")
-
+from api.company_lookup.scb_suggestion import to_company_suggestion as to_company_suggestion
+from api.company_lookup.types import COMPANY_SUGGEST_MAX as COMPANY_SUGGEST_MAX
 
 # src/lib/company-lookup/engagements.ts, ported ahead of company_lookup by tenancy.delta.01 (POST /select-company calls
 # it on every request, so a raising stub would break "Lägg till företag"). TIC's companyStatus values for a company

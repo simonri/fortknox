@@ -2810,13 +2810,13 @@ src/lib/company/__tests__/switch-client.test.ts,test,tenancy,11,172,done,"new at
 src/lib/company/__tests__/tab-guard.test.ts,test,tenancy,48,465,done,"delta b0b481b9d..f55bc8614: +198/-2; apps/web/src/lib/company/tab-guard.test.ts (vitest, copied at the pin); the 5 shouldRefuseForTabCompany cases also in services/api/src/api/tests/tenancy/test_tab_guard_server.py; cases 48/48"
 src/lib/company/__tests__/tic-refresh.test.ts,test,tenancy,11,156,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_tic_refresh_outcomes.py; cases 11/11
 src/lib/company-lookup/__tests__/engagements.test.ts,test,company_lookup,15,147,todo,
-src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,company_lookup,17,157,todo,
-src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,company_lookup,15,169,todo,
-src/lib/company-lookup/__tests__/fetch-company-search.test.ts,test,company_lookup,11,108,todo,
-src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,test,company_lookup,6,74,todo,
-src/lib/company-lookup/__tests__/normalize-org-number.test.ts,test,company_lookup,6,43,todo,
+src/lib/company-lookup/__tests__/entity-type-map.test.ts,test,company_lookup,17,157,done,services/api/src/api/tests/company_lookup/test_entity_type_map.py; cases 17/17; also web: apps/web/src/lib/company-lookup/entity-type-map.test.ts
+src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,company_lookup,15,169,done,"apps/web/src/lib/company-lookup/fetch-company-lookup.test.ts; cases 15/15, plus the bearer token"
+src/lib/company-lookup/__tests__/fetch-company-search.test.ts,test,company_lookup,11,108,done,apps/web/src/lib/company-lookup/fetch-company-search.test.ts; cases 11/11
+src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,test,company_lookup,6,74,done,apps/web/src/lib/company-lookup/fetch-company-suggestions.test.ts; cases 6/6
+src/lib/company-lookup/__tests__/normalize-org-number.test.ts,test,company_lookup,6,43,done,services/api/src/api/tests/company_lookup/test_normalize_org_number.py; cases 6/6
 src/lib/company-lookup/__tests__/own-firm.test.ts,test,company_lookup,13,145,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
-src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,company_lookup,3,44,todo,
+src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,company_lookup,3,44,done,services/api/src/api/tests/company_lookup/test_scb_suggestion.py; cases 3/3
 src/lib/company-lookup/__tests__/signatory.test.ts,test,company_lookup,9,86,todo,
 src/lib/composition/__tests__/assistant-reads.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2
 src/lib/composition/__tests__/bank-line-suggestions.test.ts,test,platform,5,91,done,services/api/src/api/tests/platform/test_composition_block_answers.py; cases 5/5 (3 needs_stub)

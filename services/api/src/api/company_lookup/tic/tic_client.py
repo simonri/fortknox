@@ -15,7 +15,17 @@ from api.common.invariants.org_number import swedish_number_kind
 from api.common.js_error import error_message
 from api.common.zod import compile_js_regex, js_trim
 from api.company_lookup.tic.lens_status import is_lens_document_ceased
-from api.company_lookup.tic.tic_types import TICAPIError
+from api.company_lookup.tic.tic_types import (
+  TICAPIError,
+  TICBeneficialOwnerNotificationRaw,
+  TICCompanyDocument,
+  TICCompanyResponse,
+  TICCompanyStatusEntry,
+  TICDocument,
+  TICFiscalYear,
+  TICPayrollSummary,
+  TICRepresentatives,
+)
 from api.company_lookup.tic_budget.budget import reserve_tic_call
 from api.company_lookup.tic_budget.cache import read_tic_response_cache, write_tic_response_cache
 from api.company_lookup.tic_budget.proxy import tic_proxy_headers
@@ -105,13 +115,13 @@ def _lens_query_number(cleaned: str) -> str:
   return expand_personnummer_to_12(cleaned) or cleaned
 
 
-def _documents(data: Any) -> list[dict[str, Any]]:
+def _documents(data: TICCompanyResponse | None) -> list[TICCompanyDocument]:
   if not data or data.get("found") == 0:
     return []
   return [document for hit in data.get("hits") or [] if (document := hit.get("document"))]
 
 
-async def search_company_by_org_number(org_number: str, *, purpose: str | None = None, subject: str | None = None) -> dict[str, Any] | None:
+async def search_company_by_org_number(org_number: str, *, purpose: str | None = None, subject: str | None = None) -> TICCompanyDocument | None:
   """The company's Lens document, or None.
 
   The search is typo-tolerant: a number that is not in the index comes back as the closest lookalike, an unrelated company. A hit is only
@@ -119,7 +129,7 @@ async def search_company_by_org_number(org_number: str, *, purpose: str | None =
   cleaned = _SEPARATORS.sub("", org_number)
   data = await tic_api_fetch(f"/search-public/companies?q={_lens_query_number(cleaned)}&query_by=registrationNumber", purpose=purpose, subject=subject)
 
-  def related(document: dict[str, Any]) -> bool:
+  def related(document: TICCompanyDocument) -> bool:
     returned = _SEPARATORS.sub("", document.get("registrationNumber") or "")
     if not returned:
       return False
@@ -131,13 +141,13 @@ async def search_company_by_org_number(org_number: str, *, purpose: str | None =
   return _preferred_registration([document for document in _documents(data) if related(document)])
 
 
-def _preferred_registration(docs: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _preferred_registration(docs: list[TICCompanyDocument]) -> TICCompanyDocument | None:
   """A person can register an enskild firma more than once, and Lens holds one document per registration, ranked by text relevance. An active
   registration beats a ceased one, and among equals the most recently registered wins, the first one on a tie."""
   return max(docs, key=lambda doc: (not is_lens_document_ceased(doc), doc.get("registrationDate") or 0), default=None)
 
 
-async def search_companies_by_name(query: str, limit: int = 5, *, purpose: str | None = None, subject: str | None = None) -> list[dict[str, Any]]:
+async def search_companies_by_name(query: str, limit: int = 5, *, purpose: str | None = None, subject: str | None = None) -> list[TICCompanyDocument]:
   """Free-text search by name: at most `limit` documents, best first. They have the shape of an org-number hit, so a picked one never costs
   a second Lens call."""
   trimmed = js_trim(query)
@@ -149,30 +159,30 @@ async def search_companies_by_name(query: str, limit: int = 5, *, purpose: str |
   return [document for document in _documents(data) if document.get("registrationNumber")][:limit]
 
 
-async def get_company_documents(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[dict[str, Any]] | None:
+async def get_company_documents(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[TICDocument] | None:
   """Every document the company has filed; `type == 'annualReport'` picks the annual reports."""
   return await tic_api_fetch(f"/companies/{company_id}/documents", purpose=purpose, subject=subject)
 
 
-async def get_fiscal_years(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[dict[str, Any]] | None:
+async def get_fiscal_years(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[TICFiscalYear] | None:
   return await tic_api_fetch(f"/companies/{company_id}/fiscal-years", purpose=purpose, subject=subject)
 
 
-async def get_payrolls(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> dict[str, Any] | None:
+async def get_payrolls(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> TICPayrollSummary | None:
   """`payroll2` is the per-period breakdown, `payrolls` Skatteverket's older MOMS/AG totals."""
   return await tic_api_fetch(f"/companies/{company_id}/payrolls", purpose=purpose, subject=subject)
 
 
-async def get_representatives(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> dict[str, Any] | None:
+async def get_representatives(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> TICRepresentatives | None:
   """Board, CEO and auditor: `representativeInformation` (the board's counts) and `representatives` (the people)."""
   return await tic_api_fetch(f"/companies/{company_id}/representatives", purpose=purpose, subject=subject)
 
 
-async def get_company_status(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[dict[str, Any]] | None:
+async def get_company_status(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[TICCompanyStatusEntry] | None:
   """Current and historical status entries (active, in liquidation, struck off)."""
   return await tic_api_fetch(f"/companies/{company_id}/status", purpose=purpose, subject=subject)
 
 
-async def get_beneficial_owners(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[dict[str, Any]] | None:
+async def get_beneficial_owners(company_id: int, *, purpose: str | None = None, subject: str | None = None) -> list[TICBeneficialOwnerNotificationRaw] | None:
   """Bolagsverket's notifications of verklig huvudman (Lag 2017:631), current and historic."""
   return await tic_api_fetch(f"/companies/{company_id}/beneficial-owners", purpose=purpose, subject=subject)

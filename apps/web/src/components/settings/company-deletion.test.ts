@@ -7,7 +7,7 @@ import {
   afterCompanyDeleteHref,
 } from "@/components/settings/company-deletion";
 import { ACCOUNT_DELETION_HREF } from "@/lib/company/no-company-routes";
-import type { EnrichmentCompanyRole } from "@/lib/company-lookup/engagements";
+import type { EnrichmentCompanyRole } from "@/lib/company-lookup/types";
 
 /**
  * Port of Accounted's src/components/settings/__tests__/company-deletion.test.ts (tenancy.web.08).

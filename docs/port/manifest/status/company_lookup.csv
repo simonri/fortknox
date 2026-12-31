@@ -44,7 +44,7 @@ files,src/extensions/general/tic/lib/bankid-pending.ts,done,services/api/src/api
 files,src/extensions/general/tic/lib/bankid-types.ts,done,services/api/src/api/company_lookup/tic/bankid_types.py
 files,src/lib/company-lookup/own-firm.ts,done,"services/api/src/api/company_lookup/own_firm.py, ported early by company_lookup.api.02 (index.ts and the stubs of /company/search need it)"
 files,src/lib/company-lookup/__tests__/own-firm.test.ts,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
-files,src/lib/company-lookup/entity-type-map.ts,todo,mapEntityType ported early by company_lookup.api.02 at services/api/src/api/company_lookup/entity_type_map.py; the rest and the tests are company_lookup.api.03's
+files,src/lib/company-lookup/entity-type-map.ts,done,services/api/src/api/company_lookup/entity_type_map.py; also web: apps/web/src/lib/company-lookup/entity-type-map.ts
 stubs,api.company_lookup.bankid.link_bankid_identity,done,implemented as services/api/src/api/company_lookup/tic/bankid_routes.py link (signed-in user's own row) and complete (the pending row of the account it created)
 stubs,api.company_lookup.service.own_personal_number_hash,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
 stubs,api.company_lookup.service.offerable_search_hits,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
@@ -92,3 +92,27 @@ stubs,api.company_lookup.tic.lookup.lookup_company_outcome,done,services/api/src
 stubs,api.company_lookup.tic.lookup.search_companies_for_lookup,done,services/api/src/api/company_lookup/tic/lookup.py
 stubs,api.company_lookup.tic.extension service fetchCompanyProfile,done,services/api/src/api/company_lookup/tic/extension.py fetch_company_profile
 chunks,company_lookup.api.02,done,
+files,src/extensions/general/tic/lib/tic-types.ts,done,"services/api/src/api/company_lookup/tic/tic_types.py (TypedDicts in the wire's keys), typing tic_client.py, lookup.py and profile.py"
+files,src/extensions/general/tic/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS; the env vars are settings TIC_* (company_lookup.api.02)
+files,src/lib/company-lookup/fetch-company-lookup.ts,done,apps/web/src/lib/company-lookup/fetch-company-lookup.ts (browser code; calls the API origin with the bearer token)
+files,src/lib/company-lookup/normalize-org-number.ts,done,a re-export: callers import api.common.invariants.org_number.normalize_org_number; web: apps/web/src/lib/invariants/org-number.ts
+files,src/lib/company-lookup/scb-suggestion.ts,done,"services/api/src/api/company_lookup/scb_suggestion.py, re-exported by service.py"
+files,src/lib/company-lookup/types.ts,done,services/api/src/api/company_lookup/types.py; also web: apps/web/src/lib/company-lookup/types.ts
+files,src/lib/company-lookup/__tests__/entity-type-map.test.ts,done,services/api/src/api/tests/company_lookup/test_entity_type_map.py; cases 17/17; also web: apps/web/src/lib/company-lookup/entity-type-map.test.ts
+tests,src/lib/company-lookup/__tests__/entity-type-map.test.ts,done,services/api/src/api/tests/company_lookup/test_entity_type_map.py; cases 17/17; also web: apps/web/src/lib/company-lookup/entity-type-map.test.ts
+files,src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,done,"apps/web/src/lib/company-lookup/fetch-company-lookup.test.ts; cases 15/15, plus the bearer token"
+tests,src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,done,"apps/web/src/lib/company-lookup/fetch-company-lookup.test.ts; cases 15/15, plus the bearer token"
+files,src/lib/company-lookup/__tests__/fetch-company-search.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-search.test.ts; cases 11/11
+tests,src/lib/company-lookup/__tests__/fetch-company-search.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-search.test.ts; cases 11/11
+files,src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-suggestions.test.ts; cases 6/6
+tests,src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-suggestions.test.ts; cases 6/6
+files,src/lib/company-lookup/__tests__/normalize-org-number.test.ts,done,services/api/src/api/tests/company_lookup/test_normalize_org_number.py; cases 6/6
+tests,src/lib/company-lookup/__tests__/normalize-org-number.test.ts,done,services/api/src/api/tests/company_lookup/test_normalize_org_number.py; cases 6/6
+files,src/lib/company-lookup/__tests__/scb-suggestion.test.ts,done,services/api/src/api/tests/company_lookup/test_scb_suggestion.py; cases 3/3
+tests,src/lib/company-lookup/__tests__/scb-suggestion.test.ts,done,services/api/src/api/tests/company_lookup/test_scb_suggestion.py; cases 3/3
+stubs,api.company_lookup.service.to_company_suggestion,done,"services/api/src/api/company_lookup/scb_suggestion.py, re-exported by service.py; the three needs_stub cases of tests/tenancy/test_company_routes.py run"
+stubs,api.company_lookup.service.COMPANY_SUGGEST_MAX,done,"services/api/src/api/company_lookup/types.py, re-exported by service.py"
+stubs,web:apps/web/src/lib/company-lookup/fetch-company-lookup.ts,done,the port replaces the stub
+stubs,web:apps/web/src/lib/company-lookup/types.ts,done,the port replaces the stub
+stubs,web:apps/web/src/lib/company-lookup/entity-type-map.ts,done,the whole file is ported
+chunks,company_lookup.api.03,done,

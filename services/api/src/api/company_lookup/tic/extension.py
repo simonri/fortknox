@@ -6,7 +6,7 @@ answers as it does with the integration off."""
 import json
 import re
 from collections.abc import Sequence
-from typing import Any, Final
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,8 +23,9 @@ from api.company_lookup.service import addable_engagements
 from api.company_lookup.tic import bankid_routes, lookup
 from api.company_lookup.tic.profile import build_company_profile
 from api.company_lookup.tic.repository import BankIdRepository
-from api.company_lookup.tic.tic_types import TICAPIError
+from api.company_lookup.tic.tic_types import TICAPIError, TICCompanyProfile
 from api.company_lookup.tic_budget.budget import to_tic_call_purpose
+from api.company_lookup.types import COMPANY_SEARCH_MIN_CHARS, LOOKUP_COMPANY_SERVICE, RegistryHint, RegistryLookupOutcome
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
 from api.parties.registry_name import display_name_from_registry
 from api.parties.registry_summary import registry_summary
@@ -32,10 +33,6 @@ from api.parties.scb.client import create_scb_client
 from api.parties.scb.config import is_scb_configured, scb_config_from_env
 
 log = create_logger("tic")
-
-# src/lib/company-lookup/types.ts
-LOOKUP_COMPANY_SERVICE: Final = "lookupCompanyByOrgNumber"
-COMPANY_SEARCH_MIN_CHARS: Final = 3
 
 _ORG_NUMBER_SEPARATORS = re.compile(r"[\s-]")
 
@@ -63,7 +60,7 @@ def _tic_failure(error: Exception, route: str, asked: str, fallback: str) -> Res
   return _error(message, status)
 
 
-async def _registry_hint_from_scb(session: AsyncSession, org_number: str) -> dict[str, Any] | None:
+async def _registry_hint_from_scb(session: AsyncSession, org_number: str) -> RegistryHint | None:
   """SCB's answer for an org number TIC did not know, as a RegistryHint. None when SCB is not configured here, the number is a personnummer
   (SCB lists only juridiska personer), SCB has no row, or the call failed: the miss stands either way."""
   if not is_scb_configured() or not is_legal_person_org_number(org_number):
@@ -135,12 +132,12 @@ async def _search(request: Request, _ctx: ExtensionContext | None) -> Response:
     return _tic_failure(error, "search", query, "Failed to search companies")
 
 
-async def lookup_company(org_number: str, charge: dict[str, Any] | None = None) -> dict[str, Any]:
+async def lookup_company(org_number: str, charge: dict[str, Any] | None = None) -> RegistryLookupOutcome:
   """LOOKUP_COMPANY_SERVICE: the organisationsnummer lookup the v1 API serves."""
   return await lookup.lookup_company_outcome(org_number, charge)
 
 
-async def fetch_company_profile(org_number: str, opts: dict[str, Any] | None = None) -> dict[str, Any] | None:
+async def fetch_company_profile(org_number: str, opts: dict[str, Any] | None = None) -> TICCompanyProfile | None:
   """The profile behind the company snapshot. `opts["purpose"]` is what its Lens calls are charged to."""
   purpose = (opts or {}).get("purpose")
   return await build_company_profile(org_number, purpose=None if purpose is None else to_tic_call_purpose(purpose))
