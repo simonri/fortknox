@@ -3470,6 +3470,23 @@ export type ManifestResponses = {
   200: unknown;
 };
 
+export type SupportContactData = {
+  body: {
+    subject?: string;
+    message: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/support/contact";
+};
+
+export type SupportContactResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type AccountBalancesData = {
   body?: never;
   path?: never;

@@ -2299,6 +2299,8 @@ import type {
   SupplierLedgerSupplierInvoicesResponses,
   SupplierLedgerXlsxData,
   SupplierLedgerXlsxResponses,
+  SupportContactData,
+  SupportContactResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   SwitchPackageData,
@@ -5608,6 +5610,27 @@ export const manifest = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<ManifestResponses, unknown, ThrowOnError>({
     url: "/manifest.webmanifest",
     ...options,
+  });
+
+/**
+ * Mail a message, with any attachments, to support
+ *
+ * JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.
+ */
+export const supportContact = <ThrowOnError extends boolean = false>(
+  options: Options<SupportContactData, ThrowOnError>,
+): RequestResult<SupportContactResponses, unknown, ThrowOnError> =>
+  (options.client ?? client).post<
+    SupportContactResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/support/contact",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

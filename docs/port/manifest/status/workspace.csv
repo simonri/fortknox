@@ -4,3 +4,25 @@ files,tests/pg/support-remove-undone-sie-import.pg.test.ts,done,"services/api/sr
 tests,tests/pg/support-remove-undone-sie-import.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 db_objects,function:support_remove_undone_sie_import,done,"disposition=python_service an RPC run by support (EXECUTE for the service role only) that calls fiscal_year_reset_snapshot, already a Python port (bookkeeping/fiscal_year_reset_rpc.py), so keeping it in SQL would need a second SQL definition of that rule (unlike cleanup_sandbox_user, kept SQL because the kept guards name it and it calls only SQL); services/api/src/api/bookkeeping/support_sie_removal.py behind api.bookkeeping.engine.support_remove_undone_sie_import, flags through sanctioned(support_sie_removal=, support_sie_renumber=); operator path: uv run python -m api.cli bookkeeping support-remove-undone-sie-import (dry run unless --commit); no TS caller at the pin; the readers of job_result.support_removal are import_export.api.01 (src/app/api/import/sie/route.ts), import_export.web.04 (SIEImportHistory.tsx) and reports.api.03 (behandlingshistorik.ts); services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py"
 chunks,workspace.script.01,dropped,every file deleted upstream at f55bc8614
+files,src/app/(dashboard)/hem-reads.ts,done,"services/api/src/api/workspace/hem_reads.py HemReads (one per request, each read memoized with its error; the Hem islands of workspace.web call it through their API reads); services/api/src/api/tests/workspace/test_hem_reads.py"
+files,src/app/api/support/contact/route.ts,done,services/api/src/api/workspace/endpoints.py POST /support/contact + support_contact.py
+files,src/app/api/support/contact/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15
+files,src/lib/support/__tests__/attachments.test.ts,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+files,src/lib/support/__tests__/conversations.test.ts,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+files,src/lib/support/__tests__/draft.test.ts,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+files,src/lib/support/__tests__/submit-feedback.test.ts,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
+files,src/lib/support/attachments.ts,done,services/api/src/api/workspace/support_attachments.py; also web: apps/web/src/lib/support/attachments.ts
+files,src/lib/support/conversations.ts,done,browser code: apps/web/src/lib/support/conversations.ts
+files,src/lib/support/draft.ts,done,browser code: apps/web/src/lib/support/draft.ts
+files,src/lib/support/submit-feedback.ts,done,browser code: apps/web/src/lib/support/submit-feedback.ts (through apiFetch)
+tests,src/app/api/support/contact/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15
+tests,src/lib/support/__tests__/attachments.test.ts,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+tests,src/lib/support/__tests__/conversations.test.ts,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+tests,src/lib/support/__tests__/draft.test.ts,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+tests,src/lib/support/__tests__/submit-feedback.test.ts,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
+routes,src/app/api/support/contact/route.ts,done,services/api/src/api/workspace/endpoints.py POST /support/contact
+stubs,web:apps/web/src/lib/support/attachments.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/conversations.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/draft.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/submit-feedback.ts,done,implemented by workspace.api.01
+chunks,workspace.api.01,done,all rows closed

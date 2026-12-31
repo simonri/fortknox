@@ -1,7 +1,6 @@
 // Accounted's src/components/ui/support-link.tsx (web_shell.web.03, brought to f55bc8614 by web_shell.delta.02). The
-// support libraries it reads are workspace's (src/lib/support/*, components/support/*) and documents' (image
-// shrinking), stubbed in apps/web until those modules land: with conversations unavailable and the assistant off the
-// dialog is the mail form, Accounted's own path for an install without PostHog.
+// support assistant's parts (components/support/*, lib/support/assistant-handoff, dock) and documents' image shrinking
+// are stubbed in apps/web until their chunks land. Without PostHog the dialog is the mail form, as in Accounted.
 
 import { Button } from "@fortknox/ui/components/button";
 import {

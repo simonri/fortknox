@@ -117,6 +117,7 @@ from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
 from api.webhooks.endpoints import router as webhooks_router
 from api.webshop_orders.endpoints import router as webshop_orders_router
 from api.woocommerce.endpoints import router as woocommerce_router
+from api.workspace.endpoints import router as workspace_router
 from api.zettle.endpoints import router as zettle_router
 
 # The auth session gate's /api branch (src/lib/supabase/middleware.ts) runs in front of every route here.
@@ -144,6 +145,7 @@ router.include_router(webhooks_router)
 router.include_router(webhooks_api_v1_alias)
 router.include_router(integrations_router)
 router.include_router(web_shell_router)
+router.include_router(workspace_router)
 router.include_router(accounts_router)
 router.include_router(dimensions_router)
 router.include_router(currency_router)

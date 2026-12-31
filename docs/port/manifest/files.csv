@@ -123,7 +123,7 @@ src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,6,integrations_core,in
 src/app/(dashboard)/extensions/page.tsx,page,web,28,integrations_core,integrations_core.web.01,done,"delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/index.tsx (one list: getAllExtensions over GET /extensions/catalog, apps/web/src/lib/extensions/catalog.ts; PageHeader parent waits on web_shell, FOLLOWUPS)"
 src/app/(dashboard)/help/page.tsx,page,web,428,public_api,public_api.web.01,todo,
 src/app/(dashboard)/hem-first-thing-section.tsx,component,web,155,workspace,workspace.web.02,todo,
-src/app/(dashboard)/hem-reads.ts,lib,api,34,workspace,workspace.api.01,todo,
+src/app/(dashboard)/hem-reads.ts,lib,api,34,workspace,workspace.api.01,done,"services/api/src/api/workspace/hem_reads.py HemReads (one per request, each read memoized with its error; the Hem islands of workspace.web call it through their API reads); services/api/src/api/tests/workspace/test_hem_reads.py"
 src/app/(dashboard)/hem-sections.tsx,component,web,529,workspace,workspace.web.01,todo,
 src/app/(dashboard)/import/page.tsx,page,web,2396,import_export,import_export.web.01,done,"apps/web/src/routes/_app/import.tsx: every wizard of the page in the route file. The step components of web.02 to web.06 are throwing stubs with their props (stubs/import_export.csv); no Accounted test renders the page, so -import-route.test.tsx (33 cases) pins its requests, steps and deep links"
 src/app/(dashboard)/inkorg/loading.tsx,layout,web,28,documents,documents.web.01,done,"apps/web/src/components/inkorg/InkorgLoading.tsx, the pendingComponent of apps/web/src/routes/_app/inkorg.tsx"
@@ -1844,8 +1844,8 @@ src/app/api/suppliers/__tests__/route.test.ts,test,api,84,parties,parties.api.01
 src/app/api/suppliers/route.ts,route,api,69,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers); at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 src/app/api/support/ask/__tests__/route.test.ts,test,api,325,workspace,workspace.api.02,todo,
 src/app/api/support/ask/route.ts,route,api,193,workspace,workspace.api.02,todo,
-src/app/api/support/contact/__tests__/route.test.ts,test,api,239,workspace,workspace.api.01,todo,
-src/app/api/support/contact/route.ts,route,api,189,workspace,workspace.api.01,todo,
+src/app/api/support/contact/__tests__/route.test.ts,test,api,239,workspace,workspace.api.01,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15
+src/app/api/support/contact/route.ts,route,api,189,workspace,workspace.api.01,done,services/api/src/api/workspace/endpoints.py POST /support/contact + support_contact.py
 src/app/api/tax-assessment-notices/[id]/route.ts,route,api,146,tax,tax.api.01,done,services/api/src/api/tax/assessment_notice_endpoints.py update_notice
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,api,164,tax,tax.api.01,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py
 src/app/api/tax-assessment-notices/route.ts,route,api,126,tax,tax.api.01,done,services/api/src/api/tax/assessment_notice_endpoints.py
@@ -10642,19 +10642,19 @@ src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,delt
 src/lib/suppliers/supplier-record.ts,lib,api,81,parties,parties.api.04,done,services/api/src/api/suppliers/record.py
 src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,done,"services/api/src/api/suppliers/commands.py (update_supplier, SUPPLIER_COLUMNS); its SupplierRecordSchema is supplier-record.ts's; ported early by parties.delta.02"
 src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,todo,
-src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
-src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,todo,
+src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
 src/lib/support/__tests__/dock.test.ts,test,api,87,workspace,workspace.web.02,todo,
-src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,todo,
-src/lib/support/__tests__/submit-feedback.test.ts,test,api,451,workspace,workspace.api.01,todo,
+src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+src/lib/support/__tests__/submit-feedback.test.ts,test,api,451,workspace,workspace.api.01,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
 src/lib/support/assistant-handoff.ts,lib,api,86,workspace,workspace.api.02,todo,
 src/lib/support/assistant-session.ts,lib,api,43,workspace,workspace.api.02,todo,
 src/lib/support/assistant-stream.ts,lib,api,80,workspace,workspace.api.02,todo,
-src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,todo,
-src/lib/support/conversations.ts,lib,api,287,workspace,workspace.api.01,todo,
+src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,done,services/api/src/api/workspace/support_attachments.py; also web: apps/web/src/lib/support/attachments.ts
+src/lib/support/conversations.ts,lib,api,287,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/conversations.ts
 src/lib/support/dock.ts,lib,web,82,workspace,workspace.web.02,todo,
-src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,todo,
-src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,todo,
+src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/draft.ts
+src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/submit-feedback.ts (through apiFetch)
 src/lib/support.ts,lib,api,13,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/common/support.py (FORTKNOX_SUPPORT_RECIPIENT_EMAIL, else companies.get_branding (tenancy stub)) (comment-only change at f55bc8614: the lazy resolution the Python already has)"
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,api,25,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
 src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,api,63,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4

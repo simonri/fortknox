@@ -935,6 +935,7 @@ import {
   supplierLedgerPdf,
   supplierLedgerSupplierInvoices,
   supplierLedgerXlsx,
+  supportContact,
   switchActiveCompany,
   switchPackage,
   switchProgress,
@@ -2422,6 +2423,7 @@ import type {
   SupplierLedgerSupplierInvoicesData,
   SupplierLedgerSupplierInvoicesError,
   SupplierLedgerXlsxData,
+  SupportContactData,
   SwitchActiveCompanyData,
   SwitchPackageData,
   SwitchPackageError,
@@ -7494,6 +7496,31 @@ export const manifestOptions = (options?: Options<ManifestData>) =>
     },
     queryKey: manifestQueryKey(options),
   });
+
+/**
+ * Mail a message, with any attachments, to support
+ *
+ * JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.
+ */
+export const supportContactMutation = (
+  options?: Partial<Options<SupportContactData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SupportContactData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SupportContactData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await supportContact({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const accountBalancesQueryKey = (
   options?: Options<AccountBalancesData>,

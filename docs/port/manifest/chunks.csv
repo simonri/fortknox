@@ -308,7 +308,7 @@ public_api.package.07,public_api,package,6,2,4674,skills/accounted-api/reference
 public_api.package.08,public_api,package,6,1,1940,skills/accounted-api/references/salary-runs.md,skills/accounted-api/references/salary-runs.md,todo,
 public_api.package.09,public_api,package,6,7,5364,skills/accounted-api/references/suppliers.md,skills/openapi-to-skill/scripts/openapi-inventory.d.mts,todo,
 public_api.package.10,public_api,package,6,1,485,skills/openapi-to-skill/scripts/openapi-inventory.mjs,skills/openapi-to-skill/scripts/openapi-inventory.mjs,todo,
-workspace.api.01,workspace,api,6,6,862,src/app/(dashboard)/hem-reads.ts,src/lib/support/submit-feedback.ts,todo,
+workspace.api.01,workspace,api,6,6,862,src/app/(dashboard)/hem-reads.ts,src/lib/support/submit-feedback.ts,done,all rows closed
 workspace.script.01,workspace,script,6,1,200,scripts/support/unlink-bankid.ts,scripts/support/unlink-bankid.ts,dropped,every file deleted upstream at f55bc8614
 workspace.web.01,workspace,web,6,7,1859,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,src/components/support/SupportDialogHost.tsx,todo,
 agent.tests.01,agent,tests,6,13,2065,tests/pg/agent-atom-registry.pg.test.ts,tests/pg/tax-assessment-notices.pg.test.ts,todo,

@@ -736,7 +736,7 @@ src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,d
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
-src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,todo,
+src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
 src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
@@ -4626,11 +4626,11 @@ src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,s
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
 src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,todo,
-src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
-src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,todo,
+src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
 src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
-src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,
-src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,todo,
+src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
 src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,tax,4,63,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
 src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1

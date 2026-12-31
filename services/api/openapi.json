@@ -5270,6 +5270,70 @@
         }
       }
     },
+    "/support/contact": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Mail a message, with any attachments, to support",
+        "description": "JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.",
+        "operationId": "support_contact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "message"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "message"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/bookkeeping/account-balances": {
       "get": {
         "tags": [
