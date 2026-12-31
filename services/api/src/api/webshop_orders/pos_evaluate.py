@@ -15,13 +15,15 @@ Negative amounts (a day with more refunds than sales on some line) swap sides, s
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import reduce
+from operator import add
 from typing import Any, Literal, NotRequired, TypedDict
 
 from api.common.js_json import js_number
 from api.common.shared_types import CreateJournalEntryLineInput
 from api.money import Number, js_math_round, to_double
 from api.webshop_orders.pos_settings import PosSalesSettings
-from api.webshop_orders.pos_types import PosDay, to_number
+from api.webshop_orders.pos_types import PosDay
 
 type PosReviewCode = Literal["tender_unmapped", "vat_rate_unmapped", "not_balanced", "payments_without_sales", "provider_issue"]
 
@@ -151,9 +153,12 @@ def evaluate_pos_day(day: PosDay, settings: PosSalesSettings) -> PosDayEvaluatio
 
   reasons: list[PosReviewReason] = []
   if _ore(day["sales"]["gross"]) == 0:
-    paid = sum((to_number(t["amount"]) for t in day["tenders"]), Decimal(0))
+    # Doubles added left to right, as the TS: the amount decides whether build_pos_day_entry's own reason is the same one.
+    paid = reduce(add, (to_double(t["amount"]) for t in day["tenders"]), 0.0)
     reasons.append({"code": "payments_without_sales", "params": {"amount": json_number(paid)}})
-  reasons += [problem for problem in build_pos_day_entry(day, settings).problems if problem not in reasons]
+  for problem in build_pos_day_entry(day, settings).problems:
+    if problem not in reasons:
+      reasons.append(problem)
   blocking = len(reasons)
   reasons += [{"code": "provider_issue", "params": {"code": issue["code"]}, "message": issue["message"]} for issue in day["issues"]]
   if not reasons:

@@ -288,12 +288,12 @@ files,src/lib/pos-sales/book-day.ts,done,services/api/src/api/webshop_orders/pos
 files,src/lib/pos-sales/business-day.ts,done,services/api/src/api/webshop_orders/pos_business_day.py
 files,src/lib/pos-sales/clearing-balance.ts,done,services/api/src/api/webshop_orders/pos_clearing_balance.py
 files,src/lib/pos-sales/connect-client.ts,done,services/api/src/api/webshop_orders/pos_connect_client.py; the contract's pos family in services/api/src/api/mcp/connect_pos_contract.py
-files,src/lib/pos-sales/evaluate.ts,done,services/api/src/api/webshop_orders/pos_evaluate.py
+files,src/lib/pos-sales/evaluate.ts,done,services/api/src/api/webshop_orders/pos_evaluate.py; parity-recorded (record_webshops_pos_evaluate.py)
 files,src/lib/pos-sales/schemas.ts,done,services/api/src/api/webshop_orders/pos_schemas.py
 files,src/lib/pos-sales/day-report-pdf.tsx,done,services/api/src/api/webshop_orders/pos_day_report.py and templates/pos_day_report.html
 files,src/lib/pos-sales/types.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_types.py
 files,src/lib/pos-sales/settings.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_settings.py
-tests,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+tests,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (2 added)
 tests,src/lib/pos-sales/__tests__/settings.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
 tests,src/lib/pos-sales/__tests__/business-day.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
 tests,src/lib/pos-sales/__tests__/connect-client.test.ts,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
@@ -357,7 +357,7 @@ tests,src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,done,ported ear
 files,src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_probe_failure.py; cases 6/6
 tests,src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_probe_failure.py; cases 6/6
 stubs,api.worker.cron_placeholders.webshop_orders_pos_sales,done,replaced by actor webshop_orders.pos_sales (services/api/src/api/webshop_orders/jobs.py)
-files,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+files,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (2 added)
 files,src/lib/pos-sales/__tests__/business-day.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
 files,src/lib/pos-sales/__tests__/connect-client.test.ts,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
 files,src/lib/pos-sales/__tests__/day-report-pdf.test.ts,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)

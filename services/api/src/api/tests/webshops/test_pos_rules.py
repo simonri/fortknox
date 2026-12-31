@@ -115,6 +115,12 @@ class TestEvaluatePosDay:
     assert (result.status, result.acknowledgeable) == ("needs_review", False)
     assert [reason["code"] for reason in result.reasons] == ["tender_unmapped", "provider_issue"]
 
+  def test_names_two_identical_problems_once(self) -> None:
+    day = restaurant_day(tenders=[tender("invoice", 100, method="Card"), tender("invoice", 100, method="Card")])
+    assert len(build_pos_day_entry(day, DEFAULTS).problems) == 2
+    reasons = evaluate_pos_day(day, DEFAULTS).reasons
+    assert reasons == [{"code": "tender_unmapped", "params": {"kind": "invoice", "method": "Card", "amount": 100}}]
+
   def test_flags_payments_without_any_sales(self) -> None:
     result = evaluate_pos_day(pos_day(sales=totals(0, 0), vatGroups=[], tips=50, tenders=[tender("card", 50, tips=50)]), DEFAULTS)
     assert (result.status, result.acknowledgeable) == ("needs_review", False)

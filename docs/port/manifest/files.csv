@@ -9358,7 +9358,7 @@ src/lib/pos-sales/__tests__/business-day.test.ts,test,api,41,webshops,webshops.a
 src/lib/pos-sales/__tests__/clearing-balance.test.ts,test,api,129,webshops,webshops.api.06,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 4/4, the real trial balance"
 src/lib/pos-sales/__tests__/connect-client.test.ts,test,api,126,webshops,webshops.api.06,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
 src/lib/pos-sales/__tests__/day-report-pdf.test.ts,test,api,77,webshops,webshops.api.06,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)
-src/lib/pos-sales/__tests__/evaluate.test.ts,test,api,235,webshops,webshops.api.06,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+src/lib/pos-sales/__tests__/evaluate.test.ts,test,api,235,webshops,webshops.api.06,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (2 added)
 src/lib/pos-sales/__tests__/fake-db.ts,test,api,168,webshops,webshops.api.06,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
 src/lib/pos-sales/__tests__/payout-match.test.ts,test,api,268,webshops,webshops.api.06,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
 src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,api,213,webshops,webshops.api.06,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
@@ -9370,7 +9370,7 @@ src/lib/pos-sales/business-day.ts,lib,api,49,webshops,webshops.api.06,done,servi
 src/lib/pos-sales/clearing-balance.ts,lib,api,146,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_clearing_balance.py
 src/lib/pos-sales/connect-client.ts,lib,api,189,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_connect_client.py; the contract's pos family in services/api/src/api/mcp/connect_pos_contract.py
 src/lib/pos-sales/day-report-pdf.tsx,lib,api,317,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_day_report.py and templates/pos_day_report.html
-src/lib/pos-sales/evaluate.ts,lib,api,177,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_evaluate.py
+src/lib/pos-sales/evaluate.ts,lib,api,177,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_evaluate.py; parity-recorded (record_webshops_pos_evaluate.py)
 src/lib/pos-sales/payout-match.ts,lib,api,296,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_payout_match.py; parity-recorded (record_webshops_pos_payouts.py)
 src/lib/pos-sales/payout-proposals.ts,lib,api,360,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_payout_proposals.py; the wording and receipt-date rules parity-recorded
 src/lib/pos-sales/schemas.ts,lib,api,39,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_schemas.py
