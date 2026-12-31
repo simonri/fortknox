@@ -43,3 +43,16 @@ tests,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services
 stubs,test:src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,ported by workspace.web.01
 stubs,test:src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,ported by workspace.web.01
 stubs,test:src/app/(dashboard)/__tests__/inbox-routes.test.ts,done,ported by workspace.web.01
+files,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+tests,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+files,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+tests,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+files,src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+tests,src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+files,src/app/(public)/privacy/page.tsx,done,"apps/web/src/routes/privacy.tsx (Accounted's text without the subscription's rows, RULINGS 17; its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/privacy/page.tsx,done,apps/web/src/routes/privacy.tsx
+files,src/components/support/SupportDialogHost.tsx,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
+stubs,web:apps/web/src/components/support/SupportDialogHost.tsx,done,implemented by workspace.web.01
+files,src/components/legal/RecipientTable.tsx,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
+files,src/lib/legal/subprocessors.ts,todo,"also web: apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); the only readers are the web's legal pages, so workspace.api.02 closes the row on the web copy"
+chunks,workspace.web.01,done,all rows closed

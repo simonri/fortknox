@@ -260,10 +260,10 @@ src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01
 src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,component,web,161,invoicing,invoicing.web.08,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
 src/app/(public)/invoice-action/[token]/page.tsx,page,web,176,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx (top-level public route; the server page's read is GET /invoices/reminders/action through apiFetch)
-src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,api,103,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,api,141,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/page.tsx,page,web,511,workspace,workspace.web.01,todo,
+src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,api,103,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,api,141,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+src/app/(public)/privacy/page.tsx,page,web,511,workspace,workspace.web.01,done,"apps/web/src/routes/privacy.tsx (Accounted's text without the subscription's rows, RULINGS 17; its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/(public)/subprocessors/page.tsx,page,web,63,workspace,workspace.web.02,todo,
 src/app/(public)/terms/2026-10-22/page.tsx,page,web,347,workspace,workspace.web.02,todo,
 src/app/(public)/terms/page.tsx,page,web,598,workspace,workspace.web.02,todo,
@@ -3307,7 +3307,7 @@ src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,
 src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,todo,
 src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,todo,
 src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
-src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,todo,
+src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
 src/components/onboarding/AiConnectorDialog.tsx,component,web,45,onboarding,onboarding.web.01,todo,
 src/components/onboarding/BankIdCompanyPicker.tsx,component,web,170,onboarding,onboarding.web.01,todo,
 src/components/onboarding/NewUserChecklist.tsx,component,web,808,onboarding,onboarding.web.01,todo,
@@ -3828,7 +3828,7 @@ src/components/suppliers/SupplierForm.tsx,component,web,612,parties,parties.web.
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,380,parties,parties.web.03,done,"delta b0b481b9d..f55bc8614: +104/-263; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.tsx (mounted by purchasing's supplier-invoice editor when it lands); also web: apps/web/src/lib/supplier-invoices/editor-amounts.ts, rounding-item.ts, display-figures.ts (purchasing's, whole), apps/web/src/lib/invoices/rounding.ts (invoicing's getDisplayTotal), apps/web/src/lib/bookkeeping/slp-lines.ts, line-side.ts, supplier-invoice-description.ts, accruals/account-suggestions.ts (whole), booking-mode.ts (invoiceBookingMoment part) and resolveReverseChargeRate in vat-entries.ts (bookkeeping's); no test row of its own; the render halves of purchasing's review-booking-moment.test.ts (4/4 cases) and rounding-booking.test.ts (cases 2 and 3) mirrored in SupplierInvoiceReviewContent.test.tsx (12 vitest tests), purchasing's rows left to purchasing; at the pin (parties.delta.03); BookingBlockNotice is a render-nothing stub until bookkeeping.web.11"
 src/components/support/SupportAsk.tsx,component,web,352,workspace,workspace.web.02,todo,
 src/components/support/SupportAskTrigger.tsx,component,web,73,workspace,workspace.web.02,todo,
-src/components/support/SupportDialogHost.tsx,component,web,32,workspace,workspace.web.01,todo,
+src/components/support/SupportDialogHost.tsx,component,web,32,workspace,workspace.web.01,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
 src/components/support/SupportDock.tsx,component,web,52,workspace,workspace.web.02,todo,
 src/components/support/__tests__/composer-fit.test.ts,test,web,237,workspace,workspace.web.02,todo,
 src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspace,workspace.web.02,todo,
@@ -8642,7 +8642,7 @@ src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,todo,
 src/lib/legal/data-choices-store.ts,lib,api,149,workspace,workspace.api.02,todo,
 src/lib/legal/data-choices.ts,lib,api,40,workspace,workspace.api.02,todo,
 src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,todo,also web: apps/web/src/lib/legal/documents.ts (workspace.web.01); workspace.api.02 ports the server side (api.workspace.legal.LEGAL_PATHS is its value stub)
-src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,todo,
+src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,todo,"also web: apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); the only readers are the web's legal pages, so workspace.api.02 closes the row on the web copy"
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,api,125,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,api,142,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,api,311,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)

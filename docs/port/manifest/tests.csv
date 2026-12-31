@@ -36,9 +36,9 @@ src/app/(onboarding)/onboarding/__tests__/agent-page-redirect.test.ts,test,onboa
 src/app/(onboarding)/onboarding/__tests__/bankid-pick.test.ts,test,onboarding,10,184,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,14,203,todo,
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,onboarding,2,64,todo,
-src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,workspace,22,311,todo,
-src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,workspace,6,103,todo,
-src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,workspace,4,141,todo,
+src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,workspace,22,311,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,workspace,6,103,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,workspace,4,141,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,5,84,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,5,86,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,3,70,todo,

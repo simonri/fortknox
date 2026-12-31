@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DpaRouteImport } from './routes/dpa'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
@@ -175,6 +176,11 @@ const DpaRoute = DpaRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -959,6 +965,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
@@ -1112,6 +1119,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
@@ -1267,6 +1275,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
@@ -1424,6 +1433,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
@@ -1577,6 +1587,7 @@ export interface FileRouteTypes {
   to:
     | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
@@ -1731,6 +1742,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
@@ -1887,6 +1899,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DpaRoute: typeof DpaRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SelectCompanyRoute: typeof SelectCompanyRoute
@@ -1942,6 +1955,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -3260,6 +3280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DpaRoute: DpaRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SelectCompanyRoute: SelectCompanyRoute,
