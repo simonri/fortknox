@@ -32,6 +32,7 @@ class StripeFake:
     }
     self.prices = SimpleNamespace(create=self._method("prices.create"))
     self.payment_links = SimpleNamespace(create=self._method("links.create"), update=self._method("links.update"))
+    self.v1 = self
 
   def _method(self, name: str) -> Callable[..., Any]:
     def call(*args: Any) -> Any:

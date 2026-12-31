@@ -227,7 +227,7 @@ class _ManagedPayments:
   async def _probe(self) -> bool:
     try:
       page = await call_stripe(
-        self._stripe.checkout.sessions.list, {"limit": _MANAGED_PAYMENTS_PROBE_SESSIONS}, account=self._account, deadline_ms=self._deadline_ms
+        self._stripe.v1.checkout.sessions.list, {"limit": _MANAGED_PAYMENTS_PROBE_SESSIONS}, account=self._account, deadline_ms=self._deadline_ms
       )
     except Exception as err:
       if is_revoked_connection_error(err):
@@ -239,7 +239,7 @@ class _ManagedPayments:
   async def _read_intent(self, intent_id: str, _index: int) -> None:
     if _past(self._deadline_ms):
       return
-    intent = await call_stripe(self._stripe.payment_intents.retrieve, intent_id, {}, account=self._account, deadline_ms=self._deadline_ms)
+    intent = await call_stripe(self._stripe.v1.payment_intents.retrieve, intent_id, {}, account=self._account, deadline_ms=self._deadline_ms)
     self._intents[intent_id] = dig(intent, "managed_payments", "enabled") is True
 
   def _row_ids(self, txn: Any, *, keep_fee_whole: bool) -> list[str]:
@@ -309,7 +309,7 @@ async def _list_window(stripe: Any, account: str, gte: int, lt: int, keep: Calla
     params: dict[str, Any] = {"created": {"gte": gte, "lt": lt}, "limit": _LIST_PAGE_SIZE, "expand": ["data.source"]}
     if starting_after:
       params["starting_after"] = starting_after
-    page = await call_stripe(stripe.balance_transactions.list, params, account=account, deadline_ms=deadline_ms)
+    page = await call_stripe(stripe.v1.balance_transactions.list, params, account=account, deadline_ms=deadline_ms)
     pages += 1
     listing.listed += len(page.data)
     for txn in page.data:
@@ -368,7 +368,7 @@ async def _last_payout_per_currency(stripe: Any, account: str, before_sec: int, 
   """The newest payout per currency created before `before_sec`, as its `created` (epoch seconds). A payout takes everything payable when
   it is created off the balance, so funds that became payable after the last one were still on the balance at `before_sec`. Failed and
   cancelled payouts count too: the money they return comes back as its own payout_failure/payout_cancel transaction after them."""
-  page = await call_stripe(stripe.payouts.list, {"created": {"lt": before_sec}, "limit": _PAYOUT_PAGE_SIZE}, account=account, deadline_ms=deadline_ms)
+  page = await call_stripe(stripe.v1.payouts.list, {"created": {"lt": before_sec}, "limit": _PAYOUT_PAGE_SIZE}, account=account, deadline_ms=deadline_ms)
   last: dict[str, int] = {}
   for payout in page.data:
     currency = payout.currency.lower()

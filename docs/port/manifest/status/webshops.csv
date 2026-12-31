@@ -426,3 +426,4 @@ files,tests/pg/webshop-orders-voided-mark.pg.test.ts,done,services/api/src/api/t
 tests,tests/pg/webshop-orders-kustom-platform.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_kustom_platform.py; cases 3/3 (the RLS read on company_scope)
 tests,tests/pg/webshop-orders-voided-mark.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_voided_mark.py; cases 6/6 (the member UPDATE policy on company_scope)
 chunks,webshops.tests.02,done,
+npm_deps,stripe,replaced,services/api/pyproject.toml stripe~=15.3.1 (MIT; the API version of stripe-node 22.3.2)

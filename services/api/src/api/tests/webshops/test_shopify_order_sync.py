@@ -547,6 +547,13 @@ class TestSyncShopifyOrders:
     # The next run re-lists the page. The floor also caps the end-of-run watermark, so no second update.
     assert store.cursors == [datetime(2026, 8, 1, 9, 4, 59, tzinfo=UTC)]
 
+  async def test_an_unreadable_first_updated_at_holds_the_cursor_after_a_failed_page(self, store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Math.min answers NaN for an unreadable operand, so neither the page nor the watermark moves past the failed rows.
+    store.pages = [page(make_order(updatedAt="not-a-date"), make_order(legacyResourceId="1043", updatedAt="2026-08-02T08:00:00Z"))]
+    monkeypatch.setattr(ingest, "upsert_webshop_orders", AsyncSpy(WebshopOrderUpsertResult(inserted=1, errors=1)))
+    await sync_shopify_orders(store.session, await store.connect())
+    assert store.cursors == []
+
   async def test_counts_an_unparseable_order_total_as_an_error_without_stalling_the_cursor(self, store: Store) -> None:
     store.pages = [page(make_order(totalPriceSet=money("not-a-number")))]
     summary = await sync_shopify_orders(store.session, await store.connect())

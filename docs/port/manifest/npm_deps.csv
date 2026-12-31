@@ -51,7 +51,7 @@ remark-gfm,^4.0.1,,platform,web: keep,todo,
 resend,^6.17.2,,platform,api: SMTP via aiosmtplib (user chose SMTP); inbound mail via IMAP/webhook adapter,todo,
 server-only,^0.0.1,,platform,removed,dropped,Next.js build-time server/client guard; apps/web is a Vite SPA and server code lives in services/api
 sharp,^0.35.4,,platform,api: pillow,replaced,services/api/src/api/documents/preview.py (Pillow; the documents overlay added pillow to pyproject.toml)
-stripe,^22.3.1,,platform,api: stripe (python),todo,
+stripe,^22.3.1,,platform,api: stripe (python),replaced,services/api/pyproject.toml stripe~=15.3.1 (MIT; the API version of stripe-node 22.3.2)
 swr,^2.4.2,,platform,web: TanStack Query,todo,
 tailwind-merge,^3.6.0,,platform,web: keep,todo,
 unpdf,1.8.1,,platform,api: pypdfium2,todo,

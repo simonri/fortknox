@@ -94,7 +94,7 @@ async def fetch_account_display_name(stripe_account_id: str) -> str | None:
   """Best-effort display name for the settings panel; never raises."""
   try:
     stripe = billing.get_stripe()
-    account = await anyio.to_thread.run_sync(lambda: stripe.accounts.retrieve(stripe_account_id))
+    account = await anyio.to_thread.run_sync(lambda: stripe.v1.accounts.retrieve(stripe_account_id))
   except Exception:
     return None
   return dig(account, "business_profile", "name") or dig(account, "settings", "dashboard", "display_name") or dig(account, "email") or None

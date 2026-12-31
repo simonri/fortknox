@@ -18,3 +18,4 @@ api.webshop_orders.pos_service.fetch_pos_sales_days,webshops,webshops.api.06,"sr
 api.webshop_orders.pos_sync.sync_pos_connection,webshops,webshops.api.06,"src/lib/pos-sales/sync.ts:syncPosConnection (same module, webshops.api.07)"
 api.webshop_orders.pos_sync.reevaluate_pos_days,webshops,webshops.api.06,"src/lib/pos-sales/sync.ts:reevaluatePosDays (same module, webshops.api.07)"
 api.webshop_orders.oss_underlag.get_oss_underlag,webshops,webshops.api.06,"src/lib/webshop-orders/oss-underlag.ts:getOssUnderlag (same module, webshops.api.08)"
+agent:src/lib/operations/webshop-orders.ts operations,agent,webshops (mcp_tools rows),"the operation registry entries (agent.api.23) that define gnubok_list_webshop_orders, gnubok_get_webshop_order, gnubok_book_webshop_order and gnubok_book_webshop_day over api.webshop_orders.service, book_order and book_day"

@@ -86,7 +86,7 @@ async def create_invoice_payment_link(session: AsyncSession, company_id: str, _u
     "product_data": {"name": f"Faktura {invoice_number}" if invoice_number else "Faktura"},
   }
   price_options = {**opts, "idempotency_key": f"acc_inv_price_{invoice_id}_{unit_amount}"}
-  price = await anyio.to_thread.run_sync(lambda: stripe.prices.create(price_params, price_options))
+  price = await anyio.to_thread.run_sync(lambda: stripe.v1.prices.create(price_params, price_options))
 
   link_params = {
     "line_items": [{"price": price.id, "quantity": 1}],
@@ -96,7 +96,7 @@ async def create_invoice_payment_link(session: AsyncSession, company_id: str, _u
     "metadata": {"invoice_id": invoice_id, "company_id": company_id, "invoice_number": "" if invoice_number is None else invoice_number},
   }
   link_options = {**opts, "idempotency_key": f"acc_inv_plink_{invoice_id}_{unit_amount}"}
-  link = await anyio.to_thread.run_sync(lambda: stripe.payment_links.create(link_params, link_options))
+  link = await anyio.to_thread.run_sync(lambda: stripe.v1.payment_links.create(link_params, link_options))
 
   log.info("created payment link for invoice", companyId=company_id, invoiceId=invoice_id, paymentLinkId=link.id)
   return {"url": link.url, "externalId": link.id}
@@ -111,7 +111,7 @@ async def deactivate_payment_link(session: AsyncSession, company_id: str, paymen
     return False
   stripe = billing.get_stripe()
   opts = connected_account_options(connection["stripe_account_id"])
-  await anyio.to_thread.run_sync(lambda: stripe.payment_links.update(payment_link_id, {"active": False}, opts))
+  await anyio.to_thread.run_sync(lambda: stripe.v1.payment_links.update(payment_link_id, {"active": False}, opts))
   return True
 
 

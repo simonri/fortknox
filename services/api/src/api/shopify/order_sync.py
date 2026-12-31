@@ -480,6 +480,11 @@ def _now_ms() -> float:
   return float(math.floor(time.time() * 1000))
 
 
+def _js_min(a: float, b: float) -> float:
+  """`Math.min`: NaN when either is, so a floor from an unreadable updatedAt holds the cursor where it stood."""
+  return math.nan if math.isnan(a) or math.isnan(b) else min(a, b)
+
+
 def _iso(ms: float) -> str:
   return (_EPOCH + timedelta(milliseconds=ms)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -526,7 +531,7 @@ async def sync_shopify_orders(
     """Monotonic (never regresses below the pre-run cursor) and capped by the failure floor. error_message is cleared on progress so
     a resolved incident stops showing in the panel."""
     nonlocal prev_cursor_ms
-    candidate_ms = min(target_ms, failure_floor_ms)
+    candidate_ms = _js_min(target_ms, failure_floor_ms)
     if candidate_ms > prev_cursor_ms:
       await repository.update_connection(connection["id"], last_order_synced_at=_EPOCH + timedelta(milliseconds=candidate_ms), error_message=None)
       connection["last_order_synced_at"] = _iso(candidate_ms)
@@ -569,7 +574,7 @@ async def sync_shopify_orders(
         if result.errors > 0:
           # Failed upserts are dropped inside the service; hold the cursor below this page so the next run re-lists and retries it
           # rather than turning a transient DB error into permanently missing rows.
-          failure_floor_ms = min(failure_floor_ms, _updated_at_ms(page.orders[0]) - 1000)
+          failure_floor_ms = _js_min(failure_floor_ms, _updated_at_ms(page.orders[0]) - 1000)
 
       await advance_cursor(_updated_at_ms(page.orders[-1]))
 

@@ -10419,7 +10419,7 @@ src/lib/stripe/__tests__/payment-packs.test.ts,test,api,269,billing,billing.api.
 src/lib/stripe/__tests__/portal-session.test.ts,test,api,171,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/stripe/__tests__/subscription-sync.test.ts,test,api,605,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/stripe/billing-invoice-inbox.ts,lib,api,421,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
-src/lib/stripe/client.ts,lib,api,46,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/client.ts,lib,api,46,billing,billing.api.01,done,"services/api/src/api/billing/service.py get_stripe, the client of the companies' own Stripe accounts (RULINGS 17 leaves them untouched), ported by the webshops gate; the plan and pack price helpers are dropped, Fortknox is free"
 src/lib/stripe/company-subscription.ts,lib,api,90,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/stripe/customer-identity.ts,lib,api,293,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/stripe/payment-packs.ts,lib,api,370,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"

@@ -83,7 +83,7 @@ class TestStripeCallback:
       assert account_id == "acct_123"
       return SimpleNamespace(business_profile=None, settings=SimpleNamespace(dashboard=SimpleNamespace(display_name="Test Shop")), email="x@example.se")
 
-    client = SimpleNamespace(oauth=SimpleNamespace(token=token), accounts=SimpleNamespace(retrieve=retrieve))
+    client = SimpleNamespace(oauth=SimpleNamespace(token=token), v1=SimpleNamespace(accounts=SimpleNamespace(retrieve=retrieve)))
     monkeypatch.setattr(billing, "get_stripe", lambda: client)
     real = stripe_connect.fetch_account_display_name
 
