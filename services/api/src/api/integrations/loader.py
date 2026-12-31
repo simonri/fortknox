@@ -22,8 +22,11 @@ FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "arcim-migration": "api.migration_providers.extension:arcim_migration_extension",
   "cloud-backup": "api.backup.extension:cloud_backup_extension",
   "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
+  "email": "api.mail.email_extension:email_extension",
   "enable-banking": "api.open_banking.extension:enable_banking_extension",
   "invoice-inbox": "api.supplier_invoices.inbox_extension:invoice_inbox_extension",
+  "mail": "api.mail.mail_extension:mail_extension",
+  "whatsapp-inbox": "api.whatsapp.extension:whatsapp_inbox_extension",
   "skatteverket": "api.skatteverket.extension:skatteverket_extension",
 }
 """Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""

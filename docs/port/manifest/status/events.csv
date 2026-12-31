@@ -118,7 +118,7 @@ crons,/api/bank/open-payments/sync/cron,todo,blocked by open stubs api.mcp.servi
 crons,/api/bank/open-payments/unended-consents/cron,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_unended_consents is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_unended_consents (5 4 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
 crons,/api/billing/usage/cron,dropped,"Fortknox is free, no usage metering (RULINGS 17); placeholder actor removed"
 crons,/api/bookkeeping/auto-lock/cron,replaced,"actor bookkeeping.auto_lock, CronTrigger 40 1 * * * UTC (services/api/src/api/bookkeeping/jobs.py)"
-crons,/api/digital-mailboxes/cron,todo,"placeholder actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.notifications_digital_mailboxes); the channels owner replaces it; added by events.delta.03 at f55bc8614"
+crons,/api/digital-mailboxes/cron,replaced,"actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/notifications/jobs.py); ported by channels.api.05"
 crons,/api/events/dispatch/cron,replaced,"actor events.dispatch, CronTrigger * * * * * UTC (services/api/src/api/events/jobs.py); placeholder removed from services/api/src/api/worker/cron_placeholders.py"
 crons,/api/extensions/arcim-migration/document-import/cron,replaced,"actor migration_providers.arcim_document_import, * * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
 crons,/api/extensions/arcim-migration/fortnox-topup/cron,replaced,"actor migration_providers.arcim_fortnox_topup, 0 2,4 * * * UTC (services/api/src/api/migration_providers/jobs.py)"
@@ -193,9 +193,9 @@ db_objects,function:failed_pg_cron_runs,done,python_service: services/api/src/ap
 env,AGENT_FEEDBACK_RELAY,done,"FORTKNOX_AGENT_FEEDBACK_RELAY (services/api/src/api/settings.py), read by services/api/src/api/events/handlers/agent_feedback_relay.py"
 env,PEPPOL_ALERT_RECIPIENTS,done,FORTKNOX_PEPPOL_ALERT_RECIPIENTS (services/api/src/api/settings.py); the cron watch's second choice of recipients (peppol's digest reads the same setting when it lands)
 chunks,events.api.03,done,"18/18 files closed; cases 136/138 ported (2 dropped: CRON_SECRET 401, no Supabase configuration)"
-env,BILLO_WEBHOOK_SECRET,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
-env,KIVRA_WEBHOOK_SECRET,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
-env,BILLO_WEBHOOK_URL,todo,"read by channels' get_digital_mailbox_providers (stub, api.notifications.digital_mailboxes); the FORTKNOX_ setting lands with channels.api.05/06"
+env,BILLO_WEBHOOK_SECRET,done,FORTKNOX_BILLO_WEBHOOK_SECRET (services/api/src/api/settings.py)
+env,KIVRA_WEBHOOK_SECRET,done,FORTKNOX_KIVRA_WEBHOOK_SECRET (services/api/src/api/settings.py)
+env,BILLO_WEBHOOK_URL,done,FORTKNOX_BILLO_WEBHOOK_URL (services/api/src/api/settings.py)
 files,tests/pg/event-outbox-async.pg.test.ts,done,"services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12 (dropped: claim signature and service role only, async_counts service role only: no SQL function, no client roles)"
 files,tests/pg/event-outbox.pg.test.ts,done,"services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16 (dropped: the three event outbox access cases, RLS and client roles, PLAN 4.1 step 4)"
 files,tests/pg/event-personal-details.pg.test.ts,done,"services/api/src/api/tests/events/test_pg_event_personal_details.py; cases 7/8 (dropped: privileges, client role EXECUTE grants)"

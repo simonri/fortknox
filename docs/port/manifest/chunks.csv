@@ -206,11 +206,11 @@ tax.web.02,tax,web,4,8,1181,src/extensions/general/calendar/components/CalendarD
 vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-client.ts,done,"all rows closed in 2 parts; filed-period-chain.test.ts's staged notes wait for agent.api.24, 5 period cases for reports.api.06/08 (needs_stub)"
 billing.api.01,billing,api,5,8,1091,src/app/api/billing/checkout/route.ts,src/lib/stripe/subscription-sync.ts,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 billing.web.01,billing,web,5,4,267,src/app/(dashboard)/settings/billing/page.tsx,src/components/billing/UpgradeNote.tsx,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
-channels.api.01,channels,api,5,18,3492,src/app/api/extensions/push-notifications/cron/route.ts,src/extensions/general/mail/lib/google-oauth.ts,todo,
-channels.api.02,channels,api,5,10,2979,src/extensions/general/mail/lib/search-service.ts,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,todo,
-channels.api.03,channels,api,5,9,2891,src/extensions/general/whatsapp-inbox/lib/company-question.ts,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,todo,
-channels.api.04,channels,api,5,9,3216,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,src/lib/notifications/member-email.ts,todo,
-channels.web.01,channels,web,5,3,15,src/app/(dashboard)/settings/mail/page.tsx,src/app/(dashboard)/settings/whatsapp/page.tsx,todo,
+channels.api.01,channels,api,5,18,3492,src/app/api/extensions/push-notifications/cron/route.ts,src/extensions/general/mail/lib/google-oauth.ts,done,
+channels.api.02,channels,api,5,10,2979,src/extensions/general/mail/lib/search-service.ts,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,done,
+channels.api.03,channels,api,5,9,2891,src/extensions/general/whatsapp-inbox/lib/company-question.ts,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,
+channels.api.04,channels,api,5,9,3216,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,src/lib/notifications/member-email.ts,done,
+channels.web.01,channels,web,5,3,15,src/app/(dashboard)/settings/mail/page.tsx,src/app/(dashboard)/settings/whatsapp/page.tsx,done,
 company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsverket/index.ts,src/extensions/general/bolagsverket/types.ts,todo,
 company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,todo,
 company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,todo,
@@ -322,7 +322,7 @@ billing.tests.01,billing,tests,5,2,250,tests/pg/self-billing-invoice.pg.test.ts,
 bookkeeping.tests.01,bookkeeping,tests,1,16,3312,tests/pg/accrual-schedules.pg.test.ts,tests/pg/journal-entry-no-doc-required.pg.test.ts,done,"16 of 16 file rows closed (14 here, bfl-retention-expiry and journal-entry-lines-single-side ported earlier); cases 117/118 (1 RLS delete-policy case dropped, PLAN 4.1 step 4); the gl-lines matching halves are needs_stub reconciliation's get_account_gl_lines_for_matching"
 bookkeeping.tests.02,bookkeeping,tests,1,6,3620,tests/pg/journal-posted-cancel-gate.pg.test.ts,tests/pg/underlag-attach-period-lock.pg.test.ts,done,"6 of 6 file rows closed (underlag-attach-period-lock ported earlier); cases 88/88: 45 run (cancel-gate 25, underlag 5, trial-balance 15), 43 needs_stub (link_invoice_to_voucher, link_supplier_invoice_to_voucher, match_batch_allocate, build_batch_allocation_preview, result_closing_entry_ids) plus 5 runnable twins"
 bookkeeping.tests.03,bookkeeping,tests,1,4,1098,tests/pg/verifikat-without-documents-rpc.pg.test.ts,tests/pg/voucher-series-standard-default.pg.test.ts,done,"4 of 4 file rows closed; cases 31/31 run (verifikat_without_documents 8, voucher-delete-registers 13, voucher-series-labels 7, voucher-series-standard-default 3); verifikat_without_documents RPC ported early"
-channels.tests.01,channels,tests,5,6,983,tests/pg/check-email-exists.pg.test.ts,tests/pg/whatsapp-channel.pg.test.ts,todo,
+channels.tests.01,channels,tests,5,6,983,tests/pg/check-email-exists.pg.test.ts,tests/pg/whatsapp-channel.pg.test.ts,done,
 closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,done,5 pg suites
 documents.tests.01,documents,tests,1,12,3695,tests/pg/account-reconciliation-attachments.pg.test.ts,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage RLS); pg tests 100/124 cases (11 needs_stub on the bookkeeping/banking surfaces, 2 on reconciliation's insert); new stubs: reconciliation insert_attachment_row, bookkeeping verifikat_without_documents, banking transactions_without_documents, agent NEEDS_DOC_SOURCE_TYPES (value)"
 import_export.tests.01,import_export,tests,5,9,3960,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,done,
@@ -472,9 +472,9 @@ tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDi
 vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
 vat.api.03,vat,api,4,4,950,src/lib/vat/seller-country.ts,src/lib/vat/voucher-vat-impact.ts,done,all rows closed; voucher-vat-impact.ts and its tests ported early by vat.api.02
 billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,src/lib/usage/summary.ts,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
-channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,todo,
-channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,todo,
-channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,scripts/digital-mailboxes/probe.ts,todo,
+channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,done,
+channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,done,
+channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,scripts/digital-mailboxes/probe.ts,done,
 company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,todo,
 corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
 corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,src/lib/bolaget/meetings/payloads.ts,done,
@@ -541,7 +541,7 @@ bookkeeping.tests.04,bookkeeping,tests,1,10,3337,tests/pg/accrual-installment-co
 bookkeeping.tests.05,bookkeeping,tests,1,10,3172,tests/pg/fiscal-period-close-lock-owner.pg.test.ts,tests/pg/journal-entry-followups.pg.test.ts,done,"10 of 10 file rows closed (4 by part 1; 6 by part 2); cases 88/93 (part 1: 53/54; part 2: 35/39); dropped: 4 cases on SQL signatures and grants, 1 on RLS for a user without membership"
 bookkeeping.tests.06,bookkeeping,tests,1,8,2906,tests/pg/journal-entry-verified-principal.pg.test.ts,tests/pg/redate-fiscal-period-ink3.pg.test.ts,done,8 of 8 file rows closed (5 by part 1; 2 by part 2; 1 early by bookkeeping.delta.26); cases 60/63 (part 1: 47/49; part 2: 11/12; delta.26: 2/2); dropped: 3 cases on SQL grants
 bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg.test.ts,tests/pg/voucher-vat-impact-shapes.pg.test.ts,done,8 of 8 file rows closed (4 by part 1; 3 by part 2; 1 early by bookkeeping.delta.26); cases 58/62 (part 1: 22/25; part 2: 11/11; delta.26: 25/26); dropped: 4 cases on SQL grants
-channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
+channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,done,
 closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,done,13/13 rows; no stubs
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,done,parts 1 and 2
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"

@@ -2,8 +2,15 @@ import { useEffect, useRef } from "react";
 import { followBackupHop } from "@/lib/cloud-backup/oauth-hop";
 import { useAuth } from "@/providers/auth";
 
-/** A page of the cloud backup's OAuth flow (lib/cloud-backup/oauth-hop.ts): on screen only while it is passed through. */
-export function BackupOAuthHop() {
+/**
+ * A page of an OAuth flow, the cloud backup's unless `follow` says otherwise (lib/cloud-backup/oauth-hop.ts): on screen
+ * only while it is passed through.
+ */
+export function BackupOAuthHop({
+  follow = followBackupHop,
+}: {
+  follow?: typeof followBackupHop;
+}) {
   const { isLoading, isAuthenticated, getAccessToken } = useAuth();
   const started = useRef(false);
 
@@ -12,10 +19,10 @@ export function BackupOAuthHop() {
     if (isLoading || started.current) return;
     started.current = true;
     const { pathname, search } = window.location;
-    void followBackupHop(pathname, search, {
+    void follow(pathname, search, {
       getAccessToken: isAuthenticated ? getAccessToken : null,
     });
-  }, [isLoading, isAuthenticated, getAccessToken]);
+  }, [isLoading, isAuthenticated, getAccessToken, follow]);
 
   return (
     <main

@@ -322,12 +322,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,115,done,GET PUT DELETE /deadlines/{deadline_id}
 /api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,done,GET POST /deadlines
 /api/deadlines/status/cron,GET,src/app/api/deadlines/status/cron/route.ts,tax,,custom,,29,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
-/api/digital-mailboxes/[provider]/receive,DELETE POST,src/app/api/digital-mailboxes/[provider]/receive/route.ts,channels,,route_context,,100,todo,
-/api/digital-mailboxes/[provider]/representative,GET,src/app/api/digital-mailboxes/[provider]/representative/route.ts,channels,,route_context,,44,todo,
-/api/digital-mailboxes/[provider]/send,DELETE POST,src/app/api/digital-mailboxes/[provider]/send/route.ts,channels,,route_context,,39,todo,
-/api/digital-mailboxes/[provider]/sync,POST,src/app/api/digital-mailboxes/[provider]/sync/route.ts,channels,,route_context,,60,todo,
-/api/digital-mailboxes/cron,GET POST,src/app/api/digital-mailboxes/cron/route.ts,channels,,custom,,53,todo,
-/api/digital-mailboxes,GET,src/app/api/digital-mailboxes/route.ts,channels,,route_context,,39,todo,
+/api/digital-mailboxes/[provider]/receive,DELETE POST,src/app/api/digital-mailboxes/[provider]/receive/route.ts,channels,,route_context,,100,done,services/api/src/api/notifications/endpoints.py
+/api/digital-mailboxes/[provider]/representative,GET,src/app/api/digital-mailboxes/[provider]/representative/route.ts,channels,,route_context,,44,done,services/api/src/api/notifications/endpoints.py
+/api/digital-mailboxes/[provider]/send,DELETE POST,src/app/api/digital-mailboxes/[provider]/send/route.ts,channels,,route_context,,39,done,services/api/src/api/notifications/endpoints.py
+/api/digital-mailboxes/[provider]/sync,POST,src/app/api/digital-mailboxes/[provider]/sync/route.ts,channels,,route_context,,60,done,services/api/src/api/notifications/endpoints.py
+/api/digital-mailboxes/cron,GET POST,src/app/api/digital-mailboxes/cron/route.ts,channels,,custom,,53,done,"services/api/src/api/notifications/jobs.py (actor notifications.digital_mailboxes, 3-59/10 * * * *)"
+/api/digital-mailboxes,GET,src/app/api/digital-mailboxes/route.ts,channels,,route_context,,39,done,services/api/src/api/notifications/endpoints.py
 /api/dimensions/[id],DELETE PATCH,src/app/api/dimensions/[id]/route.ts,ledger,,route_context,,59,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 /api/dimensions/[id]/values/[valueId],DELETE PATCH,src/app/api/dimensions/[id]/values/[valueId]/route.ts,ledger,,route_context,,85,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id}); delta b0b481b9d..f55bc8614: PATCH delegates to registry_service.update_dimension_value (rules and dimension_value.* events), uuid path guard on PATCH and DELETE (VALUE_ID_PARAMS)"
 /api/dimensions/[id]/values,POST,src/app/api/dimensions/[id]/values/route.ts,ledger,,route_context,,40,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
@@ -392,8 +392,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,todo,
 /api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,todo,
 /api/extensions/tic/budget/cron,GET,src/app/api/extensions/tic/budget/cron/route.ts,company_lookup,,custom,,60,todo,
-/api/extensions/whatsapp-inbox/retention/cron,GET,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,channels,,custom,,29,todo,
-/api/extensions/whatsapp-inbox/sweep/cron,GET,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,channels,,custom,,58,todo,
+/api/extensions/whatsapp-inbox/retention/cron,GET,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,channels,,custom,,29,replaced,actor whatsapp.inbox_retention
+/api/extensions/whatsapp-inbox/sweep/cron,GET,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,channels,,custom,,58,replaced,actor whatsapp.inbox_sweep
 /api/extensions/woocommerce/callback,POST,src/app/api/extensions/woocommerce/callback/route.ts,webshops,,custom,,199,todo,
 /api/extensions/woocommerce/orders/cron,GET,src/app/api/extensions/woocommerce/orders/cron/route.ts,webshops,,custom,,40,todo,
 /api/extensions/woocommerce/return,GET,src/app/api/extensions/woocommerce/return/route.ts,webshops,,custom,,209,todo,

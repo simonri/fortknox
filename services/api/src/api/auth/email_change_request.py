@@ -5,8 +5,8 @@ GoTrue's updateUser({ email }) with secure email change set auth.users.email_cha
 sent `email_change_current` to the old address and `email_change` to the new one, and moved the address only after
 both links were clicked. Auth0 changes an address at once, so Fortknox keeps the pending change on `users` (same
 column names, token digests only) and applies it in Auth0 after the second confirmation: the address and
-email_verified there, users.email, the profile mirror (channels' sync_profile_email), and
-unlink_old_address_identities for the social identities on the old address.
+email_verified there, users.email, the profile mirror (channels' sync_profile_email), the
+byrå teams the new address is allowlisted for, and unlink_old_address_identities for the social identities on the old address.
 """
 
 import hashlib
@@ -25,8 +25,8 @@ from api.auth.email_hook import AuthMail, AuthMailError, build_action_url, parse
 from api.auth.identity import IdentityError, identity_provider
 from api.auth.require_auth import factors_include_verified
 from api.auth.schemas import UserInfo
-from api.common.port_stub import PortStub
 from api.mail import service as mail_service
+from api.notifications import service as notifications_service
 
 log = structlog.get_logger("auth/email-change")
 
@@ -133,10 +133,8 @@ async def confirm_email_change(session: AsyncSession, token: str) -> EmailChange
     """),
     {"new": new_email, "u": row.id},
   )
-  try:
-    await mail_service.sync_profile_email(session, row.id, new_email)
-  except PortStub:
-    log.warning("profiles.email not mirrored: channels' sync_profile_email is not ported yet", userId=str(row.id))
+  await mail_service.sync_profile_email(session, row.id, new_email)
+  await notifications_service.join_byra_teams_on_confirmed_email(session, row.id)
   if old_email:
     await unlink_old_address_identities(session, row.id, old_email, new_email, confirmed=True)
   log.info("email change completed", userId=str(row.id))

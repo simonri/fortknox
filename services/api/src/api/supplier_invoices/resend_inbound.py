@@ -35,15 +35,17 @@ class ResendResult:
   error: dict[str, Any] | None = None
 
 
-def _api_key() -> str:
+def resend_api_key() -> str:
   if not settings.RESEND_API_KEY:
     raise RuntimeError("RESEND_API_KEY is required")
   return settings.RESEND_API_KEY
 
 
-async def resend_request(method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None) -> ResendResult:
+async def resend_request(method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None, idempotency_key: str | None = None) -> ResendResult:
   """One Resend REST call, as the SDK answered it: the parsed body on a 2xx, else `{ name, message, statusCode }`."""
-  headers = {"Authorization": f"Bearer {_api_key()}", "User-Agent": "fortknox-invoice-inbox"}
+  headers = {"Authorization": f"Bearer {resend_api_key()}", "User-Agent": "fortknox"}
+  if idempotency_key:
+    headers["Idempotency-Key"] = idempotency_key
   try:
     async with httpx.AsyncClient(base_url=RESEND_API_BASE_URL, timeout=_TIMEOUT) as client:
       response = await client.request(method, path, json=json, params=params, headers=headers)
@@ -69,7 +71,7 @@ class ResendSignatureError(Exception):
     self.name = "ResendSignatureError"
 
 
-def _svix_verify(payload: str, svix_id: str, svix_timestamp: str, svix_signature: str, secret: str) -> Any:
+def svix_verify(payload: str, svix_id: str, svix_timestamp: str, svix_signature: str, secret: str) -> Any:
   """svix's Webhook.verify: the parsed payload, or a raised error naming what failed."""
   if not svix_id or not svix_timestamp or not svix_signature:
     raise ValueError("Missing required headers")
@@ -97,9 +99,9 @@ def verify_inbound_webhook(raw_body: str, headers: Any) -> Any:
   secret = settings.RESEND_INBOUND_WEBHOOK_SECRET
   if not secret:
     raise RuntimeError("RESEND_INBOUND_WEBHOOK_SECRET is required")
-  _api_key()  # The SDK client the TS built first refuses a missing key before any verification.
+  resend_api_key()  # The SDK client the TS built first refuses a missing key before any verification.
   try:
-    return _svix_verify(raw_body, headers.get("svix-id") or "", headers.get("svix-timestamp") or "", headers.get("svix-signature") or "", secret)
+    return svix_verify(raw_body, headers.get("svix-id") or "", headers.get("svix-timestamp") or "", headers.get("svix-signature") or "", secret)
   except Exception as err:
     raise ResendSignatureError(str(err) or "Invalid signature") from err
 

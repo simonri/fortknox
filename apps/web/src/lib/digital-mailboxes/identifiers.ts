@@ -1,6 +1,6 @@
-// Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/identifiers.ts (channels,
-// channels.api.06): phoneToE164, verbatim, for the Billo form of the Inkorg's Lägg till brevlåda
-// (documents.web.01), pinned by identifiers.test.ts. The owner's port replaces it.
+// Web copy of Accounted's src/lib/digital-mailboxes/identifiers.ts (the server's port is
+// api.notifications.digital_mailboxes.identifiers):
+// phoneToE164, for the Billo form of the Inkorg's Lägg till brevlåda.
 
 /** A Swedish mobile number as E.164 (+46...), or null when it is not one Billo accepts. */
 export function phoneToE164(raw: string | null | undefined): string | null {

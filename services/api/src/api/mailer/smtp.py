@@ -12,9 +12,8 @@ Port of the sending half of Accounted's src/extensions/general/email/lib/smtp-se
 
 Settings: FORTKNOX_SMTP_HOST/PORT/USERNAME/PASSWORD, SMTP_USE_TLS (Accounted's SMTP_SECURE), SMTP_REQUIRE_TLS,
 SMTP_TLS_REJECT_UNAUTHORIZED and MAIL_FROM ("Name <address>": its address is Accounted's SMTP_FROM_EMAIL, its name the
-platform app name that getBranding().appName supplied). The provider choice (Resend or SMTP, EMAIL_PROVIDER) and the
-Resend adapter are the channels module's (email extension); `configure_email_service` registers SMTP whenever it is
-configured.
+platform app name that getBranding().appName supplied). The provider choice (Resend or SMTP, FORTKNOX_EMAIL_PROVIDER)
+is api.mailer.provider's, the Resend adapter api.mailer.resend.
 """
 
 import base64
@@ -27,7 +26,7 @@ import aiosmtplib
 import structlog
 
 from api.logging import Logger
-from api.mailer.service import SendEmailOptions, SendEmailResult, register_email_service
+from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.settings import Environment, settings
 
 log: Logger = structlog.get_logger("email-smtp")
@@ -108,7 +107,7 @@ def read_smtp_settings() -> SmtpSettings | None:
   )
 
 
-def _address_list(addresses: str | list[str] | None) -> list[str]:
+def address_list(addresses: str | list[str] | None) -> list[str]:
   if not addresses:
     return []
   return [addresses] if isinstance(addresses, str) else list(addresses)
@@ -119,8 +118,8 @@ def build_message(options: SendEmailOptions, from_header: str) -> EmailMessage:
   base64, as Accounted's Buffer.from(content, 'base64')), Bcc kept out of the headers."""
   message = EmailMessage()
   message["From"] = from_header
-  message["To"] = ", ".join(_address_list(options.to))
-  if cc := _address_list(options.cc):
+  message["To"] = ", ".join(address_list(options.to))
+  if cc := address_list(options.cc):
     message["Cc"] = ", ".join(cc)
   if options.reply_to:
     message["Reply-To"] = options.reply_to
@@ -151,7 +150,7 @@ class SmtpEmailService:
     # The retry drops both the company sender and the brand address, so it differs from `from_header` whenever
     # either was set.
     platform_from = build_smtp_from_header(default_from_email=smtp.from_email, app_name=smtp.app_name, from_name=options.from_name)
-    recipients = _address_list(options.to) + _address_list(options.cc) + _address_list(options.bcc)
+    recipients = address_list(options.to) + address_list(options.cc) + address_list(options.bcc)
 
     async def send(header: str) -> str:
       message = build_message(options, header)
@@ -184,10 +183,3 @@ class SmtpEmailService:
 
   def is_configured(self) -> bool:
     return read_smtp_settings() is not None
-
-
-def configure_email_service() -> None:
-  """Register the SMTP service when SMTP is configured (Accounted's createEmailService for EMAIL_PROVIDER=smtp). The
-  test environment keeps the no-op service, so no test sends mail by accident."""
-  if settings.ENV != Environment.testing and read_smtp_settings() is not None:
-    register_email_service(SmtpEmailService())

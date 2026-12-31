@@ -103,7 +103,6 @@ class TestMail:
     assert await send_backup_failure_alert(session, failure(company, user)) is False
     assert (mailbox.sent, fakes.resolve_member_email.args) == ([], [(company, user.id)])
 
-  @pytest.mark.needs_stub("api.notifications.service.resolve_member_email")
   async def test_finds_the_member_itself(self, session: AsyncSession, company: UUID, user: User, mailbox: Mailbox) -> None:
     assert await send_backup_failure_alert(session, failure(company, user)) is True
     assert mailbox.sent[0].to == user.email

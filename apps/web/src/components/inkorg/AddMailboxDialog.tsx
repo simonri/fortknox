@@ -2,9 +2,8 @@
 
 // Port of Accounted's src/components/inkorg/AddMailboxDialog.tsx (documents.web.01). Fortknox: next-intl is
 // use-intl, next/link is TanStack Router's Link, fetch('/api/...') goes through apiFetch (the API path minus /api),
-// ENABLED_EXTENSION_IDS comes from lib/extensions/enabled-extensions. The /digital-mailboxes routes are channels'
-// (channels.api.06): until they land every read answers 404, so Kivra and Billo show their failed-read line
-// (stubs/documents.csv).
+// ENABLED_EXTENSION_IDS comes from lib/extensions/enabled-extensions. The /digital-mailboxes routes are
+// api.notifications.endpoints.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";

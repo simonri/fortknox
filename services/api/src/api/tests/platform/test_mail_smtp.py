@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 from api.mailer import smtp
-from api.mailer.service import EmailAttachment, EmailFrom, NoopEmailService, SendEmailOptions, get_email_service, register_email_service
-from api.mailer.smtp import SmtpEmailService, build_smtp_from_header, configure_email_service, read_smtp_settings
+from api.mailer.service import EmailAttachment, EmailFrom, SendEmailOptions
+from api.mailer.smtp import SmtpEmailService, build_smtp_from_header, read_smtp_settings
 from api.settings import Environment, settings
 from pytest_mock import MockerFixture
 
@@ -60,6 +60,24 @@ class TestReadSmtpSettings:
     monkeypatch.setattr(settings, "SMTP_HOST", "smtp.example.se")
     monkeypatch.setattr(settings, "MAIL_FROM", "Fortknox")
     assert read_smtp_settings() is None
+
+  async def test_defaults_to_starttls_on_587_and_implicit_tls_on_465(self, relay: Relay, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "SMTP_PORT", 0)
+    smtp_settings = read_smtp_settings()
+    assert smtp_settings is not None
+    assert (smtp_settings.port, smtp_settings.secure, smtp_settings.reject_unauthorized, smtp_settings.require_tls) == (587, False, True, True)
+    assert smtp_settings.user is None
+    monkeypatch.setattr(settings, "SMTP_USE_TLS", True)
+    assert read_smtp_settings().port == 465  # type: ignore[union-attr]
+    monkeypatch.setattr(settings, "SMTP_PORT", 2525)
+    assert read_smtp_settings().port == 2525  # type: ignore[union-attr]
+
+  async def test_reads_credentials_and_the_tls_overrides(self, relay: Relay, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in {"SMTP_USERNAME": "relay", "SMTP_PASSWORD": "s3cret", "SMTP_TLS_REJECT_UNAUTHORIZED": False, "SMTP_REQUIRE_TLS": False}.items():
+      monkeypatch.setattr(settings, name, value)
+    smtp_settings = read_smtp_settings()
+    assert smtp_settings is not None
+    assert (smtp_settings.user, smtp_settings.password, smtp_settings.reject_unauthorized, smtp_settings.require_tls) == ("relay", "s3cret", False, False)
 
   async def test_requires_starttls_by_default_outside_development_and_testing(self, relay: Relay, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "SMTP_REQUIRE_TLS", None)
@@ -195,14 +213,9 @@ class TestSmtpEmailService:
     result = await SmtpEmailService().send_email(_send())
     assert (result.success, result.error) == (False, "535 Authentication failed")
 
-
-class TestConfigureEmailService:
-  async def test_registers_smtp_when_configured_and_keeps_the_noop_in_tests(self, relay: Relay, monkeypatch: pytest.MonkeyPatch) -> None:
-    try:
-      configure_email_service()
-      assert isinstance(get_email_service(), NoopEmailService)
-      monkeypatch.setattr(settings, "ENV", Environment.development)
-      configure_email_service()
-      assert isinstance(get_email_service(), SmtpEmailService)
-    finally:
-      register_email_service(NoopEmailService())
+  async def test_a_changed_setting_applies_to_the_next_send(self, relay: Relay, monkeypatch: pytest.MonkeyPatch) -> None:
+    # nodemailer kept one transport and rebuilt it when the settings changed; aiosmtplib connects per send.
+    await SmtpEmailService().send_email(_send())
+    monkeypatch.setattr(settings, "SMTP_PORT", 2525)
+    await SmtpEmailService().send_email(_send())
+    assert [kwargs["port"] for _, kwargs in relay.calls] == [587, 2525]

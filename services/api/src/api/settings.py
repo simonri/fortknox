@@ -225,11 +225,14 @@ class Settings(BaseSettings):
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
-  # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
-  # mail, and the Svix secret the /inbound webhook is signed with (Accounted's RESEND_API_KEY and
-  # RESEND_INBOUND_WEBHOOK_SECRET).
+  # Who sends outgoing mail (api.mailer.provider, Accounted's EMAIL_PROVIDER): "resend" or "smtp"; empty: Resend when
+  # RESEND_API_KEY is set, else SMTP.
+  EMAIL_PROVIDER: str = ""
+  # Resend: the API key (outgoing mail, company sending domains, received mail in api.supplier_invoices.resend_inbound)
+  # and the Svix secrets of its two webhooks, the invoice inbox's /inbound and the email extension's /delivery-status.
   RESEND_API_KEY: str = ""
   RESEND_INBOUND_WEBHOOK_SECRET: str = ""
+  RESEND_DELIVERY_WEBHOOK_SECRET: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a
@@ -345,6 +348,48 @@ class Settings(BaseSettings):
   DROPBOX_APP_SECRET: str = ""
   # The name the Dropbox app was registered with, for a link straight to the company's folder; empty links to Apps/.
   DROPBOX_APP_FOLDER_NAME: str = ""
+  # The connected mailboxes (api.mail.google_oauth), Accounted's names: an OAuth client of their own, in another Google
+  # project than the cloud backup's, so one credential's rotation cannot break the other.
+  GOOGLE_MAIL_CLIENT_ID: str = ""
+  GOOGLE_MAIL_CLIENT_SECRET: str = ""
+  # Who may start a new Gmail consent on hosted (api.mail.connect_gate): empty nobody, `*` everybody, else a
+  # comma-separated list of company ids.
+  GOOGLE_MAIL_CONNECT_COMPANY_IDS: str = ""
+  # 32 bytes of hex sealing the mailbox tokens (api.mail.token_crypto); empty: a key derived from CREDENTIALS_ENCRYPTION_KEY.
+  MAIL_TOKEN_ENCRYPTION_KEY: str = ""
+  # Which companies Kivra and Billo are open to (api.notifications.digital_mailboxes.providers): empty nobody, `*` everybody, else a
+  # comma-separated list of company ids.
+  DIGITAL_MAILBOX_COMPANY_IDS: str = ""
+  # Kivra's company match, asked before a company connects Kivra (api.notifications.digital_mailboxes.company_mailbox): the tenant
+  # key it is made under. Empty: the question is not asked.
+  KIVRA_MATCH_TENANT_KEY: str = ""
+  # Kivra (api.notifications.digital_mailboxes.kivra), Accounted's names: sandbox unless "production"; the Tenant API client sends, the
+  # Partner API client receives (with the onboarding link Kivra gives the partner), and the webhook secret signs its callbacks.
+  KIVRA_ENVIRONMENT: str = ""
+  KIVRA_CLIENT_ID: str = ""
+  KIVRA_CLIENT_SECRET: str = ""
+  KIVRA_PARTNER_CLIENT_ID: str = ""
+  KIVRA_PARTNER_CLIENT_SECRET: str = ""
+  KIVRA_ONBOARDING_URL: str = ""
+  KIVRA_WEBHOOK_SECRET: str = ""
+  # Billo (api.notifications.digital_mailboxes.billo), Accounted's names: sandbox unless "production"; the partner key receives, the
+  # OAuth client sends, and the webhook is registered with the URL and secret (without them the cron alone reads the mailboxes).
+  BILLO_ENVIRONMENT: str = ""
+  BILLO_PARTNER_API_KEY: str = ""
+  BILLO_SENDER_CLIENT_ID: str = ""
+  BILLO_SENDER_CLIENT_SECRET: str = ""
+  BILLO_WEBHOOK_URL: str = ""
+  BILLO_WEBHOOK_SECRET: str = ""
+  # The WhatsApp receipt channel (api.whatsapp), Accounted's names: Meta's Cloud API token and phone number id, the app secret
+  # that signs the webhook, the subscription handshake's token, the pepper of the phone hashes, 32 bytes of hex sealing the phone
+  # numbers, and the number of the wa.me link (empty: asked of Meta).
+  WHATSAPP_ACCESS_TOKEN: str = ""
+  WHATSAPP_PHONE_NUMBER_ID: str = ""
+  WHATSAPP_APP_SECRET: str = ""
+  WHATSAPP_VERIFY_TOKEN: str = ""
+  WHATSAPP_PHONE_HASH_KEY: str = ""
+  WHATSAPP_PHONE_ENCRYPTION_KEY: str = ""
+  WHATSAPP_PUBLIC_NUMBER: str = ""
   # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
   # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
   # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén

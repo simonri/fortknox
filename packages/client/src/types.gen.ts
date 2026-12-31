@@ -9670,6 +9670,194 @@ export type BankConnectionLatestImportResponses = {
   200: unknown;
 };
 
+export type ListDigitalMailboxesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/digital-mailboxes";
+};
+
+export type ListDigitalMailboxesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DisconnectDigitalMailboxData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/receive";
+};
+
+export type DisconnectDigitalMailboxErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisconnectDigitalMailboxError =
+  DisconnectDigitalMailboxErrors[keyof DisconnectDigitalMailboxErrors];
+
+export type DisconnectDigitalMailboxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConnectDigitalMailboxData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/receive";
+};
+
+export type ConnectDigitalMailboxErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConnectDigitalMailboxError =
+  ConnectDigitalMailboxErrors[keyof ConnectDigitalMailboxErrors];
+
+export type ConnectDigitalMailboxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDigitalMailboxRepresentativeData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/representative";
+};
+
+export type GetDigitalMailboxRepresentativeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDigitalMailboxRepresentativeError =
+  GetDigitalMailboxRepresentativeErrors[keyof GetDigitalMailboxRepresentativeErrors];
+
+export type GetDigitalMailboxRepresentativeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeactivateDigitalMailboxSendingData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/send";
+};
+
+export type DeactivateDigitalMailboxSendingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeactivateDigitalMailboxSendingError =
+  DeactivateDigitalMailboxSendingErrors[keyof DeactivateDigitalMailboxSendingErrors];
+
+export type DeactivateDigitalMailboxSendingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ActivateDigitalMailboxSendingData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/send";
+};
+
+export type ActivateDigitalMailboxSendingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ActivateDigitalMailboxSendingError =
+  ActivateDigitalMailboxSendingErrors[keyof ActivateDigitalMailboxSendingErrors];
+
+export type ActivateDigitalMailboxSendingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SyncDigitalMailboxData = {
+  body?: never;
+  path: {
+    /**
+     * Provider
+     */
+    provider: string;
+  };
+  query?: never;
+  url: "/digital-mailboxes/{provider}/sync";
+};
+
+export type SyncDigitalMailboxErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SyncDigitalMailboxError =
+  SyncDigitalMailboxErrors[keyof SyncDigitalMailboxErrors];
+
+export type SyncDigitalMailboxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListAttachmentsData = {
   body?: never;
   path: {

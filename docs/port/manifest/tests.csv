@@ -286,10 +286,10 @@ src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,p
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 10/10
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 13/13
 src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 2/3 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
-src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,channels,7,129,todo,
-src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,todo,
-src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,todo,
-src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,todo,
+src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,channels,7,129,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 7/7
+src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 5/5
+src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,done,services/api/src/api/tests/channels/test_digital_mailbox_routes.py; cases 4/4
+src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,done,services/api/src/api/tests/channels/test_digital_mailbox_cron.py; cases 3/3
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
 src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7; delta b0b481b9d..f55bc8614: the created events asserted
@@ -358,8 +358,8 @@ src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,
 src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,todo,
 src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,todo,
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,company_lookup,4,99,todo,
-src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,channels,3,91,todo,
-src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,channels,5,149,todo,
+src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,channels,3,91,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,channels,5,149,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
 src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,test,webshops,1,70,todo,
 src/app/api/extensions/woocommerce/__tests__/callback.test.ts,test,webshops,10,236,todo,
 src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,webshops,12,278,todo,
@@ -1334,13 +1334,13 @@ src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,im
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
-src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
-src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,todo,
-src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,todo,
-src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,22,271,todo,
-src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,18,319,todo,
-src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,49,840,todo,
-src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,todo,
+src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin refusals run on api.mail.sending_domains since channels.api.01)"
+src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,22,271,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,18,319,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,49,840,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
 src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,57,1994,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py; cases 57/57 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,banking,6,166,done,services/api/src/api/tests/banking/test_enable_banking_aggregator_routing.py; cases 6/6 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,7,71,done,services/api/src/api/tests/banking/test_enable_banking_attach_route.py; cases 7/7 (banking.delta.07)
@@ -1422,20 +1422,20 @@ src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,test,purch
 src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,6,359,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 6/6; the it.each rows parametrized
 src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,15,419,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 15/15 (the two removed 401 cases kept)
 src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,57,679,done,cases 57/57 services/api/src/api/tests/purchasing/test_route_from_arkiv.py at f55bc8614 (purchasing.delta.07 part 2)
-src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,127,todo,
-src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,24,490,todo,
-src/extensions/general/mail/__tests__/routes.test.ts,test,channels,21,339,todo,
-src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,test,channels,4,107,todo,
-src/extensions/general/mail/lib/__tests__/crypto.test.ts,test,channels,14,139,todo,
-src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,test,channels,10,216,todo,
-src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,test,channels,6,113,todo,
-src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,test,channels,2,71,todo,
-src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,test,channels,10,191,todo,
-src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,test,channels,16,135,todo,
-src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,test,channels,15,181,todo,
-src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,test,channels,9,148,todo,
-src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,test,channels,6,134,todo,
-src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,test,channels,5,132,todo,
+src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,127,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,24,490,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+src/extensions/general/mail/__tests__/routes.test.ts,test,channels,21,339,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,test,channels,4,107,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+src/extensions/general/mail/lib/__tests__/crypto.test.ts,test,channels,14,139,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,test,channels,10,216,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
+src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,test,channels,6,113,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,test,channels,2,71,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 2/2
+src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,test,channels,10,191,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,test,channels,16,135,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,test,channels,15,181,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,test,channels,9,148,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
+src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,test,channels,6,134,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,test,channels,5,132,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
 src/extensions/general/mcp-server/__tests__/account-roles-previews.test.ts,test,mcp,3,133,todo,
 src/extensions/general/mcp-server/__tests__/account-tools.test.ts,test,mcp,41,678,todo,
 src/extensions/general/mcp-server/__tests__/accounting-task.test.ts,test,mcp,30,361,todo,
@@ -1870,32 +1870,32 @@ src/extensions/general/tic/__tests__/search.test.ts,test,company_lookup,21,273,t
 src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,company_lookup,9,147,todo,
 src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,company_lookup,6,93,todo,
 src/extensions/general/tic/__tests__/tic-client.test.ts,test,company_lookup,26,405,todo,
-src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,todo,
-src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,todo,
-src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,todo,
-src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,channels,32,882,todo,
-src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,todo,
-src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,24,379,todo,
-src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,todo,
-src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,todo,
-src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,todo,
-src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,todo,
-src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,test,channels,23,261,todo,
-src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,test,channels,28,1006,todo,
-src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,test,channels,19,447,todo,
-src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,test,channels,24,571,todo,
-src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,test,channels,14,438,todo,
-src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,channels,160,2694,todo,
-src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,todo,
-src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,todo,
-src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,todo,
-src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,todo,
-src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,todo,
-src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,todo,
-src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,todo,
-src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,
-src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,todo,
-src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,todo,
+src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
+src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,done,services/api/src/api/tests/channels/test_whatsapp_arrival.py; cases 4/4
+src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
+src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,channels,32,882,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
+src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
+src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,24,379,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18
+src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
+src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
+src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,test,channels,23,261,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
+src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,test,channels,28,1006,done,services/api/src/api/tests/channels/test_whatsapp_list_question_on_text.py; cases 28/28 (needs_stub: the 8 second limit is reply-reader.ts; agent.api.25)
+src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,test,channels,19,447,done,services/api/src/api/tests/channels/test_whatsapp_list_question_prepared.py; cases 19/19
+src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,test,channels,24,571,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 24/24
+src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,test,channels,14,438,done,services/api/src/api/tests/channels/test_whatsapp_list_question_webhook.py; cases 14/14
+src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,channels,160,2694,done,services/api/src/api/tests/channels/test_whatsapp_list_question.py; test_whatsapp_list_question_offers.py; test_whatsapp_list_question_replies.py; cases 160/160 (needs_stub: the 8 second limit and the 600 character cut are reply-reader.ts; agent.api.25)
+src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6
+src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
+src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
+src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
+src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,done,services/api/src/api/tests/channels/test_whatsapp_routing.py; cases 9/9
+src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,done,services/api/src/api/tests/channels/test_whatsapp_sweep.py; cases 18/18
+src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
+src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,done,services/api/src/api/tests/channels/test_whatsapp_webhook_verify.py; cases 13/13
 src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,webshops,17,312,todo,
 src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,webshops,25,604,todo,
 src/extensions/general/woocommerce/__tests__/connect.test.ts,test,webshops,11,209,todo,
@@ -2148,7 +2148,7 @@ src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,dropped,ca
 src/lib/auth/__tests__/confirm-link.test.ts,test,auth,4,26,done,apps/web/src/lib/auth/confirm-link.test.ts; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
-src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
+src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10; the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 7/7
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
@@ -2933,18 +2933,18 @@ src/lib/deadlines/__tests__/days-until-deadline.test.ts,test,tax,4,26,done,servi
 src/lib/deadlines/__tests__/open.test.ts,test,tax,4,48,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4; ported early by tax.api.01
 src/lib/deadlines/__tests__/removal.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 7/7; ported early by tax.api.01
 src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,test,tax,3,59,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
-src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,todo,
-src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,todo,
-src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,todo,
-src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,channels,6,93,todo,
-src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,channels,19,328,todo,
-src/lib/digital-mailboxes/__tests__/kivra.test.ts,test,channels,23,413,todo,
-src/lib/digital-mailboxes/__tests__/receive.test.ts,test,channels,8,237,todo,
-src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,channels,6,87,todo,
-src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,todo,
-src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,74,todo,
-src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,todo,
-src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,
+src/lib/digital-mailboxes/__tests__/billo.test.ts,test,channels,15,264,done,services/api/src/api/tests/channels/test_digital_mailbox_billo.py; cases 15/15
+src/lib/digital-mailboxes/__tests__/company-mailbox.test.ts,test,channels,21,246,done,"services/api/src/api/tests/channels/test_digital_mailbox_company_mailbox.py; cases 21/21 (Kivra's sender client is a stand-in; the URL it posts to is kivra.ts, channels.api.06)"
+src/lib/digital-mailboxes/__tests__/connections.test.ts,test,channels,7,96,done,services/api/src/api/tests/channels/test_digital_mailbox_connections.py; cases 7/7; ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,test,channels,6,93,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/kivra-ownership.test.ts,test,channels,19,328,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra_ownership.py; cases 19/19 (4 of them needs_stub until company_lookup.api.04 ports bankIdSignatoryProof); ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/kivra.test.ts,test,channels,23,413,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra.py; cases 23/23
+src/lib/digital-mailboxes/__tests__/receive.test.ts,test,channels,8,237,done,services/api/src/api/tests/channels/test_digital_mailbox_receive.py; cases 8/8
+src/lib/digital-mailboxes/__tests__/rollout.test.ts,test,channels,6,87,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
+src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,done,services/api/src/api/tests/channels/test_digital_mailbox_sender_request.py; cases 14/14; ported early by channels.api.05
+src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,74,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
+src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,done,apps/web/src/lib/digital-mailboxes/sending-status.test.ts; cases 6/6
+src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,done,services/api/src/api/tests/channels/test_digital_mailbox_sweep.py; cases 12/12
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 11/11 (the two accounted#193 event cases added by ledger.delta.02)
 src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,done,services/api/src/api/tests/ledger/test_retag_lock.py + test_retag_service.py; cases 15/15
 src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
@@ -3672,7 +3672,7 @@ src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,apps
 src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
-src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,todo,
+src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
 src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
 src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,done,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 27/27; a Python stack exists once raised: the errors are raised and caught first
 src/lib/observability/__tests__/sink.test.ts,test,platform,13,237,done,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/platform/test_observability.py; cases 13/13; release/environment fallbacks are FORTKNOX_RELEASE/FORTKNOX_ENV; the hanging adapter waits on real time (50 ms) where the TS advanced fake timers
@@ -4990,7 +4990,7 @@ tests/pg/agent-reason.pg.test.ts,pg_test,agent,6,126,todo,
 tests/pg/agent-telemetry-rollup.pg.test.ts,pg_test,agent,7,239,todo,
 tests/pg/agi-kvittenser.pg.test.ts,pg_test,skatteverket,9,220,done,"services/api/src/api/tests/integrity/test_pg_agi_kvittenser.py; cases 9/9 (reads through company_scope; a member's UPDATE and DELETE meet the append-only trigger, one role has no missing privilege; the backfill verbatim)"
 tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,done,services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; the grant-only case dropped under PLAN 4.1 step 4)
-tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,tenancy,12,267,done,"services/api/src/api/tests/integrity/test_pg_allowlist_team_role_auto_join.py; cases 12/12 (the 7 account-side cases are needs_stub on channels' api.notifications.service.join_byra_teams_on_confirmed_email, Accounted's auth.users triggers; the allowlist trigger and CHECK run; the cockpit's RLS refusals are the /clients/signup-access routes, which never write team_role)"
+tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,tenancy,12,267,done,"services/api/src/api/tests/integrity/test_pg_allowlist_team_role_auto_join.py; cases 12/12 (the 7 account-side cases run through the login sync, over channels' api.notifications.service.join_byra_teams_on_confirmed_email; the allowlist trigger and CHECK run; the cockpit's RLS refusals are the /clients/signup-access routes, which never write team_role)"
 tests/pg/annual-report-auditor-pateckning.pg.test.ts,pg_test,closing,5,210,done,services/api/src/api/tests/annual_report/test_pg_auditor_pateckning.py; cases 5/5 (the member session as company_scope)
 tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,17,781,done,"services/api/src/api/tests/annual_report/test_pg_version_enforcement.py; cases 17/17 (the two version functions as api.annual_report.version_service; RLS and role cases as company_scope and the services' own checks; the authenticated-role half of 'trusted service boundary' has no counterpart, PLAN 4.1 step 4)"
 tests/pg/anon-definer-functions.pg.test.ts,pg_test,platform,7,284,done,"services/api/src/api/tests/integrity/test_pg_anon_definer_functions.py; cases 2/7 (5 grant/anon cases dropped, PLAN 4.1 step 4)"
@@ -5118,7 +5118,7 @@ tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,bookkeeping,5,
 tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
 tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
-tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
+tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 1 needs_stub (agent.api.13), 1 dropped (grants)"
@@ -5196,7 +5196,7 @@ tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10
-tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
+tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py; cases 5/6 (the grants of the three database roles have no counterpart: no end-user database role; a member's refused write is the admin routes' 403 in test_digital_mailbox_routes.py)
 tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10, all run (api.reports.ledger_tagset_days ported by reports.api.10)"
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
 tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
@@ -5271,7 +5271,7 @@ tests/pg/imported-invoice-deliveries.pg.test.ts,pg_test,invoicing,6,243,done,ser
 tests/pg/inbox-address-rename.pg.test.ts,pg_test,platform,8,204,done,"services/api/src/api/tests/integrity/test_pg_inbox_address_rename.py; cases 7/8: the four rename_company_inbox cases run against api.supplier_invoices.service.rename_company_inbox, the rotation case runs since purchasing.delta.11 with its previous row inserted directly, the migration reset case runs since import_export.tests.01; the EXECUTE-grant case dropped (PLAN 4.1 step 4); +1 case runs the kept company_inboxes_previous_follow_active trigger now"
 tests/pg/inbox-approval-verifikat.pg.test.ts,pg_test,bookkeeping,7,414,done,services/api/src/api/tests/bookkeeping/test_pg_inbox_approval_verifikat.py; cases 11/11 needs_stub api.mcp.service.execute_gnubok_tool (and agent's commit_pending_operation and GET /pending-operations/{id}/verifikat)
 tests/pg/inbox-convert-doors.pg.test.ts,pg_test,platform,7,372,done,"services/api/src/api/tests/integrity/test_pg_inbox_convert_doors.py; cases 7/7, all needs_stub (vat, public_api, mcp, agent)"
-tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
+tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
 tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,done,"services/api/src/api/tests/integrity/test_pg_inbox_item_open_doors.py; cases 11/11, 10 needs_stub (public_api, documents, agent, mcp)"
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
 tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
@@ -5345,8 +5345,8 @@ tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1051,done,de
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/list-company-accounts.pg.test.ts,pg_test,tenancy,9,239,done,"services/api/src/api/tests/tenancy/test_list_company_accounts.py; cases 7/9 (filtering, ordering, select(*) parity and the member's read against api.companies.accounts.list_company_accounts; not ported: the non-member RLS case, the caller passes the resolved ctx.company_id, and the migration re-run, there is no SQL function)"
 tests/pg/list-verifikat-missing-underlag.pg.test.ts,pg_test,bookkeeping,14,620,done,"services/api/src/api/tests/bookkeeping/test_pg_list_verifikat_missing_underlag.py; cases 13/14 (dropped: not executable by anon, a Python function has no grants)"
-tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
-tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
+tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
 tests/pg/manual-accrual-schedules.pg.test.ts,pg_test,bookkeeping,5,89,done,services/api/src/api/tests/bookkeeping/test_pg_manual_accrual_schedules.py; cases 5/5
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,18,426,done,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 18/18 (the 10 RPC cases with the RPC's port, import_export.tests.01)"
 tests/pg/mark-paid-lines-booked-ore.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_mark_paid_lines_booked_ore.py; cases 7/7, all run against settle_invoice_payment at head under run_with_actor(user)"
@@ -5393,7 +5393,7 @@ tests/pg/party-role-link-trigger.pg.test.ts,pg_test,parties,6,111,done,delta b0b
 tests/pg/party-suggestions.pg.test.ts,pg_test,parties,12,364,done,"cases 12/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestApplyPartySuggestions, TestDecideParties, TestUndoPartyDecisions; 3 needs_stub on api.reports.service.get_ledger_key_evidence (TestGetLedgerKeyEvidence)"
 tests/pg/payment-batch-psu-ip.pg.test.ts,pg_test,platform,5,100,done,"services/api/src/api/tests/integrity/test_pg_payment_batch_psu_ip.py; cases 3/5 run (nullable inet, host addresses, payment_batch_psus_ip_is_host and the inet parser); 2 dropped under PLAN 4.1 step 4: 'stays service role only' (anon/authenticated/service_role grants) and 'RLS is unchanged' (no client database roles, no RLS)"
 tests/pg/payment-company-consistency.pg.test.ts,pg_test,tenancy,8,203,done,"services/api/src/api/tests/integrity/test_pg_payment_company_consistency.py; cases 8/8 (enforce_payment_company_consistency, kept SQL)"
-tests/pg/payment-failed-notification.pg.test.ts,pg_test,channels,4,79,todo,
+tests/pg/payment-failed-notification.pg.test.ts,pg_test,channels,4,79,done,services/api/src/api/tests/channels/test_pg_payment_failed_notification.py; cases 4/4 (through order_outcome_notify's claim and settle writes)
 tests/pg/payment-match-log-actions.pg.test.ts,pg_test,banking,2,68,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 2/2 (test_pg_payment_match_log_actions.py; auto_matched added)
 tests/pg/payment-match-log-unmatched-index.pg.test.ts,pg_test,banking,1,118,done,"services/api/src/api/tests/banking/test_pg_payment_match_log_unmatched_index.py; cases 1/1 (the plan explained is the port's own statement, which asks both reads in one)"
 tests/pg/payment-order-settlement.pg.test.ts,pg_test,platform,13,311,done,"services/api/src/api/tests/integrity/test_pg_payment_order_settlement.py; cases 13/13: 12 run against the kept settle_payment_order_on_supplier_payment / unsettle_payment_order_on_supplier_payment_delete triggers, with orders written by tests/fixtures/payment_orders.create_order (create_payment_orders' INSERT; the RPC is banking's, banking.api.15), the invoice-before-order lock case on two connections in a scratch database; the RPC's already_in_payment refusals run since banking.api.15 ported it: 'answers an order created while a match is undone' whole, and the refusal steps of 'opens the order again' and scenario B as tests of their own"
@@ -5446,7 +5446,7 @@ tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
 tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 5/7; dropped 2: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
-tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
+tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_adopt_by_number.py; cases 1/1 (the script's two EXECUTE-grant asserts dropped, PLAN 4.1 step 4)"
 tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_provider_migration_credit_note_counts_script, needs_stub api.migration_providers.service.provider_migration_counts and import_export's provider-migration job stubs; the anon grant and RLS-visibility asserts dropped, PLAN 4.1 step 4); the needs_stub part runs since import_export.api.04"
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_jobs.py; cases 1/1 (as three tests; the EXECUTE-grant asserts and the outsider's RLS-empty counts dropped, PLAN 4.1 step 4)"
@@ -5653,7 +5653,7 @@ tests/pg/webshop-orders-kustom-platform.pg.test.ts,pg_test,webshops,3,64,todo,
 tests/pg/webshop-orders-voided-mark.pg.test.ts,pg_test,webshops,6,160,todo,
 tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,19,589,todo,
 tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
-tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
+tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
 tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"

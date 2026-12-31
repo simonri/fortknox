@@ -1,5 +1,6 @@
 // Web copy of Accounted's src/lib/digital-mailboxes/sending-status.ts, for the invoice editor (invoicing.delta.05) and
-// the salary run page (salary.delta.01); the read goes through apiFetch.
+// the salary run page (salary.delta.01); the read goes through apiFetch. The server's part is
+// api.notifications.digital_mailboxes.sending_status.
 
 import {
   DIGITAL_MAILBOX_PROVIDERS,

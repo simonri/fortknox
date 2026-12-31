@@ -2,8 +2,7 @@
 
 As the TS did, the providers, the connection lookup and the delivery are replaced (here on api.notifications.
 digital_mailboxes), and the signature check and the body parser are the real ones. The Billo signature is the platform's
-Standard Webhooks check (api.mailer.standard_webhook); the parsers and the Kivra signature are channels' code, stubs
-until channels.api.05/06 land, so the cases that reach them wait for it (needs_stub). The after() task the TS collected
+Standard Webhooks check (api.mailer.standard_webhook); the parsers and the Kivra signature are channels' code. The after() task the TS collected
 is the enqueued job here, run by calling its body (file_received_document).
 """
 
@@ -100,20 +99,17 @@ class TestBilloWebhook:
     assert (response.status_code, response.json()) == (401, {"error": "unauthorized"})
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_billo_webhook")
   async def test_ignores_events_other_than_a_received_document(self, client: httpx.AsyncClient, billo: World) -> None:
     response = await client.post("/webhooks/billo", **billo_request({"documentId": "d", "endCustomerId": "en"}, event_type="InvoiceRead"))
     assert response.json() == {"data": {"ignored": True}}
     assert billo.find.calls == []
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_billo_webhook")
   async def test_leaves_the_older_body_without_an_enrolment_to_the_sweep(self, client: httpx.AsyncClient, billo: World) -> None:
     response = await client.post("/webhooks/billo", **billo_request({"document_id": "d", "event_time": "x"}))
     assert response.json() == {"data": {"routed": False}}
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_billo_webhook")
   async def test_files_a_received_document_after_the_response(self, client: httpx.AsyncClient, billo: World, session: Any) -> None:
     connection = {"company_id": "company-1", "receive_state": "active"}
     billo.find.result = connection
@@ -135,7 +131,6 @@ class TestKivraWebhook:
     assert response.status_code == 503
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.verify_kivra_webhook_signature")
   async def test_refuses_a_delivery_signed_with_another_secret(self, client: httpx.AsyncClient, kivra: World) -> None:
     body = {"id": "event_1", "event_type": "content.created", "data": {"company_key": "ck"}}
     response = await client.post("/webhooks/kivra", **kivra_request(body, secret="other"))
@@ -143,7 +138,6 @@ class TestKivraWebhook:
     assert kivra.find.calls == []
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_kivra_webhook")
   async def test_binds_the_company_on_integration_created(self, client: httpx.AsyncClient, kivra: World) -> None:
     kivra.created.result = "company-1"
     body = {"id": "event_2", "event_type": "integration.created", "data": {"company_key": "ck", "vat_number": "SE442005920801"}}
@@ -153,7 +147,6 @@ class TestKivraWebhook:
     assert (event["companyKey"], event["vatNumber"]) == ("ck", "SE442005920801")
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_kivra_webhook")
   async def test_answers_content_created_at_once_and_files_the_content_after_the_response(self, client: httpx.AsyncClient, kivra: World, session: Any) -> None:
     connection = {"company_id": "company-1", "receive_state": "active"}
     kivra.find.result = connection
@@ -168,7 +161,6 @@ class TestKivraWebhook:
     assert (kwargs["connection"], kwargs["ref"], kwargs["owner_id"]) == (connection, "cc", "owner-1")
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.notifications.digital_mailboxes.parse_kivra_webhook")
   async def test_acknowledges_content_for_a_company_that_is_not_connected_without_filing_anything(self, client: httpx.AsyncClient, kivra: World) -> None:
     kivra.find.result = None
     response = await client.post(

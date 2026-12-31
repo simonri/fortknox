@@ -5,9 +5,9 @@ constraints, unique indexes, the tenant-write guard trigger (kept SQL) and its a
   (as the user: app.user_id set; trusted: no user, Accounted's service role and direct sessions), and the reads,
   which were RLS on membership and are the CompanyScoped hook (api.companies.scoping.company_scope).
 - The owner/admin-only writes were the company_sending_domains insert/update/delete policies. Fortknox has no RLS
-  (PLAN 4.1 step 4); the writers are channels' sending-domain services, so each case's refusal half is needs_stub on
-  api.mail.service.{claim_sending_domain, update_sending_domain_settings, remove_sending_domain}, and its predicate half
-  (api.companies.permissions.user_is_company_admin) and the owner's write run here. Accounted's "member cannot update
+  (PLAN 4.1 step 4); the writers are channels' sending-domain services, so each case's refusal half runs
+  through api.mail.service.{claim_sending_domain, update_sending_domain_settings, remove_sending_domain}, and its
+  predicate half (api.companies.permissions.user_is_company_admin) and the owner's write run on their own. Accounted's "member cannot update
   or delete; owner can" and "member/outsider cannot insert" cases are each split that way.
 """
 
@@ -80,8 +80,6 @@ class TestOwnerAdminWrites:
     async with as_user(session, w.owner, w.company):
       assert await _update(session, w.company, "enabled = false") == 1
 
-  @pytest.mark.needs_stub("api.mail.service.update_sending_domain_settings")
-  @pytest.mark.needs_stub("api.mail.service.remove_sending_domain")
   async def test_a_plain_member_cannot_update_or_delete(self, session: AsyncSession) -> None:
     w = await _world(session)
     before = dict(await _row(session, w.company))
@@ -95,7 +93,6 @@ class TestOwnerAdminWrites:
     assert await user_is_company_admin(session, w.company, w.member) is False
     assert await user_is_company_admin(session, w.company, w.outsider) is False
 
-  @pytest.mark.needs_stub("api.mail.service.claim_sending_domain")
   async def test_a_plain_member_cannot_insert_for_their_company_an_outsider_cannot_insert_for_someone_else(self, session: AsyncSession) -> None:
     w = await _world(session)
     for user_id, prefix in ((w.member, "member"), (w.outsider, "outsider")):

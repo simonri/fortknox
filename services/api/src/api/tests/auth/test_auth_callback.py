@@ -36,6 +36,7 @@ from api.models.user import User
 from api.settings import Environment, settings
 from api.tests.auth.mail_doubles import Claims
 from api.tests.auth.tenancy_doubles import Tenancy
+from api.tests.fixtures.pg import insert_company, insert_user, scalar
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -456,6 +457,28 @@ class TestEmailChangeStatus:
     assert (row.email, row.email_change, row.pemail) == ("new@testbrand.example", None, "new@testbrand.example")
     assert idp.users[SUB].email == "new@testbrand.example"
 
+  async def test_completing_the_change_to_an_allowlisted_address_joins_the_byra_team(
+    self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession
+  ) -> None:
+    signed_out(as_user)
+    owner = await insert_user(session)
+    team = await scalar(session, "INSERT INTO teams (name, created_by, kind) VALUES ('Byrå', :u, 'byra') RETURNING id", u=owner)
+    await session.execute(
+      text("""
+        WITH brand AS (
+          INSERT INTO brands (team_id, domain, app_name, brand_color, support_email, signup_mode)
+          VALUES (:t, 'byra.testbrand.example', 'Byrå', '#111111', 'support@testbrand.example', 'invite_only') RETURNING id
+        )
+        INSERT INTO brand_signup_allowlist (brand_id, email, team_role) SELECT id, 'new@testbrand.example', 'admin' FROM brand
+      """),
+      {"t": team},
+    )
+    joined = "SELECT role FROM team_members WHERE team_id = :t AND user_id = :u"
+    await click(client, token_hash="tok-current", type="email_change")
+    assert await scalar(session, joined, t=team, u=change_pending.id) is None
+    await click(client, token_hash="tok-new", type="email_change")
+    assert await scalar(session, joined, t=team, u=change_pending.id) == "admin"
+
   async def test_redirects_an_invalid_or_expired_link_to_the_failed_status_page(
     self, client: httpx.AsyncClient, as_user: Any, change_pending: User, session: AsyncSession
   ) -> None:
@@ -521,7 +544,6 @@ class TestEmailChangeStockLinks:
 async def company_invite(session: AsyncSession, *, email: str = EMAIL, token: str = "gnubok_inv_company", **overrides: Any) -> tuple[Any, Any]:
   """A company invitation (company-1's `invite` of the TS) behind the invite cookie `token`."""
   from api.auth.invite_tokens import hash_invite_token
-  from api.tests.fixtures.pg import insert_company, insert_user
 
   inviter = await insert_user(session)
   company = await insert_company(session, inviter)

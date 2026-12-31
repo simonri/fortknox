@@ -14,11 +14,15 @@ export interface BackupHopDeps {
   navigate?: (url: string) => void;
 }
 
-/** One hop: `path` is the page's own, `search` its query string with the leading `?`. */
-export async function followBackupHop(
+/**
+ * One hop: `path` is the page's own, `search` its query string with the leading `?`, `failed` where a hop that got no
+ * answer goes. Shared with the mail extension's callback (lib/mail/oauth-hop.ts).
+ */
+export async function followOAuthHop(
   path: string,
   search: string,
   deps: BackupHopDeps,
+  failed: string,
 ): Promise<void> {
   // Replaced, so Back cannot run the spent code again.
   const navigate =
@@ -31,17 +35,28 @@ export async function followBackupHop(
       },
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`cloud backup callback: ${res.status}`);
+    if (!res.ok) throw new Error(`OAuth callback: ${res.status}`);
     const { redirect } = (await res.json()) as { redirect?: string };
-    if (!redirect) throw new Error("cloud backup callback without a redirect");
+    if (!redirect) throw new Error("OAuth callback without a redirect");
     navigate(redirect);
   } catch (error) {
-    console.error("[cloud-backup] callback hop failed", error);
-    const provider = path.includes("/dropbox/")
-      ? "dropbox"
-      : (new URLSearchParams(search).get("provider") ?? "google_drive");
-    navigate(
-      `/settings/backup?${new URLSearchParams({ cloud_backup: "error", provider, reason: "exchange_failed" })}`,
-    );
+    console.error("[oauth] callback hop failed", error);
+    navigate(failed);
   }
+}
+
+export async function followBackupHop(
+  path: string,
+  search: string,
+  deps: BackupHopDeps,
+): Promise<void> {
+  const provider = path.includes("/dropbox/")
+    ? "dropbox"
+    : (new URLSearchParams(search).get("provider") ?? "google_drive");
+  await followOAuthHop(
+    path,
+    search,
+    deps,
+    `/settings/backup?${new URLSearchParams({ cloud_backup: "error", provider, reason: "exchange_failed" })}`,
+  );
 }
