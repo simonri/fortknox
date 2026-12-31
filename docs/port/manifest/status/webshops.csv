@@ -386,3 +386,6 @@ stubs,api.webshop_orders.pos_service.fetch_pos_sales_days,done,ported by webshop
 stubs,api.webshop_orders.pos_payout_proposals.POS_PAYOUT_PROPOSER,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_payout_proposals.py
 stubs,api.webshop_orders.pos_sync.reevaluate_pos_days,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_sync.py
 chunks,webshops.api.06,done,"point-of-sale and order file routes, the pos-sales services, payout proposals and cron; ported in 2 parts; the fetch itself (sync_pos_connection) is a stub of webshops.api.07"
+files,src/lib/pos-sales/sync.ts,done,services/api/src/api/webshop_orders/pos_sync.py
+files,src/lib/pos-sales/__tests__/sync.test.ts,done,"services/api/src/api/tests/webshops/test_pos_sync.py; cases 14/14, against real Postgres"
+stubs,api.webshop_orders.pos_sync.sync_pos_connection,done,ported by webshops.api.07: services/api/src/api/webshop_orders/pos_sync.py
