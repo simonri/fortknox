@@ -3995,7 +3995,7 @@ src/lib/pos-sales/__tests__/payout-match.test.ts,test,webshops,19,268,done,servi
 src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,webshops,12,213,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
 src/lib/pos-sales/__tests__/service.test.ts,test,webshops,14,261,done,"services/api/src/api/tests/webshops/test_pos_service.py; cases 14/14 (6 added), against real Postgres"
 src/lib/pos-sales/__tests__/settings.test.ts,test,webshops,6,73,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
-src/lib/pos-sales/__tests__/sync.test.ts,test,webshops,14,341,todo,
+src/lib/pos-sales/__tests__/sync.test.ts,test,webshops,14,341,done,"services/api/src/api/tests/webshops/test_pos_sync.py; cases 14/14, against real Postgres"
 src/lib/posting/__tests__/category-children.test.ts,test,bookkeeping,9,142,done,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 9/9
 src/lib/posting/__tests__/evidence-and-projection.test.ts,test,bookkeeping,8,117,done,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py and test_business_event_projection.py; cases 8/8
 src/lib/posting/__tests__/ledger-adapter.test.ts,test,bookkeeping,9,170,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)
@@ -4829,13 +4829,13 @@ src/lib/webhooks/__tests__/verification-gates.test.ts,test,events,5,206,done,"de
 src/lib/webhooks/__tests__/verification.test.ts,test,events,25,546,done,delta b0b481b9d..f55bc8614: +27/-2; services/api/src/api/tests/events/test_verification.py; cases 25/25 (real webhooks rows; the credential names the audit row)
 src/lib/webhooks/__tests__/webhook-triggers.pg.test.ts,pg_test,events,13,261,done,services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 13/13
 src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,events,10,288,done,"delta b0b481b9d..f55bc8614: +1/-10 (setActiveCompany moved to tests/pg/fixtures, no behavior change); services/api/src/api/tests/events/test_pg_webhook_triggers.py; cases 7/10; dropped 3 (client-role grants and the guard's role branch: no client database roles, PLAN 4.1 step 4)"
-src/lib/webshop-orders/__tests__/book-day.test.ts,test,webshops,24,485,todo,
+src/lib/webshop-orders/__tests__/book-day.test.ts,test,webshops,24,485,done,"services/api/src/api/tests/webshops/test_order_book_day.py; cases 24/24, against real Postgres and the real engine"
 src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,test,webshops,4,271,done,"services/api/src/api/tests/webshops/test_order_book_engine_input.py; cases 4/4 (the recorded engine really books: order, verifikat and business_events are real rows)"
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,webshops,53,821,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 53/53
 src/lib/webshop-orders/__tests__/booking-status.test.ts,test,webshops,13,167,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
 src/lib/webshop-orders/__tests__/country-routing.test.ts,test,webshops,39,412,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 39/39
 src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,webshops,20,297,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
-src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,webshops,3,60,todo,
+src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,webshops,3,60,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35

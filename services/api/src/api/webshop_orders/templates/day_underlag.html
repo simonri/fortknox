@@ -1,0 +1,64 @@
+{#- Dagssammanställning (port of src/lib/webshop-orders/day-underlag.tsx WebshopDayUnderlagPDF): what a webshop day booking's
+verifikat rests on. Swedish in both locales. The header and the orders' column headings repeat on every page, as react-pdf's
+`fixed` did. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "112pt 40pt 60pt 40pt" %}
+{% block style %}
+html { color: #1a1a1a; font-size: 9pt; }
+@page { @top-left { content: element(header); vertical-align: top; padding-top: 40pt; width: 100%; } @bottom-left { content: element(footer); vertical-align: top; width: 100%; } }
+.header { position: running(header); display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12pt; border-bottom: 1pt solid #d4d4d4; }
+.footer { position: running(footer); display: flex; justify-content: space-between; border-top: 0.5pt solid #d4d4d4; padding-top: 6pt; font-size: 8pt; color: #888; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #333; margin-bottom: 2pt; }
+.meta { color: #666; }
+.company-info { text-align: right; }
+.company-name { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
+.section { font-size: 11pt; font-weight: 700; margin-top: 8pt; margin-bottom: 5pt; padding-bottom: 3pt; border-bottom: 1pt solid #1a1a1a; }
+.row { display: flex; padding: 3pt 0; border-bottom: 0.4pt solid #e4e4e4; page-break-inside: avoid; }
+.row.head { border-bottom: 0.8pt solid #999; font-size: 7.5pt; font-weight: 700; color: #555; text-transform: uppercase; }
+.row.total { padding: 4pt 0; margin-top: 2pt; border-top: 1pt solid #1a1a1a; border-bottom: none; font-weight: 700; }
+.name { flex: 1; padding-right: 8pt; }
+.number { width: 70pt; }
+.kind { width: 72pt; }
+.date { width: 62pt; }
+.country { width: 36pt; }
+.foreign { flex: 1; padding-right: 8pt; text-align: right; font-variant-numeric: tabular-nums; }
+.sek { width: 72pt; text-align: right; font-variant-numeric: tabular-nums; }
+.amount { width: 70pt; text-align: right; font-variant-numeric: tabular-nums; }
+.orders { display: table; width: 100%; }
+.orders .headings { display: table-header-group; }
+.orders .rows { display: table-row-group; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">Dagssammanställning</div>
+    <div class="subtitle">{{ model.store_label }} ({{ model.platform_label }}) · {{ model.date }}</div>
+    <div class="meta">Betalsätt: {{ model.payment_method }} · {{ model.order_count }} ordrar, {{ model.refund_count }} återbetalningar{% if model.voucher_label %} · Verifikat {{ model.voucher_label }}{% endif %}</div>
+  </div>
+  <div class="company-info">
+    {% if company.company_name %}<div class="company-name">{{ company.company_name }}</div>{% endif %}
+    {% if company.org_number %}<div class="meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>Underlag genererat ur butikens orderdata vid bokföring</span><span class="pages">Genererad {{ generated_at }} · </span></div>
+
+<div class="section">Ordrar och återbetalningar</div>
+<div class="orders">
+  <div class="headings"><div class="row head"><div class="number">Order</div><div class="kind">Typ</div><div class="date">Datum</div><div class="country">Land</div><div class="foreign">Belopp</div><div class="sek">SEK</div><div class="sek">Moms SEK</div></div></div>
+  <div class="rows">
+  {% for row in model.rows %}
+  <div class="row"><div class="number">{{ row.order_number }}</div><div class="kind">{{ row.kind }}</div><div class="date">{{ row.paid_date }}</div><div class="country">{{ row.country }}</div><div class="foreign">{% if row.is_foreign %}{{ money(row.total) }} {{ row.currency }}{% endif %}</div><div class="sek">{{ money(row.total_sek) }}</div><div class="sek">{{ money(row.vat_sek) }}</div></div>
+  {% endfor %}
+  </div>
+</div>
+<div class="row total"><div class="name">Totalt</div><div class="sek">{{ money(model.total_sek) }}</div><div class="sek">{{ money(model.vat_sek) }}</div></div>
+
+<div class="section">Kontering (SEK)</div>
+<div class="row head"><div class="name">Konto</div><div class="amount">Debet</div><div class="amount">Kredit</div></div>
+{% for line in model.lines %}
+<div class="row"><div class="name">{{ line.account }}</div><div class="amount">{% if line.debit %}{{ money(line.debit) }}{% endif %}</div><div class="amount">{% if line.credit %}{{ money(line.credit) }}{% endif %}</div></div>
+{% endfor %}
+<div class="row total"><div class="name">Summa</div><div class="amount">{{ money(model.total_debit) }}</div><div class="amount">{{ money(model.total_credit) }}</div></div>
+{% endblock %}

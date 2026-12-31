@@ -269,12 +269,13 @@ class TestSyncPosConnection:
     assert (await venue.sync()).status == "inactive"
     assert venue.asked == []
 
-  async def test_fetches_the_days_a_person_asks_for_never_today_and_leaves_the_cursor_alone(self, venue: Venue) -> None:
-    await venue.connect(synced_through=date(2026, 10, 2))
+  @pytest.mark.parametrize("synced_through", [date(2026, 10, 2), date(2026, 9, 30)])
+  async def test_fetches_the_days_a_person_asks_for_never_today_and_leaves_the_cursor_alone(self, venue: Venue, synced_through: date) -> None:
+    await venue.connect(synced_through=synced_through)
     venue.answers = {"2026-10-01": ok("2026-10-01")}
     result = await venue.sync(dates=["2026-10-01", "2026-10-03", "2026-09-01"])
     assert (result.fetched, venue.asked) == (["2026-10-01"], ["2026-10-01"])
-    assert (await venue.connection())["synced_through"] == date(2026, 10, 2)
+    assert (await venue.connection())["synced_through"] == synced_through
 
 
 class TestStorePosDay:

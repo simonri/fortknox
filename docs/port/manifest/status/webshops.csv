@@ -367,7 +367,7 @@ files,src/lib/pos-sales/__tests__/clearing-balance.test.ts,done,"services/api/sr
 files,src/lib/pos-sales/__tests__/fake-db.ts,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
 files,src/lib/pos-sales/payout-match.ts,done,services/api/src/api/webshop_orders/pos_payout_match.py; parity-recorded (record_webshops_pos_payouts.py)
 files,src/lib/pos-sales/payout-proposals.ts,done,services/api/src/api/webshop_orders/pos_payout_proposals.py; the wording and receipt-date rules parity-recorded
-files,src/lib/pos-sales/service.ts,done,services/api/src/api/webshop_orders/pos_service.py; fetch_pos_sales_days calls the pos_sync.sync_pos_connection stub (webshops.api.07)
+files,src/lib/pos-sales/service.ts,done,services/api/src/api/webshop_orders/pos_service.py
 files,src/lib/pos-sales/__tests__/payout-match.test.ts,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
 tests,src/lib/pos-sales/__tests__/payout-match.test.ts,done,services/api/src/api/tests/webshops/test_pos_payout_match.py; cases 19/19
 files,src/lib/pos-sales/__tests__/payout-proposals.test.ts,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
@@ -389,3 +389,10 @@ chunks,webshops.api.06,done,"point-of-sale and order file routes, the pos-sales 
 files,src/lib/pos-sales/sync.ts,done,services/api/src/api/webshop_orders/pos_sync.py
 files,src/lib/pos-sales/__tests__/sync.test.ts,done,"services/api/src/api/tests/webshops/test_pos_sync.py; cases 14/14, against real Postgres"
 stubs,api.webshop_orders.pos_sync.sync_pos_connection,done,ported by webshops.api.07: services/api/src/api/webshop_orders/pos_sync.py
+tests,src/lib/pos-sales/__tests__/sync.test.ts,done,"services/api/src/api/tests/webshops/test_pos_sync.py; cases 14/14, against real Postgres"
+files,src/lib/webshop-orders/book-day.ts,done,services/api/src/api/webshop_orders/book_day.py; parity test_parity_webshops_book_day.py
+files,src/lib/webshop-orders/__tests__/book-day.test.ts,done,"services/api/src/api/tests/webshops/test_order_book_day.py; cases 24/24, against real Postgres and the real engine"
+tests,src/lib/webshop-orders/__tests__/book-day.test.ts,done,"services/api/src/api/tests/webshops/test_order_book_day.py; cases 24/24, against real Postgres and the real engine"
+files,src/lib/webshop-orders/day-underlag.tsx,done,ported early by webshops.api.07: services/api/src/api/webshop_orders/day_underlag.py and templates/day_underlag.html
+files,src/lib/webshop-orders/__tests__/day-underlag.test.ts,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3
+tests,src/lib/webshop-orders/__tests__/day-underlag.test.ts,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3

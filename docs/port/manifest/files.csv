@@ -9364,7 +9364,7 @@ src/lib/pos-sales/__tests__/payout-match.test.ts,test,api,268,webshops,webshops.
 src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,api,213,webshops,webshops.api.06,done,"services/api/src/api/tests/webshops/test_pos_payout_proposals.py; cases 12/12 (2 added), against real Postgres"
 src/lib/pos-sales/__tests__/service.test.ts,test,api,261,webshops,webshops.api.06,done,"services/api/src/api/tests/webshops/test_pos_service.py; cases 14/14 (6 added), against real Postgres"
 src/lib/pos-sales/__tests__/settings.test.ts,test,api,73,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
-src/lib/pos-sales/__tests__/sync.test.ts,test,api,341,webshops,webshops.api.07,todo,
+src/lib/pos-sales/__tests__/sync.test.ts,test,api,341,webshops,webshops.api.07,done,"services/api/src/api/tests/webshops/test_pos_sync.py; cases 14/14, against real Postgres"
 src/lib/pos-sales/book-day.ts,lib,api,332,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_book_day.py
 src/lib/pos-sales/business-day.ts,lib,api,49,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_business_day.py
 src/lib/pos-sales/clearing-balance.ts,lib,api,146,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_clearing_balance.py
@@ -9374,9 +9374,9 @@ src/lib/pos-sales/evaluate.ts,lib,api,177,webshops,webshops.api.06,done,services
 src/lib/pos-sales/payout-match.ts,lib,api,296,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_payout_match.py; parity-recorded (record_webshops_pos_payouts.py)
 src/lib/pos-sales/payout-proposals.ts,lib,api,360,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_payout_proposals.py; the wording and receipt-date rules parity-recorded
 src/lib/pos-sales/schemas.ts,lib,api,39,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_schemas.py
-src/lib/pos-sales/service.ts,lib,api,461,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_service.py; fetch_pos_sales_days calls the pos_sync.sync_pos_connection stub (webshops.api.07)
+src/lib/pos-sales/service.ts,lib,api,461,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_service.py
 src/lib/pos-sales/settings.ts,lib,api,136,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_settings.py
-src/lib/pos-sales/sync.ts,lib,api,405,webshops,webshops.api.07,todo,
+src/lib/pos-sales/sync.ts,lib,api,405,webshops,webshops.api.07,done,services/api/src/api/webshop_orders/pos_sync.py
 src/lib/pos-sales/types.ts,lib,api,95,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_types.py
 src/lib/posting/__tests__/category-children.test.ts,test,api,142,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 9/9
 src/lib/posting/__tests__/evidence-and-projection.test.ts,test,api,117,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py and test_business_event_projection.py; cases 8/8
@@ -11031,14 +11031,14 @@ src/lib/webhooks/signing.ts,lib,api,156,events,events.api.01,done,services/api/s
 src/lib/webhooks/subscription-event-types.ts,lib,api,51,events,events.api.03,done,"services/api/src/api/webhooks/subscription_event_types.py (WebhookEventTypeSchema, WebhookEventTypeListSchema, refine_webhook_event_type_fields, resolve_webhook_event_types); ported early by events.delta.02"
 src/lib/webhooks/url-guard.ts,lib,api,184,events,events.api.02,done,"ported early by events.api.01: services/api/src/api/webhooks/service.py (resolve4/resolve6 through dnspython dns.asyncresolver, search=False, as c-ares; IP literals answered as c-ares: ENOTFOUND / EBADNAME)"
 src/lib/webhooks/verification.ts,lib,api,571,events,events.api.02,done,"delta b0b481b9d..f55bc8614: +7/-5; ported early by events.api.01: services/api/src/api/webhooks/verification.py; ApiKeyActor and verify_webhook_now carry credential (api.bookkeeping.actor_context.CommitActor), the audit row's actor_type/actor_label; WEBHOOK_VERIFICATION_RESPONSE_FIELDS is WebhookVerificationResponseFields (ZodModel mixin for the v1 webhook routes), pinned by tests/parity/events/webhook_verification_response_fields.expected.json.gz; timestamps floored to milliseconds as a JS Date"
-src/lib/webshop-orders/__tests__/book-day.test.ts,test,api,485,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/__tests__/book-day.test.ts,test,api,485,webshops,webshops.api.07,done,"services/api/src/api/tests/webshops/test_order_book_day.py; cases 24/24, against real Postgres and the real engine"
 src/lib/webshop-orders/__tests__/book-order.engine-input.json,test,api,219,webshops,webshops.api.05,done,"services/api/src/api/tests/webshops/fixtures/book_order.engine-input.json, copied verbatim"
 src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,test,api,271,webshops,webshops.api.05,done,services/api/src/api/tests/webshops/test_order_book_engine_input.py
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,api,821,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 53/53
 src/lib/webshop-orders/__tests__/booking-status.test.ts,test,api,167,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
 src/lib/webshop-orders/__tests__/country-routing.test.ts,test,api,412,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 39/39
 src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,api,297,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_country_rules.py; cases 20/20
-src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,api,60,webshops,webshops.web.02,todo,
+src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,api,60,webshops,webshops.web.02,done,ported early by webshops.api.07: services/api/src/api/tests/webshops/test_order_book_day.py; cases 3/3
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,api,111,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_order_files.py; cases 7/7
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,698,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
@@ -11053,14 +11053,14 @@ src/lib/webshop-orders/__tests__/released-booking.test.ts,test,api,92,webshops,w
 src/lib/webshop-orders/__tests__/service-released.test.ts,test,api,149,webshops,webshops.api.08,todo,
 src/lib/webshop-orders/__tests__/stores.test.ts,test,api,113,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 5/5
 src/lib/webshop-orders/__tests__/unattended-lines.test.ts,test,api,169,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 9/9
-src/lib/webshop-orders/book-day.ts,lib,api,701,webshops,webshops.api.07,todo,
+src/lib/webshop-orders/book-day.ts,lib,api,701,webshops,webshops.api.07,done,services/api/src/api/webshop_orders/book_day.py; parity test_parity_webshops_book_day.py
 src/lib/webshop-orders/book-order.ts,lib,api,560,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
 src/lib/webshop-orders/booking-lines.ts,lib,api,517,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_lines.py; web copy apps/web/src/lib/webshop-orders/booking-lines.ts
 src/lib/webshop-orders/booking-status.ts,lib,api,166,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_status.py
 src/lib/webshop-orders/country-routing.ts,lib,api,392,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_routing.py; web copy apps/web/src/lib/webshop-orders/country-routing.ts
 src/lib/webshop-orders/country-rule-checks.ts,lib,api,230,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_checks.py; the problem types on the web: apps/web/src/lib/webshop-orders/country-rule-checks.ts
 src/lib/webshop-orders/country-rule-settings.ts,lib,api,202,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/country_rule_settings.py
-src/lib/webshop-orders/day-underlag.tsx,lib,web,244,webshops,webshops.web.02,todo,
+src/lib/webshop-orders/day-underlag.tsx,lib,web,244,webshops,webshops.web.02,done,ported early by webshops.api.07: services/api/src/api/webshop_orders/day_underlag.py and templates/day_underlag.html
 src/lib/webshop-orders/ensure-accounts.ts,lib,api,168,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/ensure_accounts.py
 src/lib/webshop-orders/ensure-order-underlag.ts,lib,api,71,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/ensure_order_underlag.py
 src/lib/webshop-orders/ingest.ts,lib,api,634,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/ingest.py
