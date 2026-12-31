@@ -12,7 +12,7 @@ from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
 from api.settings import settings
 from api.tests.fixtures.pg import insert_company, insert_company_member, set_active_company
-from api.workspace.support_attachments import SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES, SUPPORT_MAX_ATTACHMENTS
+from api.workspace.support_attachments import SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES, SUPPORT_MAX_ATTACHMENTS, support_attachment_filename
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -65,6 +65,17 @@ def upload(name: str, content: bytes, type_: str) -> Upload:
 
 async def post_form(client: httpx.AsyncClient, files: list[Upload], **fields: str) -> httpx.Response:
   return await client.post(URL, data=fields, files=files)
+
+
+def form_part(disposition: str, content: bytes, type_: str = "") -> bytes:
+  return f"--x\r\nContent-Disposition: form-data; {disposition}\r\n{type_}\r\n".encode() + content + b"\r\n"
+
+
+PNG_PART = form_part('name="files"; filename="a%22b%41.png"', PNG_BYTES, "Content-Type: image/png\r\n")
+
+
+async def post_raw_form(client: httpx.AsyncClient, body: bytes) -> httpx.Response:
+  return await client.post(URL, content=body, headers={"Content-Type": "multipart/form-data; boundary=x"})
 
 
 class TestSupportContact:
@@ -169,6 +180,29 @@ class TestSupportContact:
   async def test_a_form_message_over_a_megabyte_gets_the_length_error(self, client: httpx.AsyncClient) -> None:
     response = await client.post(URL, files=[("message", (None, "a" * 1_100_000))])
     assert (response.status_code, response.json()) == (400, {"error": "Meddelandet får vara max 5000 tecken"})
+
+  async def test_a_filename_is_read_back_from_the_browsers_escapes_only(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    response = await post_raw_form(client, form_part('name="message"', b"Se bilagan") + PNG_PART + b"--x--\r\n")
+    assert response.status_code == 200
+    assert mail.sent[0].attachments[0].filename == support_attachment_filename('a"b%41.png', "image/png")
+    assert "%22" not in (mail.sent[0].text or "")
+
+  async def test_a_form_without_its_closing_boundary_is_refused(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    message = form_part('name="message"', b"Se bilagan")
+    for body in (b"", message, message + PNG_PART, message + PNG_PART[:-6]):
+      response = await post_raw_form(client, body)
+      assert (response.status_code, response.json()) == (400, {"error": INVALID_BODY})
+    assert mail.sent == []
+
+  async def test_an_invalid_utf8_byte_in_a_form_field_becomes_the_replacement_character(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    response = await post_raw_form(client, form_part('name="message"', b"Hj\xe4lp tack") + b"--x--\r\n")
+    assert response.status_code == 200
+    assert "Hj\ufffdlp tack" in (mail.sent[0].text or "")
+
+  async def test_a_form_may_have_more_than_a_thousand_fields(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
+    body = form_part('name="message"', b"Se bilagan") + form_part('name="other"', b"") * 1001 + b"--x--\r\n"
+    assert (await post_raw_form(client, body)).status_code == 200
+    assert len(mail.sent) == 1
 
   async def test_an_invalid_utf8_byte_in_the_json_body_becomes_the_replacement_character(self, client: httpx.AsyncClient, mail: FakeMail) -> None:
     response = await client.post(URL, content=b'{"message": "Hj\xe4lp tack"}', headers={"Content-Type": "application/json"})

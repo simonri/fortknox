@@ -23,7 +23,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import ConfigDict
 from starlette.datastructures import FormData, UploadFile
-from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartException
 from starlette.responses import Response
 
 from api.agent import rollouts
@@ -31,6 +31,7 @@ from api.agent import support_inputs as assistant
 from api.ai import get_ai_status
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.form_data import read_form_data
 from api.common.invariants.zod import IsoDateSchema
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
@@ -39,7 +40,6 @@ from api.common.zod import OMIT, ZBool, ZodModel, ZString, max_len, min_len, reg
 from api.companies.active_company import ActiveCompanyFacts, get_active_company_id
 from api.companies.context import require_company_id
 from api.companies.http import RouteUser, require_auth
-from api.middlewares import body_limit
 from api.onboarding import service as onboarding
 from api.postgres import DBSession
 from api.reconciliation.db import one
@@ -102,9 +102,8 @@ async def support_contact(request: Request, route_session: DBSession, route_user
   uploads: list[UploadFile] = []
   if "multipart/form-data" in request.headers.get("content-type", ""):
     try:
-      # No limit of the form's own: a long message gets its length error below.
-      form = await request.form(max_part_size=body_limit(request.url.path))
-    except HTTPException:
+      form = await read_form_data(request)
+    except MultiPartException:
       return _invalid_body()
     subject, message = _form_text(form, "subject"), _form_text(form, "message")
     uploads = [f for f in form.getlist("files") if isinstance(f, UploadFile)]

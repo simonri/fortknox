@@ -11,7 +11,6 @@ from api.common.dates import today_iso_stockholm
 from api.common.file_response import file_response
 from api.common.invariants.uuid import is_uuid
 from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
-from api.common.port_stub import PortStub
 from api.common.refusal import coded_refusal
 from api.common.zod import OMIT, ZBool, ZNumber, ZodModel, ZString, max_len, min_len, trim
 from api.companies.http import RouteUser
@@ -63,16 +62,12 @@ async def get_formation_page(session: DBSession, route_user: RouteUser) -> Respo
 
   async def handler(ctx: FormationRouteContext) -> Response:
     formation = await current_formation(ctx.session, ctx.user.id)
-    try:
-      accepted = await acceptance.read_acceptance_state(ctx.session, ctx.user.id)
-    except PortStub:  # Until workspace.api.02 ports it, as in the dashboard context.
-      accepted = None
     return data_response(
       {
         "formation": to_view(formation) if formation else None,
         "tic_enabled": "tic" in configured_extension_ids(),
         "shareholder_agreement": shareholder_agreement_enabled(),
-        "acceptance": accepted,
+        "acceptance": await acceptance.read_acceptance_state(ctx.session, ctx.user.id),
       }
     )
 
