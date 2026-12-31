@@ -2,6 +2,7 @@
 case; a run that answered 500 raises."""
 
 import time
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,7 +15,7 @@ from api.common.cron_context import CronContext, generate_request_id
 from api.common.db_error import DatabaseError
 from api.documents.repository import Fetched
 from api.settings import settings
-from api.tests.arkiv.conftest import break_table, insert_agreement
+from api.tests.arkiv.conftest import break_table, insert_agreement, insert_fact
 from api.tests.documents.conftest import insert_doc, rows
 from api.tests.fixtures.pg import Seeded, seed_company
 from sqlalchemy import text
@@ -86,6 +87,24 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
   monkeypatch.setattr(arkiv, "mark_company_graph_stale", seams.mark_stale)
   monkeypatch.setattr(arkiv, "refresh_stale_graphs", seams.refresh)
   return seams
+
+
+@pytest.fixture
+def job_sessions(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  """The actors open their own session on the test's connection: what they leave uncommitted is rolled back when it closes."""
+
+  def job_session() -> AsyncSession:
+    return AsyncSession(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
+
+  monkeypatch.setattr(jobs, "AsyncSessionMaker", job_session)
+
+
+async def snapshot(session: AsyncSession, company: Seeded) -> None:
+  await session.execute(text("INSERT INTO arkiv_graph_snapshots (company_id, graph) VALUES (:c, '{}')"), {"c": company.company_id})
+
+
+async def stale_graphs(session: AsyncSession) -> set[UUID]:
+  return {row["company_id"] for row in await rows(session, "SELECT company_id FROM arkiv_graph_snapshots WHERE stale")}
 
 
 def enroll(monkeypatch: pytest.MonkeyPatch, *companies: Any) -> None:
@@ -168,6 +187,72 @@ class TestDerive:
     seams.summary[str(company.company_id)] = RuntimeError("boom")
     with pytest.raises(RuntimeError, match="failed for all 1 companies"):
       await jobs.run_derive(session, ctx)
+
+  @pytest.mark.usefixtures("job_sessions")
+  @pytest.mark.parametrize("open_to_everyone", [False, True])
+  async def test_a_run_whose_observed_companies_all_failed_keeps_what_it_wrote(
+    self, session: AsyncSession, seams: Seams, monkeypatch: pytest.MonkeyPatch, open_to_everyone: bool
+  ) -> None:
+    """With `*` in the rollout no facts are derived, so the manual companies are the last step."""
+    failing, other = await seed_company(session), await seed_company(session)
+    old = await derived(session, failing, WEEK_AGO)
+    terms = {"starts_on": "2026-01-01", "amount": 12500, "period": "monthly", "notice_months": 3}
+    manual = await insert_agreement(session, other, None, origin="manual", ends_on="2027-12-31", **terms)
+    enroll(monkeypatch, *(["*"] if open_to_everyone else [failing, other]))
+    monkeypatch.setattr(settings, "BOLAGET_COMPANY_IDS", str(other.company_id))
+    seams.summary[str(failing.company_id)] = RuntimeError("boom")
+
+    async def derive_facts(job: AsyncSession, company_id: str, _today: str, _account_name: Any) -> dict[str, int]:
+      if company_id == str(other.company_id):
+        await insert_fact(job, other, "legal_name", "Testbolaget AB")
+      return {"recorded": 1, "retired": 0}
+
+    async def observe(job: AsyncSession, company_id: str, today: str, *, agreement_ids: list[str] | None = None) -> ObserveSummary:
+      summary = await seams.observe(job, company_id, today, agreement_ids=agreement_ids)
+      await job.execute(text("UPDATE agreement_obligations SET status = 'missed' WHERE agreement_id = :a"), {"a": manual})
+      return summary
+
+    monkeypatch.setattr(arkiv, "derive_company_facts", derive_facts)
+    monkeypatch.setattr(arkiv, "observe_obligations", observe)
+    with pytest.raises(RuntimeError, match="arkiv derive failed for all 1 companies"):
+      await jobs._run("arkiv.derive", jobs.run_derive)
+    assert await rows(session, "SELECT document_id FROM document_jobs WHERE kind = 'derive'") == [{"document_id": old}]
+    obligations = await rows(session, "SELECT DISTINCT agreement_id, status FROM agreement_obligations")
+    assert obligations == [{"agreement_id": manual, "status": "missed"}]
+    assert await rows(session, "SELECT DISTINCT company_id FROM deadlines WHERE source_key LIKE 'agreement:%'") == [{"company_id": other.company_id}]
+    facts = await rows(session, "SELECT company_id, value_text FROM company_facts")
+    assert facts == ([] if open_to_everyone else [{"company_id": other.company_id, "value_text": "Testbolaget AB"}])
+
+  @pytest.mark.usefixtures("job_sessions")
+  @pytest.mark.parametrize("queued_before", [0, 1])
+  async def test_an_enqueue_that_raises_keeps_the_observations_and_the_jobs_before_it(
+    self, session: AsyncSession, seams: Seams, monkeypatch: pytest.MonkeyPatch, queued_before: int
+  ) -> None:
+    company = await seed_company(session)
+    for _ in range(2):
+      await derived(session, company, WEEK_AGO)
+    await snapshot(session, company)
+    enroll(monkeypatch, company)
+
+    async def observe(job: AsyncSession, company_id: str, _today: str) -> ObserveSummary:
+      await repository.mark_graph_stale(job, company_id)
+      return ObserveSummary(checked=1, matched=0, missed=0)
+
+    enqueue: Callable[..., Any] = jobs.enqueue_document_job
+    queued: list[Any] = []
+
+    async def enqueue_until_it_fails(job: AsyncSession, company_id: Any, document_id: Any, kind: Any) -> bool:
+      if len(queued) == queued_before:
+        raise RuntimeError("enqueue derive failed: timeout")
+      queued.append(document_id)
+      return await enqueue(job, company_id, document_id, kind)
+
+    monkeypatch.setattr(arkiv, "observe_obligations", observe)
+    monkeypatch.setattr(jobs, "enqueue_document_job", enqueue_until_it_fails)
+    with pytest.raises(RuntimeError, match="enqueue derive failed"):
+      await jobs._run("arkiv.derive", jobs.run_derive)
+    assert await stale_graphs(session) == {company.company_id}
+    assert len(await rows(session, "SELECT id FROM document_jobs WHERE kind = 'derive'")) == queued_before
 
   async def test_raises_when_the_agreements_cannot_be_read(self, session: AsyncSession, ctx: CronContext, seams: Seams) -> None:
     await break_table(session, "agreements")
@@ -258,6 +343,36 @@ class TestLint:
     seams.lint = {"co-1": {"error": "facts fetch failed: timeout"}, "co-2": {"error": "facts fetch failed: timeout"}}
     with pytest.raises(RuntimeError, match="failed for all 2 companies"):
       await jobs.run_lint(session, ctx)
+
+  @pytest.mark.usefixtures("job_sessions")
+  @pytest.mark.parametrize("rebuild_error", [None, "graph snapshot list failed: timeout"])
+  async def test_a_run_that_raises_keeps_what_it_wrote(
+    self, session: AsyncSession, seams: Seams, monkeypatch: pytest.MonkeyPatch, rebuild_error: str | None
+  ) -> None:
+    """Both ways a run raises: every company's lint failed, and the rebuilds could not start."""
+    first, second = await seed_company(session), await seed_company(session)
+    await snapshot(session, first)
+    await snapshot(session, second)
+    enroll(monkeypatch, first, second)
+
+    async def lint(job: AsyncSession, company_ids: list[str], _today: str) -> dict[str, dict[str, Any]]:
+      await insert_fact(job, first, "legal_name", "Testbolaget AB")
+      return {company_id: {"error": "facts fetch failed: timeout"} for company_id in company_ids}
+
+    async def refresh(job: AsyncSession, _company_ids: list[str], _limit: int, _today: str) -> dict[str, int]:
+      if rebuild_error:
+        raise RuntimeError(rebuild_error)
+      await job.execute(text("UPDATE arkiv_graph_snapshots SET stale = false, node_count = 7 WHERE company_id = :c"), {"c": first.company_id})
+      return {"refreshed": 1, "failed": 1}
+
+    monkeypatch.setattr(arkiv, "lint_companies", lint)
+    monkeypatch.setattr(arkiv, "mark_company_graph_stale", repository.mark_graph_stale)
+    monkeypatch.setattr(arkiv, "refresh_stale_graphs", refresh)
+    with pytest.raises(RuntimeError, match=rebuild_error or "arkiv lint failed for all 2 companies"):
+      await jobs._run("arkiv.lint", jobs.run_lint)
+    assert len(await rows(session, "SELECT id FROM company_facts")) == 1
+    assert await stale_graphs(session) == ({first.company_id, second.company_id} if rebuild_error else {second.company_id})
+    assert len(await rows(session, "SELECT company_id FROM arkiv_graph_snapshots WHERE node_count = 7")) == (0 if rebuild_error else 1)
 
   async def test_does_nothing_when_no_company_is_in_the_rollout(self, session: AsyncSession, ctx: CronContext, seams: Seams) -> None:
     out = await jobs.run_lint(session, ctx)

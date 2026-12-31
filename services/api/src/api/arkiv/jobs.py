@@ -6,7 +6,8 @@
 
 There is no request to authenticate (no CRON_SECRET) and no maxDuration. What the TS answered with a 500 raises here;
 the JSON summaries are the actors' return values and their log lines. Each company runs in a savepoint, so one that
-fails keeps neither half of its writes nor the run's transaction (Accounted's writes were a request each)."""
+fails keeps neither half of its writes nor the run's transaction. The runs commit after each step (Accounted's writes were
+a request each), so a run that raises keeps what it had written."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -40,9 +41,7 @@ async def _run(name: str, run: Callable[[AsyncSession, CronContext], Awaitable[d
   async def wrapped(ctx: CronContext) -> dict[str, Any]:
     with db_context(DBContext(actor_type="cron", actor_label=name)):
       async with AsyncSessionMaker() as session:
-        result = await run(session, ctx)
-        await session.commit()
-        return result
+        return await run(session, ctx)
 
   return await wrapped()
 
@@ -78,9 +77,11 @@ async def run_derive(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
       totals["failed"] += 1
       failed_companies[company_id] = None
       ctx.log.warning("obligations not observed", company=company_id, reason=str(err))
+    await session.commit()
   for agreement in [a for a in agreements if arkiv.needs_rederivation(a["derived_at"])][:REDERIVE_LIMIT]:
     if await enqueue_document_job(session, agreement["company_id"], agreement["source_document_id"], "derive"):
       totals["rederived"] += 1
+    await session.commit()
 
   # Bolaget: only when the rollout names a company, so the brain's pass runs exactly as before otherwise.
   manual = await _refresh_manual_companies(session, today, set(companies), ctx, failed_companies) if commitments_rollout_configured() else None
@@ -99,6 +100,7 @@ async def run_derive(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
       facts["failed"] += 1
       failed_companies[company_id] = None
       ctx.log.warning("company facts not derived", company=company_id, reason=str(err))
+    await session.commit()
 
   summary_line: dict[str, Any] = {**totals, "facts": facts, **({"manual": manual} if manual is not None else {})}
   ctx.log.info("arkiv derive", **summary_line)
@@ -134,17 +136,17 @@ async def _refresh_manual_companies(
       async with session.begin_nested():
         manual = await refresh_manual_agreements(session, UUID(company_id), today)
       out["refreshed"] += manual.refreshed
-      if company_id in observed_by_brain:
-        continue
-      async with session.begin_nested():
-        summary = await arkiv.observe_obligations(session, company_id, today, agreement_ids=[str(i) for i in manual.agreement_ids])
-      out["checked"] += summary.checked
-      out["matched"] += summary.matched
-      out["missed"] += summary.missed
+      if company_id not in observed_by_brain:
+        async with session.begin_nested():
+          summary = await arkiv.observe_obligations(session, company_id, today, agreement_ids=[str(i) for i in manual.agreement_ids])
+        out["checked"] += summary.checked
+        out["matched"] += summary.matched
+        out["missed"] += summary.missed
     except Exception as err:
       out["failed"] += 1
       failed_companies[company_id] = None
       ctx.log.warning("manual agreements not refreshed", company=company_id, reason=str(err))
+    await session.commit()
   return out
 
 
@@ -157,6 +159,7 @@ async def run_lint(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   companies = await repository.every_company(session, LINT_MAX_COMPANIES) if rollout == "all" else rollout
   today = today_iso_stockholm()
   results = await arkiv.lint_companies(session, companies, today)
+  await session.commit()
   failed = {company_id: r["error"] for company_id, r in results.items() if "error" in r}
   linted = [r for r in results.values() if "error" not in r]
   totals = {"companies": len(companies), **{k: sum(r[k] for r in linted) for k in ("findings", "opened", "closed")}, "failed": len(failed)}
@@ -164,7 +167,9 @@ async def run_lint(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
   # them now.
   for company_id in companies:
     await arkiv.mark_company_graph_stale(session, company_id)
+  await session.commit()
   graphs = await arkiv.refresh_stale_graphs(session, companies, MAX_GRAPH_REBUILDS, today)
+  await session.commit()
   ctx.log.info("arkiv lint", **totals, graphs=graphs)
   if failed:
     ctx.log.error("arkiv lint failed for some companies", failed=len(failed), companies=list(failed)[:20], firstReason=next(iter(failed.values())))
