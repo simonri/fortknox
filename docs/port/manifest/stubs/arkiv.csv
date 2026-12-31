@@ -7,3 +7,4 @@ api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/de
 api.arkiv.service.lint_companies,arkiv,arkiv.api.01,src/lib/arkiv/lint/run.ts:lintCompanies (arkiv.api.02; the arkiv.lint cron)
 api.arkiv.service.refresh_stale_graphs,arkiv,arkiv.api.01,src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs (arkiv.api.02; the arkiv.lint cron)
 api.agent.service.review_since,agent,arkiv.api.01,"src/lib/worklist/categories.ts:REVIEW_RECENT_DAYS,reviewSince (ported ahead for GET /arkiv/review, pinned by tests/arkiv/test_review_search_routes.py)"
+api.agent.arkiv_propose_fact_inputs.ArkivProposeFactParams,agent,arkiv.api.02,src/lib/pending-operations/schemas/arkiv-propose-fact.ts (value stub for agent.api.13; parity tests/parity/arkiv/propose_fact_params)

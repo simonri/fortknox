@@ -3,10 +3,11 @@ api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
 api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.store
-api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron),todo,
+api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron),done,arkiv.api.02 part 1: api.arkiv.facts.derive_company
 api.arkiv.service.lint_companies,arkiv,arkiv.api.01,src/lib/arkiv/lint/run.ts:lintCompanies (arkiv.api.02; the arkiv.lint cron),todo,
 api.arkiv.service.refresh_stale_graphs,arkiv,arkiv.api.01,src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs (arkiv.api.02; the arkiv.lint cron),todo,
 api.agent.service.review_since,agent,arkiv.api.01,"src/lib/worklist/categories.ts:REVIEW_RECENT_DAYS,reviewSince (ported ahead for GET /arkiv/review, pinned by tests/arkiv/test_review_search_routes.py)",todo,
+api.agent.arkiv_propose_fact_inputs.ArkivProposeFactParams,agent,arkiv.api.02,src/lib/pending-operations/schemas/arkiv-propose-fact.ts (value stub for agent.api.13; parity tests/parity/arkiv/propose_fact_params),todo,
 api.closing.service.ASSET_CATEGORIES,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:ASSET_CATEGORIES (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)",done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
 api.closing.service.DEPRECIATION_METHODS,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:DEPRECIATION_METHODS (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)",done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
 api.closing.service.ASSET_DISPOSAL_TYPES,closing,assets.api.01,"src/lib/bokslut/assets/asset-api.ts:ASSET_DISPOSAL_TYPES (value stub, RULINGS ruling 1; pinned by tests/parity/assets/test_parity_asset_values.py)",done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
@@ -1020,7 +1021,7 @@ api.arkiv.service.mark_company_graph_stale,arkiv,documents.api.01,src/lib/arkiv/
 api.arkiv.service.withdraw_derived_agreement,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement,done,arkiv.api.01: api.arkiv.agreements.store
 api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:linkByPerson,dropped,arkiv.api.01: linkByPerson is gone at f55bc8614 and nothing called it
 api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor,done,arkiv.api.01: api.arkiv.agreements.derive
-api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates,todo,
+api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates,done,arkiv.api.02 part 1: api.arkiv.predicates
 api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle,done,arkiv.api.01: api.arkiv.documents.title
 api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
 api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
@@ -1062,7 +1063,7 @@ api.currency.service.supplier_invoice_sek_amounts,ledger,documents.api.01,src/li
 api.dimensions.service.coerce_dimensions_bag,ledger,documents.api.01,src/lib/bookkeeping/dimension-resolver.ts:coerceDimensionsBag,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
 api.supplier_invoices.service.backfill_supplier_payment_details,purchasing,documents.api.01,src/lib/supplier-invoices/payment-details-backfill.ts:backfillSupplierPaymentDetails,done,ported: services/api/src/api/supplier_invoices/payment_details_backfill.py (delegated from supplier_invoices.service)
 api.supplier_invoices.service.resolve_inbox_credit_target,purchasing,documents.api.01,src/lib/supplier-invoices/credit-target.ts:resolveInboxCreditTarget,done,ported: services/api/src/api/supplier_invoices/credit_target.py resolve_inbox_credit_target (service delegates)
-api.arkiv.service.FIELD_PREDICATES,arkiv,documents.api.02,src/lib/arkiv/facts/predicates.ts:FIELD_PREDICATES (value stub; parity tests/parity/documents/field_predicates),todo,
+api.arkiv.service.FIELD_PREDICATES,arkiv,documents.api.02,src/lib/arkiv/facts/predicates.ts:FIELD_PREDICATES (value stub; parity tests/parity/documents/field_predicates),done,arkiv.api.02 part 1: api.arkiv.predicates
 api.arkiv.service.audit_one_in,arkiv,documents.api.02,src/lib/arkiv/lint/autonomy.ts:auditOneIn,todo,
 api.public_v1.service.encode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:encodeDefaultCursor,todo,
 api.public_v1.service.decode_default_cursor,public_api,documents.api.02,src/lib/api/v1/pagination.ts:decodeDefaultCursor,todo,
@@ -1071,7 +1072,7 @@ api.transactions.service.resolve_underlag_anchoring,banking,documents.api.02,src
 api.arkiv.service.arkiv_brain_rollout,arkiv,documents.api.03,src/lib/arkiv/flag.ts:arkivBrainRollout,done,arkiv.api.01: api.arkiv.flag
 api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.ts:recordArkivUsage,done,arkiv.api.01: api.arkiv.usage
 api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument,done,arkiv.api.01: api.arkiv.agreements.store
-api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument,todo,
+api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument,done,arkiv.api.02 part 1: api.arkiv.facts.store
 api.transactions.service.complete_inbox_items_for_booked_transaction,banking,documents.api.03,src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 api.reconciliation.service.insert_attachment_row,reconciliation,documents.tests.01,src/lib/reconciliation/attachments-store.ts:insertAttachmentRow,done,ported: services/api/src/api/reconciliation/attachments_store.py (re-exported from api.reconciliation.service); documents' test_pg_account_reconciliation_attachments.py viewer/member cases unskipped
 api.bookkeeping.service.verifikat_without_documents,bookkeeping,documents.tests.01,function:verifikat_without_documents,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port

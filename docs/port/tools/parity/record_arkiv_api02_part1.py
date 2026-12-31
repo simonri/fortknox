@@ -85,7 +85,9 @@ def company_case(rng: random.Random) -> list[Any]:
   for _ in range(rng.choice([0, 5, 30, 60])):
     debit, credit = rng.choice([(rng.choice(SOURCE_AMOUNTS), 0), (rng.choice(SOURCE_AMOUNTS), 0), (0, rng.choice(SOURCE_AMOUNTS))])
     lines.append([rng.choice(accounts), day(rng, -400, 20), debit, credit])
-  loans = [{"account": a, "balance": rng.choice([-1, 1, 1]) * rng.choice(SOURCE_AMOUNTS)} for a in rng.sample(["2350", "2359", "2320", "2841"], rng.randint(0, 3))]
+  loans = [
+    {"account": a, "balance": rng.choice([-1, 1, 1]) * rng.choice(SOURCE_AMOUNTS)} for a in rng.sample(["2350", "2359", "2320", "2841"], rng.randint(0, 3))
+  ]
   tic = {
     "sniCodes": rng.choice([None, [], [{"code": "62010", "name": "Dataprogrammering"}, {"code": "64920"}, {"name": "utan kod"}]]),
     "beneficialOwners": rng.choice([None, [{"name": "Anna Exempel", "extentDescription": "100 %"}, {"name": "Bo"}, {"extentDescription": "x"}]]),
@@ -103,7 +105,8 @@ def company_case(rng: random.Random) -> list[Any]:
       "tic": rng.choice([None, tic, tic]),
       "bankConnections": rng.choice([[], [{"bank_name": "Swedbank", "created_at": "2026-02-01T10:00:00+00:00"}, {"bank_name": None, "created_at": "x"}]]),
       "counterparties": [
-        {"name": f"Part {i}", "flow": rng.choice([0, *SOURCE_AMOUNTS]), **({"ref": f"party:{i}"} if rng.random() < 0.8 else {})} for i in range(rng.randint(0, 9))
+        {"name": f"Part {i}", "flow": rng.choice([0, *SOURCE_AMOUNTS]), **({"ref": f"party:{i}"} if rng.random() < 0.8 else {})}
+        for i in range(rng.randint(0, 9))
       ],
       "held": rng.choice([[], ["fiscal_year"], ["fiscal_year", "board", "accounting_method"]]),
     }

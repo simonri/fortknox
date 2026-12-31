@@ -3,11 +3,11 @@
  * first complaint, merchant keys, the company graph and the subgraph around a record. Recorded by record_arkiv_api02_part1.py.
  */
 
+import { deriveFacts } from "@/lib/arkiv/facts/derive";
 import {
   companyFactsFrom,
   type LedgerLine,
 } from "@/lib/arkiv/facts/derive-company";
-import { deriveFacts } from "@/lib/arkiv/facts/derive";
 import { PREDICATES } from "@/lib/arkiv/facts/predicates";
 import { buildCompanyGraph } from "@/lib/arkiv/graph/build";
 import {
@@ -111,8 +111,8 @@ function supabaseOf(rows: Record<string, any[]>): any {
   return {
     from: (table: string) => {
       const sources = tables[table] ?? [table];
-      const source =
-        sources[Math.min((reads[table] ??= 0), sources.length - 1)];
+      reads[table] ??= 0;
+      const source = sources[Math.min(reads[table], sources.length - 1)];
       reads[table] += 1;
       return query(
         source === "lines"

@@ -2113,14 +2113,14 @@ src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,test,arkiv,2,
 src/lib/arkiv/agreements/__tests__/observe.test.ts,test,arkiv,6,80,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
 src/lib/arkiv/agreements/__tests__/store.test.ts,test,arkiv,11,229,done,cases 11/11: services/api/src/api/tests/arkiv/test_store.py
 src/lib/arkiv/documents/__tests__/title.test.ts,test,arkiv,5,65,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
-src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,arkiv,10,189,todo,
-src/lib/arkiv/facts/__tests__/derive.test.ts,test,arkiv,5,58,todo,
-src/lib/arkiv/facts/__tests__/propose.test.ts,test,arkiv,3,42,todo,
-src/lib/arkiv/facts/__tests__/store.test.ts,test,arkiv,7,86,todo,
-src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,arkiv,2,79,todo,
-src/lib/arkiv/graph/__tests__/build.test.ts,test,arkiv,9,220,todo,
-src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,arkiv,6,50,todo,
-src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,arkiv,2,46,todo,
+src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,arkiv,10,189,done,cases 10/10 (11 here): services/api/src/api/tests/arkiv/test_facts_derive_company.py
+src/lib/arkiv/facts/__tests__/derive.test.ts,test,arkiv,5,58,done,cases 5/5: services/api/src/api/tests/arkiv/test_facts_derive.py
+src/lib/arkiv/facts/__tests__/propose.test.ts,test,arkiv,3,42,done,cases 3/3 (4 here): services/api/src/api/tests/arkiv/test_facts_propose.py
+src/lib/arkiv/facts/__tests__/store.test.ts,test,arkiv,7,86,done,cases 7/7 (10 here): services/api/src/api/tests/arkiv/test_facts_store.py
+src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,arkiv,2,79,done,cases 2/2: services/api/src/api/tests/arkiv/test_graph_build.py (TestManyMatchedPayments)
+src/lib/arkiv/graph/__tests__/build.test.ts,test,arkiv,9,220,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
+src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,arkiv,6,50,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
+src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,arkiv,2,46,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
 src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,arkiv,1,62,todo,
 src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,todo,
 src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,todo,

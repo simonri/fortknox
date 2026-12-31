@@ -5419,28 +5419,28 @@ src/lib/arkiv/ask.ts,lib,api,235,arkiv,arkiv.api.01,done,services/api/src/api/ar
 src/lib/arkiv/documents/__tests__/title.test.ts,test,api,65,arkiv,arkiv.api.01,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
 src/lib/arkiv/documents/title.ts,lib,api,158,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/documents/title.py
 src/lib/arkiv/events.ts,lib,api,26,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/events.py
-src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,api,189,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/derive.test.ts,test,api,58,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/propose.test.ts,test,api,42,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/store.test.ts,test,api,86,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/derive-company.ts,lib,api,288,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/derive.ts,lib,api,47,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/predicates.ts,lib,api,234,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/propose.ts,lib,api,60,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/store.ts,lib,api,173,arkiv,arkiv.api.02,todo,"listLiveFacts and revertFact are ported early by arkiv.api.01 (services/api/src/api/arkiv/facts/store.py); recordFact, recordFactsForDocument and factHistory remain"
+src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,api,189,arkiv,arkiv.api.02,done,cases 10/10 (11 here): services/api/src/api/tests/arkiv/test_facts_derive_company.py
+src/lib/arkiv/facts/__tests__/derive.test.ts,test,api,58,arkiv,arkiv.api.02,done,cases 5/5: services/api/src/api/tests/arkiv/test_facts_derive.py
+src/lib/arkiv/facts/__tests__/propose.test.ts,test,api,42,arkiv,arkiv.api.02,done,cases 3/3 (4 here): services/api/src/api/tests/arkiv/test_facts_propose.py
+src/lib/arkiv/facts/__tests__/store.test.ts,test,api,86,arkiv,arkiv.api.02,done,cases 7/7 (10 here): services/api/src/api/tests/arkiv/test_facts_store.py
+src/lib/arkiv/facts/derive-company.ts,lib,api,288,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/derive_company.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/derive.ts,lib,api,47,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/derive.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/predicates.ts,lib,api,234,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/predicates.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/propose.ts,lib,api,60,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/propose.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/store.ts,lib,api,173,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/store.py (listLiveFacts and revertFact ported early by arkiv.api.01)
 src/lib/arkiv/flag.ts,lib,api,51,arkiv,arkiv.api.02,done,"ported early by arkiv.api.01: services/api/src/api/arkiv/flag.py (settings ARKIV_COMPANY_IDS, ARKIV_BRAIN_COMPANY_IDS)"
 src/lib/arkiv/folders.ts,lib,api,102,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/folders.py
-src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,api,79,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/build.test.ts,test,api,220,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,api,50,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,api,46,arkiv,arkiv.api.02,todo,
+src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,api,79,arkiv,arkiv.api.02,done,cases 2/2: services/api/src/api/tests/arkiv/test_graph_build.py (TestManyMatchedPayments)
+src/lib/arkiv/graph/__tests__/build.test.ts,test,api,220,arkiv,arkiv.api.02,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
+src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,api,50,arkiv,arkiv.api.02,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
+src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,api,46,arkiv,arkiv.api.02,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
 src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,api,62,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,api,57,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/build.ts,lib,api,623,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/merchant-key.ts,lib,api,48,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/neighbourhood.ts,lib,api,83,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/snapshot.ts,lib,api,87,arkiv,arkiv.api.02,todo,markCompanyGraphStale is ported early by arkiv.api.01 (services/api/src/api/arkiv/graph/snapshot.py); the rest remains
-src/lib/arkiv/graph/types.ts,lib,api,76,arkiv,arkiv.api.02,todo,
+src/lib/arkiv/graph/build.ts,lib,api,623,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/build.py; the reads in arkiv/repository.py graph_rows; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/merchant-key.ts,lib,api,48,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/merchant_key.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/neighbourhood.ts,lib,api,83,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/neighbourhood.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/snapshot.ts,lib,api,87,arkiv,arkiv.api.02,todo,"markCompanyGraphStale is ported early by arkiv.api.01, refreshCompanyGraph and getCompanyGraph by arkiv.api.02 part 1 (services/api/src/api/arkiv/graph/snapshot.py); refreshStaleGraphs and the snapshot tests remain"
+src/lib/arkiv/graph/types.ts,lib,api,76,arkiv,arkiv.api.02,done,ported early by arkiv.api.02 part 1: services/api/src/api/arkiv/graph/types.py
 src/lib/arkiv/history.ts,lib,api,178,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/history.py (queries in repository.py)
 src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,api,35,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/lint/__tests__/checks.test.ts,test,api,213,arkiv,arkiv.api.02,todo,

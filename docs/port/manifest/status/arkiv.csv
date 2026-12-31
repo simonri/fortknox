@@ -110,8 +110,7 @@ files,src/lib/arkiv/agreements/observe.ts,done,services/api/src/api/arkiv/agreem
 files,src/lib/arkiv/agreements/store.ts,done,services/api/src/api/arkiv/agreements/store.py (queries in repository.py); initialDeadlineStatus is api.corporate.system_deadlines.initial_deadline_status
 files,src/lib/arkiv/ask.ts,done,services/api/src/api/arkiv/ask.py (queries in repository.py)
 files,src/lib/arkiv/usage.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/usage.py
-files,src/lib/arkiv/facts/store.ts,todo,"listLiveFacts and revertFact are ported early by arkiv.api.01 (services/api/src/api/arkiv/facts/store.py); recordFact, recordFactsForDocument and factHistory remain"
-files,src/lib/arkiv/graph/snapshot.ts,todo,markCompanyGraphStale is ported early by arkiv.api.01 (services/api/src/api/arkiv/graph/snapshot.py); the rest remains
+files,src/lib/arkiv/graph/snapshot.ts,todo,"markCompanyGraphStale is ported early by arkiv.api.01, refreshCompanyGraph and getCompanyGraph by arkiv.api.02 part 1 (services/api/src/api/arkiv/graph/snapshot.py); refreshStaleGraphs and the snapshot tests remain"
 files,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
 tests,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
 files,src/lib/arkiv/agreements/__tests__/observe.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
@@ -144,3 +143,32 @@ stubs,api.arkiv.service.document_title,done,arkiv.api.01: api.arkiv.documents.ti
 stubs,api.arkiv.service.document_date,done,arkiv.api.01: api.arkiv.documents.title
 stubs,api.arkiv.service.underlag_payload,done,arkiv.api.01: api.arkiv.documents.title
 chunks,arkiv.api.01,done,
+files,src/lib/arkiv/facts/predicates.ts,done,services/api/src/api/arkiv/predicates.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/facts/derive.ts,done,services/api/src/api/arkiv/facts/derive.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/facts/store.ts,done,services/api/src/api/arkiv/facts/store.py (listLiveFacts and revertFact ported early by arkiv.api.01)
+files,src/lib/arkiv/facts/propose.ts,done,services/api/src/api/arkiv/facts/propose.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/facts/derive-company.ts,done,services/api/src/api/arkiv/facts/derive_company.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/graph/build.ts,done,services/api/src/api/arkiv/graph/build.py; the reads in arkiv/repository.py graph_rows; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/graph/merchant-key.ts,done,services/api/src/api/arkiv/graph/merchant_key.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/graph/neighbourhood.ts,done,services/api/src/api/arkiv/graph/neighbourhood.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+files,src/lib/arkiv/graph/types.ts,done,ported early by arkiv.api.02 part 1: services/api/src/api/arkiv/graph/types.py
+files,src/lib/arkiv/facts/__tests__/derive.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_facts_derive.py
+tests,src/lib/arkiv/facts/__tests__/derive.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_facts_derive.py
+files,src/lib/arkiv/facts/__tests__/store.test.ts,done,cases 7/7 (10 here): services/api/src/api/tests/arkiv/test_facts_store.py
+tests,src/lib/arkiv/facts/__tests__/store.test.ts,done,cases 7/7 (10 here): services/api/src/api/tests/arkiv/test_facts_store.py
+files,src/lib/arkiv/facts/__tests__/propose.test.ts,done,cases 3/3 (4 here): services/api/src/api/tests/arkiv/test_facts_propose.py
+tests,src/lib/arkiv/facts/__tests__/propose.test.ts,done,cases 3/3 (4 here): services/api/src/api/tests/arkiv/test_facts_propose.py
+files,src/lib/arkiv/facts/__tests__/derive-company.test.ts,done,cases 10/10 (11 here): services/api/src/api/tests/arkiv/test_facts_derive_company.py
+tests,src/lib/arkiv/facts/__tests__/derive-company.test.ts,done,cases 10/10 (11 here): services/api/src/api/tests/arkiv/test_facts_derive_company.py
+files,src/lib/arkiv/graph/__tests__/build.test.ts,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
+tests,src/lib/arkiv/graph/__tests__/build.test.ts,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
+files,src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_graph_build.py (TestManyMatchedPayments)
+tests,src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_graph_build.py (TestManyMatchedPayments)
+files,src/lib/arkiv/graph/__tests__/merchant-key.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
+tests,src/lib/arkiv/graph/__tests__/merchant-key.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
+files,src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
+tests,src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
+stubs,api.arkiv.service.derive_company_facts,done,arkiv.api.02 part 1: api.arkiv.facts.derive_company
+stubs,api.arkiv.service.has_fact_predicates,done,arkiv.api.02 part 1: api.arkiv.predicates
+stubs,api.arkiv.service.FIELD_PREDICATES,done,arkiv.api.02 part 1: api.arkiv.predicates
+stubs,api.arkiv.service.record_facts_for_document,done,arkiv.api.02 part 1: api.arkiv.facts.store
