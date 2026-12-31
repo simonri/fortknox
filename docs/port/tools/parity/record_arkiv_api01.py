@@ -182,7 +182,10 @@ QUOTES = [
   "",
   "Förfallodagar för betalning ... nej",
   "sista varje",
+  "hyra 5000",
 ]
+# The most relevant page nearly fills the budget; the opening page still rides along inside a tenth more.
+OPENING = [[["lorem ipsum ", 900], ["uppsägningstid tre månader ", 2000]], "Vad är uppsägningstiden?", None]
 
 
 def record(tmp: Path, export: str, name: str, cases: Iterable[list[Any]]) -> None:
@@ -199,7 +202,7 @@ def main() -> None:
   with tempfile.TemporaryDirectory() as directory:
     tmp = Path(directory)
     record(tmp, "derive", "derive_agreement", [*derived, ["minutes.board", {}, [], TODAYS[0]]])
-    record(tmp, "askPages", "ask_pages", [pages_case(rng) for _ in range(120)])
+    record(tmp, "askPages", "ask_pages", [*(pages_case(rng) for _ in range(120)), OPENING])
     record(tmp, "quoteOnPage", "ask_quote", [[PAGE, quote] for quote in QUOTES])
 
 
