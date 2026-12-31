@@ -226,7 +226,7 @@ class TestSearchRoute:
 class TestServicesForCore:
   async def test_the_extension_is_loaded_and_serves_what_core_looks_up(self) -> None:
     assert FIRST_PARTY_ENTRY_POINTS[BANKID_ENGAGEMENTS_EXTENSION_ID] == "api.company_lookup.tic.extension:tic_extension"
-    assert set(extension.tic_extension.services or {}) == {"lookupCompanyByOrgNumber", ADDABLE_BANKID_ENGAGEMENTS_SERVICE}
+    assert set(extension.tic_extension.services or {}) == {"fetchCompanyProfile", "lookupCompanyByOrgNumber", ADDABLE_BANKID_ENGAGEMENTS_SERVICE}
 
   async def test_the_lookup_is_charged_as_core_asked(self, monkeypatch: pytest.MonkeyPatch) -> None:
     outcome = AsyncSpy({"status": "not_found"})

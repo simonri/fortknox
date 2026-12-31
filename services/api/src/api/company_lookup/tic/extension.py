@@ -1,7 +1,7 @@
 """Bolagsuppgifter: TIC's company lookups and BankID (port of src/extensions/general/tic/index.ts).
 
-The company snapshot's fetchCompanyProfile and the BankID signing services (profile.ts, bankid-signing.ts) are registered here by
-company_lookup.api.04; until then core finds no such service and answers as it does with the integration off."""
+The BankID signing services (bankid-signing.ts) are registered here by company_lookup.api.04; until then core finds no such service and
+answers as it does with the integration off."""
 
 import json
 import re
@@ -21,8 +21,10 @@ from api.common.zod import js_trim
 from api.company_lookup.own_firm import offerable_search_hits, own_personal_number_hash
 from api.company_lookup.service import addable_engagements
 from api.company_lookup.tic import bankid_routes, lookup
+from api.company_lookup.tic.profile import build_company_profile
 from api.company_lookup.tic.repository import BankIdRepository
 from api.company_lookup.tic.tic_types import TICAPIError
+from api.company_lookup.tic_budget.budget import to_tic_call_purpose
 from api.integrations.types import ApiRouteDefinition, Extension, ExtensionContext
 from api.parties.registry_name import display_name_from_registry
 from api.parties.registry_summary import registry_summary
@@ -138,6 +140,12 @@ async def lookup_company(org_number: str, charge: dict[str, Any] | None = None) 
   return await lookup.lookup_company_outcome(org_number, charge)
 
 
+async def fetch_company_profile(org_number: str, opts: dict[str, Any] | None = None) -> dict[str, Any] | None:
+  """The profile behind the company snapshot. `opts["purpose"]` is what its Lens calls are charged to."""
+  purpose = (opts or {}).get("purpose")
+  return await build_company_profile(org_number, purpose=None if purpose is None else to_tic_call_purpose(purpose))
+
+
 async def addable_bankid_engagements(session: AsyncSession, user_id: UUID, member_org_numbers: Sequence[str | None]) -> list[dict[str, Any]]:
   """The BankID engagements worth offering under "Lägg till företag". Raises when the read fails."""
   return addable_engagements(await BankIdRepository(session).company_roles(user_id), member_org_numbers)
@@ -147,7 +155,11 @@ tic_extension = Extension(
   id="tic",
   name="Bolagsuppgifter",
   version="1.0.0",
-  services={LOOKUP_COMPANY_SERVICE: lookup_company, "addableBankIdEngagements": addable_bankid_engagements},
+  services={
+    "fetchCompanyProfile": fetch_company_profile,
+    LOOKUP_COMPANY_SERVICE: lookup_company,
+    "addableBankIdEngagements": addable_bankid_engagements,
+  },
   api_routes=[
     ApiRouteDefinition("POST", "/lookup", _lookup, skip_company_context=True),
     ApiRouteDefinition("POST", "/bankid/start", bankid_routes.start, skip_auth=True),

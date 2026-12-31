@@ -174,6 +174,22 @@ class Settings(BaseSettings):
   # TIC's Identity API (Accounted's TIC_IDENTITY_API_URL and TIC_IDENTITY_API_KEY). Empty url: https://id.tic.io/api/v1.
   TIC_IDENTITY_API_URL: str = ""
   TIC_IDENTITY_API_KEY: str = ""
+  # TIC's company register (Lens) through our proxy, which adds the API key: its URL (empty: lookups are off) and the secret each request
+  # carries in x-proxy-secret. Then the call budget (api.company_lookup.tic_budget; empty or not a number: the default): the calls of one
+  # quota cycle (3000), the day of the month it resets (22), the calls kept for onboarding's lookup (500), each other purpose's cap
+  # (1200, 600, 300, 200, 200), the MCP lookups of one API key per day (20) and the shared response cache's hours (24).
+  TIC_API_PROXY_URL: str = ""
+  TIC_API_PROXY_SECRET: str = ""
+  TIC_MONTHLY_CALL_BUDGET: str = ""
+  TIC_BUDGET_CYCLE_DAY: str = ""
+  TIC_BUDGET_ONBOARDING_RESERVE: str = ""
+  TIC_BUDGET_CAP_COMPOSER: str = ""
+  TIC_BUDGET_CAP_REFRESH: str = ""
+  TIC_BUDGET_CAP_MCP_LOOKUP: str = ""
+  TIC_BUDGET_CAP_PROFILE: str = ""
+  TIC_BUDGET_CAP_OTHER: str = ""
+  TIC_MCP_LOOKUP_DAILY_PER_KEY: str = ""
+  TIC_CACHE_TTL_HOURS: str = ""
   # Signs the one-minute assertion a completed BankID login is exchanged for an Auth0 session with
   # (api.company_lookup.tic.session_exchange). Empty: BankID login is refused outside development and testing.
   BANKID_LOGIN_ASSERTION_SECRET: str = ""
