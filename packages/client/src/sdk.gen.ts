@@ -978,6 +978,9 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
+  GetExtensionPageData,
+  GetExtensionPageErrors,
+  GetExtensionPageResponses,
   GetFeedData,
   GetFeedResponses,
   GetFinanceLeaseData,
@@ -1006,6 +1009,16 @@ import type {
   GetGeneralLedgerXlsxResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
+  GetHemChecklistData,
+  GetHemChecklistResponses,
+  GetHemData,
+  GetHemErrors,
+  GetHemNoticesData,
+  GetHemNoticesResponses,
+  GetHemPanesData,
+  GetHemPanesErrors,
+  GetHemPanesResponses,
+  GetHemResponses,
   GetHolderExtractData,
   GetHolderExtractErrors,
   GetHolderExtractResponses,
@@ -5632,6 +5645,89 @@ export const supportContact = <ThrowOnError extends boolean = false>(
       ...options.headers,
     },
   });
+
+/**
+ * Where Hem sends the request, or what its shell shows
+ *
+ * `company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).
+ */
+export const getHem = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemData, ThrowOnError>,
+): RequestResult<GetHemResponses, GetHemErrors, ThrowOnError> =>
+  (options?.client ?? client).get<GetHemResponses, GetHemErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem",
+    ...options,
+  });
+
+/**
+ * Hem's notice line
+ */
+export const getHemNotices = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemNoticesData, ThrowOnError>,
+): RequestResult<GetHemNoticesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemNoticesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/notices",
+    ...options,
+  });
+
+/**
+ * What the getting-started checklist reads
+ */
+export const getHemChecklist = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemChecklistData, ThrowOnError>,
+): RequestResult<GetHemChecklistResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemChecklistResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/checklist",
+    ...options,
+  });
+
+/**
+ * The Att göra panes of Hem
+ *
+ * `setup_open` and `skatteverket_connected` are GET /hem's answers.
+ */
+export const getHemPanes = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemPanesData, ThrowOnError>,
+): RequestResult<GetHemPanesResponses, GetHemPanesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemPanesResponses,
+    GetHemPanesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/panes",
+    ...options,
+  });
+
+/**
+ * What an extension workspace's address shows
+ *
+ * The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user
+ * without a company gets an answer too, as Accounted's page gave one.
+ */
+export const getExtensionPage = <ThrowOnError extends boolean = false>(
+  options: Options<GetExtensionPageData, ThrowOnError>,
+): RequestResult<
+  GetExtensionPageResponses,
+  GetExtensionPageErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetExtensionPageResponses,
+    GetExtensionPageErrors,
+    ThrowOnError
+  >({ url: "/e/{sector}/{slug}", ...options });
 
 /**
  * Per-account saldo as of a date

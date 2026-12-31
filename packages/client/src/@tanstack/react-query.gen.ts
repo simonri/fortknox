@@ -391,6 +391,7 @@ import {
   getEmployee,
   getExpectations,
   getExtensionData,
+  getExtensionPage,
   getFeed,
   getFinanceLease,
   getForaReport,
@@ -403,6 +404,10 @@ import {
   getGeneralLedgerLines,
   getGeneralLedgerXlsx,
   getHeartbeat,
+  getHem,
+  getHemChecklist,
+  getHemNotices,
+  getHemPanes,
   getHolderExtract,
   getIncomeStatement,
   getIncomeStatementPdf,
@@ -1642,6 +1647,8 @@ import type {
   GetExpectationsData,
   GetExtensionDataData,
   GetExtensionDataError,
+  GetExtensionPageData,
+  GetExtensionPageError,
   GetFeedData,
   GetFinanceLeaseData,
   GetFinanceLeaseError,
@@ -1658,6 +1665,12 @@ import type {
   GetGeneralLedgerLinesData,
   GetGeneralLedgerXlsxData,
   GetHeartbeatData,
+  GetHemChecklistData,
+  GetHemData,
+  GetHemError,
+  GetHemNoticesData,
+  GetHemPanesData,
+  GetHemPanesError,
   GetHolderExtractData,
   GetHolderExtractError,
   GetIncomeStatementData,
@@ -7521,6 +7534,144 @@ export const supportContactMutation = (
   };
   return mutationOptions;
 };
+
+export const getHemQueryKey = (options?: Options<GetHemData>) =>
+  createQueryKey("getHem", options);
+
+/**
+ * Where Hem sends the request, or what its shell shows
+ *
+ * `company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).
+ */
+export const getHemOptions = (options?: Options<GetHemData>) =>
+  queryOptions<
+    unknown,
+    GetHemError,
+    unknown,
+    ReturnType<typeof getHemQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHem({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemQueryKey(options),
+  });
+
+export const getHemNoticesQueryKey = (options?: Options<GetHemNoticesData>) =>
+  createQueryKey("getHemNotices", options);
+
+/**
+ * Hem's notice line
+ */
+export const getHemNoticesOptions = (options?: Options<GetHemNoticesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHemNoticesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemNotices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemNoticesQueryKey(options),
+  });
+
+export const getHemChecklistQueryKey = (
+  options?: Options<GetHemChecklistData>,
+) => createQueryKey("getHemChecklist", options);
+
+/**
+ * What the getting-started checklist reads
+ */
+export const getHemChecklistOptions = (
+  options?: Options<GetHemChecklistData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHemChecklistQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemChecklist({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemChecklistQueryKey(options),
+  });
+
+export const getHemPanesQueryKey = (options?: Options<GetHemPanesData>) =>
+  createQueryKey("getHemPanes", options);
+
+/**
+ * The Att göra panes of Hem
+ *
+ * `setup_open` and `skatteverket_connected` are GET /hem's answers.
+ */
+export const getHemPanesOptions = (options?: Options<GetHemPanesData>) =>
+  queryOptions<
+    unknown,
+    GetHemPanesError,
+    unknown,
+    ReturnType<typeof getHemPanesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemPanes({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemPanesQueryKey(options),
+  });
+
+export const getExtensionPageQueryKey = (
+  options: Options<GetExtensionPageData>,
+) => createQueryKey("getExtensionPage", options);
+
+/**
+ * What an extension workspace's address shows
+ *
+ * The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user
+ * without a company gets an answer too, as Accounted's page gave one.
+ */
+export const getExtensionPageOptions = (
+  options: Options<GetExtensionPageData>,
+) =>
+  queryOptions<
+    unknown,
+    GetExtensionPageError,
+    unknown,
+    ReturnType<typeof getExtensionPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExtensionPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExtensionPageQueryKey(options),
+  });
 
 export const accountBalancesQueryKey = (
   options?: Options<AccountBalancesData>,

@@ -5334,6 +5334,222 @@
         }
       }
     },
+    "/hem": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Where Hem sends the request, or what its shell shows",
+        "description": "`company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).",
+        "operationId": "get_hem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_picked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Company Picked"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hem/notices": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Hem's notice line",
+        "operationId": "get_hem_notices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/hem/checklist": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What the getting-started checklist reads",
+        "operationId": "get_hem_checklist",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/hem/panes": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "The Att g\u00f6ra panes of Hem",
+        "description": "`setup_open` and `skatteverket_connected` are GET /hem's answers.",
+        "operationId": "get_hem_panes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hem",
+                "borja"
+              ],
+              "type": "string",
+              "default": "hem",
+              "title": "View"
+            }
+          },
+          {
+            "name": "setup_open",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Setup Open"
+            }
+          },
+          {
+            "name": "skatteverket_connected",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Skatteverket Connected"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/e/{sector}/{slug}": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What an extension workspace's address shows",
+        "description": "The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user\nwithout a company gets an answer too, as Accounted's page gave one.",
+        "operationId": "get_extension_page",
+        "parameters": [
+          {
+            "name": "sector",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sector"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bookkeeping/account-balances": {
       "get": {
         "tags": [
