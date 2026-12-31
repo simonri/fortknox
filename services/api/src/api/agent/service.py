@@ -3,7 +3,7 @@
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, NoReturn, TypedDict
 from uuid import UUID
 
@@ -824,3 +824,13 @@ async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID |
   (always above 0), count, ocr (None when no reference can be derived), bankgiro}, or None when nothing is to be paid in. Never raises: a
   failed read is logged and answers None. Stub (PLAN 4.10) for banking.api.15 (preparing a skattekonto payment)."""
   raise PortStub("src/lib/worklist/categories.ts:listSkattekontoPaymentDue")
+
+
+REVIEW_RECENT_DAYS = 60
+
+
+def review_since(now: datetime | None = None) -> str:
+  """src/lib/worklist/categories.ts reviewSince: how far back "say what this is" reaches, as an ISO timestamp. The read backfill
+  types years of history, and asking about every old document it could not name would bury Att göra. Ported ahead by arkiv.api.01
+  (GET /arkiv/review); agent keeps it beside countUnclassifiedDocuments."""
+  return ((now or datetime.now(UTC)) - timedelta(days=REVIEW_RECENT_DAYS)).isoformat()

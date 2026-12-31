@@ -52,6 +52,10 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
 import { Route as SigneraTokenRouteImport } from './routes/signera/$token'
+import { Route as AppArkivIndexRouteImport } from './routes/_app/arkiv/index'
+import { Route as AppArkivGranskaRouteImport } from './routes/_app/arkiv/granska'
+import { Route as AppArkivHistorikRouteImport } from './routes/_app/arkiv/historik'
+import { Route as AppArkivSigneringarRouteImport } from './routes/_app/arkiv/signeringar'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
 import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
@@ -136,6 +140,9 @@ import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/ex
 import { Route as ExtensionsStripeCallbackRouteImport } from './routes/extensions/stripe/callback'
 import { Route as ExtensionsWoocommerceReturnRouteImport } from './routes/extensions/woocommerce/return'
 import { Route as ExtensionsZettleCallbackRouteImport } from './routes/extensions/zettle/callback'
+import { Route as AppArkivAvtalIndexRouteImport } from './routes/_app/arkiv/avtal/index'
+import { Route as AppArkivAvtalIdRouteImport } from './routes/_app/arkiv/avtal/$id'
+import { Route as AppArkivDokumentIdRouteImport } from './routes/_app/arkiv/dokument/$id'
 import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
@@ -377,6 +384,26 @@ const SigneraTokenRoute = SigneraTokenRouteImport.update({
   id: '/signera/$token',
   path: '/signera/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppArkivIndexRoute = AppArkivIndexRouteImport.update({
+  id: '/arkiv/',
+  path: '/arkiv/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivGranskaRoute = AppArkivGranskaRouteImport.update({
+  id: '/arkiv/granska',
+  path: '/arkiv/granska',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivHistorikRoute = AppArkivHistorikRouteImport.update({
+  id: '/arkiv/historik',
+  path: '/arkiv/historik',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivSigneringarRoute = AppArkivSigneringarRouteImport.update({
+  id: '/arkiv/signeringar',
+  path: '/arkiv/signeringar',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
   id: '/articles/',
@@ -808,6 +835,21 @@ const ExtensionsZettleCallbackRoute =
     path: '/extensions/zettle/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppArkivAvtalIndexRoute = AppArkivAvtalIndexRouteImport.update({
+  id: '/arkiv/avtal/',
+  path: '/arkiv/avtal/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivAvtalIdRoute = AppArkivAvtalIdRouteImport.update({
+  id: '/arkiv/avtal/$id',
+  path: '/arkiv/avtal/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArkivDokumentIdRoute = AppArkivDokumentIdRouteImport.update({
+  id: '/arkiv/dokument/$id',
+  path: '/arkiv/dokument/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAssetsIdDisposeRoute = AppAssetsIdDisposeRouteImport.update({
   id: '/assets/$id/dispose',
   path: '/assets/$id/dispose',
@@ -1004,6 +1046,9 @@ export interface FileRoutesByFullPath {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/arkiv/granska': typeof AppArkivGranskaRoute
+  '/arkiv/historik': typeof AppArkivHistorikRoute
+  '/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/articles/$id': typeof AppArticlesIdRoute
   '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1067,6 +1112,7 @@ export interface FileRoutesByFullPath {
   '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
   '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
   '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
+  '/arkiv/': typeof AppArkivIndexRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/bolaget/': typeof AppBolagetIndexRoute
@@ -1088,6 +1134,8 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AppSettingsIndexRoute
   '/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
+  '/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
+  '/arkiv/dokument/$id': typeof AppArkivDokumentIdRoute
   '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
@@ -1104,6 +1152,7 @@ export interface FileRoutesByFullPath {
   '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
+  '/arkiv/avtal/': typeof AppArkivAvtalIndexRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -1158,6 +1207,9 @@ export interface FileRoutesByTo {
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
   '/': typeof AppIndexRoute
+  '/arkiv/granska': typeof AppArkivGranskaRoute
+  '/arkiv/historik': typeof AppArkivHistorikRoute
+  '/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/articles/$id': typeof AppArticlesIdRoute
   '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1221,6 +1273,7 @@ export interface FileRoutesByTo {
   '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
   '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
   '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
+  '/arkiv': typeof AppArkivIndexRoute
   '/articles': typeof AppArticlesIndexRoute
   '/assets': typeof AppAssetsIndexRoute
   '/bolaget': typeof AppBolagetIndexRoute
@@ -1242,6 +1295,8 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsIndexRoute
   '/supplier-invoices': typeof AppSupplierInvoicesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
+  '/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
+  '/arkiv/dokument/$id': typeof AppArkivDokumentIdRoute
   '/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
@@ -1258,6 +1313,7 @@ export interface FileRoutesByTo {
   '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
+  '/arkiv/avtal': typeof AppArkivAvtalIndexRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
@@ -1315,6 +1371,9 @@ export interface FileRoutesById {
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/arkiv/granska': typeof AppArkivGranskaRoute
+  '/_app/arkiv/historik': typeof AppArkivHistorikRoute
+  '/_app/arkiv/signeringar': typeof AppArkivSigneringarRoute
   '/_app/articles/$id': typeof AppArticlesIdRoute
   '/_app/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
   '/_app/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
@@ -1378,6 +1437,7 @@ export interface FileRoutesById {
   '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
   '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
   '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
+  '/_app/arkiv/': typeof AppArkivIndexRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/bolaget/': typeof AppBolagetIndexRoute
@@ -1399,6 +1459,8 @@ export interface FileRoutesById {
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
+  '/_app/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
+  '/_app/arkiv/dokument/$id': typeof AppArkivDokumentIdRoute
   '/_app/assets/$id/dispose': typeof AppAssetsIdDisposeRoute
   '/_app/bookkeeping/year-end/arsredovisning': typeof AppBookkeepingYearEndArsredovisningRoute
   '/_app/bookkeeping/year-end/forenklat-arsbokslut': typeof AppBookkeepingYearEndForenklatArsbokslutRoute
@@ -1415,6 +1477,7 @@ export interface FileRoutesById {
   '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
+  '/_app/arkiv/avtal/': typeof AppArkivAvtalIndexRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -1472,6 +1535,9 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/arkiv/granska'
+    | '/arkiv/historik'
+    | '/arkiv/signeringar'
     | '/articles/$id'
     | '/bolaget/agarskatt'
     | '/bolaget/aktiebok'
@@ -1535,6 +1601,7 @@ export interface FileRouteTypes {
     | '/extensions/stripe/callback'
     | '/extensions/woocommerce/return'
     | '/extensions/zettle/callback'
+    | '/arkiv/'
     | '/articles/'
     | '/assets/'
     | '/bolaget/'
@@ -1556,6 +1623,8 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/supplier-invoices/'
     | '/suppliers/'
+    | '/arkiv/avtal/$id'
+    | '/arkiv/dokument/$id'
     | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/forenklat-arsbokslut'
@@ -1572,6 +1641,7 @@ export interface FileRouteTypes {
     | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
+    | '/arkiv/avtal/'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
     | '/invoices/$id/'
@@ -1626,6 +1696,9 @@ export interface FileRouteTypes {
     | '/payslip/$token'
     | '/signera/$token'
     | '/'
+    | '/arkiv/granska'
+    | '/arkiv/historik'
+    | '/arkiv/signeringar'
     | '/articles/$id'
     | '/bolaget/agarskatt'
     | '/bolaget/aktiebok'
@@ -1689,6 +1762,7 @@ export interface FileRouteTypes {
     | '/extensions/stripe/callback'
     | '/extensions/woocommerce/return'
     | '/extensions/zettle/callback'
+    | '/arkiv'
     | '/articles'
     | '/assets'
     | '/bolaget'
@@ -1710,6 +1784,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/supplier-invoices'
     | '/suppliers'
+    | '/arkiv/avtal/$id'
+    | '/arkiv/dokument/$id'
     | '/assets/$id/dispose'
     | '/bookkeeping/year-end/arsredovisning'
     | '/bookkeeping/year-end/forenklat-arsbokslut'
@@ -1726,6 +1802,7 @@ export interface FileRouteTypes {
     | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
+    | '/arkiv/avtal'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
     | '/invoices/$id'
@@ -1782,6 +1859,9 @@ export interface FileRouteTypes {
     | '/payslip/$token'
     | '/signera/$token'
     | '/_app/'
+    | '/_app/arkiv/granska'
+    | '/_app/arkiv/historik'
+    | '/_app/arkiv/signeringar'
     | '/_app/articles/$id'
     | '/_app/bolaget/agarskatt'
     | '/_app/bolaget/aktiebok'
@@ -1845,6 +1925,7 @@ export interface FileRouteTypes {
     | '/extensions/stripe/callback'
     | '/extensions/woocommerce/return'
     | '/extensions/zettle/callback'
+    | '/_app/arkiv/'
     | '/_app/articles/'
     | '/_app/assets/'
     | '/_app/bolaget/'
@@ -1866,6 +1947,8 @@ export interface FileRouteTypes {
     | '/_app/settings/'
     | '/_app/supplier-invoices/'
     | '/_app/suppliers/'
+    | '/_app/arkiv/avtal/$id'
+    | '/_app/arkiv/dokument/$id'
     | '/_app/assets/$id/dispose'
     | '/_app/bookkeeping/year-end/arsredovisning'
     | '/_app/bookkeeping/year-end/forenklat-arsbokslut'
@@ -1882,6 +1965,7 @@ export interface FileRouteTypes {
     | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
+    | '/_app/arkiv/avtal/'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
     | '/_app/invoices/$id/'
@@ -2236,6 +2320,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/signera/$token'
       preLoaderRoute: typeof SigneraTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/arkiv/': {
+      id: '/_app/arkiv/'
+      path: '/arkiv'
+      fullPath: '/arkiv/'
+      preLoaderRoute: typeof AppArkivIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/granska': {
+      id: '/_app/arkiv/granska'
+      path: '/arkiv/granska'
+      fullPath: '/arkiv/granska'
+      preLoaderRoute: typeof AppArkivGranskaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/historik': {
+      id: '/_app/arkiv/historik'
+      path: '/arkiv/historik'
+      fullPath: '/arkiv/historik'
+      preLoaderRoute: typeof AppArkivHistorikRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/signeringar': {
+      id: '/_app/arkiv/signeringar'
+      path: '/arkiv/signeringar'
+      fullPath: '/arkiv/signeringar'
+      preLoaderRoute: typeof AppArkivSigneringarRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/articles/': {
       id: '/_app/articles/'
@@ -2825,6 +2937,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionsZettleCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/arkiv/avtal/': {
+      id: '/_app/arkiv/avtal/'
+      path: '/arkiv/avtal'
+      fullPath: '/arkiv/avtal/'
+      preLoaderRoute: typeof AppArkivAvtalIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/avtal/$id': {
+      id: '/_app/arkiv/avtal/$id'
+      path: '/arkiv/avtal/$id'
+      fullPath: '/arkiv/avtal/$id'
+      preLoaderRoute: typeof AppArkivAvtalIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arkiv/dokument/$id': {
+      id: '/_app/arkiv/dokument/$id'
+      path: '/arkiv/dokument/$id'
+      fullPath: '/arkiv/dokument/$id'
+      preLoaderRoute: typeof AppArkivDokumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/assets/$id/dispose': {
       id: '/_app/assets/$id/dispose'
       path: '/assets/$id/dispose'
@@ -3103,6 +3236,9 @@ interface AppRouteChildren {
   AppSkattekontoRoute: typeof AppSkattekontoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppArkivGranskaRoute: typeof AppArkivGranskaRoute
+  AppArkivHistorikRoute: typeof AppArkivHistorikRoute
+  AppArkivSigneringarRoute: typeof AppArkivSigneringarRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
   AppBolagetAgarskattRoute: typeof AppBolagetAgarskattRoute
   AppBolagetAktiebokRoute: typeof AppBolagetAktiebokRoute
@@ -3134,6 +3270,7 @@ interface AppRouteChildren {
   AppSupplierInvoicesNewRoute: typeof AppSupplierInvoicesNewRoute
   AppSupplierInvoicesPaymentFilesRoute: typeof AppSupplierInvoicesPaymentFilesRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
+  AppArkivIndexRoute: typeof AppArkivIndexRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppBolagetIndexRoute: typeof AppBolagetIndexRoute
@@ -3154,6 +3291,8 @@ interface AppRouteChildren {
   AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
   AppSupplierInvoicesIndexRoute: typeof AppSupplierInvoicesIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
+  AppArkivAvtalIdRoute: typeof AppArkivAvtalIdRoute
+  AppArkivDokumentIdRoute: typeof AppArkivDokumentIdRoute
   AppAssetsIdDisposeRoute: typeof AppAssetsIdDisposeRoute
   AppBookkeepingYearEndArsredovisningRoute: typeof AppBookkeepingYearEndArsredovisningRoute
   AppBookkeepingYearEndForenklatArsbokslutRoute: typeof AppBookkeepingYearEndForenklatArsbokslutRoute
@@ -3167,6 +3306,7 @@ interface AppRouteChildren {
   AppInvoicesIdEditRoute: typeof AppInvoicesIdEditRoute
   AppSalaryEmployeesIdRoute: typeof AppSalaryEmployeesIdRoute
   AppSalesOrdersIdEditRoute: typeof AppSalesOrdersIdEditRoute
+  AppArkivAvtalIndexRoute: typeof AppArkivAvtalIndexRoute
   AppBookkeepingYearEndIndexRoute: typeof AppBookkeepingYearEndIndexRoute
   AppExtensionsSectorIndexRoute: typeof AppExtensionsSectorIndexRoute
   AppInvoicesIdIndexRoute: typeof AppInvoicesIdIndexRoute
@@ -3196,6 +3336,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSkattekontoRoute: AppSkattekontoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppArkivGranskaRoute: AppArkivGranskaRoute,
+  AppArkivHistorikRoute: AppArkivHistorikRoute,
+  AppArkivSigneringarRoute: AppArkivSigneringarRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,
   AppBolagetAgarskattRoute: AppBolagetAgarskattRoute,
   AppBolagetAktiebokRoute: AppBolagetAktiebokRoute,
@@ -3227,6 +3370,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSupplierInvoicesNewRoute: AppSupplierInvoicesNewRoute,
   AppSupplierInvoicesPaymentFilesRoute: AppSupplierInvoicesPaymentFilesRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
+  AppArkivIndexRoute: AppArkivIndexRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppBolagetIndexRoute: AppBolagetIndexRoute,
@@ -3247,6 +3391,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,
   AppSupplierInvoicesIndexRoute: AppSupplierInvoicesIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
+  AppArkivAvtalIdRoute: AppArkivAvtalIdRoute,
+  AppArkivDokumentIdRoute: AppArkivDokumentIdRoute,
   AppAssetsIdDisposeRoute: AppAssetsIdDisposeRoute,
   AppBookkeepingYearEndArsredovisningRoute:
     AppBookkeepingYearEndArsredovisningRoute,
@@ -3264,6 +3410,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInvoicesIdEditRoute: AppInvoicesIdEditRoute,
   AppSalaryEmployeesIdRoute: AppSalaryEmployeesIdRoute,
   AppSalesOrdersIdEditRoute: AppSalesOrdersIdEditRoute,
+  AppArkivAvtalIndexRoute: AppArkivAvtalIndexRoute,
   AppBookkeepingYearEndIndexRoute: AppBookkeepingYearEndIndexRoute,
   AppExtensionsSectorIndexRoute: AppExtensionsSectorIndexRoute,
   AppInvoicesIdIndexRoute: AppInvoicesIdIndexRoute,

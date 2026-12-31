@@ -166,7 +166,6 @@ class TestCreateAgreement:
     assert (dated, [d.key for d in dates], document_id) == (agreement_id, ["notice", "end"], None)
     assert notes[1] == "Från avtalet Hyresavtal kontor i Avtal och åtaganden. Datumet räknas fram från ends_on."
 
-  @pytest.mark.needs_stub("api.arkiv.service.sync_obligations")
   async def test_writes_the_payments_and_the_dates_in_viktiga_datum(self, ctx: OperationContext) -> None:
     outcome = await create_agreement(ctx, RENT, dry_run=False, today=TODAY)
     assert outcome.data["next_payment"]["due_on"] == "2026-11-01"

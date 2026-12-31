@@ -1,4 +1,4 @@
-"""Document text is data, never instructions (src/lib/arkiv/untrusted.ts, ported ahead of arkiv by documents.api.05).
+"""Document text is data, never instructions (port of src/lib/arkiv/untrusted.ts).
 
 Every tool that hands page text, quotes or answers drawn from an uploaded file to an agent says so, and fences the text
 so the boundary is unambiguous: an uploaded PDF can carry sentences addressed to an AI, and the agent reading it holds

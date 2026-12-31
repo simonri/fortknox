@@ -43,13 +43,13 @@ src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,api,52,
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,api,56,web_shell,web_shell.delta.01,done,"new at f55bc8614; the deep-link cases rendered in apps/web/src/components/shell/DashboardShell.test.tsx, the support dialog cases in apps/web/src/routes/_app/-support-deep-link.test.ts (wait for web_shell.delta.02); cases 5/5"
 src/app/(dashboard)/accounts/page.tsx,page,web,24,ledger,ledger.web.01,done,apps/web/src/routes/_app/accounts.tsx; delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
 src/app/(dashboard)/agent-knowledge/page.tsx,page,web,19,agent,agent.web.01,todo,
-src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/avtal/page.tsx,page,web,15,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,todo,
-src/app/(dashboard)/arkiv/signeringar/page.tsx,page,web,17,arkiv,arkiv.web.02,todo,
+src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/avtal/page.tsx,page,web,15,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/granska/page.tsx,page,web,17,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/granska.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/historik/page.tsx,page,web,20,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/historik.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/page.tsx,page,web,11,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
+src/app/(dashboard)/arkiv/signeringar/page.tsx,page,web,17,arkiv,arkiv.web.02,done,apps/web/src/routes/_app/arkiv/signeringar.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/articles/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/articles/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/articles/[id]/page.tsx,page,web,387,parties,parties.web.01,done,"apps/web/src/routes/_app/articles/$id.tsx (keyed by id; apiFetch for the article routes; rot-rut-rules read from invoicing's web copy, still lib/invoices); tests apps/web/src/routes/_app/articles/-articles-pages.test.tsx"
 src/app/(dashboard)/articles/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/articles/index.tsx pendingComponent (ListPageSkeleton)
@@ -321,36 +321,36 @@ src/app/api/agents/knowledge/route.ts,route,api,33,agent,agent.api.01,todo,
 src/app/api/agents/route.ts,route,api,18,agent,agent.api.01,todo,
 src/app/api/ai/connections/__tests__/route.test.ts,test,api,34,agent,agent.api.01,todo,
 src/app/api/ai/connections/route.ts,route,api,20,agent,agent.api.01,todo,
-src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,api,57,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/agreements/[id]/route.ts,route,api,259,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,api,157,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/agreements/__tests__/route.test.ts,test,api,89,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/agreements/route.ts,route,api,159,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/derive/cron/__tests__/route.test.ts,test,api,162,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/derive/cron/route.ts,route,api,172,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,test,api,188,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/[id]/route.ts,route,api,203,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,test,api,152,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/__tests__/route.test.ts,test,api,183,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/folders/__tests__/route.test.ts,test,api,82,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/folders/route.ts,route,api,33,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/documents/route.ts,route,api,277,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,test,api,60,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/facts/[id]/revert/route.ts,route,api,34,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/facts/__tests__/route.test.ts,test,api,44,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/facts/route.ts,route,api,67,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,test,api,83,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/findings/[id]/route.ts,route,api,43,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/findings/__tests__/route.test.ts,test,api,64,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/findings/route.ts,route,api,61,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/history/__tests__/route.test.ts,test,api,45,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/history/route.ts,route,api,21,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,api,93,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/lint/cron/route.ts,route,api,61,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/review/__tests__/route.test.ts,test,api,104,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/review/route.ts,route,api,126,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/search/__tests__/route.test.ts,test,api,124,arkiv,arkiv.api.01,todo,
-src/app/api/arkiv/search/route.ts,route,api,123,arkiv,arkiv.api.01,todo,
+src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,api,57,arkiv,arkiv.api.01,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
+src/app/api/arkiv/agreements/[id]/route.ts,route,api,259,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
+src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,api,157,arkiv,arkiv.api.01,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
+src/app/api/arkiv/agreements/__tests__/route.test.ts,test,api,89,arkiv,arkiv.api.01,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
+src/app/api/arkiv/agreements/route.ts,route,api,159,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements)
+src/app/api/arkiv/derive/cron/__tests__/route.test.ts,test,api,162,arkiv,arkiv.api.01,done,cases 8/9: services/api/src/api/tests/arkiv/test_crons.py (TestDerive); dropped 1 (CRON_SECRET 401: no HTTP cron)
+src/app/api/arkiv/derive/cron/route.ts,route,api,172,arkiv,arkiv.api.01,done,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
+src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,test,api,188,arkiv,arkiv.api.01,done,"cases 14/14: services/api/src/api/tests/arkiv/test_documents_routes.py (TestDocument, TestDeletable)"
+src/app/api/arkiv/documents/[id]/route.ts,route,api,203,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/{id})
+src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,test,api,152,arkiv,arkiv.api.01,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestManyDocuments): no gateway URL to slice for; the same page sizes on real rows
+src/app/api/arkiv/documents/__tests__/route.test.ts,test,api,183,arkiv,arkiv.api.01,done,"cases 11/11: services/api/src/api/tests/arkiv/test_documents_routes.py (TestList, TestFolderPage)"
+src/app/api/arkiv/documents/folders/__tests__/route.test.ts,test,api,82,arkiv,arkiv.api.01,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestFolders)
+src/app/api/arkiv/documents/folders/route.ts,route,api,33,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/folders)
+src/app/api/arkiv/documents/route.ts,route,api,277,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents)
+src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,test,api,60,arkiv,arkiv.api.01,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestRevert)
+src/app/api/arkiv/facts/[id]/revert/route.ts,route,api,34,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/facts/{id}/revert)
+src/app/api/arkiv/facts/__tests__/route.test.ts,test,api,44,arkiv,arkiv.api.01,done,cases 2/2: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFacts)
+src/app/api/arkiv/facts/route.ts,route,api,67,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/facts)
+src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,test,api,83,arkiv,arkiv.api.01,done,cases 6/6: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestCloseFinding)
+src/app/api/arkiv/findings/[id]/route.ts,route,api,43,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/findings/{id})
+src/app/api/arkiv/findings/__tests__/route.test.ts,test,api,64,arkiv,arkiv.api.01,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFindings)
+src/app/api/arkiv/findings/route.ts,route,api,61,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/findings)
+src/app/api/arkiv/history/__tests__/route.test.ts,test,api,45,arkiv,arkiv.api.01,done,cases 3/3: services/api/src/api/tests/arkiv/test_history.py (TestRoute)
+src/app/api/arkiv/history/route.ts,route,api,21,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/history)
+src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,api,93,arkiv,arkiv.api.01,done,cases 4/5: services/api/src/api/tests/arkiv/test_crons.py (TestLint); dropped 1 (CRON_SECRET 401: no HTTP cron)
+src/app/api/arkiv/lint/cron/route.ts,route,api,61,arkiv,arkiv.api.01,done,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
+src/app/api/arkiv/review/__tests__/route.test.ts,test,api,104,arkiv,arkiv.api.01,done,cases 4/4: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestReview)
+src/app/api/arkiv/review/route.ts,route,api,126,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/review)
+src/app/api/arkiv/search/__tests__/route.test.ts,test,api,124,arkiv,arkiv.api.01,done,cases 5/5: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestSearch)
+src/app/api/arkiv/search/route.ts,route,api,123,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/search)
 src/app/api/articles/[id]/route.ts,route,api,145,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
 src/app/api/articles/__tests__/article-doors.parity.test.ts,test,api,170,parties,parties.delta.01,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
 src/app/api/articles/__tests__/id.test.ts,test,api,226,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
@@ -2691,22 +2691,22 @@ src/components/agent-picture/agent-card-text.ts,component,web,98,agent,agent.web
 src/components/agent-picture/agent-panel-parts.ts,component,web,65,agent,agent.web.06,todo,
 src/components/agent-picture/picture-card-ink.ts,component,web,27,agent,agent.web.06,todo,
 src/components/agent-picture/picture-marks.tsx,component,web,113,agent,agent.web.06,todo,
-src/components/arkiv/AgreementLinksGraph.tsx,component,web,109,arkiv,arkiv.web.01,todo,
-src/components/arkiv/AgreementRecord.tsx,component,web,305,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivAgreements.tsx,component,web,174,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivHistory.tsx,component,web,89,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivHome.tsx,component,web,91,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivReview.tsx,component,web,125,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivSearch.tsx,component,web,221,arkiv,arkiv.web.01,todo,
-src/components/arkiv/ArkivTree.tsx,component,web,318,arkiv,arkiv.web.01,todo,
-src/components/arkiv/DefList.tsx,component,web,55,arkiv,arkiv.web.01,todo,
-src/components/arkiv/DocumentDecision.tsx,component,web,392,arkiv,arkiv.web.01,todo,
-src/components/arkiv/DocumentRecord.tsx,component,web,451,arkiv,arkiv.web.01,todo,
-src/components/arkiv/QuestionCard.tsx,component,web,359,arkiv,arkiv.web.01,todo,
-src/components/arkiv/UploadDrop.tsx,component,web,211,arkiv,arkiv.web.01,todo,
-src/components/arkiv/__tests__/arkiv-layout.test.ts,test,web,25,arkiv,arkiv.web.01,todo,
-src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,todo,
-src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
+src/components/arkiv/AgreementLinksGraph.tsx,component,web,109,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/AgreementLinksGraph.tsx
+src/components/arkiv/AgreementRecord.tsx,component,web,305,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/AgreementRecord.tsx
+src/components/arkiv/ArkivAgreements.tsx,component,web,174,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivAgreements.tsx
+src/components/arkiv/ArkivHistory.tsx,component,web,89,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivHistory.tsx
+src/components/arkiv/ArkivHome.tsx,component,web,91,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivHome.tsx
+src/components/arkiv/ArkivReview.tsx,component,web,125,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivReview.tsx
+src/components/arkiv/ArkivSearch.tsx,component,web,221,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivSearch.tsx
+src/components/arkiv/ArkivTree.tsx,component,web,318,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivTree.tsx
+src/components/arkiv/DefList.tsx,component,web,55,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DefList.tsx
+src/components/arkiv/DocumentDecision.tsx,component,web,392,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DocumentDecision.tsx
+src/components/arkiv/DocumentRecord.tsx,component,web,451,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DocumentRecord.tsx
+src/components/arkiv/QuestionCard.tsx,component,web,359,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/QuestionCard.tsx
+src/components/arkiv/UploadDrop.tsx,component,web,211,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/UploadDrop.tsx
+src/components/arkiv/__tests__/arkiv-layout.test.ts,test,web,25,arkiv,arkiv.web.01,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
+src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/palette.ts
+src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/useFieldLabel.ts
 src/components/articles/ArticleForm.tsx,component,web,628,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +40/-35; apps/web/src/components/articles/ArticleForm.tsx (currencies from GET /currencies); at the pin: computeLineVat and roundOre
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +4/-4; apps/web/src/components/auth/AuthFormError.tsx (p -> div; the heroicons set waits for web_shell.web.06, FOLLOWUPS)"
 src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +10/-10; apps/web/src/components/auth/AuthPageSkeleton.tsx keeps its frame: StandalonePage/StandaloneStack are web_shell's (web_shell.web.06, FOLLOWUPS), as for the auth pages of auth.delta.01"
@@ -5390,72 +5390,72 @@ src/lib/api/v1/with-api-v1.ts,lib,api,1420,public_api,public_api.api.12,todo,
 src/lib/api/validate.ts,lib,api,258,platform,platform.api.03,done,"services/api/src/api/common/validate.py: validate_body, validate_json, validate_query with Zod issue codes (ported early by platform.api.01); at f55bc8614: the summary names fields by label (FIELD_LABELS, 'Antal (rad 2)') and words reasons in Swedish (swedish_issue_reason, refusal.ts ported early), for a query too; test_validate.py's 'names a row field' case waits on get-error-message.ts at the pin (errors[] read after the summary)"
 src/lib/api/with-cron-context.ts,lib,api,294,platform,platform.api.03,done,"services/api/src/api/common/cron_context.py with_cron_context/CronContext.for_each for Dramatiq cron actors; at f55bc8614: a new trace per run, require_extension (skipped summary), the cron commit actor (cron_commit_actor), the run ledger and the observability flush within the job's limit (scheduled_job_for by operation), started_at; the CRON_SECRET check, the HTTP error envelope, the >=400 answer and withServiceCronContext have no counterpart (PLAN 4.5: crons are actors, a failed run raises)"
 src/lib/api/with-route-context.ts,lib,api,465,platform,platform.api.03,done,"services/api/src/api/common/route_context.py with_route_context (ported early by platform.api.01); at f55bc8614: the request trace (X-Trace-Id), resolve_session_company (TRANSIENT_ERROR for a failed resolution), RouteContext.role from ActiveCompanyFacts, the tab company check, the invoicer allowlist and scoped session, the permission shadow, the package start gate, uuid_params, the handler as the user's commit actor (CommitActor user_id waits on actor-context.ts at the pin, FOLLOWUPS) and x-active-company-id on every answer after the company resolved"
-src/lib/arkiv/__tests__/ask.test.ts,test,api,202,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/__tests__/events.test.ts,test,api,35,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/flag.test.ts,test,api,69,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/folders.test.ts,test,api,74,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/history.test.ts,test,api,120,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/list-records-originals.test.ts,test,api,108,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/list-records.test.ts,test,api,80,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/map.test.ts,test,api,130,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/questions.test.ts,test,api,90,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,api,73,arkiv,arkiv.api.03,todo,
-src/lib/arkiv/__tests__/search.test.ts,test,api,85,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/suggested-type.test.ts,test,api,17,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/untrusted.test.ts,test,api,31,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/__tests__/usage.test.ts,test,api,80,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,api,79,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/__tests__/dates.test.ts,test,api,23,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/__tests__/derive.test.ts,test,api,233,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,test,api,87,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/__tests__/observe.test.ts,test,api,80,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/__tests__/store.test.ts,test,api,229,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/counterparty.ts,lib,api,95,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/dates.ts,lib,api,50,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/derive.ts,lib,api,726,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/observe.ts,lib,api,223,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/agreements/store.ts,lib,api,466,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/ask.ts,lib,api,235,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/documents/__tests__/title.test.ts,test,api,65,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/documents/title.ts,lib,api,158,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/events.ts,lib,api,26,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,api,189,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/derive.test.ts,test,api,58,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/propose.test.ts,test,api,42,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/__tests__/store.test.ts,test,api,86,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/derive-company.ts,lib,api,288,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/derive.ts,lib,api,47,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/predicates.ts,lib,api,234,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/propose.ts,lib,api,60,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/facts/store.ts,lib,api,173,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/flag.ts,lib,api,51,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/folders.ts,lib,api,102,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,api,79,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/build.test.ts,test,api,220,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,api,50,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,api,46,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,api,62,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,api,57,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/build.ts,lib,api,623,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/merchant-key.ts,lib,api,48,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/neighbourhood.ts,lib,api,83,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/snapshot.ts,lib,api,87,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/graph/types.ts,lib,api,76,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/history.ts,lib,api,178,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,api,35,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/__tests__/checks.test.ts,test,api,213,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/__tests__/run.test.ts,test,api,136,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/autonomy.ts,lib,api,48,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/checks.ts,lib,api,383,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/lint/run.ts,lib,api,308,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/list-records.ts,lib,api,231,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/map.ts,lib,api,273,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/questions.ts,lib,api,112,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/refresh-coalescer.ts,lib,api,42,arkiv,arkiv.api.03,todo,
-src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,todo,
-src/lib/arkiv/usage.ts,lib,api,55,arkiv,arkiv.api.02,todo,
+src/lib/arkiv/__tests__/ask.test.ts,test,api,202,arkiv,arkiv.api.01,done,cases 5/5: services/api/src/api/tests/arkiv/test_ask.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py
+src/lib/arkiv/__tests__/events.test.ts,test,api,35,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 2/2: services/api/src/api/tests/arkiv/test_events.py
+src/lib/arkiv/__tests__/flag.test.ts,test,api,69,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_flag.py
+src/lib/arkiv/__tests__/folders.test.ts,test,api,74,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_folders.py
+src/lib/arkiv/__tests__/history.test.ts,test,api,120,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_history.py
+src/lib/arkiv/__tests__/list-records-originals.test.ts,test,api,108,arkiv,arkiv.api.02,done,"cases 6/6 (7 here): services/api/src/api/tests/arkiv/test_list_records.py: one statement, so there is no gateway URL to slice for"
+src/lib/arkiv/__tests__/list-records.test.ts,test,api,80,arkiv,arkiv.api.02,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
+src/lib/arkiv/__tests__/map.test.ts,test,api,130,arkiv,arkiv.api.02,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
+src/lib/arkiv/__tests__/questions.test.ts,test,api,90,arkiv,arkiv.api.02,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
+src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,api,73,arkiv,arkiv.api.03,done,ported early by arkiv.web.01; cases 6/6: apps/web/src/lib/arkiv/refresh-coalescer.test.ts
+src/lib/arkiv/__tests__/search.test.ts,test,api,85,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
+src/lib/arkiv/__tests__/suggested-type.test.ts,test,api,17,arkiv,arkiv.api.02,done,cases 2/2: apps/web/src/lib/arkiv/suggested-type.test.ts
+src/lib/arkiv/__tests__/untrusted.test.ts,test,api,31,arkiv,arkiv.api.02,done,cases 3/3 (6 here): services/api/src/api/tests/documents/test_arkiv_untrusted.py
+src/lib/arkiv/__tests__/usage.test.ts,test,api,80,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_usage.py
+src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,api,79,arkiv,arkiv.api.01,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
+src/lib/arkiv/agreements/__tests__/dates.test.ts,test,api,23,arkiv,arkiv.api.01,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
+src/lib/arkiv/agreements/__tests__/derive.test.ts,test,api,233,arkiv,arkiv.api.01,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
+src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,test,api,87,arkiv,arkiv.api.01,done,"cases 2/2: services/api/src/api/tests/arkiv/test_observe.py: ids are bound arrays, so there is no gateway URL to slice for; 250 agreements are observed, and the payment due first takes the bank row"
+src/lib/arkiv/agreements/__tests__/observe.test.ts,test,api,80,arkiv,arkiv.api.01,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
+src/lib/arkiv/agreements/__tests__/store.test.ts,test,api,229,arkiv,arkiv.api.01,done,cases 11/11: services/api/src/api/tests/arkiv/test_store.py
+src/lib/arkiv/agreements/counterparty.ts,lib,api,95,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/counterparty.py (queries in repository.py)
+src/lib/arkiv/agreements/dates.ts,lib,api,50,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/dates.py (monthly_series); the rest is api.common.dates
+src/lib/arkiv/agreements/derive.ts,lib,api,726,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/derive.py
+src/lib/arkiv/agreements/observe.ts,lib,api,223,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/observe.py (queries in repository.py)
+src/lib/arkiv/agreements/store.ts,lib,api,466,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/store.py (queries in repository.py); initialDeadlineStatus is api.corporate.system_deadlines.initial_deadline_status
+src/lib/arkiv/ask.ts,lib,api,235,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/ask.py (queries in repository.py)
+src/lib/arkiv/documents/__tests__/title.test.ts,test,api,65,arkiv,arkiv.api.01,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
+src/lib/arkiv/documents/title.ts,lib,api,158,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/documents/title.py
+src/lib/arkiv/events.ts,lib,api,26,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/events.py
+src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,api,189,arkiv,arkiv.api.02,done,cases 10/10 (11 here): services/api/src/api/tests/arkiv/test_facts_derive_company.py
+src/lib/arkiv/facts/__tests__/derive.test.ts,test,api,58,arkiv,arkiv.api.02,done,cases 5/5: services/api/src/api/tests/arkiv/test_facts_derive.py
+src/lib/arkiv/facts/__tests__/propose.test.ts,test,api,42,arkiv,arkiv.api.02,done,cases 3/3 (4 here): services/api/src/api/tests/arkiv/test_facts_propose.py
+src/lib/arkiv/facts/__tests__/store.test.ts,test,api,86,arkiv,arkiv.api.02,done,cases 7/7 (10 here): services/api/src/api/tests/arkiv/test_facts_store.py
+src/lib/arkiv/facts/derive-company.ts,lib,api,288,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/derive_company.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/derive.ts,lib,api,47,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/derive.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/predicates.ts,lib,api,234,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/predicates.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/propose.ts,lib,api,60,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/propose.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/facts/store.ts,lib,api,173,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/facts/store.py (listLiveFacts and revertFact ported early by arkiv.api.01)
+src/lib/arkiv/flag.ts,lib,api,51,arkiv,arkiv.api.02,done,"ported early by arkiv.api.01: services/api/src/api/arkiv/flag.py (settings ARKIV_COMPANY_IDS, ARKIV_BRAIN_COMPANY_IDS)"
+src/lib/arkiv/folders.ts,lib,api,102,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/folders.py
+src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,api,79,arkiv,arkiv.api.02,done,cases 2/2: services/api/src/api/tests/arkiv/test_graph_build.py (TestManyMatchedPayments)
+src/lib/arkiv/graph/__tests__/build.test.ts,test,api,220,arkiv,arkiv.api.02,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
+src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,api,50,arkiv,arkiv.api.02,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
+src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,api,46,arkiv,arkiv.api.02,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
+src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,api,62,arkiv,arkiv.api.02,done,"cases 1/1: services/api/src/api/tests/arkiv/test_graph_snapshot.py: the ids are one bound array, so there is no gateway URL to slice for"
+src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,api,57,arkiv,arkiv.api.02,done,cases 4/4: services/api/src/api/tests/arkiv/test_graph_snapshot.py
+src/lib/arkiv/graph/build.ts,lib,api,623,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/build.py; the reads in arkiv/repository.py graph_rows; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/merchant-key.ts,lib,api,48,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/merchant_key.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/neighbourhood.ts,lib,api,83,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/neighbourhood.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part1.py
+src/lib/arkiv/graph/snapshot.ts,lib,api,87,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/graph/snapshot.py (markCompanyGraphStale ported early by arkiv.api.01)
+src/lib/arkiv/graph/types.ts,lib,api,76,arkiv,arkiv.api.02,done,ported early by arkiv.api.02 part 1: services/api/src/api/arkiv/graph/types.py
+src/lib/arkiv/history.ts,lib,api,178,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/history.py (queries in repository.py)
+src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,api,35,arkiv,arkiv.api.02,done,cases 3/3: services/api/src/api/tests/arkiv/test_lint_checks.py
+src/lib/arkiv/lint/__tests__/checks.test.ts,test,api,213,arkiv,arkiv.api.02,done,cases 12/12: services/api/src/api/tests/arkiv/test_lint_checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+src/lib/arkiv/lint/__tests__/run.test.ts,test,api,136,arkiv,arkiv.api.02,done,cases 5/5 (8 here): services/api/src/api/tests/arkiv/test_lint_run.py
+src/lib/arkiv/lint/autonomy.ts,lib,api,48,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/lint/autonomy.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+src/lib/arkiv/lint/checks.ts,lib,api,383,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/lint/checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py; also web: apps/web/src/lib/arkiv/lint/checks.ts (FindingKind)
+src/lib/arkiv/lint/run.ts,lib,api,308,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/lint/run.py (queries in repository.py)
+src/lib/arkiv/list-records.ts,lib,api,231,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/list_records.py (queries in repository.py)
+src/lib/arkiv/map.ts,lib,api,273,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/map.py (queries in repository.py)
+src/lib/arkiv/questions.ts,lib,api,112,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/questions.ts: only pages call it; GET /arkiv/review serves its ReviewData
+src/lib/arkiv/refresh-coalescer.ts,lib,api,42,arkiv,arkiv.api.03,done,ported early by arkiv.web.01: apps/web/src/lib/arkiv/refresh-coalescer.ts (only ArkivHome calls it)
+src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,done,services/api/src/api/arkiv/search.py (searchRecords ported early by arkiv.api.01; queries in repository.py)
+src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,done,apps/web/src/lib/arkiv/suggested-type.ts: only DocumentDecision.tsx calls it
+src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,done,ported early by documents.api.05: services/api/src/api/arkiv/untrusted.py
+src/lib/arkiv/usage.ts,lib,api,55,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/usage.py
 src/lib/articles/__tests__/article-commands.test.ts,test,api,181,parties,parties.api.04,done,api/tests/parties/test_article_commands.py; cases 19/19; ported early by parties.delta.01
 src/lib/articles/__tests__/currency-scope.test.ts,test,api,78,parties,parties.api.01,done,apps/web/src/lib/articles/currency-scope.test.ts
 src/lib/articles/__tests__/line-name.test.ts,test,api,107,parties,parties.api.04,done,services/api/src/api/tests/parties/test_card_values.py
@@ -7310,7 +7310,7 @@ src/lib/documents/extract/extract.ts,lib,api,103,documents,documents.api.02,done
 src/lib/documents/extract/fields.ts,lib,api,117,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/fields.py; parity: extract_normalize_amount/_date/_org_number/_value/extract_is_valid_org_number/extract_values_agree; normalize_org_number/is_valid_org_number removed, orgnr through api.common.invariants.org_number_key; parity extract_normalize_orgnr replaces the two removed fixtures; also web: apps/web/src/lib/documents/extract/fields.ts (normalizeDate, documents.api.06)"
 src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,done,services/api/src/api/documents/extract/locate.py; parity: extract_locate_quote
 src/lib/documents/extract/merge.ts,lib,api,110,documents,documents.api.02,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/merge.py; parity: extract_merge; is_valid_org_number from api.common.invariants
-src/lib/documents/extract/schemas.ts,lib,api,522,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views; DUE_DATE_RULE (due_date_labels.py, ported early) and the oss tillhanda keyword"
+src/lib/documents/extract/schemas.ts,lib,api,522,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views; DUE_DATE_RULE (due_date_labels.py, ported early) and the oss tillhanda keyword; also web: apps/web/src/lib/documents/extract/schemas.ts (fields, schemaForType, primaryFields; arkiv.web.01)"
 src/lib/documents/extract/store.ts,lib,api,252,documents,documents.api.02,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/store.py (save_document_extraction in repository.py); parity: extract_audit_sample; the provider_unavailable prefix on a failure (PROVIDER_UNAVAILABLE added to read/types.py); test in TestExtractDocument
 src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
 src/lib/documents/html-markup.ts,lib,api,86,documents,documents.api.04,done,ported early by documents.delta.02 (read/text.ts imports it): services/api/src/api/documents/html_markup.py (ASCII case folding as a JS regex without u)
@@ -11599,14 +11599,14 @@ tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,api,233,auth,auth.tests
 tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
 tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/archive-cash-account.pg.test.ts,pg_test,api,266,banking,banking.tests.04,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
-tests/pg/arkiv-agreements.pg.test.ts,pg_test,api,135,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-expectations.pg.test.ts,pg_test,api,37,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-facts.pg.test.ts,pg_test,api,102,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-folder-pages.pg.test.ts,pg_test,api,223,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-graph.pg.test.ts,pg_test,api,30,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-lint.pg.test.ts,pg_test,api,141,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-routing.pg.test.ts,pg_test,api,78,arkiv,arkiv.tests.01,todo,
-tests/pg/arkiv-usage.pg.test.ts,pg_test,api,32,arkiv,arkiv.tests.01,todo,
+tests/pg/arkiv-agreements.pg.test.ts,pg_test,api,135,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_agreements.py; cases 6/6; RLS reads are company_scope; a derived agreement's member UPDATE is refused by corporate's update_agreement
+tests/pg/arkiv-expectations.pg.test.ts,pg_test,api,37,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_expectations.py; cases 1/1
+tests/pg/arkiv-facts.pg.test.ts,pg_test,api,102,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_facts.py; cases 6/6; against api.companies.facts; the member INSERT/EXECUTE denials are grants with no counterpart
+tests/pg/arkiv-folder-pages.pg.test.ts,pg_test,api,223,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_folder_pages.py; cases 8/8; against api.documents.archive_folders; plans through statement_plans on a forced generic plan
+tests/pg/arkiv-graph.pg.test.ts,pg_test,api,30,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_graph.py; cases 1/1; the browser roles' denied access is grants with no counterpart: get_company_graph is the only reader
+tests/pg/arkiv-lint.pg.test.ts,pg_test,api,141,arkiv,arkiv.tests.01,done,"services/api/src/api/tests/arkiv/test_pg_lint.py; cases 6/6; arkiv_findings_guard run under a transaction-local role authenticated; plus one Python-only case on close_finding, the member's path"
+tests/pg/arkiv-routing.pg.test.ts,pg_test,api,78,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_routing.py; cases 3/3; against api.documents.repository.claim_document_job_for; the member EXECUTE denial has no counterpart
+tests/pg/arkiv-usage.pg.test.ts,pg_test,api,32,arkiv,arkiv.tests.01,done,services/api/src/api/tests/arkiv/test_pg_usage.py; cases 1/1; against api.arkiv.repository.add_usage; the member UPDATE/EXECUTE denials have no counterpart
 tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,api,191,closing,closing.tests.02,done,services/api/src/api/tests/annual_report/test_pg_bankid_slot_evidence.py; cases 4/4
 tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,api,146,closing,closing.tests.02,done,services/api/src/api/tests/annual_report/test_pg_narrative_overlapping_saves.py; cases 2/2 (two committing sessions in a scratch database)
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,api,326,closing,closing.tests.01,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)

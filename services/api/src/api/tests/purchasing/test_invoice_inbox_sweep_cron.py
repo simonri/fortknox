@@ -18,6 +18,7 @@ import pytest
 from api.common.cron_context import CronContext
 from api.integrations.registry import extension_registry
 from api.models.user import User
+from api.settings import settings
 from api.supplier_invoices import inbox_sweep, jobs
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.tests.banking.conftest import insert_document, insert_inbox_item
@@ -92,7 +93,7 @@ async def _item(session: AsyncSession, item_id: UUID) -> dict[str, Any]:
 
 
 async def test_the_sweep_flips_only_stale_unread_processing_rows(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.delenv("ARKIV_COMPANY_IDS", raising=False)
+  monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
   old = datetime.now(UTC) - timedelta(minutes=11)
   stale = await insert_inbox_item(session, company, user.id, status="processing", created_at=old)
   fresh = await insert_inbox_item(session, company, user.id, status="processing")
@@ -110,7 +111,7 @@ async def test_the_sweep_brings_routed_rows_of_hidden_companies_back_and_routes_
   session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
   # Nobody sees the Dokument section: a routed row comes back to Underlag, and nothing is routed.
-  monkeypatch.delenv("ARKIV_COMPANY_IDS", raising=False)
+  monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
   routed = await insert_inbox_item(session, company, user.id, status="received", routed_to_arkiv_at=datetime.now(UTC), routed_doc_type="agreement")
   summary = await inbox_sweep.run_inbox_sweep(session)
   assert summary["requeued"] >= 1
@@ -123,7 +124,7 @@ async def test_the_sweep_routes_a_queue_row_whose_document_arkiv_typed_as_an_agr
   session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
   # Every company sees the Dokument section: nothing is requeued, and the agreement leaves Underlag for Arkiv.
-  monkeypatch.setenv("ARKIV_COMPANY_IDS", "*")
+  monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "*")
   document = await insert_document(session, company, user.id)
   await session.execute(text("UPDATE document_attachments SET doc_type = 'agreement', admission_state = 'admitted' WHERE id = :id"), {"id": document})
   item = await insert_inbox_item(session, company, user.id, document_id=document, source="email")

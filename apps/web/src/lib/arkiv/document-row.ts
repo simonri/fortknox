@@ -1,8 +1,4 @@
-// Types-only stub of ArkivDocumentRow from Accounted's src/app/api/arkiv/documents/route.ts (arkiv.api.01): the row
-// GET /arkiv/documents lists, which the årsredovisning page's signed-copy picker reads (bookkeeping.delta.01). The
-// route is the API's; arkiv brings the type with its port (the generated client, or this file). Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
-
+/** The row GET /arkiv/documents lists: ArkivDocumentRow of Accounted's src/app/api/arkiv/documents/route.ts. */
 export interface ArkivDocumentRow {
   document_id: string;
   created_at: string;

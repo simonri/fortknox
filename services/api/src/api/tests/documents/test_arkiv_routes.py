@@ -460,22 +460,8 @@ class Runner:
 
 @pytest.fixture
 def runner(monkeypatch: pytest.MonkeyPatch) -> Runner:
-  from api.tests.documents.conftest import fake_while_stubbed
-
   fake = Runner()
   monkeypatch.setattr(documents_service, "run_document_job_for", fake)
-
-  # documentTitle (arkiv/documents/title.ts) while it is a stub: the agreement's title, a receipt's merchant, else the
-  # file stem, as the three titles the TS cases read.
-  def title(*, doc_type: str | None, file_name: str, payload: Any, agreement_title: str | None = None) -> str:
-    if agreement_title:
-      return agreement_title
-    merchant = (payload or {}).get("merchant_name", {}).get("normalized") if isinstance(payload, dict) else None
-    if doc_type == "receipt" and merchant:
-      return f"Kvitto {merchant}"
-    return file_name.rsplit(".", 1)[0]
-
-  fake_while_stubbed(monkeypatch, arkiv, "document_title", title)
   return fake
 
 

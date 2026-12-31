@@ -272,9 +272,9 @@ agent.web.02,agent,web,6,5,3294,src/components/agent/AgentChat.tsx,src/component
 agent.web.03,agent,web,6,20,3915,src/components/agent/ApprovalCard.tsx,src/components/pending-operations/use-account-names.ts,todo,
 agent.web.04,agent,web,6,24,3804,src/components/pending-operations/vocabulary.ts,src/components/skills/StartNote.tsx,todo,
 agent.web.05,agent,web,6,9,1454,src/components/skills/StrataField.tsx,src/components/skills/track.ts,todo,
-arkiv.api.01,arkiv,api,6,24,3662,src/app/api/arkiv/agreements/[id]/route.ts,src/lib/arkiv/documents/title.ts,todo,
-arkiv.api.02,arkiv,api,6,24,3731,src/lib/arkiv/events.ts,src/lib/arkiv/usage.ts,todo,
-arkiv.web.01,arkiv,web,6,21,3005,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,src/components/arkiv/useFieldLabel.ts,todo,
+arkiv.api.01,arkiv,api,6,24,3662,src/app/api/arkiv/agreements/[id]/route.ts,src/lib/arkiv/documents/title.ts,done,
+arkiv.api.02,arkiv,api,6,24,3731,src/lib/arkiv/events.ts,src/lib/arkiv/usage.ts,done,
+arkiv.web.01,arkiv,web,6,21,3005,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,src/components/arkiv/useFieldLabel.ts,done,
 mcp.api.01,mcp,api,6,14,3107,src/app/.well-known/oauth-authorization-server/route.ts,src/extensions/general/mcp-server/arg-guard.ts,todo,
 mcp.api.02,mcp,api,6,15,4071,src/extensions/general/mcp-server/arkiv-tools.ts,src/extensions/general/mcp-server/reconciliation-key-error.ts,todo,
 mcp.api.03,mcp,api,6,16,2002,src/extensions/general/mcp-server/report-arg-aliases.ts,src/extensions/general/mcp-server/resources/vat-treatments.ts,todo,
@@ -312,7 +312,7 @@ workspace.api.01,workspace,api,6,6,862,src/app/(dashboard)/hem-reads.ts,src/lib/
 workspace.script.01,workspace,script,6,1,200,scripts/support/unlink-bankid.ts,scripts/support/unlink-bankid.ts,dropped,every file deleted upstream at f55bc8614
 workspace.web.01,workspace,web,6,7,1859,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,src/components/support/SupportDialogHost.tsx,done,all rows closed
 agent.tests.01,agent,tests,6,13,2065,tests/pg/agent-atom-registry.pg.test.ts,tests/pg/tax-assessment-notices.pg.test.ts,todo,
-arkiv.tests.01,arkiv,tests,6,8,778,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,todo,
+arkiv.tests.01,arkiv,tests,6,8,778,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,done,
 assets.tests.01,assets,tests,3,4,1932,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,done,4 pg test files (69 cases); commit_asset_depreciation and delete_never_posted_asset RPCs ported into api.assets.service
 auth.tests.01,auth,tests,0,13,2355,tests/pg/account-deletion-rpcs.pg.test.ts,tests/proxy.test.ts,done,13 of 13 file rows closed; cases 88/104 (16 dropped: roles/grants/RLS under PLAN 4.1 step 4 and the Supabase-env proxy guard); 10 proxy cases needs_stub on tenancy's white-label guard
 banking.tests.01,banking,tests,2,11,3507,tests/pg/bank-account-selection.pg.test.ts,tests/pg/cash-account-promotion.pg.test.ts,done,"all 11 file rows closed: 163 of 165 counted cases ported (2 consent-erasure grant/RLS cases dropped), 2 strict xfails, the bank-disconnect suite needs_stub on mcp's RPC"
@@ -518,8 +518,8 @@ agent.api.27,agent,api,6,12,1006,src/lib/suggestions/detectors/index.ts,src/lib/
 agent.web.06,agent,web,6,26,3400,src/app/(dashboard)/pending/[id]/loading.tsx,src/components/context-graph/GraphStage.tsx,todo,
 agent.web.07,agent,web,6,16,3471,src/components/context-graph/node-text.ts,src/components/pending-operations/spot-check.ts,todo,
 agent.web.08,agent,web,6,13,2072,src/components/pending-operations/use-rows-underlag.ts,src/components/wiki/wiki-parts.tsx,todo,
-arkiv.api.03,arkiv,api,6,1,42,src/lib/arkiv/refresh-coalescer.ts,src/lib/arkiv/refresh-coalescer.ts,todo,
-arkiv.web.02,arkiv,web,6,1,17,src/app/(dashboard)/arkiv/signeringar/page.tsx,src/app/(dashboard)/arkiv/signeringar/page.tsx,todo,
+arkiv.api.03,arkiv,api,6,1,42,src/lib/arkiv/refresh-coalescer.ts,src/lib/arkiv/refresh-coalescer.ts,done,ported early by arkiv.web.01
+arkiv.web.02,arkiv,web,6,1,17,src/app/(dashboard)/arkiv/signeringar/page.tsx,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,
 mcp.api.07,mcp,api,6,19,3364,src/extensions/general/mcp-server/client-label.ts,src/extensions/general/mcp-server/retry-key.ts,todo,
 mcp.api.08,mcp,api,6,9,1199,src/extensions/general/mcp-server/server-instructions.ts,src/lib/connect/return-bounce.ts,todo,
 mcp.package.02,mcp,package,6,5,90,packages/claude-plugin/.claude-plugin/icon.png,packages/claude-plugin/skills/start-company/SKILL.md,todo,

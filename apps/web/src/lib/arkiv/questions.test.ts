@@ -8,10 +8,7 @@ import {
   type ReviewDocument,
 } from "@/lib/arkiv/questions";
 
-/**
- * Pins the stub's copied functions to Accounted's src/lib/arkiv/__tests__/questions.test.ts at the pin, case for
- * case.
- */
+/** Port of Accounted's src/lib/arkiv/__tests__/questions.test.ts. */
 const doc = (over: Partial<ReviewDocument> = {}): ReviewDocument => ({
   document_id: "d1",
   file_name: "IMG_1.jpg",

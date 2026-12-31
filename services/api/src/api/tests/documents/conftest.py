@@ -2,8 +2,9 @@
 
 Accounted's tests drove the documents code over Supabase doubles. Here rows go into the migrated database through
 the test's session (rolled back after the test). The owners of what these routes and services call are not all
-ported yet (arkiv's flags and stores, bookkeeping's document service); `ArkivFake` stands in for arkiv's stubs with
-the TS behavior, and only while they still raise PortStub, so the tests run the real code once arkiv lands.
+ported yet (arkiv's stores, bookkeeping's document service); `ArkivFake` stands in for arkiv's stubs with the TS
+behavior, and only while they still raise PortStub, so the tests run the real code once arkiv lands. The brain's
+rollout and the captured product events stay with the fake: a test says who has the brain and reads what was captured.
 """
 
 import hashlib
@@ -41,7 +42,6 @@ class ArkivFake:
   """arkiv's flag (src/lib/arkiv/flag.ts) and the side effects the documents code calls, as the TS tests mocked them."""
 
   brain: bool = False
-  shelf: bool = True
   stale_marked: list[str] = field(default_factory=list)
   events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
   # recordArkivUsage calls (company, activity, units), and the brain rollout list (ARKIV_BRAIN_COMPANY_IDS: ids, or
@@ -60,8 +60,6 @@ def arkiv_fake(monkeypatch: pytest.MonkeyPatch) -> ArkivFake:
   def capture_arkiv_event(name: str, properties: dict[str, Any]) -> None:
     fake.events.append((name, properties))
 
-  fake_while_stubbed(monkeypatch, arkiv, "is_arkiv_enabled", lambda company_id: fake.shelf and bool(company_id), "c")
-
   async def record_arkiv_usage(_session: AsyncSession, company_id: str, activity: str, units: float = 1) -> None:
     fake.usage.append((str(company_id), activity, units))
 
@@ -70,11 +68,11 @@ def arkiv_fake(monkeypatch: pytest.MonkeyPatch) -> ArkivFake:
       return False
     return fake.brain or fake.rollout == "all" or str(company_id) in fake.rollout
 
-  fake_while_stubbed(monkeypatch, arkiv, "is_arkiv_brain_enabled", brain_enabled, "c")
-  fake_while_stubbed(monkeypatch, arkiv, "arkiv_brain_rollout", lambda: fake.rollout)
-  fake_while_stubbed(monkeypatch, arkiv, "record_arkiv_usage", record_arkiv_usage)
+  monkeypatch.setattr(arkiv, "is_arkiv_brain_enabled", brain_enabled)
+  monkeypatch.setattr(arkiv, "arkiv_brain_rollout", lambda: fake.rollout)
+  monkeypatch.setattr(arkiv, "record_arkiv_usage", record_arkiv_usage)
   fake_while_stubbed(monkeypatch, arkiv, "mark_company_graph_stale", mark_company_graph_stale)
-  fake_while_stubbed(monkeypatch, arkiv, "capture_arkiv_event", capture_arkiv_event, "e", {})
+  monkeypatch.setattr(arkiv, "capture_arkiv_event", capture_arkiv_event)
   return fake
 
 

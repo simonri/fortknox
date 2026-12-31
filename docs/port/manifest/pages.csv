@@ -9,13 +9,13 @@ url,file,module,lines,status,notes
 /reset-password,src/app/(auth)/reset-password/page.tsx,auth,366,done,delta b0b481b9d..f55bc8614: +74/-59; apps/web/src/routes/reset-password.tsx
 /accounts,src/app/(dashboard)/accounts/page.tsx,ledger,24,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14); delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
 /agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,19,todo,
-/arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,todo,
-/arkiv/avtal,src/app/(dashboard)/arkiv/avtal/page.tsx,arkiv,15,todo,
-/arkiv/dokument/[id],src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,arkiv,13,todo,
-/arkiv/granska,src/app/(dashboard)/arkiv/granska/page.tsx,arkiv,17,todo,
-/arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,todo,
-/arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,todo,
-/arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,todo,
+/arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx
+/arkiv/avtal,src/app/(dashboard)/arkiv/avtal/page.tsx,arkiv,15,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx
+/arkiv/dokument/[id],src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,arkiv,13,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx
+/arkiv/granska,src/app/(dashboard)/arkiv/granska/page.tsx,arkiv,17,done,apps/web/src/routes/_app/arkiv/granska.tsx
+/arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,done,apps/web/src/routes/_app/arkiv/historik.tsx
+/arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,done,apps/web/src/routes/_app/arkiv/index.tsx
+/arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,done,apps/web/src/routes/_app/arkiv/signeringar.tsx
 /articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,done,apps/web/src/routes/_app/articles/$id.tsx
 /articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,done,assets.delta.01 b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx

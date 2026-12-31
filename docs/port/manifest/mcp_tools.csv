@@ -1,12 +1,12 @@
 tool,file,module,also_in,status,notes
 gnubok_ask_document,src/extensions/general/mcp-server/arkiv-tools.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
-gnubok_get_fact_history,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo,
+gnubok_get_fact_history,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts arkiv fact tools (mcp, wave 6): mcp.api.02 (RULINGS 14)"
 gnubok_get_neighbourhood,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_get_record,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_get_record_links,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_get_source,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_list_records,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
-gnubok_propose_fact,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo,
+gnubok_propose_fact,src/extensions/general/mcp-server/arkiv-tools.ts,arkiv,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts arkiv fact tools (mcp, wave 6): mcp.api.02 (RULINGS 14)"
 gnubok_read_document,src/extensions/general/mcp-server/arkiv-tools.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry (mcp, wave 6): defined in arkiv-tools.ts (mcp.api.02) over documents' read layer"
 gnubok_resolve_missing,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
 gnubok_search_records,src/extensions/general/mcp-server/arkiv-tools.ts,mcp,,todo,
@@ -70,7 +70,7 @@ gnubok_export_sie,src/extensions/general/mcp-server/server.ts,import_export,,tod
 gnubok_feedback,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_find_voucher_candidates_for_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_find_voucher_candidates_for_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
-gnubok_forget_fact,src/extensions/general/mcp-server/server.ts,arkiv,,todo,
+gnubok_forget_fact,src/extensions/general/mcp-server/server.ts,arkiv,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts arkiv tools (mcp, wave 6): mcp.api.04 (RULINGS 14)"
 gnubok_generate_agi,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_generate_rot_rut_file,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_get_agent_briefing,src/extensions/general/mcp-server/server.ts,agent,,todo,
@@ -288,15 +288,15 @@ gnubok_collection_case_action,src/lib/operations/collections.ts,agent,,todo,
 gnubok_get_collection_case,src/lib/operations/collections.ts,agent,,todo,
 gnubok_list_collection_candidates,src/lib/operations/collections.ts,agent,,todo,
 gnubok_send_invoice_to_collection,src/lib/operations/collections.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/collections.ts operations (agent, wave 6): defined in src/lib/operations/collections.ts (agent.api.19) over invoicing's ported collections services (RULINGS 14)"
-gnubok_create_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_create_agreement,src/lib/operations/commitments.ts,arkiv,,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
 gnubok_create_group_link,src/lib/operations/commitments.ts,agent,,todo,
 gnubok_create_security,src/lib/operations/commitments.ts,agent,,todo,
-gnubok_end_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
-gnubok_list_agreement_obligations,src/lib/operations/commitments.ts,arkiv,,todo,
-gnubok_list_agreements,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_end_agreement,src/lib/operations/commitments.ts,arkiv,,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+gnubok_list_agreement_obligations,src/lib/operations/commitments.ts,arkiv,,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+gnubok_list_agreements,src/lib/operations/commitments.ts,arkiv,,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
 gnubok_list_group_links,src/lib/operations/commitments.ts,agent,,todo,
 gnubok_list_securities,src/lib/operations/commitments.ts,agent,,todo,
-gnubok_update_agreement,src/lib/operations/commitments.ts,arkiv,,todo,
+gnubok_update_agreement,src/lib/operations/commitments.ts,arkiv,,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
 gnubok_update_group_link,src/lib/operations/commitments.ts,agent,,todo,
 gnubok_update_security,src/lib/operations/commitments.ts,agent,,todo,
 gnubok_get_company_settings,src/lib/operations/company-settings.ts,tenancy,,todo,"blocked by open stub agent:src/lib/operations/company-settings.ts operations (agent, later wave): the tool is an operation of agent's registry over tenancy's settings service (api.companies.settings_service)"

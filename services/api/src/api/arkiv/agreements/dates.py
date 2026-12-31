@@ -1,6 +1,5 @@
-"""Calendar arithmetic of the agreements (src/lib/arkiv/agreements/dates.ts): monthlySeries, ported ahead by corporate.api.05 for the
-schedule of a manual agreement (stubs/corporate.csv). addDays, addMonths, daysBetween and todayIso are add_days_iso, add_months_iso,
-days_between_iso and today_iso_stockholm of api.common.dates."""
+"""Calendar arithmetic of the agreements (port of src/lib/arkiv/agreements/dates.ts). Its addDays, addMonths, daysBetween and
+todayIso are add_days_iso, add_months_iso, days_between_iso and today_iso_stockholm of api.common.dates."""
 
 from api.common.dates import add_months_iso
 

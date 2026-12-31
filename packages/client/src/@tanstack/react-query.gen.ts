@@ -37,6 +37,7 @@ import {
   approveSupplierInvoice,
   archiveBlock,
   archiveCashAccount,
+  archiveHistory,
   archiveOrderUnderlag,
   arLedger,
   arLedgerCustomerInvoices,
@@ -125,6 +126,7 @@ import {
   clearByraTaskDone,
   clearNoDocumentRequired,
   clientsLanding,
+  closeFinding,
   closeFiscalPeriodExternally,
   collectionsCancel,
   collectionsConsent,
@@ -292,6 +294,7 @@ import {
   dissolve,
   documentArrivals,
   documentCounts,
+  documentFolders,
   documentText,
   downloadAutogiroFile,
   downloadPaymentBatchFile,
@@ -332,10 +335,12 @@ import {
   generateTaxDeadlines,
   getAccountingPolicies,
   getAgiXml,
+  getAgreement,
   getAktiebrev,
   getAnalyticsConsent,
   getAnpassa,
   getArchivedInvoicePdf,
+  getArchiveDocument,
   getArticle,
   getAsset,
   getAttestBatch,
@@ -573,7 +578,9 @@ import {
   listAccountingFrameworks,
   listAccounts,
   listAccruals,
+  listAgreements,
   listApiKeys,
+  listArchiveDocuments,
   listArticles,
   listAssets,
   listAttachments,
@@ -606,7 +613,9 @@ import {
   listEmployees,
   listEvents,
   listExpenseClaims,
+  listFacts,
   listFinanceLeases,
+  listFindings,
   listFiscalPeriods,
   listGiroNumbers,
   listInvoiceAttachments,
@@ -855,7 +864,9 @@ import {
   revalueMonthEnd,
   revealPersonalNumber,
   reverseJournalEntry,
+  revertFact,
   revertRun,
+  review,
   reviewRun,
   revokeApiKey,
   revokeInvite,
@@ -870,6 +881,7 @@ import {
   saveFormation,
   saveKu31Settings,
   saveTaxLossCarryforward,
+  search,
   searchCompanies,
   selectAccounts,
   selectCompany,
@@ -1110,6 +1122,7 @@ import type {
   ArchiveBlockError,
   ArchiveCashAccountData,
   ArchiveCashAccountError,
+  ArchiveHistoryData,
   ArchiveOrderUnderlagData,
   ArchiveOrderUnderlagError,
   ArLedgerCustomerInvoicesData,
@@ -1255,6 +1268,8 @@ import type {
   ClearNoDocumentRequiredError,
   ClientsLandingData,
   ClientsLandingError,
+  CloseFindingData,
+  CloseFindingError,
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyError,
   CollectionsCancelData,
@@ -1505,6 +1520,7 @@ import type {
   DocumentArrivalsData,
   DocumentArrivalsError,
   DocumentCountsData,
+  DocumentFoldersData,
   DocumentTextData,
   DocumentTextError,
   DownloadAutogiroFileData,
@@ -1564,12 +1580,16 @@ import type {
   GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
+  GetAgreementData,
+  GetAgreementError,
   GetAktiebrevData,
   GetAktiebrevError,
   GetAnalyticsConsentData,
   GetAnpassaData,
   GetArchivedInvoicePdfData,
   GetArchivedInvoicePdfError,
+  GetArchiveDocumentData,
+  GetArchiveDocumentError,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -1912,7 +1932,9 @@ import type {
   ListAccountingFrameworksData,
   ListAccountsData,
   ListAccrualsData,
+  ListAgreementsData,
   ListApiKeysData,
+  ListArchiveDocumentsData,
   ListArticlesData,
   ListAssetsData,
   ListAttachmentsData,
@@ -1948,7 +1970,9 @@ import type {
   ListEmployeesData,
   ListEventsData,
   ListExpenseClaimsData,
+  ListFactsData,
   ListFinanceLeasesData,
+  ListFindingsData,
   ListFiscalPeriodsData,
   ListGiroNumbersData,
   ListInvoiceAttachmentsData,
@@ -2302,8 +2326,11 @@ import type {
   RevealPersonalNumberError,
   ReverseJournalEntryData,
   ReverseJournalEntryError,
+  RevertFactData,
+  RevertFactError,
   RevertRunData,
   RevertRunError,
+  ReviewData,
   ReviewRunData,
   ReviewRunError,
   RevokeApiKeyData,
@@ -2329,6 +2356,7 @@ import type {
   SaveKu31SettingsError,
   SaveTaxLossCarryforwardData,
   SearchCompaniesData,
+  SearchData,
   SelectAccountsData,
   SelectAccountsError,
   SelectCompanyData,
@@ -5722,6 +5750,358 @@ export const updatePortalMutation = (
   };
   return mutationOptions;
 };
+
+export const listAgreementsQueryKey = (options?: Options<ListAgreementsData>) =>
+  createQueryKey("listAgreements", options);
+
+/**
+ * List the archive's agreements
+ *
+ * The company's agreements as derived from its documents: what each one costs and how often, the next expected
+ * payment and whether it arrived, the dates in Viktiga datum, and the source page. `duplicate`: the nightly lint found
+ * another agreement read from another file with the same kind, counterparty, amount and start.
+ */
+export const listAgreementsOptions = (options?: Options<ListAgreementsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAgreementsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAgreements({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAgreementsQueryKey(options),
+  });
+
+export const getAgreementQueryKey = (options: Options<GetAgreementData>) =>
+  createQueryKey("getAgreement", options);
+
+/**
+ * An agreement's page
+ *
+ * The agreement page: its facts with sources, the source excerpt, expected payments, the dates in Viktiga datum, the
+ * fact history, and what refers to it.
+ */
+export const getAgreementOptions = (options: Options<GetAgreementData>) =>
+  queryOptions<
+    unknown,
+    GetAgreementError,
+    unknown,
+    ReturnType<typeof getAgreementQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAgreement({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAgreementQueryKey(options),
+  });
+
+export const listArchiveDocumentsQueryKey = (
+  options?: Options<ListArchiveDocumentsData>,
+) => createQueryKey("listArchiveDocuments", options);
+
+/**
+ * List the archive's documents
+ *
+ * The Arkiv table (`?q=&year=&limit=`): every admitted document with its type, counterparty, amount and what it is
+ * tied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive
+ * (`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.
+ */
+export const listArchiveDocumentsOptions = (
+  options?: Options<ListArchiveDocumentsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listArchiveDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listArchiveDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listArchiveDocumentsQueryKey(options),
+  });
+
+export const documentFoldersQueryKey = (
+  options?: Options<DocumentFoldersData>,
+) => createQueryKey("documentFolders", options);
+
+/**
+ * The archive's folders
+ *
+ * The Dokument tree's folders with their counts and type mix over the whole archive (`?year=`). Each folder then
+ * loads its own rows, page by page.
+ */
+export const documentFoldersOptions = (
+  options?: Options<DocumentFoldersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof documentFoldersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentFolders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentFoldersQueryKey(options),
+  });
+
+export const getArchiveDocumentQueryKey = (
+  options: Options<GetArchiveDocumentData>,
+) => createQueryKey("getArchiveDocument", options);
+
+/**
+ * A document's record
+ *
+ * One document as a record page needs it: what it is, every extracted field with its page and quote, the facts it
+ * established (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE
+ * /documents/{id} would take it, by the same rule over the same pins.
+ */
+export const getArchiveDocumentOptions = (
+  options: Options<GetArchiveDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    GetArchiveDocumentError,
+    unknown,
+    ReturnType<typeof getArchiveDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getArchiveDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getArchiveDocumentQueryKey(options),
+  });
+
+export const listFactsQueryKey = (options?: Options<ListFactsData>) =>
+  createQueryKey("listFacts", options);
+
+/**
+ * List live facts
+ *
+ * The live facts about the company (or, with `subject_kind` and `subject_id`, an agreement or party), each with its
+ * source and how many earlier readings it replaced.
+ */
+export const listFactsOptions = (options?: Options<ListFactsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listFactsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listFacts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listFactsQueryKey(options),
+  });
+
+/**
+ * Revert a fact
+ *
+ * `{ reason }`: the fact is deprecated with the reason and the fact it replaced comes back as the live value. Nothing
+ * is deleted.
+ */
+export const revertFactMutation = (
+  options?: Partial<Options<RevertFactData>>,
+): UseMutationOptions<unknown, RevertFactError, Options<RevertFactData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevertFactError,
+    Options<RevertFactData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revertFact({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listFindingsQueryKey = (options?: Options<ListFindingsData>) =>
+  createQueryKey("listFindings", options);
+
+/**
+ * List open findings
+ *
+ * The open findings of the nightly lint, warnings first and then the newest, for the Granska page and the Att göra
+ * row. The review page asks this on every load: outside the rollout there are no findings, and that is the answer, an
+ * empty list and not a 404.
+ */
+export const listFindingsOptions = (options?: Options<ListFindingsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listFindingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listFindings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listFindingsQueryKey(options),
+  });
+
+/**
+ * Close a finding
+ *
+ * A person closes a finding: `applied` after acting on it (a settings mismatch is applied through PUT /settings
+ * first, so the deadline regeneration there runs), or `dismissed` to stop seeing it. A dismissed finding stays closed
+ * even when the nightly lint still sees it.
+ */
+export const closeFindingMutation = (
+  options?: Partial<Options<CloseFindingData>>,
+): UseMutationOptions<
+  unknown,
+  CloseFindingError,
+  Options<CloseFindingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CloseFindingError,
+    Options<CloseFindingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await closeFinding({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const archiveHistoryQueryKey = (options?: Options<ArchiveHistoryData>) =>
+  createQueryKey("archiveHistory", options);
+
+/**
+ * The archive's history
+ *
+ * What has happened to the company's documents, newest first, from the logs that already exist.
+ */
+export const archiveHistoryOptions = (options?: Options<ArchiveHistoryData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof archiveHistoryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await archiveHistory({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: archiveHistoryQueryKey(options),
+  });
+
+export const reviewQueryKey = (options?: Options<ReviewData>) =>
+  createQueryKey("review", options);
+
+/**
+ * The archive's questions
+ *
+ * The review queues: documents held at the door ("rör det här bolaget?"), admitted documents whose type the model
+ * could not settle, and records with fields a person must confirm. The first two work wherever the Dokument section is
+ * open; field questions come from the brain. A document on a verifikat is never asked about: the booking already says
+ * what it is. 404 where neither is on.
+ */
+export const reviewOptions = (options?: Options<ReviewData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof reviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await review({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: reviewQueryKey(options),
+  });
+
+export const searchQueryKey = (options?: Options<SearchData>) =>
+  createQueryKey("search", options);
+
+/**
+ * Search the archive
+ *
+ * The archive searched for a person (`?q=&kinds=&limit=`): the retrieval the agent tool uses, presented for a page. A
+ * document hit is titled the way the table titles it, not by its file name, and every hit has the record to open and,
+ * for a page hit, the original file at that page.
+ */
+export const searchOptions = (options?: Options<SearchData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof searchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await search({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: searchQueryKey(options),
+  });
 
 export const getByraBrandQueryKey = (options?: Options<GetByraBrandData>) =>
   createQueryKey("getByraBrand", options);
