@@ -9,65 +9,19 @@ from uuid import UUID, uuid4
 import pytest
 from api.arkiv import service as arkiv
 from api.settings import settings
-from api.tests.documents.conftest import fake_while_stubbed, tenant
+from api.tests.documents.conftest import tenant
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["tenant"]
 
-_TITLES = {
-  "agreement.rental": ("Hyresavtal", "landlord_name"),
-  "agreement.loan": ("Låneavtal", "lender_name"),
-  "minutes.agm": ("Bolagsstämma", "meeting_date"),
-  "registration.bolagsverket": ("Registreringsbevis", "company_name"),
-}
-
-
-def _title(*, doc_type: str | None, file_name: str, payload: Any, agreement_title: str | None = None) -> str:
-  if agreement_title:
-    return agreement_title
-
-  def settled(name: str) -> str | None:
-    return ((payload or {}).get(name) or {}).get("normalized")
-
-  if doc_type == "receipt":
-    return f"Kvitto {settled('merchant_name')}" if settled("merchant_name") else file_name.rsplit(".", 1)[0]
-  if doc_type in _TITLES:
-    noun, name = _TITLES[doc_type]
-    return f"{noun} {settled(name)}" if settled(name) else noun
-  return file_name.rsplit(".", 1)[0]
-
-
-def _document_date(doc_type: str | None, payload: Any) -> str | None:
-  return ((payload or {}).get({"receipt": "receipt_date", "minutes.agm": "meeting_date"}.get(doc_type or "", "signed_on")) or {}).get("normalized")
-
-
-def _underlag_payload(extracted: Any, doc_type: str | None) -> dict[str, Any]:
-  if not extracted:
-    return {}
-  money = doc_type in (None, "receipt", "supplier_invoice", "credit_note", "customer_invoice")
-  invoice = extracted.get("invoice") or {}
-  supplier = (extracted.get("supplier") or {}).get("name")
-  values = {
-    "merchant_name": supplier,
-    "supplier_name": supplier,
-    "receipt_date": invoice.get("invoiceDate"),
-    "total_amount": (extracted.get("totals") or {}).get("total") if money else None,
-    "currency": invoice.get("currency") if money else None,
-  }
-  return {k: {"value": v, "normalized": v} for k, v in values.items() if v is not None}
-
 
 @pytest.fixture(autouse=True)
 def arkiv_seams(monkeypatch: pytest.MonkeyPatch) -> None:
-  """Nobody in either rollout unless the test says so; src/lib/arkiv/documents/title.ts for the types these tests read, only
-  while it is a stub."""
+  """Nobody in either rollout unless the test says so."""
   monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
   monkeypatch.setattr(settings, "ARKIV_BRAIN_COMPANY_IDS", "")
-  fake_while_stubbed(monkeypatch, arkiv, "document_title", _title)
-  fake_while_stubbed(monkeypatch, arkiv, "document_date", _document_date)
-  fake_while_stubbed(monkeypatch, arkiv, "underlag_payload", _underlag_payload)
 
 
 @pytest.fixture

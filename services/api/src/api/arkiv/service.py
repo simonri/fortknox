@@ -1,7 +1,7 @@
-"""Arkiv services: what the other modules and the routes call. What is still a stub waits for the rest of arkiv.api.01 and
+"""Arkiv services: what the other modules and the routes call. What is still a stub waits for
 arkiv.api.02 (PLAN 4.10). api.arkiv.ask is imported on its own: it reads documents, whose reader counts its pages here."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from api.arkiv.agreements.store import (
   sync_obligations,
   withdraw_derived_agreement,
 )
+from api.arkiv.documents.title import document_date, document_title, underlag_payload
 from api.arkiv.events import capture_arkiv_event
 from api.arkiv.flag import arkiv_brain_rollout, arkiv_section_rollout, is_arkiv_brain_enabled, is_arkiv_section_enabled
 from api.arkiv.graph.snapshot import mark_company_graph_stale
@@ -58,24 +59,6 @@ def has_fact_predicates(schema_type: str | None) -> bool:
   """src/lib/arkiv/facts/predicates.ts hasFactPredicates: whether an extraction schema's fields record facts. Stub
   (PLAN 4.10), needed by documents.api.01."""
   raise PortStub("src/lib/arkiv/facts/predicates.ts:hasFactPredicates")
-
-
-def document_title(*, doc_type: str | None, file_name: str, payload: Any, agreement_title: str | None = None) -> str:
-  """src/lib/arkiv/documents/title.ts documentTitle: the title a document shows, from its type, record and file name.
-  Stub (PLAN 4.10), needed by documents.api.01 (GET /documents/{id}/pipeline)."""
-  raise PortStub("src/lib/arkiv/documents/title.ts:documentTitle")
-
-
-def document_date(doc_type: str | None, payload: Mapping[str, Any] | None) -> str | None:
-  """src/lib/arkiv/documents/title.ts documentDate: the date printed on the document (issued, signed, decided or held), None
-  when the record has none. Stub, needed by GET /arkiv/documents; arkiv.api.01's own."""
-  raise PortStub("src/lib/arkiv/documents/title.ts:documentDate")
-
-
-def underlag_payload(extracted: Mapping[str, Any] | None, doc_type: str | None) -> dict[str, Any]:
-  """src/lib/arkiv/documents/title.ts underlagPayload: the Underlag reader's fields (extracted_data) in the payload shape
-  the title and the date read. Stub, needed by GET /arkiv/documents and /arkiv/documents/{id}; arkiv.api.01's own."""
-  raise PortStub("src/lib/arkiv/documents/title.ts:underlagPayload")
 
 
 # What the two arkiv crons (api.arkiv.jobs) call; arkiv.api.02 ports them.

@@ -2112,7 +2112,7 @@ src/lib/arkiv/agreements/__tests__/derive.test.ts,test,arkiv,17,233,done,cases 1
 src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,test,arkiv,2,87,done,"cases 2/2: services/api/src/api/tests/arkiv/test_observe.py: ids are bound arrays, so there is no gateway URL to slice for; 250 agreements are observed, and the payment due first takes the bank row"
 src/lib/arkiv/agreements/__tests__/observe.test.ts,test,arkiv,6,80,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
 src/lib/arkiv/agreements/__tests__/store.test.ts,test,arkiv,11,229,done,cases 11/11: services/api/src/api/tests/arkiv/test_store.py
-src/lib/arkiv/documents/__tests__/title.test.ts,test,arkiv,5,65,todo,
+src/lib/arkiv/documents/__tests__/title.test.ts,test,arkiv,5,65,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
 src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,arkiv,10,189,todo,
 src/lib/arkiv/facts/__tests__/derive.test.ts,test,arkiv,5,58,todo,
 src/lib/arkiv/facts/__tests__/propose.test.ts,test,arkiv,3,42,todo,

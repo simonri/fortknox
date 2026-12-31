@@ -137,3 +137,10 @@ stubs,api.arkiv.service.record_arkiv_usage,done,arkiv.api.01: api.arkiv.usage
 stubs,api.arkiv.service.link_by_person,dropped,arkiv.api.01: linkByPerson is gone at f55bc8614 and nothing called it
 stubs,api.arkiv.agreements.observe,done,arkiv.api.01: the rest of the file landed
 stubs,api.arkiv.agreements.derive,done,arkiv.api.01: the rest of the file landed
+files,src/lib/arkiv/documents/title.ts,done,services/api/src/api/arkiv/documents/title.py
+files,src/lib/arkiv/documents/__tests__/title.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
+tests,src/lib/arkiv/documents/__tests__/title.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
+stubs,api.arkiv.service.document_title,done,arkiv.api.01: api.arkiv.documents.title
+stubs,api.arkiv.service.document_date,done,arkiv.api.01: api.arkiv.documents.title
+stubs,api.arkiv.service.underlag_payload,done,arkiv.api.01: api.arkiv.documents.title
+chunks,arkiv.api.01,done,

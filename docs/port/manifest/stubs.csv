@@ -1,6 +1,6 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
-api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),todo,
-api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),todo,
+api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
+api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
 api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.store
 api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron),todo,
@@ -1021,7 +1021,7 @@ api.arkiv.service.withdraw_derived_agreement,arkiv,documents.api.01,src/lib/arki
 api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:linkByPerson,dropped,arkiv.api.01: linkByPerson is gone at f55bc8614 and nothing called it
 api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor,done,arkiv.api.01: api.arkiv.agreements.derive
 api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates,todo,
-api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle,todo,
+api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle,done,arkiv.api.01: api.arkiv.documents.title
 api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
 api.bookkeeping.service.validate_document_magic_bytes,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentMagicBytes,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
 api.bookkeeping.service.upload_document,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:uploadDocument,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port

@@ -5416,8 +5416,8 @@ src/lib/arkiv/agreements/derive.ts,lib,api,726,arkiv,arkiv.api.01,done,services/
 src/lib/arkiv/agreements/observe.ts,lib,api,223,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/observe.py (queries in repository.py)
 src/lib/arkiv/agreements/store.ts,lib,api,466,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/agreements/store.py (queries in repository.py); initialDeadlineStatus is api.corporate.system_deadlines.initial_deadline_status
 src/lib/arkiv/ask.ts,lib,api,235,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/ask.py (queries in repository.py)
-src/lib/arkiv/documents/__tests__/title.test.ts,test,api,65,arkiv,arkiv.api.01,todo,
-src/lib/arkiv/documents/title.ts,lib,api,158,arkiv,arkiv.api.01,todo,
+src/lib/arkiv/documents/__tests__/title.test.ts,test,api,65,arkiv,arkiv.api.01,done,cases 5/5: services/api/src/api/tests/arkiv/test_title.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (747 recorded cases)
+src/lib/arkiv/documents/title.ts,lib,api,158,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/documents/title.py
 src/lib/arkiv/events.ts,lib,api,26,arkiv,arkiv.api.02,done,ported early by arkiv.api.01: services/api/src/api/arkiv/events.py
 src/lib/arkiv/facts/__tests__/derive-company.test.ts,test,api,189,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/facts/__tests__/derive.test.ts,test,api,58,arkiv,arkiv.api.02,todo,

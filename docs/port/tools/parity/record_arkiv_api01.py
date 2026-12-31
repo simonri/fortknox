@@ -1,4 +1,4 @@
-"""Record the arkiv.api.01 (part 2) fixtures from Accounted (PLAN §6.2), on seeded cases.
+"""Record the arkiv.api.01 fixtures from Accounted (PLAN §6.2), on seeded cases.
 
 docs/port/tools/parity/setup.sh                          # once: the Accounted copy and its node_modules
 python3 docs/port/tools/parity/record_arkiv_api01.py     # writes tests/parity/arkiv/*.expected.json.gz"""
@@ -158,7 +158,12 @@ def derive_case(rng: random.Random, schema: str) -> list[Any]:
       continue
     value = rng.choice(values)
     normalized = None if rng.random() < 0.08 else value
-    payload[name] = {"value": rng.choice([value, None]) if normalized is None else value, "normalized": normalized, "page": rng.choice([None, 1, 2, 3]), "quote": None}
+    payload[name] = {
+      "value": rng.choice([value, None]) if normalized is None else value,
+      "normalized": normalized,
+      "page": rng.choice([None, 1, 2, 3]),
+      "quote": None,
+    }
   review = [name for name in payload if rng.random() < 0.06]
   return [schema, payload, review, rng.choice(TODAYS)]
 
@@ -188,6 +193,59 @@ QUOTES = [
 OPENING = [[["lorem ipsum ", 900], ["uppsägningstid tre månader ", 2000]], "Vad är uppsägningstiden?", None]
 
 
+TITLE_DATES = [*DAYS, " 2026-05-22 ", "igår", "2026-5-2", 20260522, ""]
+TITLE_FIELDS: dict[str, dict[str, list[Any]]] = {
+  "receipt": {"merchant_name": NAMES, "receipt_date": TITLE_DATES},
+  "supplier_invoice": {"supplier_name": NAMES, "invoice_number": ["215066768", 4990, 1.5, " "], "invoice_date": TITLE_DATES, "due_date": DAYS},
+  "credit_note": {"supplier_name": NAMES, "credit_date": TITLE_DATES},
+  "customer_invoice": {"customer_name": NAMES, "invoice_number": ["F-1001", 1001], "invoice_date": TITLE_DATES},
+  "bank_statement": {"bank_name": NAMES, "period_end": TITLE_DATES},
+  "tax_account_statement": {"period_end": TITLE_DATES},
+  "registration.bolagsverket": {"company_name": NAMES, "issued_on": TITLE_DATES, "registration_date": TITLE_DATES},
+  "filing.bolagsverket": {
+    "filing_type": ["ändringsanmälan (ny styrelseledamot)", "Anmälan till BOLAGSVERKET: ny", "nyemission; registrering", "(utan namn)", "årsredovisning. 2025"],
+    "filed_on": TITLE_DATES,
+  },
+  "decision.skatteverket": {"decision_type": ["registerutdrag", "ändrad preliminärskatt", "Omprövning"], "decision_date": TITLE_DATES},
+  "minutes.board": {"meeting_date": TITLE_DATES},
+  "minutes.agm": {"meeting_kind": ["extra", "ordinary", " extra "], "meeting_date": TITLE_DATES},
+  "share_subscription_list": {"decision_date": TITLE_DATES},
+  "annual_report": {"fiscal_year_end": TITLE_DATES, "signed_on": TITLE_DATES},
+  **{
+    schema: {
+      name: values if name.endswith("_name") else TITLE_DATES
+      for name, values in {**fields, "document_date": DAYS, "disbursed_on": DAYS}.items()
+      if name.endswith(("_name", "_on", "_date"))
+    }
+    for schema, fields in SCHEMAS.items()
+  },
+  "generic": {"counterparty_name": NAMES, "document_date": TITLE_DATES},
+}
+FILE_NAMES = ["IMG_7485.jpg", "Avtal.final.PDF", "utan ändelse", "a.x", "arkiv.tar.gz", "bild.jpegxl", "scan.p\u017ff", ".pdf", "rad.pdf\n"]
+
+
+def title_case(rng: random.Random, doc_type: str | None) -> list[Any]:
+  payload: dict[str, Any] = {}
+  for name, values in TITLE_FIELDS.get(doc_type or "generic", {}).items():
+    if rng.random() < 0.15:
+      continue
+    value = rng.choice(values)
+    payload[name] = {"value": value, "normalized": rng.choice([value, value, value, None])}
+  return [doc_type, rng.choice(FILE_NAMES), rng.choice([payload] * 9 + [None]), rng.choice([None] * 9 + ["Lån 500050956"])]
+
+
+def underlag_case(rng: random.Random) -> list[Any]:
+  extracted: dict[str, Any] = {}
+  if rng.random() < 0.9:
+    extracted["supplier"] = rng.choice([None, {}, *({"name": name} for name in [*NAMES, " Systembolaget ", None])])
+  if rng.random() < 0.9:
+    fields = {"invoiceNumber": ["4990", "", None], "invoiceDate": ["2026-09-11", "igår", "", None], "currency": [*CURRENCIES, None]}
+    extracted["invoice"] = rng.choice([None, *([{name: rng.choice(values) for name, values in fields.items()}] * 5)])
+  if rng.random() < 0.9:
+    extracted["totals"] = rng.choice([None, {}, *({"total": total} for total in [*AMOUNTS, None, "2388.80"])])
+  return [extracted, rng.choice([None, "receipt", "supplier_invoice", "credit_note", "customer_invoice", "minutes.agm", "agreement.loan"])]
+
+
 def record(tmp: Path, export: str, name: str, cases: Iterable[list[Any]]) -> None:
   inputs = tmp / f"{export}.input.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
@@ -204,6 +262,8 @@ def main() -> None:
     record(tmp, "derive", "derive_agreement", [*derived, ["minutes.board", {}, [], TODAYS[0]]])
     record(tmp, "askPages", "ask_pages", [*(pages_case(rng) for _ in range(120)), OPENING])
     record(tmp, "quoteOnPage", "ask_quote", [[PAGE, quote] for quote in QUOTES])
+    record(tmp, "title", "document_title", [title_case(rng, doc_type) for doc_type in [None, *TITLE_FIELDS] for _ in range(25)])
+    record(tmp, "underlag", "underlag_payload", [*(underlag_case(rng) for _ in range(120)), [None, "receipt"], [[], None]])
 
 
 if __name__ == "__main__":
