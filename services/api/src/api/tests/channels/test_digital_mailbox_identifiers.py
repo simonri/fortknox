@@ -1,5 +1,5 @@
-"""Port of the identifiers cases of src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts (its token cache cases come
-with http.ts, channels.api.06)."""
+"""Port of the identifiers cases of src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts (its token cache cases are
+in test_digital_mailbox_http.py)."""
 
 from api.notifications.digital_mailboxes.identifiers import (
   org_number_from_vat_number,

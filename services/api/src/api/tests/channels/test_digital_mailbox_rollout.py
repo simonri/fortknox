@@ -1,8 +1,11 @@
 """Port of src/lib/digital-mailboxes/__tests__/rollout.test.ts: the rollout and the doors it opens. The registry is faked until
-channels.api.06 ports it; the cases of connecting outside the rollout come with connect.ts."""
+channels.api.06 ports it."""
+
+from typing import Any
+from uuid import uuid4
 
 import pytest
-from api.notifications.digital_mailboxes import providers
+from api.notifications.digital_mailboxes import connect, providers
 
 CLOSED = {"receive": False, "send": False}
 OPEN = {"receive": True, "send": True}
@@ -43,3 +46,32 @@ def test_offers_the_configured_doors_to_a_company_in_the_rollout_and_none_to_the
 
 def test_offers_nothing_while_the_rollout_is_unset_credentials_or_not() -> None:
   assert providers.digital_mailbox_availability("company-a") == {"kivra": CLOSED, "billo": CLOSED}
+
+
+class Untouchable:
+  """A session that fails the test if the flow reaches the database."""
+
+  def __getattr__(self, name: str) -> Any:
+    raise AssertionError("the database must not be read for a company outside the rollout")
+
+
+NOT_CONFIGURED = {"ok": False, "code": "DIGITAL_MAILBOX_NOT_CONFIGURED"}
+
+
+@pytest.mark.asyncio
+class TestConnectingOutsideTheRollout:
+  @pytest.fixture(autouse=True)
+  def another_company_is_in(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    roll_out(monkeypatch, str(uuid4()))
+
+  async def test_refuses_to_connect_a_kivra_or_billo_mailbox_before_reading_anything(self) -> None:
+    session: Any = Untouchable()
+    asked: dict[str, Any] = {"company_id": uuid4(), "user_id": uuid4(), "log": None}
+    assert await connect.connect_kivra_receive(session, **asked) == NOT_CONFIGURED
+    representative = {"email": "test@example.test", "phone": "+46701740605"}
+    assert await connect.connect_billo_receive(session, representative=representative, **asked) == NOT_CONFIGURED
+
+  async def test_refuses_to_start_sending(self) -> None:
+    session: Any = Untouchable()
+    log: Any = None
+    assert await connect.activate_sending(session, company_id=uuid4(), user_id=uuid4(), provider="billo", log=log) == NOT_CONFIGURED

@@ -4,6 +4,10 @@ from typing import Any
 
 from api.common.port_stub import PortStub
 
+# Our own provider_code for a sender registration Kivra refused because the company sends through another service and Kivra would not
+# take the access request either. Owner value (RULINGS 1).
+KIVRA_SENDER_ELSEWHERE = "sender_elsewhere"
+
 
 def parse_kivra_webhook(payload: str) -> dict[str, Any] | None:
   """parseKivraWebhook: `{id, type, companyKey, contentKey, vatNumber}` of a Kivra Partner API event, None for an event type it does

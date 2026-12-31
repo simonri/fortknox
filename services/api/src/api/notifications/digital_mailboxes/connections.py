@@ -205,3 +205,24 @@ def summarise_connection(row: Connection) -> dict[str, Any]:
     "last_error_at": row["last_error_at"],
     "postal_address": (row.get("provider_meta") or {}).get("billo_address"),
   }
+
+
+async def list_started_receiving(session: AsyncSession, provider: DigitalMailboxProviderId, company_ids: list[str]) -> list[Connection]:
+  """Those of the companies whose receiving is active or waits for the provider."""
+  return await _read(
+    session,
+    "provider = :p AND company_id = ANY(:ids) AND receive_state IN ('pending', 'active')",
+    {"p": provider, "ids": [UUID(company_id) for company_id in company_ids]},
+  )
+
+
+async def end_receiving(session: AsyncSession, provider: DigitalMailboxProviderId, account_ref: str) -> int:
+  """End the receiving connections of a provider account: how many there were."""
+  ended = await session.scalars(
+    update(_TABLE)
+    .where(_TABLE.c.provider == provider, _TABLE.c.account_ref == account_ref, _TABLE.c.receive_state.in_(("pending", "active")))
+    .values(receive_state="ended", receive_ended_at=datetime.now(UTC))
+    .returning(_TABLE.c.id)
+    .execution_options(synchronize_session=False)
+  )
+  return len(ended.all())

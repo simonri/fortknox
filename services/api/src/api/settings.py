@@ -360,6 +360,17 @@ class Settings(BaseSettings):
   # Which companies Kivra and Billo are open to (api.notifications.digital_mailboxes.providers): empty nobody, `*` everybody, else a
   # comma-separated list of company ids.
   DIGITAL_MAILBOX_COMPANY_IDS: str = ""
+  # Kivra's company match, asked before a company connects Kivra (api.notifications.digital_mailboxes.company_mailbox): the tenant
+  # key it is made under. Empty: the question is not asked.
+  KIVRA_MATCH_TENANT_KEY: str = ""
+  # Billo (api.notifications.digital_mailboxes.billo), Accounted's names: sandbox unless "production"; the partner key receives, the
+  # OAuth client sends, and the webhook is registered with the URL and secret (without them the cron alone reads the mailboxes).
+  BILLO_ENVIRONMENT: str = ""
+  BILLO_PARTNER_API_KEY: str = ""
+  BILLO_SENDER_CLIENT_ID: str = ""
+  BILLO_SENDER_CLIENT_SECRET: str = ""
+  BILLO_WEBHOOK_URL: str = ""
+  BILLO_WEBHOOK_SECRET: str = ""
   # The WhatsApp receipt channel (api.whatsapp), Accounted's names: Meta's Cloud API token and phone number id, the app secret
   # that signs the webhook, the subscription handshake's token, the pepper of the phone hashes, 32 bytes of hex sealing the phone
   # numbers, and the number of the wa.me link (empty: asked of Meta).
