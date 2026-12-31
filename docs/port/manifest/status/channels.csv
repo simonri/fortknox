@@ -357,3 +357,10 @@ stubs,web:apps/web/src/components/inkorg/AddMailboxDialog.tsx digital-mailboxes 
 chunks,channels.api.06,done,
 files,scripts/digital-mailboxes/probe.ts,done,"services/api/src/api/cli/digital_mailboxes.py (`python -m api.cli digital-mailboxes kivra-companies|kivra-inbox|kivra-match|billo-token|billo-sender-token`); tests services/api/src/api/tests/channels/test_digital_mailbox_probe_script.py (0 original cases, 22 new)"
 chunks,channels.script.01,done,
+files,tests/pg/digital-mailboxes.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py; cases 5/6 (the grants of the three database roles have no counterpart: no end-user database role; a member's refused write is the admin routes' 403 in test_digital_mailbox_routes.py)
+tests,tests/pg/digital-mailboxes.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py; cases 5/6 (the grants of the three database roles have no counterpart: no end-user database role; a member's refused write is the admin routes' 403 in test_digital_mailbox_routes.py)
+files,tests/pg/payment-failed-notification.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_payment_failed_notification.py; cases 4/4 (through order_outcome_notify's claim and settle writes)
+tests,tests/pg/payment-failed-notification.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_payment_failed_notification.py; cases 4/4 (through order_outcome_notify's claim and settle writes)
+db_objects,policy:digital_mailbox_connections.digital_mailbox_connections_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxConnections
+db_objects,policy:digital_mailbox_dispatches.digital_mailbox_dispatches_select,done,services/api/src/api/tests/channels/test_pg_digital_mailboxes.py TestDigitalMailboxDispatches
+chunks,channels.tests.02,done,
