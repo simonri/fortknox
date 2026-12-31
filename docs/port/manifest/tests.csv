@@ -5007,14 +5007,14 @@ tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,auth,7,233,done,"servic
 tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,auth,6,193,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
 tests/pg/api-keys-unbound.pg.test.ts,pg_test,auth,1,41,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
 tests/pg/archive-cash-account.pg.test.ts,pg_test,banking,10,266,done,ported early by banking.delta.09: cases 10/10 (test_pg_archive_cash_account.py; the anon case is a context without a user)
-tests/pg/arkiv-agreements.pg.test.ts,pg_test,arkiv,6,135,todo,
-tests/pg/arkiv-expectations.pg.test.ts,pg_test,arkiv,1,37,todo,
-tests/pg/arkiv-facts.pg.test.ts,pg_test,arkiv,6,102,todo,
-tests/pg/arkiv-folder-pages.pg.test.ts,pg_test,arkiv,8,223,todo,
-tests/pg/arkiv-graph.pg.test.ts,pg_test,arkiv,1,30,todo,
-tests/pg/arkiv-lint.pg.test.ts,pg_test,arkiv,6,141,todo,
-tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
-tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
+tests/pg/arkiv-agreements.pg.test.ts,pg_test,arkiv,6,135,done,services/api/src/api/tests/arkiv/test_pg_agreements.py; cases 6/6; RLS reads are company_scope; a derived agreement's member UPDATE is refused by corporate's update_agreement
+tests/pg/arkiv-expectations.pg.test.ts,pg_test,arkiv,1,37,done,services/api/src/api/tests/arkiv/test_pg_expectations.py; cases 1/1
+tests/pg/arkiv-facts.pg.test.ts,pg_test,arkiv,6,102,done,services/api/src/api/tests/arkiv/test_pg_facts.py; cases 6/6; against api.companies.facts; the member INSERT/EXECUTE denials are grants with no counterpart
+tests/pg/arkiv-folder-pages.pg.test.ts,pg_test,arkiv,8,223,done,services/api/src/api/tests/arkiv/test_pg_folder_pages.py; cases 8/8; against api.documents.archive_folders; plans through statement_plans on a forced generic plan
+tests/pg/arkiv-graph.pg.test.ts,pg_test,arkiv,1,30,done,services/api/src/api/tests/arkiv/test_pg_graph.py; cases 1/1; the browser roles' denied access is grants with no counterpart: get_company_graph is the only reader
+tests/pg/arkiv-lint.pg.test.ts,pg_test,arkiv,6,141,done,"services/api/src/api/tests/arkiv/test_pg_lint.py; cases 6/6; arkiv_findings_guard run under a transaction-local role authenticated; plus one Python-only case on close_finding, the member's path"
+tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,done,services/api/src/api/tests/arkiv/test_pg_routing.py; cases 3/3; against api.documents.repository.claim_document_job_for; the member EXECUTE denial has no counterpart
+tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,done,services/api/src/api/tests/arkiv/test_pg_usage.py; cases 1/1; against api.arkiv.repository.add_usage; the member UPDATE/EXECUTE denials have no counterpart
 tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,done,services/api/src/api/tests/annual_report/test_pg_bankid_slot_evidence.py; cases 4/4
 tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,done,services/api/src/api/tests/annual_report/test_pg_narrative_overlapping_saves.py; cases 2/2 (two committing sessions in a scratch database)
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)
