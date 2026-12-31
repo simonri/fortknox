@@ -137,7 +137,7 @@ def _evidence_accounts(evidence: Any) -> list[str]:
   return list(dict.fromkeys(found))
 
 
-def _group(doc_type: str | None) -> str:
+def document_group(doc_type: str | None) -> str:
   if doc_type and doc_type.startswith("agreement."):
     return "agreements"
   return next((group for group, types in _DOC_GROUPS.items() if doc_type in types), "other")
@@ -375,7 +375,7 @@ class _Drawing:
       if d["id"] in referenced or d["doc_type"] in AUTHORITY_DOC_TYPES:
         self.add(f"document:{d['id']}", "document", "document", d["file_name"], 2, {"doc_type": d["doc_type"], "created_at": d["created_at"]})
       else:
-        groups.setdefault(_group(d["doc_type"]), []).append(d)
+        groups.setdefault(document_group(d["doc_type"]), []).append(d)
     for group, folded in groups.items():
       meta = {"group": group, "count": len(folded), "sample": [d["file_name"] for d in folded[:3]]}
       weight = from_double(max(2.0, math.log10(len(folded) + 1) * 4))

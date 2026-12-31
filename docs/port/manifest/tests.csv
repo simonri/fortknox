@@ -2097,10 +2097,10 @@ src/lib/arkiv/__tests__/events.test.ts,test,arkiv,2,35,done,ported early by arki
 src/lib/arkiv/__tests__/flag.test.ts,test,arkiv,6,69,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_flag.py
 src/lib/arkiv/__tests__/folders.test.ts,test,arkiv,4,74,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_folders.py
 src/lib/arkiv/__tests__/history.test.ts,test,arkiv,4,120,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_history.py
-src/lib/arkiv/__tests__/list-records-originals.test.ts,test,arkiv,3,108,todo,
-src/lib/arkiv/__tests__/list-records.test.ts,test,arkiv,4,80,todo,
-src/lib/arkiv/__tests__/map.test.ts,test,arkiv,4,130,todo,
-src/lib/arkiv/__tests__/questions.test.ts,test,arkiv,6,90,todo,
+src/lib/arkiv/__tests__/list-records-originals.test.ts,test,arkiv,3,108,done,"cases 6/6 (7 here): services/api/src/api/tests/arkiv/test_list_records.py: one statement, so there is no gateway URL to slice for"
+src/lib/arkiv/__tests__/list-records.test.ts,test,arkiv,4,80,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
+src/lib/arkiv/__tests__/map.test.ts,test,arkiv,4,130,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
+src/lib/arkiv/__tests__/questions.test.ts,test,arkiv,6,90,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
 src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,arkiv,6,73,todo,
 src/lib/arkiv/__tests__/search.test.ts,test,arkiv,6,85,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
 src/lib/arkiv/__tests__/suggested-type.test.ts,test,arkiv,2,17,todo,
@@ -2121,11 +2121,11 @@ src/lib/arkiv/graph/__tests__/build-matched-transactions.test.ts,test,arkiv,2,79
 src/lib/arkiv/graph/__tests__/build.test.ts,test,arkiv,9,220,done,cases 9/9: services/api/src/api/tests/arkiv/test_graph_build.py
 src/lib/arkiv/graph/__tests__/merchant-key.test.ts,test,arkiv,6,50,done,cases 6/6: services/api/src/api/tests/arkiv/test_graph_merchant_key.py
 src/lib/arkiv/graph/__tests__/neighbourhood.test.ts,test,arkiv,2,46,done,cases 2/2 (3 here): services/api/src/api/tests/arkiv/test_graph_neighbourhood.py
-src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,arkiv,1,62,todo,
-src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,todo,
-src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,todo,
-src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
-src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
+src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,test,arkiv,1,62,done,"cases 1/1: services/api/src/api/tests/arkiv/test_graph_snapshot.py: the ids are one bound array, so there is no gateway URL to slice for"
+src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,done,cases 4/4: services/api/src/api/tests/arkiv/test_graph_snapshot.py
+src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,done,cases 3/3: services/api/src/api/tests/arkiv/test_lint_checks.py
+src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,done,cases 12/12: services/api/src/api/tests/arkiv/test_lint_checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,done,cases 5/5 (8 here): services/api/src/api/tests/arkiv/test_lint_run.py
 src/lib/articles/__tests__/article-commands.test.ts,test,parties,19,181,done,api/tests/parties/test_article_commands.py; cases 19/19
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
 src/lib/articles/__tests__/line-name.test.ts,test,parties,10,107,done,cases 10/10; services/api/src/api/tests/parties/test_card_values.py

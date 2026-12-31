@@ -310,7 +310,7 @@ class TestManyMatchedPayments:
 
 
 class TestStoredGraph:
-  """What the company facts read (snapshot.ts getCompanyGraph); the rest of snapshot.test.ts is the port of refresh_stale_graphs."""
+  """What the company facts read (snapshot.ts getCompanyGraph), over a real graph; snapshot.test.ts itself is in test_graph_snapshot.py."""
 
   async def test_serves_the_stored_graph_until_it_is_stale_old_or_of_an_older_builder(self, books: Books) -> None:
     session, company_id = books.session, books.tenant.company_id

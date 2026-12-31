@@ -8,18 +8,24 @@ slices them the way the TS had to for its GET urls. PostgREST's ilike reads `*` 
 """
 
 import json
+import re
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.arkiv.numbers import json_ready
 from api.arkiv.predicates import PREDICATE_LABELS
 from api.common.db_error import db_error
 from api.common.js_error import database_error_fields
 from api.documents.archive_folders import arkiv_document_page, arkiv_document_type_counts
 from api.documents.read.types import NOT_STRUCTURED_MIME_SQL
 from api.documents.repository import Fetched, fetch
+from api.sie.shared.list_range import range_error
+
+if TYPE_CHECKING:
+  from api.arkiv.lint.checks import FindingDraft
 
 _ID = "CAST(CAST(:id AS text) AS uuid)"
 
@@ -508,6 +514,168 @@ async def close_finding(session: AsyncSession, company_id: UUID, finding_id: str
   )
 
 
+# ── lint ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def lint_settings(session: AsyncSession, company_id: UUID | str, fields: Sequence[str]) -> Fetched:
+  return await fetch(session, f"SELECT {', '.join(fields)} FROM company_settings WHERE company_id = :c", {"c": str(company_id)})
+
+
+async def agreements_to_lint(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  """AgreementForLint, of the agreements read from documents: those a person registered by hand (Avtal och åtaganden) are not
+  the archive's findings."""
+  return await fetch(
+    session,
+    """
+      SELECT id::text, kind, title, status, starts_on::text, ends_on::text, amount, principal, notice_months, counterparty_party_id::text,
+             counterparty_name
+      FROM agreements WHERE company_id = :c AND source_document_id IS NOT NULL LIMIT 1000
+    """,
+    {"c": str(company_id)},
+  )
+
+
+async def document_contents(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  """The admitted documents with a hash of their page text."""
+  return await fetch(
+    session,
+    """
+      SELECT k.document_id::text, d.file_name, k.content_sha256
+      FROM document_classifications k JOIN document_attachments d ON d.id = k.document_id
+      WHERE k.company_id = :c AND k.is_current AND k.content_sha256 IS NOT NULL AND d.admission_state = 'admitted'
+      ORDER BY k.id
+    """,
+    {"c": str(company_id)},
+  )
+
+
+async def failed_document_jobs(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      SELECT j.document_id::text, d.file_name, j.kind, j.attempts, j.max_attempts, j.last_error
+      FROM document_jobs j JOIN document_attachments d ON d.id = j.document_id
+      WHERE j.company_id = :c AND j.status = 'failed' LIMIT 500
+    """,
+    {"c": str(company_id)},
+  )
+
+
+async def expectation_lines(
+  session: AsyncSession, company_id: UUID | str, *, cost: Sequence[tuple[str, str]], since: str, balance: Sequence[tuple[str, str]]
+) -> Fetched:
+  """Posted and reversed lines (a storno cancels its original only when both are summed) on the `cost` account ranges since
+  `since`, and on the `balance` ranges from the first posting."""
+
+  def on(ranges: str) -> str:
+    bounds = f"unnest(CAST(:{ranges}_from AS text[]), CAST(:{ranges}_to AS text[])) AS r(low, high)"
+    return f"EXISTS (SELECT 1 FROM {bounds} WHERE l.account_number >= r.low AND l.account_number <= r.high)"
+
+  return await fetch(
+    session,
+    f"""
+      SELECT l.account_number, je.entry_date::text, coalesce(l.debit_amount, 0) AS debit, coalesce(l.credit_amount, 0) AS credit
+      FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+      WHERE je.company_id = :c AND je.status IN ('posted', 'reversed')
+        AND ((je.entry_date >= CAST(CAST(:since AS text) AS date) AND {on("cost")}) OR {on("balance")})
+      ORDER BY l.id
+    """,
+    {
+      "c": str(company_id),
+      "since": since,
+      "cost_from": [low for low, _ in cost],
+      "cost_to": [high for _, high in cost],
+      "balance_from": [low for low, _ in balance],
+      "balance_to": [high for _, high in balance],
+    },
+  )
+
+
+async def finding_keys(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT id, key, status FROM arkiv_findings WHERE company_id = :c", {"c": str(company_id)})
+
+
+async def insert_finding(session: AsyncSession, company_id: UUID | str, draft: "FindingDraft", seen_at: str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      INSERT INTO arkiv_findings (company_id, kind, key, severity, subject_kind, subject_id, detail, status, first_seen_at, last_seen_at)
+      VALUES (:c, :kind, :key, :severity, :subject_kind, CAST(CAST(:subject_id AS text) AS uuid), CAST(:detail AS jsonb), 'open',
+              CAST(CAST(:at AS text) AS timestamptz), CAST(CAST(:at AS text) AS timestamptz))
+    """,
+    {
+      "c": str(company_id),
+      "kind": draft.kind,
+      "key": draft.key,
+      "severity": draft.severity,
+      "subject_kind": draft.subject_kind,
+      "subject_id": draft.subject_id,
+      "detail": _finding_detail(draft),
+      "at": seen_at,
+    },
+  )
+
+
+async def refresh_finding(
+  session: AsyncSession, company_id: UUID | str, finding_id: UUID, draft: "FindingDraft", seen_at: str, *, reopen: bool = False
+) -> Fetched:
+  """What the finding says now; `reopen` clears how it was resolved, else its status stays."""
+  reopened = ", status = 'open', resolved_at = NULL, resolved_by_user_id = NULL, resolution = NULL" if reopen else ""
+  return await fetch(
+    session,
+    f"""
+      UPDATE arkiv_findings
+      SET detail = CAST(:detail AS jsonb), severity = :severity, last_seen_at = CAST(CAST(:at AS text) AS timestamptz){reopened}
+      WHERE id = :id AND company_id = :c
+    """,
+    {"c": str(company_id), "id": finding_id, "detail": _finding_detail(draft), "severity": draft.severity, "at": seen_at},
+  )
+
+
+def _finding_detail(draft: "FindingDraft") -> str:
+  return json.dumps(json_ready(draft.detail), default=str)
+
+
+async def close_gone_findings(session: AsyncSession, company_id: UUID | str, ids: Sequence[UUID], at: str) -> Fetched:
+  """The open findings no check reports any more."""
+  return await _by_ids(
+    session,
+    """
+      UPDATE arkiv_findings SET status = 'resolved', resolution = 'gone', resolved_at = CAST(CAST(:at AS text) AS timestamptz)
+      WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))
+    """,
+    ids,
+    c=str(company_id),
+    at=at,
+  )
+
+
+async def reviews_since(session: AsyncSession, company_id: UUID | str, since: str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      SELECT schema_type, detail FROM activities
+      WHERE company_id = :c AND kind = 'review' AND started_at >= CAST(CAST(:since AS text) AS timestamp) AT TIME ZONE 'UTC' ORDER BY id
+    """,
+    {"c": str(company_id), "since": since},
+  )
+
+
+async def save_autonomy(
+  session: AsyncSession, company_id: UUID | str, schema_type: str, *, level: int, audited: int, changed: int, computed_at: str
+) -> Fetched:
+  return await fetch(
+    session,
+    """
+      INSERT INTO arkiv_autonomy (company_id, schema_type, level, audited, changed, computed_at)
+      VALUES (:c, :schema_type, :level, :audited, :changed, CAST(CAST(:at AS text) AS timestamptz))
+      ON CONFLICT (company_id, schema_type) DO UPDATE SET level = EXCLUDED.level, audited = EXCLUDED.audited, changed = EXCLUDED.changed,
+        computed_at = EXCLUDED.computed_at
+    """,
+    {"c": str(company_id), "schema_type": schema_type, "level": level, "audited": audited, "changed": changed, "at": computed_at},
+  )
+
+
 # ── documents ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -921,6 +1089,12 @@ async def graph_snapshot(session: AsyncSession, company_id: UUID | str) -> Fetch
   return await fetch(session, "SELECT graph, computed_at, stale FROM arkiv_graph_snapshots WHERE company_id = :c", {"c": str(company_id)})
 
 
+async def graph_ages(session: AsyncSession, company_ids: Sequence[str]) -> Fetched:
+  return await _by_ids(
+    session, "SELECT company_id::text, computed_at, stale FROM arkiv_graph_snapshots WHERE company_id = ANY(CAST(:ids AS uuid[]))", company_ids
+  )
+
+
 async def save_graph_snapshot(session: AsyncSession, company_id: UUID | str, graph: Mapping[str, Any]) -> Fetched:
   return await fetch(
     session,
@@ -948,6 +1122,130 @@ async def add_usage(session: AsyncSession, company_id: UUID | str, activity: str
       ON CONFLICT (company_id, day, activity) DO UPDATE SET units = arkiv_usage_daily.units + EXCLUDED.units, updated_at = now()
     """,
     {"c": str(company_id), "day": day, "activity": activity, "units": units},
+  )
+
+
+# ── list records and the map ────────────────────────────────────────────────────────────────────────────────────
+
+_CREATED_AT = "(to_json(created_at AT TIME ZONE 'UTC') #>> '{}') || '+00:00' AS created_at"
+
+
+async def list_documents(
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  untyped: bool,
+  types: Sequence[str] | None,
+  uploaded_from: str | None,
+  uploaded_to: str | None,
+  file_name_contains: str | None,
+  offset: int,
+  limit: int,
+) -> tuple[int, Fetched]:
+  """How many archived documents (admitted or held, no structured payloads) the filters hold, and one page of them, newest first."""
+  where = f"company_id = :c AND admission_state IN ('admitted', 'held') AND {NOT_STRUCTURED_MIME_SQL}"
+  params: dict[str, Any] = {"c": str(company_id)}
+  if untyped:
+    where += " AND doc_type IS NULL"
+  elif types is not None:
+    where += " AND doc_type = ANY(CAST(:types AS text[]))"
+    params["types"] = list(types)
+  if uploaded_from:
+    where += " AND created_at >= CAST(CAST(:uploaded_from AS text) AS timestamptz)"
+    params["uploaded_from"] = uploaded_from
+  if uploaded_to:
+    where += " AND created_at < CAST(CAST(:uploaded_to AS text) AS timestamptz)"
+    params["uploaded_to"] = f"{uploaded_to}T23:59:59.999Z"
+  if file_name_contains:
+    where += " AND file_name ILIKE :like"
+    escaped = re.sub(r"[%_\\]", r"\\\g<0>", file_name_contains)
+    params["like"] = f"%{escaped}%".replace("*", "%")
+  counted = await fetch(session, f"SELECT count(*) AS n FROM document_attachments WHERE {where}", params)
+  if counted.error is not None:
+    return 0, counted
+  total = counted.rows[0]["n"]
+  if refused := range_error(offset, total):
+    return total, Fetched(rows=[], error=refused)
+  page = await fetch(
+    session,
+    f"""
+      SELECT id, file_name, doc_type, {_CREATED_AT}, page_count, pages_read_at, read_error, journal_entry_id
+      FROM document_attachments WHERE {where} ORDER BY document_attachments.created_at DESC, id ASC OFFSET :offset LIMIT :limit
+    """,
+    {**params, "offset": offset, "limit": limit},
+  )
+  return total, page
+
+
+async def earliest_copies(session: AsyncSession, company_id: UUID | str, document_ids: Sequence[Any]) -> Fetched:
+  """Per document with an earlier archived copy, the earliest one (`{id, original}`): the same file by its bytes, or the same
+  text by its content hash."""
+  return await _by_ids(
+    session,
+    """
+      WITH listed AS (
+        SELECT id, created_at, sha256_hash FROM document_attachments WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))
+      ), copies AS (
+        SELECT l.id, d.id AS copy, d.created_at FROM listed l
+        JOIN document_attachments d ON d.company_id = :c AND d.sha256_hash = l.sha256_hash
+        WHERE l.sha256_hash <> '' AND (d.created_at, d.id) < (l.created_at, l.id)
+        UNION ALL
+        SELECT l.id, d.id, d.created_at FROM listed l
+        JOIN document_classifications own ON own.document_id = l.id AND own.is_current
+        JOIN document_classifications twin ON twin.company_id = :c AND twin.is_current AND twin.content_sha256 = own.content_sha256
+        JOIN document_attachments d ON d.id = twin.document_id
+        WHERE (d.created_at, d.id) < (l.created_at, l.id)
+      )
+      SELECT DISTINCT ON (copies.id) copies.id::text, copy::text AS original FROM copies ORDER BY copies.id, created_at, copy
+    """,
+    document_ids,
+    c=str(company_id),
+  )
+
+
+async def company_identity(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT name, org_number FROM companies WHERE id = :c", {"c": str(company_id)})
+
+
+_ADMITTED = f"company_id = :c AND admission_state = 'admitted' AND {NOT_STRUCTURED_MIME_SQL}"
+
+
+async def admitted_type_counts(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, f"SELECT doc_type, count(*) AS n FROM document_attachments WHERE {_ADMITTED} GROUP BY doc_type", {"c": str(company_id)})
+
+
+async def latest_admitted(session: AsyncSession, company_id: UUID | str, limit: int) -> Fetched:
+  return await fetch(
+    session,
+    f"""
+      SELECT id, file_name, doc_type, {_CREATED_AT} FROM document_attachments WHERE {_ADMITTED}
+      ORDER BY document_attachments.created_at DESC, id DESC LIMIT :n
+    """,
+    {"c": str(company_id), "n": limit},
+  )
+
+
+async def running_agreements(session: AsyncSession, company_id: UUID | str, limit: int) -> Fetched:
+  """The active agreements, the first to end first, with the date of the next expected payment."""
+  return await fetch(
+    session,
+    """
+      SELECT a.id, a.title, a.kind, a.counterparty_name, a.amount, a.period, a.ends_on::text,
+             (SELECT min(o.due_on) FROM agreement_obligations o WHERE o.agreement_id = a.id AND o.status = 'expected')::text AS next_payment
+      FROM agreements a WHERE a.company_id = :c AND a.status = 'active' ORDER BY a.ends_on ASC NULLS LAST LIMIT :n
+    """,
+    {"c": str(company_id), "n": limit},
+  )
+
+
+async def waiting_counts(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      SELECT (SELECT count(*) FROM document_extractions WHERE company_id = :c AND is_current AND review_fields <> '{}') AS questions,
+             (SELECT count(*) FROM arkiv_findings WHERE company_id = :c AND status = 'open') AS findings
+    """,
+    {"c": str(company_id)},
   )
 
 

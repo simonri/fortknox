@@ -110,7 +110,7 @@ files,src/lib/arkiv/agreements/observe.ts,done,services/api/src/api/arkiv/agreem
 files,src/lib/arkiv/agreements/store.ts,done,services/api/src/api/arkiv/agreements/store.py (queries in repository.py); initialDeadlineStatus is api.corporate.system_deadlines.initial_deadline_status
 files,src/lib/arkiv/ask.ts,done,services/api/src/api/arkiv/ask.py (queries in repository.py)
 files,src/lib/arkiv/usage.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/usage.py
-files,src/lib/arkiv/graph/snapshot.ts,todo,"markCompanyGraphStale is ported early by arkiv.api.01, refreshCompanyGraph and getCompanyGraph by arkiv.api.02 part 1 (services/api/src/api/arkiv/graph/snapshot.py); refreshStaleGraphs and the snapshot tests remain"
+files,src/lib/arkiv/graph/snapshot.ts,done,services/api/src/api/arkiv/graph/snapshot.py (markCompanyGraphStale ported early by arkiv.api.01)
 files,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
 tests,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
 files,src/lib/arkiv/agreements/__tests__/observe.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
@@ -172,3 +172,32 @@ stubs,api.arkiv.service.derive_company_facts,done,arkiv.api.02 part 1: api.arkiv
 stubs,api.arkiv.service.has_fact_predicates,done,arkiv.api.02 part 1: api.arkiv.predicates
 stubs,api.arkiv.service.FIELD_PREDICATES,done,arkiv.api.02 part 1: api.arkiv.predicates
 stubs,api.arkiv.service.record_facts_for_document,done,arkiv.api.02 part 1: api.arkiv.facts.store
+files,src/lib/arkiv/lint/autonomy.ts,done,services/api/src/api/arkiv/lint/autonomy.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+files,src/lib/arkiv/lint/checks.ts,done,services/api/src/api/arkiv/lint/checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py; also web: apps/web/src/lib/arkiv/lint/checks.ts (FindingKind)
+files,src/lib/arkiv/lint/run.ts,done,services/api/src/api/arkiv/lint/run.py (queries in repository.py)
+files,src/lib/arkiv/list-records.ts,done,services/api/src/api/arkiv/list_records.py (queries in repository.py)
+files,src/lib/arkiv/map.ts,done,services/api/src/api/arkiv/map.py (queries in repository.py)
+files,src/lib/arkiv/questions.ts,done,apps/web/src/lib/arkiv/questions.ts: only pages call it; GET /arkiv/review serves its ReviewData
+files,src/lib/arkiv/lint/__tests__/autonomy.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_lint_checks.py
+tests,src/lib/arkiv/lint/__tests__/autonomy.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_lint_checks.py
+files,src/lib/arkiv/lint/__tests__/checks.test.ts,done,cases 12/12: services/api/src/api/tests/arkiv/test_lint_checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+tests,src/lib/arkiv/lint/__tests__/checks.test.ts,done,cases 12/12: services/api/src/api/tests/arkiv/test_lint_checks.py; parity: tests/parity/arkiv/test_parity_arkiv_api02_part2.py
+files,src/lib/arkiv/lint/__tests__/run.test.ts,done,cases 5/5 (8 here): services/api/src/api/tests/arkiv/test_lint_run.py
+tests,src/lib/arkiv/lint/__tests__/run.test.ts,done,cases 5/5 (8 here): services/api/src/api/tests/arkiv/test_lint_run.py
+files,src/lib/arkiv/graph/__tests__/snapshot.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_graph_snapshot.py
+tests,src/lib/arkiv/graph/__tests__/snapshot.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_graph_snapshot.py
+files,src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,done,"cases 1/1: services/api/src/api/tests/arkiv/test_graph_snapshot.py: the ids are one bound array, so there is no gateway URL to slice for"
+tests,src/lib/arkiv/graph/__tests__/snapshot-many-companies.test.ts,done,"cases 1/1: services/api/src/api/tests/arkiv/test_graph_snapshot.py: the ids are one bound array, so there is no gateway URL to slice for"
+files,src/lib/arkiv/__tests__/list-records.test.ts,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
+tests,src/lib/arkiv/__tests__/list-records.test.ts,done,cases 4/4 (5 here): services/api/src/api/tests/arkiv/test_list_records.py
+files,src/lib/arkiv/__tests__/list-records-originals.test.ts,done,"cases 6/6 (7 here): services/api/src/api/tests/arkiv/test_list_records.py: one statement, so there is no gateway URL to slice for"
+tests,src/lib/arkiv/__tests__/list-records-originals.test.ts,done,"cases 6/6 (7 here): services/api/src/api/tests/arkiv/test_list_records.py: one statement, so there is no gateway URL to slice for"
+files,src/lib/arkiv/__tests__/map.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
+tests,src/lib/arkiv/__tests__/map.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_map.py
+files,src/lib/arkiv/__tests__/questions.test.ts,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
+tests,src/lib/arkiv/__tests__/questions.test.ts,done,cases 6/6: apps/web/src/lib/arkiv/questions.test.ts
+stubs,api.arkiv.service.lint_companies,done,arkiv.api.02 part 2: api.arkiv.lint.run
+stubs,api.arkiv.service.refresh_stale_graphs,done,arkiv.api.02 part 2: api.arkiv.graph.snapshot
+stubs,api.arkiv.service.audit_one_in,done,arkiv.api.02 part 2: api.arkiv.lint.autonomy
+stubs,api.arkiv.service.settings_mismatches,done,arkiv.api.02 part 2: api.arkiv.lint.checks
+stubs,web:apps/web/src/lib/arkiv/questions.ts,done,"arkiv.api.02 part 2: the port, with FindingKind typed"

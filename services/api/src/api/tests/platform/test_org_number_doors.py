@@ -341,7 +341,6 @@ class TestOneTenDigitKey:
     assert beslut_file_is_for_company({"utforare": f"16{LEGAL}"}, PERSON) is False
     assert beslut_file_is_for_company({"utforare": f"16{LEGAL}"}, None) is False
 
-  @pytest.mark.needs_stub("api.arkiv.service.settings_mismatches")
   def test_an_archive_fact_naming_the_stored_number_in_another_form_is_no_mismatch(self) -> None:
     from api.arkiv.service import settings_mismatches
 
