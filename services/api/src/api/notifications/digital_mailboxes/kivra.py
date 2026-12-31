@@ -63,7 +63,7 @@ _TRANSIENT_KINDS: frozenset[DigitalMailboxErrorKind] = frozenset({"network", "un
 _WEBHOOK_TOLERANCE_SECONDS = 300
 _WEBHOOK_EVENTS = ("integration.created", "integration.deleted", "content.created")
 
-_HTTPS = js_re(r"^https:\/\/", re.IGNORECASE)
+_HTTPS = js_re(r"^https:\/\/", "i")
 _REGION = re.compile(r"[A-Z]{2}|[0-9]{3}")
 _SIGNATURE_SEPARATOR = js_re(r"[,\s]+")
 _SIGNATURE = re.compile(r"v1=([0-9a-f]+)", re.IGNORECASE | re.ASCII)
