@@ -4910,30 +4910,30 @@ src/extensions/general/stripe/lib/settings-actions.ts,extension,api,93,webshops,
 src/extensions/general/stripe/lib/transaction-sync.ts,extension,api,1260,webshops,webshops.api.03,done,"services/api/src/api/stripe_payments/transaction_sync.py (the feed), services/api/src/api/stripe_payments/balance_rows.py (the row mapping); parity tests/parity/webshops/test_parity_webshops_stripe.py"
 src/extensions/general/stripe/manifest.json,extension,api,20,webshops,webshops.api.03,done,the catalog entry is api.integrations.catalog's stripe (integrations_core); the entry point is api.integrations.loader's stripe line; the env vars are settings.STRIPE_SECRET_KEY and STRIPE_CONNECT_CLIENT_ID
 src/extensions/general/stripe/types.ts,extension,api,63,webshops,webshops.api.03,done,ported early by webshops.api.02: services/api/src/api/stripe_payments/types.py (MAX_BACKFILL_YEARS); StripeConnection is api.models.webshops.StripeConnection; also web: apps/web/src/extensions/general/stripe/types.ts
-src/extensions/general/tic/__tests__/bankid-client.test.ts,test,api,207,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,api,1870,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/__tests__/bankid-client.test.ts,test,api,207,company_lookup,company_lookup.api.02,done,"services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9, plus the failures and enrichment"
+src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,api,1870,company_lookup,company_lookup.api.02,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62 (PGRST116 and no-row are one read here; the password is the provider adapter's); against the real database
 src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,api,222,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,api,72,auth,company_lookup.api.02,done,services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment
 src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,api,292,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,api,80,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,api,155,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/bankid-signing.test.ts,test,api,160,company_lookup,company_lookup.api.04,todo,
-src/extensions/general/tic/__tests__/bankid-unlink.test.ts,test,api,459,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/__tests__/lookup.test.ts,test,api,442,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/__tests__/bankid-unlink.test.ts,test,api,459,company_lookup,company_lookup.api.02,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
+src/extensions/general/tic/__tests__/lookup.test.ts,test,api,442,company_lookup,company_lookup.api.02,todo,"route half ported by part 1 in services/api/src/api/tests/company_lookup/test_tic_routes.py (400s, 404, error mapping, SCB fallback); the document mapping and lookupCompanyOutcome cases are part 2's with lib/lookup.ts"
 src/extensions/general/tic/__tests__/pick-company-name.test.ts,test,api,43,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/profile.test.ts,test,api,428,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/__tests__/search.test.ts,test,api,273,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/__tests__/search.test.ts,test,api,273,company_lookup,company_lookup.api.02,todo,route half ported by part 1 in services/api/src/api/tests/company_lookup/test_tic_routes.py; searchCompaniesForLookup and lensRegistrationToOrgNumber cases are part 2's
 src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,api,147,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,api,93,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/__tests__/tic-client.test.ts,test,api,405,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/index.ts,extension,api,1580,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/lib/bankid-client.ts,extension,api,158,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/index.ts,extension,api,1580,company_lookup,company_lookup.api.02,done,"services/api/src/api/company_lookup/tic/extension.py (lookup, search, services), tic/bankid_routes.py (/bankid/*), tic/enrichment.py (fetchAndStoreEnrichment), tic/repository.py; registered in api.integrations.loader. fetchCompanyProfile and the BankID signing services join with company_lookup.api.04 (stubs)"
+src/extensions/general/tic/lib/bankid-client.ts,extension,api,158,company_lookup,company_lookup.api.02,done,"services/api/src/api/company_lookup/tic/bankid_client.py (settings TIC_IDENTITY_API_URL, TIC_IDENTITY_API_KEY)"
 src/extensions/general/tic/lib/bankid-confirmation-mail.ts,extension,api,127,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/lib/bankid-flow-cookie.ts,extension,api,398,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/lib/bankid-flow-result.ts,extension,api,77,company_lookup,company_lookup.api.02,todo,
-src/extensions/general/tic/lib/bankid-pending.ts,extension,api,90,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/lib/bankid-flow-cookie.ts,extension,api,398,company_lookup,company_lookup.api.02,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_flow_cookie.py; the row and its test file are part 2's
+src/extensions/general/tic/lib/bankid-flow-result.ts,extension,api,77,company_lookup,company_lookup.api.02,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_flow_result.py; the row and its test file are part 2's
+src/extensions/general/tic/lib/bankid-pending.ts,extension,api,90,company_lookup,company_lookup.api.02,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_pending.py; the row and its test file are part 2's
 src/extensions/general/tic/lib/bankid-signing.ts,extension,api,134,company_lookup,company_lookup.api.04,todo,
-src/extensions/general/tic/lib/bankid-types.ts,extension,api,176,company_lookup,company_lookup.api.02,todo,
+src/extensions/general/tic/lib/bankid-types.ts,extension,api,176,company_lookup,company_lookup.api.02,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_types.py; the row is part 2's
 src/extensions/general/tic/lib/lens-status.ts,extension,api,16,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/lib/lookup.ts,extension,api,213,company_lookup,company_lookup.api.02,todo,
 src/extensions/general/tic/lib/profile.ts,extension,api,403,company_lookup,company_lookup.api.04,todo,
@@ -6912,14 +6912,14 @@ src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,api,169,compa
 src/lib/company-lookup/__tests__/fetch-company-search.test.ts,test,api,108,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,test,api,74,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/__tests__/normalize-org-number.test.ts,test,api,43,company_lookup,company_lookup.api.03,todo,
-src/lib/company-lookup/__tests__/own-firm.test.ts,test,api,145,company_lookup,company_lookup.api.04,todo,
+src/lib/company-lookup/__tests__/own-firm.test.ts,test,api,145,company_lookup,company_lookup.api.04,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
 src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,api,44,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/__tests__/signatory.test.ts,test,api,86,company_lookup,company_lookup.api.04,todo,
 src/lib/company-lookup/engagements.ts,lib,api,97,company_lookup,company_lookup.api.04,todo,
-src/lib/company-lookup/entity-type-map.ts,lib,api,121,company_lookup,company_lookup.api.03,todo,
+src/lib/company-lookup/entity-type-map.ts,lib,api,121,company_lookup,company_lookup.api.03,todo,mapEntityType ported early by company_lookup.api.02 at services/api/src/api/company_lookup/entity_type_map.py; the rest and the tests are company_lookup.api.03's
 src/lib/company-lookup/fetch-company-lookup.ts,lib,api,246,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/normalize-org-number.ts,lib,api,9,company_lookup,company_lookup.api.03,todo,
-src/lib/company-lookup/own-firm.ts,lib,api,98,company_lookup,company_lookup.api.04,todo,
+src/lib/company-lookup/own-firm.ts,lib,api,98,company_lookup,company_lookup.api.04,done,"services/api/src/api/company_lookup/own_firm.py, ported early by company_lookup.api.02 (index.ts and the stubs of /company/search need it)"
 src/lib/company-lookup/registry-lookup.ts,lib,api,39,company_lookup,company_lookup.api.04,todo,
 src/lib/company-lookup/scb-suggestion.ts,lib,api,35,company_lookup,company_lookup.api.03,todo,
 src/lib/company-lookup/signatory.ts,lib,api,113,company_lookup,company_lookup.api.04,todo,

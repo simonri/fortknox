@@ -1854,15 +1854,15 @@ src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test
 src/extensions/general/stripe/__tests__/payment-links.test.ts,test,webshops,18,342,done,services/api/src/api/tests/webshops/test_stripe_payment_links.py; cases 18/18
 src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,webshops,20,303,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
 src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,webshops,84,1944,done,"services/api/src/api/tests/webshops/test_stripe_transaction_sync.py, test_stripe_balance_rows.py, test_stripe_managed_payments.py; cases 84/84"
-src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,9,207,todo,
-src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,company_lookup,62,1870,todo,
+src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,9,207,done,services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9
+src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,company_lookup,62,1870,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62
 src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,test,company_lookup,9,222,todo,
 src/extensions/general/tic/__tests__/bankid-enrichment.pg.test.ts,pg_test,auth,3,72,done,"services/api/src/api/tests/auth/test_user_scoped_rows.py TestBankidEnrichment; cases 2/3 (the two read cases against the gate's has_bankid_enrichment, the table's one reader; 'denies INSERT from authenticated role' dropped: no authenticated role, PLAN 4.1 step 4)"
 src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,test,company_lookup,27,292,todo,
 src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,test,company_lookup,7,80,todo,
 src/extensions/general/tic/__tests__/bankid-pending.test.ts,test,company_lookup,10,155,todo,
 src/extensions/general/tic/__tests__/bankid-signing.test.ts,test,company_lookup,10,160,todo,
-src/extensions/general/tic/__tests__/bankid-unlink.test.ts,test,company_lookup,17,459,todo,
+src/extensions/general/tic/__tests__/bankid-unlink.test.ts,test,company_lookup,17,459,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
 src/extensions/general/tic/__tests__/lookup.test.ts,test,company_lookup,31,442,todo,
 src/extensions/general/tic/__tests__/pick-company-name.test.ts,test,company_lookup,4,43,todo,
 src/extensions/general/tic/__tests__/profile.test.ts,test,company_lookup,11,428,todo,
@@ -2815,7 +2815,7 @@ src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,test,company_looku
 src/lib/company-lookup/__tests__/fetch-company-search.test.ts,test,company_lookup,11,108,todo,
 src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,test,company_lookup,6,74,todo,
 src/lib/company-lookup/__tests__/normalize-org-number.test.ts,test,company_lookup,6,43,todo,
-src/lib/company-lookup/__tests__/own-firm.test.ts,test,company_lookup,13,145,todo,
+src/lib/company-lookup/__tests__/own-firm.test.ts,test,company_lookup,13,145,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
 src/lib/company-lookup/__tests__/scb-suggestion.test.ts,test,company_lookup,3,44,todo,
 src/lib/company-lookup/__tests__/signatory.test.ts,test,company_lookup,9,86,todo,
 src/lib/composition/__tests__/assistant-reads.test.ts,test,platform,2,41,done,services/api/src/api/tests/platform/test_composition_bank_side.py; cases 2/2

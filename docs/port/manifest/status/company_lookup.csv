@@ -31,3 +31,25 @@ db_objects,policy:bolagsverket_subscriptions.update own-company bolagsverket sub
 db_objects,policy:bolagsverket_subscriptions.view own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
 db_objects,policy:bolagsverket_subscriptions.delete own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_nothing_deletes_a_subscription: no code deletes one
 chunks,company_lookup.api.01,done,
+files,src/extensions/general/tic/index.ts,done,"services/api/src/api/company_lookup/tic/extension.py (lookup, search, services), tic/bankid_routes.py (/bankid/*), tic/enrichment.py (fetchAndStoreEnrichment), tic/repository.py; registered in api.integrations.loader. fetchCompanyProfile and the BankID signing services join with company_lookup.api.04 (stubs)"
+files,src/extensions/general/tic/lib/bankid-client.ts,done,"services/api/src/api/company_lookup/tic/bankid_client.py (settings TIC_IDENTITY_API_URL, TIC_IDENTITY_API_KEY)"
+files,src/extensions/general/tic/__tests__/bankid-client.test.ts,done,"services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9, plus the failures and enrichment"
+files,src/extensions/general/tic/__tests__/bankid-complete.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62 (PGRST116 and no-row are one read here; the password is the provider adapter's); against the real database
+files,src/extensions/general/tic/__tests__/bankid-unlink.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
+files,src/extensions/general/tic/__tests__/lookup.test.ts,todo,"route half ported by part 1 in services/api/src/api/tests/company_lookup/test_tic_routes.py (400s, 404, error mapping, SCB fallback); the document mapping and lookupCompanyOutcome cases are part 2's with lib/lookup.ts"
+files,src/extensions/general/tic/__tests__/search.test.ts,todo,route half ported by part 1 in services/api/src/api/tests/company_lookup/test_tic_routes.py; searchCompaniesForLookup and lensRegistrationToOrgNumber cases are part 2's
+files,src/extensions/general/tic/lib/bankid-flow-cookie.ts,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_flow_cookie.py; the row and its test file are part 2's
+files,src/extensions/general/tic/lib/bankid-flow-result.ts,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_flow_result.py; the row and its test file are part 2's
+files,src/extensions/general/tic/lib/bankid-pending.ts,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_pending.py; the row and its test file are part 2's
+files,src/extensions/general/tic/lib/bankid-types.ts,todo,code ported by part 1 at services/api/src/api/company_lookup/tic/bankid_types.py; the row is part 2's
+files,src/lib/company-lookup/own-firm.ts,done,"services/api/src/api/company_lookup/own_firm.py, ported early by company_lookup.api.02 (index.ts and the stubs of /company/search need it)"
+files,src/lib/company-lookup/__tests__/own-firm.test.ts,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
+files,src/lib/company-lookup/entity-type-map.ts,todo,mapEntityType ported early by company_lookup.api.02 at services/api/src/api/company_lookup/entity_type_map.py; the rest and the tests are company_lookup.api.03's
+stubs,api.company_lookup.bankid.link_bankid_identity,done,implemented as services/api/src/api/company_lookup/tic/bankid_routes.py link (signed-in user's own row) and complete (the pending row of the account it created)
+stubs,api.company_lookup.service.own_personal_number_hash,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
+stubs,api.company_lookup.service.offerable_search_hits,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
+stubs,api.integrations tic service addableBankIdEngagements,done,services/api/src/api/company_lookup/tic/extension.py addable_bankid_engagements
+tests,src/extensions/general/tic/__tests__/bankid-client.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9
+tests,src/extensions/general/tic/__tests__/bankid-complete.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62
+tests,src/extensions/general/tic/__tests__/bankid-unlink.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
+tests,src/lib/company-lookup/__tests__/own-firm.test.ts,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"

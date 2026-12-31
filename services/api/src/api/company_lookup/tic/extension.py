@@ -14,7 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from api.auth.require_auth import require_auth
-from api.common.invariants.org_number import is_legal_person_org_number, org_number_key
+from api.common.invariants.org_number import is_legal_person_org_number
 from api.common.logger import create_logger
 from api.common.route_context import request_user
 from api.common.zod import js_trim
@@ -42,16 +42,11 @@ def _error(message: str, status: int) -> Response:
   return JSONResponse({"error": message}, status)
 
 
-def _loggable(asked: str) -> str:
-  """What was asked, unless it is a sole trader's org number: that is their personnummer, and never goes into a log."""
-  return "[personnummer]" if org_number_key(asked) and not is_legal_person_org_number(asked) else asked
-
-
 def _tic_failure(error: Exception, route: str, asked: str, fallback: str) -> Response:
   """A failed Lens call as an HTTP answer: 503 not configured, 429 rate limited, 504 timed out, 400 when TIC rejected the request, 502 for
-  its own failures and the network's, 500 for anything that is not TIC's."""
+  its own failures and the network's, 500 for anything that is not TIC's. The logger redacts the number."""
   if not isinstance(error, TICAPIError):
-    log.error(f"{route}: unexpected error", {"orgNumber": _loggable(asked)}, error)
+    log.error(f"{route}: unexpected error", {"orgNumber": asked}, error)
     return _error(fallback, 500)
   reason, message, status = "upstream failure", "TIC service is temporarily unavailable", 502
   if error.code == "NOT_CONFIGURED":
@@ -62,7 +57,7 @@ def _tic_failure(error: Exception, route: str, asked: str, fallback: str) -> Res
     reason, message, status = "upstream timeout", "TIC service did not respond in time", 504
   elif error.status_code is not None and 400 <= error.status_code < 500:
     reason, message, status = "upstream rejected request", "Invalid request to TIC (upstream rejected)", 400
-  log.error(f"{route}: {reason}", {"orgNumber": _loggable(asked), "message": error.message, "statusCode": error.status_code, "code": error.code})
+  log.error(f"{route}: {reason}", {"orgNumber": asked, "message": error.message, "statusCode": error.status_code, "code": error.code})
   return _error(message, status)
 
 
