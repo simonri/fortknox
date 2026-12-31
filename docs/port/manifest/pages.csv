@@ -152,9 +152,9 @@ url,file,module,lines,status,notes
 /dpa,src/app/(public)/dpa/page.tsx,workspace,373,done,apps/web/src/routes/dpa.tsx
 /invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,176,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx
 /privacy,src/app/(public)/privacy/page.tsx,workspace,511,done,apps/web/src/routes/privacy.tsx
-/subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,todo,
-/terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,todo,
-/terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
+/subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,done,apps/web/src/routes/subprocessors.tsx
+/terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,done,apps/web/src/routes/terms_.2026-10-22.tsx
+/terms,src/app/(public)/terms/page.tsx,workspace,598,done,apps/web/src/routes/terms.tsx
 /attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/$token.tsx
 /attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/lista/$token.tsx
 /betala/[token],src/app/betala/[token]/page.tsx,banking,48,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx

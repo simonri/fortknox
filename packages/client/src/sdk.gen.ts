@@ -1030,6 +1030,9 @@ import type {
   GetHemChecklistResponses,
   GetHemData,
   GetHemErrors,
+  GetHemFirstThingData,
+  GetHemFirstThingErrors,
+  GetHemFirstThingResponses,
   GetHemNoticesData,
   GetHemNoticesResponses,
   GetHemPanesData,
@@ -6004,6 +6007,28 @@ export const getHemPanes = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/hem/panes",
+    ...options,
+  });
+
+/**
+ * What a new company's Hem opens on instead of its panes
+ *
+ * `ai_client_connected`: GET /hem's `aiConnection` names a client.
+ */
+export const getHemFirstThing = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemFirstThingData, ThrowOnError>,
+): RequestResult<
+  GetHemFirstThingResponses,
+  GetHemFirstThingErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetHemFirstThingResponses,
+    GetHemFirstThingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/first-thing",
     ...options,
   });
 

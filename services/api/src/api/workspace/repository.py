@@ -1,4 +1,5 @@
-"""The queries of Hem that no other module's service answers (src/app/(dashboard)/page.tsx and hem-sections.tsx).
+"""The queries of Hem that no other module's service answers (src/app/(dashboard)/page.tsx, hem-sections.tsx
+and hem-first-thing-section.tsx).
 
 `attempt`ed reads answer (value, error), supabase-js's `{ data, error }`: the caller decides what a failed read means.
 A count whose error the TS dropped reads as 0.
@@ -52,6 +53,15 @@ class HemRepository:
     would hide the connect nudge on all of them."""
     only = " AND status = 'active'" if active_only else ""
     return await self._count(f"SELECT count(*) AS n FROM skatteverket_tokens WHERE user_id = :u AND company_id = :c{only}")
+
+  async def membership(self) -> Row | None:
+    """The user's role in the company, when the company was created, and whether it is the demo company."""
+    row, _ = await self._one(
+      """SELECT cm.role, c.created_at, COALESCE(s.is_sandbox, false) AS is_sandbox
+         FROM company_members cm JOIN companies c ON c.id = cm.company_id LEFT JOIN company_settings s ON s.company_id = c.id
+         WHERE cm.user_id = :u AND cm.company_id = :c"""
+    )
+    return row
 
   async def customer_count(self) -> int:
     return await self._count("SELECT count(*) AS n FROM customers WHERE company_id = :c")

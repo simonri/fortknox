@@ -3832,6 +3832,35 @@ export type GetHemPanesResponses = {
   200: unknown;
 };
 
+export type GetHemFirstThingData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Ai Client Connected
+     */
+    ai_client_connected?: boolean;
+  };
+  url: "/hem/first-thing";
+};
+
+export type GetHemFirstThingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetHemFirstThingError =
+  GetHemFirstThingErrors[keyof GetHemFirstThingErrors];
+
+export type GetHemFirstThingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetExtensionPageData = {
   body?: never;
   path: {

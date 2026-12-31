@@ -17,6 +17,8 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as StartaBolagRouteImport } from './routes/starta-bolag'
+import { Route as SubprocessorsRouteImport } from './routes/subprocessors'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifieraRouteImport } from './routes/verifiera'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
@@ -52,6 +54,7 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
 import { Route as SigneraTokenRouteImport } from './routes/signera/$token'
+import { Route as Terms20261022RouteImport } from './routes/terms_.2026-10-22'
 import { Route as AppArkivIndexRouteImport } from './routes/_app/arkiv/index'
 import { Route as AppArkivGranskaRouteImport } from './routes/_app/arkiv/granska'
 import { Route as AppArkivHistorikRouteImport } from './routes/_app/arkiv/historik'
@@ -208,6 +211,16 @@ const SelectCompanyRoute = SelectCompanyRouteImport.update({
 const StartaBolagRoute = StartaBolagRouteImport.update({
   id: '/starta-bolag',
   path: '/starta-bolag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubprocessorsRoute = SubprocessorsRouteImport.update({
+  id: '/subprocessors',
+  path: '/subprocessors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifieraRoute = VerifieraRouteImport.update({
@@ -383,6 +396,11 @@ const PayslipTokenRoute = PayslipTokenRouteImport.update({
 const SigneraTokenRoute = SigneraTokenRouteImport.update({
   id: '/signera/$token',
   path: '/signera/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Terms20261022Route = Terms20261022RouteImport.update({
+  id: '/terms_/2026-10-22',
+  path: '/terms/2026-10-22',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppArkivIndexRoute = AppArkivIndexRouteImport.update({
@@ -1012,6 +1030,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
@@ -1046,6 +1066,7 @@ export interface FileRoutesByFullPath {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms/2026-10-22': typeof Terms20261022Route
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
   '/arkiv/signeringar': typeof AppArkivSigneringarRoute
@@ -1173,6 +1194,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
@@ -1206,6 +1229,7 @@ export interface FileRoutesByTo {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms/2026-10-22': typeof Terms20261022Route
   '/': typeof AppIndexRoute
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
@@ -1336,6 +1360,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/att-bokfora': typeof AppAttBokforaRoute
@@ -1370,6 +1396,7 @@ export interface FileRoutesById {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms_/2026-10-22': typeof Terms20261022Route
   '/_app/': typeof AppIndexRoute
   '/_app/arkiv/granska': typeof AppArkivGranskaRoute
   '/_app/arkiv/historik': typeof AppArkivHistorikRoute
@@ -1501,6 +1528,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
@@ -1535,6 +1564,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms/2026-10-22'
     | '/arkiv/granska'
     | '/arkiv/historik'
     | '/arkiv/signeringar'
@@ -1662,6 +1692,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
@@ -1695,6 +1727,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms/2026-10-22'
     | '/'
     | '/arkiv/granska'
     | '/arkiv/historik'
@@ -1824,6 +1857,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/_app/accounts'
     | '/_app/att-bokfora'
@@ -1858,6 +1893,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms_/2026-10-22'
     | '/_app/'
     | '/_app/arkiv/granska'
     | '/_app/arkiv/historik'
@@ -1988,6 +2024,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SelectCompanyRoute: typeof SelectCompanyRoute
   StartaBolagRoute: typeof StartaBolagRoute
+  SubprocessorsRoute: typeof SubprocessorsRoute
+  TermsRoute: typeof TermsRoute
   VerifieraRoute: typeof VerifieraRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
   AttestTokenRoute: typeof AttestTokenRoute
@@ -2004,6 +2042,7 @@ export interface RootRouteChildren {
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
   SigneraTokenRoute: typeof SigneraTokenRoute
+  Terms20261022Route: typeof Terms20261022Route
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
   ExtensionsStripeCallbackRoute: typeof ExtensionsStripeCallbackRoute
@@ -2074,6 +2113,20 @@ declare module '@tanstack/react-router' {
       path: '/starta-bolag'
       fullPath: '/starta-bolag'
       preLoaderRoute: typeof StartaBolagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subprocessors': {
+      id: '/subprocessors'
+      path: '/subprocessors'
+      fullPath: '/subprocessors'
+      preLoaderRoute: typeof SubprocessorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verifiera': {
@@ -2319,6 +2372,13 @@ declare module '@tanstack/react-router' {
       path: '/signera/$token'
       fullPath: '/signera/$token'
       preLoaderRoute: typeof SigneraTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms_/2026-10-22': {
+      id: '/terms_/2026-10-22'
+      path: '/terms/2026-10-22'
+      fullPath: '/terms/2026-10-22'
+      preLoaderRoute: typeof Terms20261022RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/arkiv/': {
@@ -3432,6 +3492,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SelectCompanyRoute: SelectCompanyRoute,
   StartaBolagRoute: StartaBolagRoute,
+  SubprocessorsRoute: SubprocessorsRoute,
+  TermsRoute: TermsRoute,
   VerifieraRoute: VerifieraRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
   AttestTokenRoute: AttestTokenRoute,
@@ -3448,6 +3510,7 @@ const rootRouteChildren: RootRouteChildren = {
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,
   SigneraTokenRoute: SigneraTokenRoute,
+  Terms20261022Route: Terms20261022Route,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
   ExtensionsStripeCallbackRoute: ExtensionsStripeCallbackRoute,

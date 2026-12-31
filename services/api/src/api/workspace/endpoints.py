@@ -7,6 +7,7 @@ GET  /hem                   Hem's redirect or its shell's facts (src/app/(dashbo
 GET  /hem/notices           Hem's notice line (hem-sections.tsx HemNoticesSection)
 GET  /hem/checklist         Kom igång's facts (HemChecklistSection)
 GET  /hem/panes             the Att göra panes (HemPanesSection)
+GET  /hem/first-thing       what a new company's Hem opens on (hem-first-thing-section.tsx)
 GET  /e/{sector}/{slug}     what an extension workspace's address shows (src/app/(dashboard)/e/[sector]/[slug]/page.tsx)
 
 The GETs answer what Accounted's server components read as they rendered; the web routes draw them.
@@ -308,6 +309,13 @@ async def get_hem_checklist(ctx: RouteContext) -> Response:
 async def get_hem_panes(ctx: RouteContext, view: HemView = "hem", setup_open: bool = False, skatteverket_connected: bool = False) -> Response:
   """`setup_open` and `skatteverket_connected` are GET /hem's answers."""
   return _data(await _hem(ctx).panes(view=view, setup_open=setup_open, skatteverket_connected=skatteverket_connected))
+
+
+@router.get("/hem/first-thing", summary="What a new company's Hem opens on instead of its panes", response_model=None)
+@with_route_context("hem.first_thing")
+async def get_hem_first_thing(ctx: RouteContext, ai_client_connected: bool = False) -> Response:
+  """`ai_client_connected`: GET /hem's `aiConnection` names a client."""
+  return _data(await _hem(ctx).first_thing(ai_client_connected=ai_client_connected))
 
 
 @router.get("/e/{sector}/{slug}", summary="What an extension workspace's address shows", response_model=None)

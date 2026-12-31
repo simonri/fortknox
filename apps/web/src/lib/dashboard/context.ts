@@ -4,7 +4,6 @@
  * data and `resolveDashboardShell` decides here, on every navigation, what the layout decided per request.
  */
 import type { PaletteNavGate } from "@/components/common/CommandPalette";
-import type { AcceptanceState } from "@/components/legal/LegalAcceptanceGate";
 import type {
   CompanyContextValue,
   ForeignCompanyEntry,
@@ -13,6 +12,7 @@ import { INVITE_COOKIE_NAME } from "@/lib/auth/consume-invite-cookie";
 import { invoicerPageRedirect } from "@/lib/auth/invoicer-role";
 import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
 import { isNoCompanyDashboardPath } from "@/lib/company/no-company-routes";
+import type { AcceptanceState } from "@/lib/legal/acceptance";
 import type { CapabilitySurface } from "@/lib/modules/capabilities";
 import type { FiscalPeriod } from "@/types";
 

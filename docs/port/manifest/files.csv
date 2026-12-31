@@ -122,7 +122,7 @@ src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,118,integr
 src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,6,integrations_core,integrations_core.web.01,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/index.tsx (beforeLoad redirect to /extensions)
 src/app/(dashboard)/extensions/page.tsx,page,web,28,integrations_core,integrations_core.web.01,done,"delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/index.tsx (one list: getAllExtensions over GET /extensions/catalog, apps/web/src/lib/extensions/catalog.ts; PageHeader parent waits on web_shell, FOLLOWUPS)"
 src/app/(dashboard)/help/page.tsx,page,web,428,public_api,public_api.web.01,todo,
-src/app/(dashboard)/hem-first-thing-section.tsx,component,web,155,workspace,workspace.web.02,todo,
+src/app/(dashboard)/hem-first-thing-section.tsx,component,web,155,workspace,workspace.web.02,done,apps/web/src/components/dashboard/HemFirstThingSection.tsx over GET /hem/first-thing (services/api/src/api/workspace/hem.py HemService.first_thing); the usual Hem until onboarding.api.03 ports the rollout; test_hem.py TestHemFirstThing and routes/_app/-hem-route.test.tsx
 src/app/(dashboard)/hem-reads.ts,lib,api,34,workspace,workspace.api.01,done,"services/api/src/api/workspace/hem_reads.py HemReads (one per request, each read memoized with its error; the Hem islands of workspace.web call it through their API reads); services/api/src/api/tests/workspace/test_hem_reads.py"
 src/app/(dashboard)/hem-sections.tsx,component,web,529,workspace,workspace.web.01,done,"apps/web/src/components/dashboard/HemSections.tsx over GET /hem/notices, /hem/checklist and /hem/panes (services/api/src/api/workspace/hem.py)"
 src/app/(dashboard)/import/page.tsx,page,web,2396,import_export,import_export.web.01,done,"apps/web/src/routes/_app/import.tsx: every wizard of the page in the route file. The step components of web.02 to web.06 are throwing stubs with their props (stubs/import_export.csv); no Accounted test renders the page, so -import-route.test.tsx (33 cases) pins its requests, steps and deep links"
@@ -260,13 +260,13 @@ src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01
 src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,component,web,161,invoicing,invoicing.web.08,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
 src/app/(public)/invoice-action/[token]/page.tsx,page,web,176,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx (top-level public route; the server page's read is GET /invoices/reminders/action through apiFetch)
-src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
 src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,api,103,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
 src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,api,141,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
 src/app/(public)/privacy/page.tsx,page,web,511,workspace,workspace.web.01,done,"apps/web/src/routes/privacy.tsx (Accounted's text without the subscription's rows, RULINGS 17; its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
-src/app/(public)/subprocessors/page.tsx,page,web,63,workspace,workspace.web.02,todo,
-src/app/(public)/terms/2026-10-22/page.tsx,page,web,347,workspace,workspace.web.02,todo,
-src/app/(public)/terms/page.tsx,page,web,598,workspace,workspace.web.02,todo,
+src/app/(public)/subprocessors/page.tsx,page,web,63,workspace,workspace.web.02,done,"apps/web/src/routes/subprocessors.tsx (its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+src/app/(public)/terms/2026-10-22/page.tsx,page,web,347,workspace,workspace.web.02,done,"apps/web/src/routes/terms_.2026-10-22.tsx (without the price section, RULINGS 17; whether to publish it is settled at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+src/app/(public)/terms/page.tsx,page,web,598,workspace,workspace.web.02,done,"apps/web/src/routes/terms.tsx (without the price section, RULINGS 17; to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,api,84,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-authorization-server/route.ts,route,api,54,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,api,86,mcp,mcp.api.01,todo,
@@ -3304,8 +3304,8 @@ src/components/kpi/load-preferences.ts,component,web,93,reports,reports.web.02,d
 src/components/kpi/month-values.ts,component,web,87,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.ts
 src/components/kpi/months-table.ts,component,web,43,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.ts
 src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
-src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,todo,
-src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,todo,
+src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalAcceptanceDialog.tsx; legal-acceptance.test.tsx
+src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,done,"apps/web/src/components/legal/LegalAcceptanceGate.tsx (PROMPT_ENABLED false, as Accounted); legal-acceptance.test.tsx"
 src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
 src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
 src/components/onboarding/AiConnectorDialog.tsx,component,web,45,onboarding,onboarding.web.01,todo,
@@ -8638,7 +8638,7 @@ src/lib/invoices/voucher-matching.ts,lib,api,942,invoicing,invoicing.api.14,done
 src/lib/invoices/voucher-open-invoice-warning.ts,lib,api,145,invoicing,invoicing.api.27,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
 src/lib/legal/__tests__/acceptance.test.ts,test,api,102,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
 src/lib/legal/__tests__/data-choices-store.test.ts,test,api,124,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
-src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,done,services/api/src/api/workspace/acceptance.py
+src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,done,"services/api/src/api/workspace/acceptance.py; also web: apps/web/src/lib/legal/acceptance.ts (AcceptanceState, currentAcceptanceVersions)"
 src/lib/legal/data-choices-store.ts,lib,api,149,workspace,workspace.api.02,done,services/api/src/api/workspace/data_choices.py (re-exported by api.workspace.service)
 src/lib/legal/data-choices.ts,lib,api,40,workspace,workspace.api.02,done,services/api/src/api/workspace/data_choices.py; also web: apps/web/src/lib/legal/data-choices.ts
 src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,done,"services/api/src/api/workspace/legal_documents.py; also web: apps/web/src/lib/legal/documents.ts (workspace.web.01), pinned to each other by apps/web/src/routes/-legal-disclosures.test.ts"

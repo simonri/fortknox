@@ -41,3 +41,11 @@ api.agent.support_inputs.EmptyModelAnswerError,agent,workspace.api.02,"src/lib/a
 api.agent.support_inputs.empty_answer_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:emptyAnswerMessage (POST /support/ask)
 api.agent.support_inputs.provider_unavailable_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:providerUnavailableMessage (POST /support/ask)
 api.agent.support_inputs.is_ai_provider_unavailable,agent,workspace.api.02,src/lib/agent/ask/errors.ts:isAiProviderUnavailable (POST /support/ask)
+api.onboarding.hem_inputs.hem_first_thing_created_from,onboarding,workspace.web.02,src/lib/onboarding/first-thing-rollout.ts:hemFirstThingCreatedFrom (HEM_FIRST_THING_FROM; GET /hem/first-thing)
+api.onboarding.hem_inputs.is_new_company,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:isNewCompany
+api.onboarding.hem_inputs.created_on_or_after,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:createdOnOrAfter
+api.onboarding.hem_inputs.pick_first_thing,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:pickFirstThing
+api.onboarding.hem_inputs.walk_questions,onboarding,workspace.web.02,"src/lib/onboarding/question-first.ts:walkQuestions (and ANSWER_PICKUP_WINDOW_MS, a value stub)"
+api.onboarding.hem_inputs.load_ai_clients_bound_to,onboarding,workspace.web.02,src/lib/onboarding/ai-clients.server.ts:loadAiClientsBoundTo
+api.agent.hem_inputs.list_app_questions,agent,workspace.web.02,src/lib/questions/app-answer.ts:listAppQuestions (GET /hem/first-thing)
+api.agent.hem_inputs.has_answer_since,agent,workspace.web.02,src/lib/questions/app-answer.ts:hasAnswerSince (GET /hem/first-thing)

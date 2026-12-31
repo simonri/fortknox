@@ -159,8 +159,9 @@ function HemPage() {
           )
         }
       />
-      {vy === "hem" && page.firstThingEnabled ? (
+      {vy === "hem" && page.firstThingEnabled && companyId ? (
         <HemFirstThingSection
+          companyId={companyId}
           notices={notices}
           hem={hem}
           clients={aiConnection.clients}

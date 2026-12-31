@@ -2,19 +2,15 @@
  * Port of Accounted's src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts (workspace.web.01): the
  * cases about the pages' wording, the recipient list and the web app. The ones that hold the wording to the API's code
  * are in services/api/src/api/tests/workspace/test_legal_disclosures.py, where that code can be run.
- *
- * What reads /terms, /subprocessors or the acceptance prompt waits, skipped, for workspace.web.02 (-source-pins.ts).
  */
 import { describe, expect, it } from "vitest";
 import { LEGAL_DOCUMENTS, LEGAL_PATHS } from "@/lib/legal/documents";
 import { RECIPIENTS, recipientsFor } from "@/lib/legal/subprocessors";
-import { ownerAtPin } from "./_app/-source-pins";
 import { code, flat, read, readRepo } from "./-legal-sources";
 
 const PRIVACY = read("routes/privacy.tsx");
 const DPA = read("routes/dpa.tsx");
 const CLIENT = read("lib/analytics/client.ts");
-const otherPagesIt = it.skipIf(!ownerAtPin("workspace.web.02"));
 
 function recipient(namePart: string) {
   const row = RECIPIENTS.find((r) => r.name.includes(namePart));
@@ -31,7 +27,7 @@ describe("AI provider disclosures", () => {
     }
   });
 
-  otherPagesIt("nor on /terms or /subprocessors", () => {
+  it("nor on /terms or /subprocessors", () => {
     for (const page of ["routes/terms.tsx", "routes/subprocessors.tsx"]) {
       expect(read(page).toLowerCase()).not.toContain("openai");
     }
@@ -59,7 +55,7 @@ describe("AI provider disclosures", () => {
     expect(DPA).not.toContain("Supabase");
   });
 
-  otherPagesIt("/subprocessors renders the same list", () => {
+  it("/subprocessors renders the same list", () => {
     expect(read("routes/subprocessors.tsx")).toContain(
       '<RecipientTable view="dpa" />',
     );
@@ -81,6 +77,15 @@ describe("AI provider disclosures", () => {
   it("names nobody who only billed the subscription (RULINGS 17)", () => {
     for (const src of [PRIVACY, JSON.stringify(RECIPIENTS)]) {
       expect(src).not.toMatch(/Stripe|abonnemang/i);
+    }
+    for (const page of [
+      "routes/terms.tsx",
+      "routes/terms_.2026-10-22.tsx",
+      "routes/subprocessors.tsx",
+    ]) {
+      expect(code(read(page)), page).not.toMatch(
+        /abonnemang|prissida|förskottsbetald|förfallna avgifter/i,
+      );
     }
   });
 });
@@ -115,7 +120,7 @@ describe("sign-in and access disclosures match the code", () => {
     expect(flat(DPA)).toContain("TOTP");
   });
 
-  otherPagesIt("nor does /subprocessors", () => {
+  it("nor does /subprocessors", () => {
     expect(read("routes/subprocessors.tsx").toLowerCase()).not.toContain(
       "magic link",
     );
@@ -177,16 +182,13 @@ describe("consent matches the code", () => {
     expect(page).not.toContain("startar först när du har godkänt dem");
   });
 
-  otherPagesIt(
-    "claims recorded acceptances only while the acceptance prompt is on",
-    () => {
-      const gate = code(read("components/legal/LegalAcceptanceGate.tsx"));
-      expect(gate).toMatch(/PROMPT_ENABLED = (true|false)/);
-      expect(
-        flat(DPA).includes(
-          "Tjänsten sparar vem som godkände vilken version och när",
-        ),
-      ).toBe(gate.includes("PROMPT_ENABLED = true"));
-    },
-  );
+  it("claims recorded acceptances only while the acceptance prompt is on", () => {
+    const gate = code(read("components/legal/LegalAcceptanceGate.tsx"));
+    expect(gate).toMatch(/PROMPT_ENABLED = (true|false)/);
+    expect(
+      flat(DPA).includes(
+        "Tjänsten sparar vem som godkände vilken version och när",
+      ),
+    ).toBe(gate.includes("PROMPT_ENABLED = true"));
+  });
 });

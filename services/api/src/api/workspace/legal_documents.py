@@ -29,12 +29,12 @@ class LegalDocument:
 
 
 LEGAL_DOCUMENTS: dict[LegalDocumentKey, LegalDocument] = {
-  # Terms v2. It binds the customers who sign up from acceptance_version (its 14.4; the signup records it in
-  # legal_acceptances). Customers who signed up before stay on the previous wording until a notice under 14.1 moves
+  # Terms v2. It binds the customers who sign up from acceptance_version (its 13.4; the signup records it in
+  # legal_acceptances). Customers who signed up before stay on the previous wording until a notice under 13.1 moves
   # them. Both dates are the day it went live.
   "terms": LegalDocument("terms", "/terms", "2026-11-04", "2026-11-04", ("/terms/2026-10-22",)),
   "privacy": LegalDocument("privacy", "/privacy", "2026-11-23", None),
-  # Point 13 matches terms v2 9.3 (18 months of export, then sealed and released on written request). The acceptance
+  # Point 13 matches terms v2 8.3 (18 months of export, then sealed and released on written request). The acceptance
   # version stays: the customer still reaches the records for the whole archiving period, so nothing is taken away.
   "dpa": LegalDocument("dpa", "/dpa", "2026-11-04", "2026-10-21"),
   # Part of the DPA (its point 6), kept on its own page so it can change without a new DPA version: a new sub-processor

@@ -42,8 +42,8 @@ tests,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services
 stubs,test:src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,ported by workspace.web.01
 stubs,test:src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,ported by workspace.web.01
 stubs,test:src/app/(dashboard)/__tests__/inbox-routes.test.ts,done,ported by workspace.web.01
-files,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
-tests,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,"apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the /terms, /subprocessors and acceptance prompt halves wait for workspace.web.02, backtest and the outcome route for agent)"
+files,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
+tests,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
 files,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
 tests,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
 files,src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
@@ -56,7 +56,7 @@ files,src/components/legal/RecipientTable.tsx,done,apps/web/src/components/legal
 chunks,workspace.web.01,done,all rows closed
 files,src/app/api/legal/accept/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
 files,src/app/api/support/ask/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
-files,src/lib/legal/acceptance.ts,done,services/api/src/api/workspace/acceptance.py
+files,src/lib/legal/acceptance.ts,done,"services/api/src/api/workspace/acceptance.py; also web: apps/web/src/lib/legal/acceptance.ts (AcceptanceState, currentAcceptanceVersions)"
 files,src/lib/legal/data-choices-store.ts,done,services/api/src/api/workspace/data_choices.py (re-exported by api.workspace.service)
 files,src/lib/legal/data-choices.ts,done,services/api/src/api/workspace/data_choices.py; also web: apps/web/src/lib/legal/data-choices.ts
 files,src/lib/legal/documents.ts,done,"services/api/src/api/workspace/legal_documents.py; also web: apps/web/src/lib/legal/documents.ts (workspace.web.01), pinned to each other by apps/web/src/routes/-legal-disclosures.test.ts"
@@ -93,3 +93,15 @@ files,scripts/generate-support-page-texts.ts,done,"apps/web/scripts/generate-sup
 files,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 tests,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 chunks,workspace.script.02,done,
+files,src/app/(dashboard)/hem-first-thing-section.tsx,done,apps/web/src/components/dashboard/HemFirstThingSection.tsx over GET /hem/first-thing (services/api/src/api/workspace/hem.py HemService.first_thing); the usual Hem until onboarding.api.03 ports the rollout; test_hem.py TestHemFirstThing and routes/_app/-hem-route.test.tsx
+files,src/app/(public)/subprocessors/page.tsx,done,"apps/web/src/routes/subprocessors.tsx (its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/subprocessors/page.tsx,done,apps/web/src/routes/subprocessors.tsx
+files,src/app/(public)/terms/2026-10-22/page.tsx,done,"apps/web/src/routes/terms_.2026-10-22.tsx (without the price section, RULINGS 17; whether to publish it is settled at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/terms/2026-10-22/page.tsx,done,apps/web/src/routes/terms_.2026-10-22.tsx
+files,src/app/(public)/terms/page.tsx,done,"apps/web/src/routes/terms.tsx (without the price section, RULINGS 17; to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/terms/page.tsx,done,apps/web/src/routes/terms.tsx
+files,src/components/legal/LegalAcceptanceDialog.tsx,done,apps/web/src/components/legal/LegalAcceptanceDialog.tsx; legal-acceptance.test.tsx
+files,src/components/legal/LegalAcceptanceGate.tsx,done,"apps/web/src/components/legal/LegalAcceptanceGate.tsx (PROMPT_ENABLED false, as Accounted); legal-acceptance.test.tsx"
+stubs,web:apps/web/src/components/legal/LegalAcceptanceGate.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,done,implemented by workspace.web.02
+stubs,web:legal page cases waiting on workspace.web.02,done,-legal-disclosures.test.ts runs them unconditionally

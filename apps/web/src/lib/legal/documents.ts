@@ -51,8 +51,8 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
     path: "/terms",
     updatedAt: "2026-11-04",
     // Terms v2. It binds the customers who sign up from acceptanceVersion (its
-    // 14.4; the signup records it in legal_acceptances). Customers who signed
-    // up before stay on the previous wording below until a notice under 14.1
+    // 13.4; the signup records it in legal_acceptances). Customers who signed
+    // up before stay on the previous wording below until a notice under 13.1
     // moves them. Both dates are the day it went live.
     acceptanceVersion: "2026-11-04",
     previousVersionPaths: ["/terms/2026-10-22"],
@@ -66,7 +66,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
   dpa: {
     key: "dpa",
     path: "/dpa",
-    // Point 13 now matches terms v2 9.3 (18 months of export, then sealed and
+    // Point 13 now matches terms v2 8.3 (18 months of export, then sealed and
     // released on written request). The acceptance version stays: the customer still reaches the records for the
     // whole archiving period, so nothing is taken away.
     updatedAt: "2026-11-04",

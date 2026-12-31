@@ -1,5 +1,5 @@
 """What Hem reads from the worklist, the notices and the open questions (agent.api.06/13/25). Stubs (PLAN 4.10) for
-workspace.web.01 (api.workspace.hem); the agent module replaces each with its port.
+workspace.web.01/02 (api.workspace.hem); the agent module replaces each with its port.
 
 Every read answers the shape of the TS as plain JSON values (keys as in the TS, a numeric as Decimal). The TS started
 them together and shared their promises; one session runs one statement at a time, so a caller passes the answers it
@@ -109,6 +109,17 @@ async def list_resume_items(session: AsyncSession, company_id: UUID | str, now: 
 async def count_open_questions(session: AsyncSession, company_id: UUID | str) -> int:
   """countOpenQuestions: 0 where the question list is not switched on, and on a failed read."""
   raise PortStub("src/lib/questions/app-answer.ts:countOpenQuestions")
+
+
+async def list_app_questions(session: AsyncSession, company_id: UUID | str) -> list[Row]:
+  """listAppQuestions: AppQuestion, the company's open questions with their evidence lines, the oldest first. Raises on a
+  failed read."""
+  raise PortStub("src/lib/questions/app-answer.ts:listAppQuestions")
+
+
+async def has_answer_since(session: AsyncSession, company_id: UUID | str, since: datetime) -> bool:
+  """hasAnswerSince: False where the question list is not switched on, and on a failed read."""
+  raise PortStub("src/lib/questions/app-answer.ts:hasAnswerSince")
 
 
 async def get_company_notices(session: AsyncSession, company_id: UUID | str, *, user_id: UUID | str, now: datetime) -> list[Row]:

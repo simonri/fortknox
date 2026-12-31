@@ -5929,6 +5929,53 @@
         }
       }
     },
+    "/hem/first-thing": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What a new company's Hem opens on instead of its panes",
+        "description": "`ai_client_connected`: GET /hem's `aiConnection` names a client.",
+        "operationId": "get_hem_first_thing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ai_client_connected",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Ai Client Connected"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/e/{sector}/{slug}": {
       "get": {
         "tags": [

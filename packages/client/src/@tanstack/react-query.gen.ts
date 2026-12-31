@@ -413,6 +413,7 @@ import {
   getHeartbeat,
   getHem,
   getHemChecklist,
+  getHemFirstThing,
   getHemNotices,
   getHemPanes,
   getHolderExtract,
@@ -1692,6 +1693,8 @@ import type {
   GetHemChecklistData,
   GetHemData,
   GetHemError,
+  GetHemFirstThingData,
+  GetHemFirstThingError,
   GetHemNoticesData,
   GetHemPanesData,
   GetHemPanesError,
@@ -8090,6 +8093,36 @@ export const getHemPanesOptions = (options?: Options<GetHemPanesData>) =>
       return data;
     },
     queryKey: getHemPanesQueryKey(options),
+  });
+
+export const getHemFirstThingQueryKey = (
+  options?: Options<GetHemFirstThingData>,
+) => createQueryKey("getHemFirstThing", options);
+
+/**
+ * What a new company's Hem opens on instead of its panes
+ *
+ * `ai_client_connected`: GET /hem's `aiConnection` names a client.
+ */
+export const getHemFirstThingOptions = (
+  options?: Options<GetHemFirstThingData>,
+) =>
+  queryOptions<
+    unknown,
+    GetHemFirstThingError,
+    unknown,
+    ReturnType<typeof getHemFirstThingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemFirstThing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemFirstThingQueryKey(options),
   });
 
 export const getExtensionPageQueryKey = (

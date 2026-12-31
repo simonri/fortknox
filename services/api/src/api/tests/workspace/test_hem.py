@@ -3,9 +3,9 @@ hem-checklist-vat-deadline.test.ts (3), and what page.tsx and hem-sections.tsx d
 test. The database is real; what agent and onboarding still have to port is faked."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID, uuid4
 
 import httpx
@@ -15,9 +15,11 @@ from api.agent import service as agent_service
 from api.common.port_stub import PortStub
 from api.integrations import skatteverket
 from api.onboarding import hem_inputs as onboarding_inputs
+from api.settings import settings
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction, seed_company
 from api.tests.workspace.conftest import anonymous, set_role, settings_row
 from api.workspace.hem import HemService, latest_sweep
+from api.workspace.hem_reads import HemReads
 from api.workspace.repository import HemRepository
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -26,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 NOW = datetime(2026, 10, 28, 8, 0, tzinfo=UTC)
-HEM_ROUTES = ("/hem", "/hem/notices", "/hem/checklist", "/hem/panes")
+HEM_ROUTES = ("/hem", "/hem/notices", "/hem/checklist", "/hem/panes", "/hem/first-thing")
 
 
 def hem(session: AsyncSession, tenant: Seeded, now: datetime = NOW) -> HemService:
@@ -354,3 +356,161 @@ class TestHemPanes:
     monkeypatch.setattr(skatteverket, "get_skatteverket_ombud_appointment", AsyncMock(return_value={"state": "waiting", "predatesOptIn": False}))
     data = await hem(session, tenant).panes(view="hem", setup_open=setup_open, skatteverket_connected=connected)
     assert (data["skvOmbudEnabled"], data["skvOmbudWaiting"]) == (True, waiting)
+
+
+QUESTION = {"question_id": "q1", "question": "Vad gäller köpet?", "why": None, "options": []}
+
+
+@pytest.fixture
+def first_thing(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+  """What onboarding.api.03 and agent still have to port, answering for a new company with rows to book."""
+  onboarding: dict[str, Any] = {
+    "is_hem_first_thing_enabled": Mock(return_value=True),
+    "hem_first_thing_created_from": Mock(return_value=None),
+    "is_new_company": Mock(return_value=True),
+    "created_on_or_after": Mock(return_value=True),
+    "pick_first_thing": Mock(return_value={"kind": "book_bank_rows", "lead": "bank", "after": [{"category": "inbox_document", "count": 4}]}),
+    "walk_questions": Mock(return_value=[]),
+    "load_ai_clients_bound_to": AsyncMock(return_value=["claude"]),
+  }
+  agent = {
+    "get_worklist_counts": AsyncMock(return_value={"counts": {"book_transaction": 3, "pending_operations": 2}, "total": 5, "inboxHref": "/inkorg"}),
+    "list_app_questions": AsyncMock(return_value=[QUESTION]),
+    "has_answer_since": AsyncMock(return_value=True),
+  }
+  for owner, fakes in ((onboarding_inputs, onboarding), (agent_inputs, agent)):
+    for name, fake in fakes.items():
+      monkeypatch.setattr(owner, name, fake)
+  return {**onboarding, **agent}
+
+
+async def set_ui_state(session: AsyncSession, tenant: Seeded, state: dict[str, Any]) -> None:
+  await session.execute(text("UPDATE user_preferences SET ui_state = CAST(:s AS jsonb) WHERE user_id = :u"), {"s": json.dumps(state), "u": tenant.user_id})
+
+
+class TestHemFirstThing:
+  """src/app/(dashboard)/hem-first-thing-section.tsx (Accounted does not test it)."""
+
+  async def test_a_new_company_opens_on_its_first_thing(
+    self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr("api.workspace.hem.is_extension_enabled", lambda extension: extension == "enable-banking")
+    await insert_bank_connection(session, tenant)
+    response = await client.get("/hem/first-thing?ai_client_connected=true")
+    assert response.json() == {
+      "data": {
+        "view": "first_thing",
+        "kind": "book_bank_rows",
+        "lead": "bank",
+        "after": [{"category": "inbox_document", "count": 4}],
+        "clients": ["claude"],
+        "inboxHref": "/inkorg",
+        "proposals": 2,
+        "readingAnswers": True,
+      }
+    }
+    picked = first_thing["pick_first_thing"].call_args.kwargs
+    created_at = picked.pop("company_created_at")
+    assert (
+      datetime.fromisoformat(created_at)
+      == (await session.execute(text("SELECT created_at FROM companies WHERE id = :c"), {"c": tenant.company_id})).scalar_one()
+    )
+    assert picked.pop("today") == first_thing["is_new_company"].call_args.args[1]
+    assert first_thing["is_new_company"].call_args.args[0] == created_at
+    assert picked == {
+      "in_rollout": True,
+      "counts": {"book_transaction": 3, "pending_operations": 2},
+      "has_bank_feed": True,
+      "has_imported_books": False,
+      "has_transactions": False,
+      "closed": False,
+      "can_write": True,
+      "demo_company": False,
+      "bank_connect_offered": True,
+      "created_from": None,
+    }
+
+  async def test_an_answer_counts_as_being_read_for_fifteen_minutes(self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any]) -> None:
+    data = await hem(session, tenant).first_thing(ai_client_connected=False)
+    assert first_thing["has_answer_since"].await_args.args[1:] == (tenant.company_id, NOW - timedelta(minutes=15))
+    # Without a connected client nothing is read for one.
+    assert data["clients"] == []
+    first_thing["load_ai_clients_bound_to"].assert_not_called()
+
+  @pytest.mark.parametrize(
+    ("name", "answer"),
+    [("is_hem_first_thing_enabled", False), ("is_new_company", False)],
+  )
+  async def test_an_older_company_or_a_person_outside_the_rollout_costs_no_read(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], monkeypatch: pytest.MonkeyPatch, name: str, answer: bool
+  ) -> None:
+    monkeypatch.setattr(settings, "COMPANY_QUESTIONS_COMPANY_IDS", "*")
+    first_thing[name].return_value = answer
+    monkeypatch.setattr(HemRepository, "ui_state", AsyncMock(side_effect=AssertionError("read")))
+    assert await hem(session, tenant).first_thing(ai_client_connected=True) == {"view": "hem"}
+    first_thing["list_app_questions"].assert_not_called()
+    first_thing["get_worklist_counts"].assert_not_called()
+
+  @pytest.mark.parametrize("case", ["closed", "viewer", "demo", "created_before"])
+  async def test_the_usual_hem_is_decided_before_the_worklist_is_read(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], case: str
+  ) -> None:
+    if case == "closed":
+      await set_ui_state(session, tenant, {"first_thing_closed": {str(tenant.company_id): "2026-10-27T08:00:00Z"}})
+    elif case == "viewer":
+      await set_role(session, tenant, "viewer")
+    elif case == "demo":
+      await settings_row(session, tenant, is_sandbox=True)
+    else:
+      first_thing["hem_first_thing_created_from"].return_value = "2026-10-20"
+      first_thing["created_on_or_after"].return_value = False
+    assert await hem(session, tenant).first_thing(ai_client_connected=True) == {"view": "hem"}
+    first_thing["get_worklist_counts"].assert_not_called()
+
+  async def test_another_companys_closed_block_does_not_count(self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any]) -> None:
+    await set_ui_state(session, tenant, {"first_thing_closed": {str(uuid4()): "2026-10-27T08:00:00Z"}})
+    assert (await hem(session, tenant).first_thing(ai_client_connected=True))["view"] == "first_thing"
+
+  async def test_open_questions_come_first_even_where_the_block_is_closed(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "COMPANY_QUESTIONS_COMPANY_IDS", str(tenant.company_id))
+    first_thing["walk_questions"].return_value = [QUESTION]
+    company = str(tenant.company_id)
+    await set_ui_state(session, tenant, {"first_thing_closed": {company: "2026-10-27T08:00:00Z"}, "hem_questions_passed": {company: "2026-10-26T08:00:00Z"}})
+    assert await hem(session, tenant).first_thing(ai_client_connected=True) == {"view": "questions", "questions": [QUESTION]}
+    first_thing["walk_questions"].assert_called_once_with([QUESTION], "2026-10-26T08:00:00Z")
+
+  async def test_questions_are_not_read_where_the_list_is_off(self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any]) -> None:
+    first_thing["walk_questions"].return_value = [QUESTION]
+    assert (await hem(session, tenant).first_thing(ai_client_connected=True))["view"] == "first_thing"
+    first_thing["list_app_questions"].assert_not_called()
+
+  async def test_questions_that_cannot_be_read_are_no_questions(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "COMPANY_QUESTIONS_COMPANY_IDS", "*")
+
+    async def broken(session: AsyncSession, company_id: UUID) -> None:
+      await session.execute(text("SELECT nothing FROM nowhere"))
+
+    monkeypatch.setattr(agent_inputs, "list_app_questions", broken)
+    assert (await hem(session, tenant).first_thing(ai_client_connected=True))["view"] == "first_thing"
+
+  @pytest.mark.parametrize("read", ["active_bank_connections", "transaction_count", "completed_sie_import_count"])
+  async def test_a_failed_read_never_sends_a_connected_company_to_the_bank_step(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], monkeypatch: pytest.MonkeyPatch, read: str
+  ) -> None:
+    monkeypatch.setattr(HemReads, read, AsyncMock(return_value=(None, "timeout")))
+    assert await hem(session, tenant).first_thing(ai_client_connected=True) == {"view": "hem"}
+    first_thing["pick_first_thing"].assert_not_called()
+
+  @pytest.mark.parametrize(("name", "outcome"), [("pick_first_thing", {"return_value": None}), ("get_worklist_counts", {"side_effect": PortStub("x")})])
+  async def test_nothing_to_name_or_counts_nobody_read_is_the_usual_hem(
+    self, session: AsyncSession, tenant: Seeded, first_thing: dict[str, Any], name: str, outcome: dict[str, Any]
+  ) -> None:
+    first_thing[name].configure_mock(**outcome)
+    assert await hem(session, tenant).first_thing(ai_client_connected=True) == {"view": "hem"}
+
+  async def test_is_the_usual_hem_until_the_rollout_is_ported(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
+    assert (await client.get("/hem/first-thing")).json() == {"data": {"view": "hem"}}

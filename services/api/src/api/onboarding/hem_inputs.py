@@ -1,7 +1,7 @@
-"""What Hem reads from onboarding (onboarding.api.02/03). Stubs (PLAN 4.10) for workspace.web.01 (api.workspace.hem);
-the pure rules behave as the TS body does, the reads raise until onboarding ports them."""
+"""What Hem reads from onboarding (onboarding.api.02/03). Stubs (PLAN 4.10) for workspace.web.01/02 (api.workspace.hem);
+the pure rules Hem needs meanwhile behave as the TS body does, the rest raises until onboarding ports it."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
@@ -68,3 +68,66 @@ def is_hem_first_thing_enabled(user_id: UUID | str | None) -> bool:
   """src/lib/onboarding/first-thing-rollout.ts isHemFirstThingEnabled: whether this person's Hem may open on the
   first-thing block (HEM_FIRST_THING_USER_IDS)."""
   raise PortStub("src/lib/onboarding/first-thing-rollout.ts:isHemFirstThingEnabled")
+
+
+def hem_first_thing_created_from() -> str | None:
+  """src/lib/onboarding/first-thing-rollout.ts hemFirstThingCreatedFrom: the first day (YYYY-MM-DD) a company may have
+  been created on to get the block (HEM_FIRST_THING_FROM), or None."""
+  raise PortStub("src/lib/onboarding/first-thing-rollout.ts:hemFirstThingCreatedFrom")
+
+
+async def load_ai_clients_bound_to(session: AsyncSession, user_id: UUID | str, company_id: UUID | str) -> list[str]:
+  """src/lib/onboarding/ai-clients.server.ts loadAiClientsBoundTo: the person's AI clients whose connection starts in
+  this company when a hand-off names none. Never raises: a failed read answers none."""
+  raise PortStub("src/lib/onboarding/ai-clients.server.ts:loadAiClientsBoundTo")
+
+
+_FIRST_THING = "src/lib/onboarding/first-thing.ts"
+
+
+def is_new_company(created_at: str | None, today: str) -> bool:
+  """isNewCompany: whether the company is young enough (FIRST_THING_MAX_COMPANY_AGE_DAYS) to open Hem on one first
+  thing. An unreadable date answers False."""
+  raise PortStub(f"{_FIRST_THING}:isNewCompany")
+
+
+def created_on_or_after(created_at: str | None, first_day: str) -> bool:
+  """createdOnOrAfter: by the UTC day of the creation time. An unreadable date answers False."""
+  raise PortStub(f"{_FIRST_THING}:createdOnOrAfter")
+
+
+class FirstThing(TypedDict):
+  """FirstThing: `kind` and `lead` as the web's lib/onboarding/first-thing.ts, `after` its AiTask rows."""
+
+  kind: str
+  lead: str
+  after: list[dict[str, Any]]
+
+
+def pick_first_thing(
+  *,
+  in_rollout: bool,
+  counts: Mapping[str, int],
+  has_bank_feed: bool,
+  has_imported_books: bool,
+  has_transactions: bool,
+  company_created_at: str | None,
+  today: str,
+  closed: bool,
+  can_write: bool,
+  demo_company: bool,
+  bank_connect_offered: bool,
+  created_from: str | None,
+) -> FirstThing | None:
+  """pickFirstThing: the one first thing Hem opens on, or None for Hem as usual."""
+  raise PortStub(f"{_FIRST_THING}:pickFirstThing")
+
+
+# src/lib/onboarding/question-first.ts ANSWER_PICKUP_WINDOW_MS (value stub, RULINGS 1).
+ANSWER_PICKUP_WINDOW_MS = 15 * 60 * 1000
+
+
+def walk_questions(questions: Sequence[Mapping[str, Any]], passed_at: str | None) -> list[dict[str, Any]]:
+  """src/lib/onboarding/question-first.ts walkQuestions: the open questions filed after the time the person last went
+  through the walk, as WalkQuestion {question_id, question, why, options}."""
+  raise PortStub("src/lib/onboarding/question-first.ts:walkQuestions")

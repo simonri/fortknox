@@ -1,4 +1,4 @@
-"""Hem's server reads (the data half of src/app/(dashboard)/page.tsx and hem-sections.tsx).
+"""Hem's server reads (the data half of src/app/(dashboard)/page.tsx, hem-sections.tsx and hem-first-thing-section.tsx).
 
 Accounted's page was a server component: it awaited what the greeting shell and the redirects need, then streamed the
 notice line, the setup checklist and the Att göra panes as three sections of their own. Here each is a read of its own,
@@ -8,6 +8,7 @@ so the web route draws the shell at once and fills each block as its answer land
   HemService.notices     the degraded-state notice line
   HemService.checklist   Kom igång's facts
   HemService.panes       the Att göra panes
+  HemService.first_thing what a new company's Hem opens on instead, for a person in the rollout
 
 What another module still has to port answers through `_until_ported`: a neutral value, and for the worklist None,
 which the web shows as counts it could not read, never as "Allt är klart" (removed with the stubs, wave 7).
@@ -15,7 +16,7 @@ which the web shows as counts it could not read, never as "Allt är klart" (remo
 
 import inspect
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.agent import hem_inputs as agent_inputs
 from api.agent import service as agent_service
 from api.common.dates import today_iso_stockholm
+from api.common.env_switches import is_company_questions_enabled
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.landing import is_cockpit_landing_role
@@ -36,6 +38,7 @@ from api.workspace.hem_reads import HemReads
 from api.workspace.repository import HemRepository
 
 log = create_logger("hem")
+question_log = create_logger("hem-question-first")
 
 type HemView = Literal["hem", "borja"]
 
@@ -247,6 +250,102 @@ class HemService:
       "nextDeadline": await self._repository.next_deadline(self._today) if view == "hem" else None,
     }
 
+  async def first_thing(self, *, ai_client_connected: bool) -> dict[str, Any]:
+    """Hem for a person in the first-thing rollout: a new company opens on one named first thing (`view` first_thing),
+    after the open questions when the company has the question list (questions). Every other case, and a person who
+    closed the block, is the usual Hem (hem). So is a read-only member, the demo company, a company with a deadline that
+    needs attention, and a company created before the day the block applies from (HEM_FIRST_THING_FROM). The company's
+    age, the closed block, the role and that day are checked before the worklist is read."""
+    usual: dict[str, Any] = {"view": "hem"}
+    session, company_id = self._session, self._company_id
+    if not await _until_ported(False, lambda: onboarding_inputs.is_hem_first_thing_enabled(self._user_id)):
+      return usual
+    membership = await self._repository.membership() or {}
+    created_at = membership.get("created_at")
+    # An older company gets the usual Hem before anything is read for the block.
+    if not onboarding_inputs.is_new_company(created_at, self._today):
+      return usual
+
+    ui_state = await self._repository.ui_state()
+    closed = bool(_of_company(ui_state, "first_thing_closed", company_id))
+
+    if is_company_questions_enabled(str(company_id)):
+      questions: list[dict[str, Any]] = []
+      try:
+        async with session.begin_nested():
+          asked = await agent_inputs.list_app_questions(session, company_id)
+        questions = onboarding_inputs.walk_questions(asked, _of_company(ui_state, "hem_questions_passed", company_id))
+      except Exception as error:
+        # A failed read falls through as if there were no questions.
+        question_log.warn("the open questions could not be read", {"companyId": str(company_id), "error": str(error)})
+      if questions:
+        return {"view": "questions", "questions": questions}
+
+    # The closed block hides the first thing, never a question filed after the person last went through them.
+    if closed:
+      return usual
+    # None of the first things is a read-only member's to do.
+    role = membership.get("role")
+    can_write = role is not None and role != "viewer"
+    if not can_write:
+      return usual
+    # The demo company a visitor tries the app in shows the usual Hem.
+    demo_company = membership["is_sandbox"] is True
+    if demo_company:
+      return usual
+    created_from = onboarding_inputs.hem_first_thing_created_from()
+    if created_from and not onboarding_inputs.created_on_or_after(created_at, created_from):
+      return usual
+
+    worklist = await _until_ported(None, lambda: agent_inputs.get_worklist_counts(session, company_id))
+    connections, connections_error = await self._reads.active_bank_connections()
+    transactions, transactions_error = await self._reads.transaction_count()
+    sie_imports, sie_imports_error = await self._reads.completed_sie_import_count()
+    # An answer given a moment ago: the block says it is being gone through and reads itself again.
+    since = self._now - timedelta(milliseconds=onboarding_inputs.ANSWER_PICKUP_WINDOW_MS)
+    reading_answers = await _until_ported(False, lambda: agent_inputs.has_answer_since(session, company_id, since))
+    # A failed read shows the usual Hem: guessing "nothing connected" would send a connected company to the bank step.
+    if worklist is None or connections_error or transactions_error or sie_imports_error:
+      return usual
+
+    transaction_count = transactions or 0
+    first_thing = onboarding_inputs.pick_first_thing(
+      in_rollout=True,
+      counts=worklist["counts"],
+      has_bank_feed=onboarding_inputs.has_bank_feed(active_bank_connections=len(connections or []), transaction_count=transaction_count),
+      has_imported_books=(sie_imports or 0) > 0,
+      has_transactions=transaction_count > 0,
+      company_created_at=created_at,
+      today=self._today,
+      closed=closed,
+      can_write=can_write,
+      demo_company=demo_company,
+      # The bank connection is an extension: without it the bank rows come in as a statement file.
+      bank_connect_offered=is_extension_enabled("enable-banking"),
+      created_from=created_from,
+    )
+    if not first_thing:
+      return usual
+
+    # The chat a hand-off opens gets a prompt that names no company, and a connection starts such a task in its own
+    # company: only the clients whose connection belongs to this company are offered here.
+    no_clients: list[str] = []
+    clients = (
+      await _until_ported(no_clients, lambda: onboarding_inputs.load_ai_clients_bound_to(session, self._user_id, company_id))
+      if ai_client_connected
+      else no_clients
+    )
+    return {
+      "view": "first_thing",
+      "kind": first_thing["kind"],
+      "lead": first_thing["lead"],
+      "after": first_thing["after"],
+      "clients": clients,
+      "inboxHref": worklist.get("inboxHref"),
+      "proposals": worklist["counts"].get("pending_operations") or 0,
+      "readingAnswers": reading_answers,
+    }
+
   async def _ledger_and_feed(self, setup_open: bool, has_active_connection: bool) -> tuple[bool, bool]:
     """(empty_ledger, no_bank_feed). "Empty ledger" only matters while the setup checklist is open. Once it is closed,
     an empty list on an empty ledger with no bank row on its way is not "all done". Each is read only in the state it
@@ -261,6 +360,12 @@ class HemService:
     transaction_count, count_error = await self._reads.transaction_count()
     has_feed = onboarding_inputs.has_bank_feed(active_bank_connections=0, transaction_count=transaction_count or 0)
     return False, count_error is None and not has_feed
+
+
+def _of_company(ui_state: Any, key: str, company_id: UUID) -> Any:
+  """`ui_state?.[key]?.[companyId]`."""
+  by_company = ui_state.get(key) if isinstance(ui_state, Mapping) else None
+  return by_company.get(str(company_id)) if isinstance(by_company, Mapping) else None
 
 
 def latest_sweep(candidates: list[Any]) -> dict[str, Any] | None:

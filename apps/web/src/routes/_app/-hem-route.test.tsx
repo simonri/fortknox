@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   attGora: vi.fn(),
   checklist: vi.fn(),
   notices: vi.fn(),
+  firstThing: vi.fn(),
 }));
 vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch: mocks.apiFetch }));
 vi.mock("@/lib/navigation/app-router", async (original) => ({
@@ -75,6 +76,27 @@ vi.mock("@/components/dashboard/HemNotices", () => ({
 vi.mock("@/components/dashboard/HemDone", () => ({
   HemDone: () => <div>done</div>,
 }));
+
+vi.mock("@/components/dashboard/HemFirstThing", () => ({
+  HemFirstThing: (props: Props) => {
+    mocks.firstThing(props);
+    return <div>first thing</div>;
+  },
+}));
+vi.mock("@/components/dashboard/HemQuestionFirst", async () => {
+  const { useState } = await import("react");
+  return {
+    // Keeps what it started with, as the walk does.
+    HemQuestionFirst: ({
+      questions,
+    }: {
+      questions: { question: string }[];
+    }) => {
+      const [first] = useState(questions[0]?.question);
+      return <div>{`walk ${first}`}</div>;
+    },
+  };
+});
 
 const SHELL = {
   redirect: null,
@@ -268,5 +290,87 @@ describe("Hem", () => {
     const latest = () => mocks.attGora.mock.lastCall?.[0].worklist;
     await waitFor(() => expect(latest()).not.toBe(before));
     expect(latest()).toEqual(before);
+  });
+
+  describe("for a person in the first-thing rollout", () => {
+    const rollout = (answer: unknown, over: Record<string, unknown> = {}) =>
+      serve({
+        "/hem": { ...SHELL, setupOpen: false, firstThingEnabled: true },
+        "/hem/first-thing": answer,
+        ...over,
+      });
+    const FIRST = {
+      view: "first_thing",
+      kind: "connect_bank",
+      lead: "books",
+      after: [],
+      clients: [],
+      inboxHref: "/inkorg",
+      proposals: 0,
+      readingAnswers: false,
+    };
+
+    it("a new company opens on its first thing under the notice line, without the panes", async () => {
+      rollout(FIRST);
+      const view = await open();
+      await view.findByText("first thing");
+      expect(view.getByText("notices")).toBeTruthy();
+      expect(view.queryByText("panes", { exact: false })).toBeNull();
+      expect(asked()).toContain("/hem/first-thing?ai_client_connected=true");
+      expect(asked().some((path) => path.startsWith("/hem/panes"))).toBe(false);
+      const { view: _view, ...facts } = FIRST;
+      expect(mocks.firstThing.mock.lastCall?.[0]).toEqual({
+        ...facts,
+        companyId: "company-1",
+        bankHref: "/import?mode=psd2",
+        bankFileHref: "/import?mode=bank",
+      });
+    });
+
+    it("everyone else in it gets the usual Hem", async () => {
+      rollout({ view: "hem" });
+      const view = await open();
+      await view.findByText("panes", { exact: false });
+      expect(view.queryByText("first thing")).toBeNull();
+    });
+
+    it("a person outside it asks for no first thing", async () => {
+      serve();
+      const view = await open();
+      await view.findByText("panes", { exact: false });
+      expect(asked().some((path) => path.includes("first-thing"))).toBe(false);
+    });
+
+    it("the views under Hem are never replaced", async () => {
+      mocks.query = "vy=borja";
+      rollout(FIRST);
+      const view = await open();
+      await view.findByText("panes", { exact: false });
+      expect(asked().some((path) => path.includes("first-thing"))).toBe(false);
+    });
+
+    it("a refresh keeps the walk; a new visit starts on the questions still open", async () => {
+      const walk = (question: string) => ({
+        view: "questions",
+        questions: [{ question_id: question, question }],
+      });
+      rollout(walk("one"));
+      const view = await open();
+      await view.findByText("walk one");
+      rollout(walk("two"));
+      const reads = asked().length;
+      await act(() => client.invalidateQueries({ queryKey: [PAGE_READ] }));
+      expect(asked().length).toBeGreaterThan(reads);
+      expect(view.getByText("walk one")).toBeTruthy();
+      const shared = client;
+      view.unmount();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(
+        shared
+          .getQueryCache()
+          .getAll()
+          .some((query) => String(query.queryKey[2]).includes("first-thing")),
+      ).toBe(false);
+    });
   });
 });
