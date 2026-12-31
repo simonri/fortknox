@@ -1,13 +1,14 @@
 """Company lookup services. Stubs for the parts other modules need before company_lookup is ported (PLAN 4.10)."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Any, Literal
-from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.invariants.org_number import org_number_key, registration_number_key
 from api.common.port_stub import PortStub
+from api.company_lookup.own_firm import offerable_search_hits as offerable_search_hits
+from api.company_lookup.own_firm import own_personal_number_hash as own_personal_number_hash
 
 # src/lib/company-lookup/types.ts COMPANY_SUGGEST_MAX (stub value copied verbatim): rows the picker shows.
 COMPANY_SUGGEST_MAX = 6
@@ -17,19 +18,6 @@ def to_company_suggestion(candidate: Any) -> dict[str, Any]:
   """src/lib/company-lookup/scb-suggestion.ts toCompanySuggestion: {orgNumber, name, city, legalEntityType, active},
   the SCB legal form code mapped to the TIC vocabulary (49 AB, 10 EF, 61 Ideell förening, ...) or None."""
   raise PortStub("src/lib/company-lookup/scb-suggestion.ts:toCompanySuggestion")
-
-
-async def own_personal_number_hash(session: AsyncSession, user_id: UUID) -> str | None:
-  """src/lib/company-lookup/own-firm.ts ownPersonalNumberHash: the hash of the personnummer the user's BankID identity
-  verified (bankid_identities, only once its email is verified), or None."""
-  raise PortStub("src/lib/company-lookup/own-firm.ts:ownPersonalNumberHash")
-
-
-def offerable_search_hits[T](rows: Sequence[T], describe: Callable[[T], tuple[str | None, str | None]], own_hash: str | None) -> list[T]:
-  """src/lib/company-lookup/own-firm.ts offerableSearchHits: the rows a name search may offer. A sole trader's firm
-  (its org number is the owner's personnummer) only when it is the caller's own; `describe` gives each row's
-  (orgNumber, legalForm)."""
-  raise PortStub("src/lib/company-lookup/own-firm.ts:offerableSearchHits")
 
 
 # src/lib/company-lookup/engagements.ts, ported ahead of company_lookup by tenancy.delta.01 (POST /select-company calls

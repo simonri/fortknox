@@ -171,6 +171,12 @@ class Settings(BaseSettings):
   # and the 32-byte hex AES-256-GCM key personnummer are encrypted with in bankid_identities.personal_number_enc.
   BANKID_ENABLED: str = ""
   BANKID_ENCRYPTION_KEY: str = ""
+  # TIC's Identity API (Accounted's TIC_IDENTITY_API_URL and TIC_IDENTITY_API_KEY). Empty url: https://id.tic.io/api/v1.
+  TIC_IDENTITY_API_URL: str = ""
+  TIC_IDENTITY_API_KEY: str = ""
+  # Signs the one-minute assertion a completed BankID login is exchanged for an Auth0 session with
+  # (api.company_lookup.tic.session_exchange). Empty: BankID login is refused outside development and testing.
+  BANKID_LOGIN_ASSERTION_SECRET: str = ""
   # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
   # authentication methods), as Auth0 requires for non-standard claims.
   AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"

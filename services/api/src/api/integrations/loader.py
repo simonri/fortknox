@@ -30,6 +30,7 @@ FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "shopify": "api.shopify.extension:shopify_extension",
   "skatteverket": "api.skatteverket.extension:skatteverket_extension",
   "stripe": "api.stripe_payments.extension:stripe_extension",
+  "tic": "api.company_lookup.tic.extension:tic_extension",
   "whatsapp-inbox": "api.whatsapp.extension:whatsapp_inbox_extension",
   "woocommerce": "api.woocommerce.extension:woocommerce_extension",
   "zettle": "api.zettle.extension:zettle_extension",
