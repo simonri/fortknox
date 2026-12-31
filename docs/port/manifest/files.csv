@@ -11519,7 +11519,7 @@ scripts/reconcile-reports.ts,script,script,1275,reports,reports.script.01,done,"
 scripts/repair-customer-personal-number-in-org-number.ts,script,script,147,parties,parties.script.01,done,services/api/src/api/cli/parties.py (api.cli parties repair-customer-personal-number-in-org-number [--apply] [--company]; the run is api.customers.org_number_repair); tests api/tests/parties/test_org_number_repair.py TestRepairCommand
 scripts/repair-result-appropriation.ts,script,script,279,closing,closing.script.01,done,services/api/src/api/closing/result_repair_sweep.py and `api.cli closing repair-result-appropriation` (services/api/src/api/cli/closing/__init__.py)
 scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking repair-stranded-categorized-transactions`, same flags) over api.transactions.stranded_repair; tests api/tests/banking/test_banking_scripts.py"
-scripts/scb/discover.ts,script,script,44,company_lookup,company_lookup.script.01,todo,
+scripts/scb/discover.ts,script,script,44,company_lookup,company_lookup.script.01,done,"services/api/src/api/cli/scb.py (`python -m api.cli scb discover [--org] [--env <file>]`); tests services/api/src/api/tests/company_lookup/test_scb_discover_script.py (0 original cases, 6 new)"
 scripts/self-host/__tests__/shell-syntax.test.ts,test,api,273,tooling,tooling.tests,replaced,
 scripts/self-host/acl-manifest.sql,script,script,67,tooling,,replaced,
 scripts/self-host/backup.sh,script,script,204,tooling,,replaced,

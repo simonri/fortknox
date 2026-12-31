@@ -116,3 +116,5 @@ stubs,web:apps/web/src/lib/company-lookup/fetch-company-lookup.ts,done,the port 
 stubs,web:apps/web/src/lib/company-lookup/types.ts,done,the port replaces the stub
 stubs,web:apps/web/src/lib/company-lookup/entity-type-map.ts,done,the whole file is ported
 chunks,company_lookup.api.03,done,
+files,scripts/scb/discover.ts,done,"services/api/src/api/cli/scb.py (`python -m api.cli scb discover [--org] [--env <file>]`); tests services/api/src/api/tests/company_lookup/test_scb_discover_script.py (0 original cases, 6 new)"
+chunks,company_lookup.script.01,done,
