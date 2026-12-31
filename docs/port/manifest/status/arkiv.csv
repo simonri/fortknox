@@ -239,3 +239,13 @@ tests,src/lib/arkiv/__tests__/refresh-coalescer.test.ts,done,ported early by ark
 chunks,arkiv.api.03,done,ported early by arkiv.web.01
 stubs,web:apps/web/src/components/arkiv/DefList.tsx,done,arkiv.web.01 part 1: the whole file
 stubs,web:apps/web/src/lib/arkiv/document-row.ts,done,arkiv.web.01 part 1: the web type of the ported GET /arkiv/documents row
+files,src/components/arkiv/DocumentDecision.tsx,done,apps/web/src/components/arkiv/DocumentDecision.tsx
+files,src/components/arkiv/DocumentRecord.tsx,done,apps/web/src/components/arkiv/DocumentRecord.tsx
+files,src/components/arkiv/QuestionCard.tsx,done,apps/web/src/components/arkiv/QuestionCard.tsx
+files,src/components/arkiv/UploadDrop.tsx,done,apps/web/src/components/arkiv/UploadDrop.tsx
+files,src/components/arkiv/useFieldLabel.ts,done,apps/web/src/components/arkiv/useFieldLabel.ts
+stubs,web:apps/web/src/components/arkiv/DocumentDecision.tsx,done,arkiv.web.01 part 2: the port
+stubs,web:apps/web/src/components/arkiv/DocumentRecord.tsx,done,arkiv.web.01 part 2: the port
+stubs,web:apps/web/src/components/arkiv/QuestionCard.tsx,done,arkiv.web.01 part 2: the port
+stubs,web:apps/web/src/components/arkiv/UploadDrop.tsx,done,arkiv.web.01 part 2: the port
+chunks,arkiv.web.01,done,

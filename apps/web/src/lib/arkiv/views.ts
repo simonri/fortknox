@@ -178,3 +178,76 @@ export interface HistoryEvent {
   document: { id: string; file_name: string } | null;
   detail: string | null;
 }
+
+export interface DocumentRecordView {
+  document_id: string;
+  file_name: string;
+  /** So the viewer picks <object> or <img> without a second round trip for it. */
+  mime_type: string | null;
+  title: string;
+  created_at: string;
+  page_count: number | null;
+  doc_type: string | null;
+  admission_state: string;
+  /** How far the reading got (phase 9f): history the lanes left for a question says so. */
+  read: {
+    state: "read" | "partial" | "unread" | "skipped";
+    lane: "live" | "history_tied" | "history_loose";
+  };
+  journal_entry: { id: string; voucher: string } | null;
+  /**
+   * Whether the record offers the delete (offersDocumentDelete): exactly where DELETE /api/documents/[id] would take it,
+   * by the same rule (documentDeleteRefusal) over the same pins (readDocumentDeletePins).
+   */
+  deletable: boolean;
+  classification: {
+    summary: string | null;
+    confidence: number | null;
+    decided_by: string;
+    signals: string[];
+    suggested_type?: string | null;
+  } | null;
+  /** The rows of a receipt or invoice as the Underlag reader saw them; empty for anything else. */
+  line_items: Array<{
+    description: string;
+    quantity: number | null;
+    unit_price: number | null;
+    line_total: number | null;
+    vat_rate: number | null;
+  }>;
+  record: {
+    extraction_id: string;
+    schema_type: string;
+    pass: string;
+    review_fields: string[];
+    fields: Array<{
+      field: string;
+      label: string;
+      value: unknown;
+      page: number | null;
+      quote: string | null;
+      confidence: number;
+      under_review: boolean;
+    }>;
+  } | null;
+  facts: Array<{
+    fact_id: string;
+    predicate: string;
+    label: string;
+    value_text: string;
+    valid_from: string | null;
+    sys_from: string;
+    source_kind: string;
+    superseded_by: boolean;
+  }>;
+  links: Array<{
+    link_id: string;
+    target_kind: string;
+    target_id: string;
+    basis: string;
+    method: string;
+    label: string | null;
+    href: string | null;
+  }>;
+  agreement: { id: string; title: string } | null;
+}

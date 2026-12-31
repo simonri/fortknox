@@ -2700,13 +2700,13 @@ src/components/arkiv/ArkivReview.tsx,component,web,125,arkiv,arkiv.web.01,done,a
 src/components/arkiv/ArkivSearch.tsx,component,web,221,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivSearch.tsx
 src/components/arkiv/ArkivTree.tsx,component,web,318,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/ArkivTree.tsx
 src/components/arkiv/DefList.tsx,component,web,55,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DefList.tsx
-src/components/arkiv/DocumentDecision.tsx,component,web,392,arkiv,arkiv.web.01,todo,
-src/components/arkiv/DocumentRecord.tsx,component,web,451,arkiv,arkiv.web.01,todo,
-src/components/arkiv/QuestionCard.tsx,component,web,359,arkiv,arkiv.web.01,todo,
-src/components/arkiv/UploadDrop.tsx,component,web,211,arkiv,arkiv.web.01,todo,
+src/components/arkiv/DocumentDecision.tsx,component,web,392,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DocumentDecision.tsx
+src/components/arkiv/DocumentRecord.tsx,component,web,451,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/DocumentRecord.tsx
+src/components/arkiv/QuestionCard.tsx,component,web,359,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/QuestionCard.tsx
+src/components/arkiv/UploadDrop.tsx,component,web,211,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/UploadDrop.tsx
 src/components/arkiv/__tests__/arkiv-layout.test.ts,test,web,25,arkiv,arkiv.web.01,done,cases 3/3: apps/web/src/components/arkiv/arkiv-layout.test.ts
 src/components/arkiv/palette.ts,component,web,10,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/palette.ts
-src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,todo,
+src/components/arkiv/useFieldLabel.ts,component,web,7,arkiv,arkiv.web.01,done,apps/web/src/components/arkiv/useFieldLabel.ts
 src/components/articles/ArticleForm.tsx,component,web,628,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +40/-35; apps/web/src/components/articles/ArticleForm.tsx (currencies from GET /currencies); at the pin: computeLineVat and roundOre
 src/components/auth/AuthFormError.tsx,component,web,35,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +4/-4; apps/web/src/components/auth/AuthFormError.tsx (p -> div; the heroicons set waits for web_shell.web.06, FOLLOWUPS)"
 src/components/auth/AuthPageSkeleton.tsx,component,web,16,auth,auth.web.01,done,"delta b0b481b9d..f55bc8614: +10/-10; apps/web/src/components/auth/AuthPageSkeleton.tsx keeps its frame: StandalonePage/StandaloneStack are web_shell's (web_shell.web.06, FOLLOWUPS), as for the auth pages of auth.delta.01"
@@ -7310,7 +7310,7 @@ src/lib/documents/extract/extract.ts,lib,api,103,documents,documents.api.02,done
 src/lib/documents/extract/fields.ts,lib,api,117,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/fields.py; parity: extract_normalize_amount/_date/_org_number/_value/extract_is_valid_org_number/extract_values_agree; normalize_org_number/is_valid_org_number removed, orgnr through api.common.invariants.org_number_key; parity extract_normalize_orgnr replaces the two removed fixtures; also web: apps/web/src/lib/documents/extract/fields.ts (normalizeDate, documents.api.06)"
 src/lib/documents/extract/locate.ts,lib,api,51,documents,documents.api.02,done,services/api/src/api/documents/extract/locate.py; parity: extract_locate_quote
 src/lib/documents/extract/merge.ts,lib,api,110,documents,documents.api.02,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/merge.py; parity: extract_merge; is_valid_org_number from api.common.invariants
-src/lib/documents/extract/schemas.ts,lib,api,522,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views; DUE_DATE_RULE (due_date_labels.py, ported early) and the oss tillhanda keyword"
+src/lib/documents/extract/schemas.ts,lib,api,522,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/schemas.py (SCHEMAS generated from the recorded TS value); parity: extract_schemas/extract_schema_views; DUE_DATE_RULE (due_date_labels.py, ported early) and the oss tillhanda keyword; also web: apps/web/src/lib/documents/extract/schemas.ts (fields, schemaForType, primaryFields; arkiv.web.01)"
 src/lib/documents/extract/store.ts,lib,api,252,documents,documents.api.02,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/extract/store.py (save_document_extraction in repository.py); parity: extract_audit_sample; the provider_unavailable prefix on a failure (PROVIDER_UNAVAILABLE added to read/types.py); test in TestExtractDocument
 src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
 src/lib/documents/html-markup.ts,lib,api,86,documents,documents.api.04,done,ported early by documents.delta.02 (read/text.ts imports it): services/api/src/api/documents/html_markup.py (ASCII case folding as a JS regex without u)
