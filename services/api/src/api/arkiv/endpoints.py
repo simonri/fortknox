@@ -368,7 +368,7 @@ def _document_row(
 
 @router.get("/arkiv/documents", summary="List the archive's documents", response_model=None)
 @with_route_context("arkiv.documents")
-async def list_documents(request: Request, ctx: RouteContext) -> Response:
+async def list_archive_documents(request: Request, ctx: RouteContext) -> Response:
   """The Arkiv table (`?q=&year=&limit=`): every admitted document with its type, counterparty, amount and what it is
   tied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive
   (`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page."""
@@ -494,7 +494,7 @@ def _link_view(link: Mapping[str, Any], party_name: Mapping[Any, str], agreement
 
 @router.get("/arkiv/documents/{id}", summary="A document's record", response_model=None)
 @with_route_context("arkiv.document")
-async def get_document(ctx: RouteContext, id: str) -> Response:
+async def get_archive_document(ctx: RouteContext, id: str) -> Response:
   """One document as a record page needs it: what it is, every extracted field with its page and quote, the facts it
   established (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE
   /documents/{id} would take it, by the same rule over the same pins."""

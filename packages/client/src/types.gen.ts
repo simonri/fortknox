@@ -2259,14 +2259,14 @@ export type GetAgreementResponses = {
   200: unknown;
 };
 
-export type ListDocuments2Data = {
+export type ListArchiveDocumentsData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/arkiv/documents";
 };
 
-export type ListDocuments2Responses = {
+export type ListArchiveDocumentsResponses = {
   /**
    * Successful Response
    */
@@ -2287,7 +2287,7 @@ export type DocumentFoldersResponses = {
   200: unknown;
 };
 
-export type GetDocument2Data = {
+export type GetArchiveDocumentData = {
   body?: never;
   path: {
     /**
@@ -2299,16 +2299,17 @@ export type GetDocument2Data = {
   url: "/arkiv/documents/{id}";
 };
 
-export type GetDocument2Errors = {
+export type GetArchiveDocumentErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type GetDocument2Error = GetDocument2Errors[keyof GetDocument2Errors];
+export type GetArchiveDocumentError =
+  GetArchiveDocumentErrors[keyof GetArchiveDocumentErrors];
 
-export type GetDocument2Responses = {
+export type GetArchiveDocumentResponses = {
   /**
    * Successful Response
    */

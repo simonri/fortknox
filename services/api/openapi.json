@@ -3433,7 +3433,7 @@
         ],
         "summary": "List the archive's documents",
         "description": "The Arkiv table (`?q=&year=&limit=`): every admitted document with its type, counterparty, amount and what it is\ntied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive\n(`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.",
-        "operationId": "list_documents",
+        "operationId": "list_archive_documents",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3483,7 +3483,7 @@
         ],
         "summary": "A document's record",
         "description": "One document as a record page needs it: what it is, every extracted field with its page and quote, the facts it\nestablished (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE\n/documents/{id} would take it, by the same rule over the same pins.",
-        "operationId": "get_document",
+        "operationId": "get_archive_document",
         "security": [
           {
             "HTTPBearer": []

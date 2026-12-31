@@ -338,6 +338,7 @@ import {
   getAnalyticsConsent,
   getAnpassa,
   getArchivedInvoicePdf,
+  getArchiveDocument,
   getArticle,
   getAsset,
   getAttestBatch,
@@ -390,7 +391,6 @@ import {
   getDimensionPnl,
   getDimensionPnlXlsx,
   getDocument,
-  getDocument2,
   getDossier,
   getEfDeclarationInputs,
   getEmployee,
@@ -573,6 +573,7 @@ import {
   listAccruals,
   listAgreements,
   listApiKeys,
+  listArchiveDocuments,
   listArticles,
   listAssets,
   listAttachments,
@@ -601,7 +602,6 @@ import {
   listDimensionRules,
   listDimensions,
   listDocuments,
-  listDocuments2,
   listEligibleInvoices,
   listEmployees,
   listEvents,
@@ -1578,6 +1578,8 @@ import type {
   GetAnpassaData,
   GetArchivedInvoicePdfData,
   GetArchivedInvoicePdfError,
+  GetArchiveDocumentData,
+  GetArchiveDocumentError,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -1648,8 +1650,6 @@ import type {
   GetDimensionCrossXlsxData,
   GetDimensionPnlData,
   GetDimensionPnlXlsxData,
-  GetDocument2Data,
-  GetDocument2Error,
   GetDocumentData,
   GetDocumentError,
   GetDossierData,
@@ -1916,6 +1916,7 @@ import type {
   ListAccrualsData,
   ListAgreementsData,
   ListApiKeysData,
+  ListArchiveDocumentsData,
   ListArticlesData,
   ListAssetsData,
   ListAttachmentsData,
@@ -1946,7 +1947,6 @@ import type {
   ListDigitalMailboxesData,
   ListDimensionRulesData,
   ListDimensionsData,
-  ListDocuments2Data,
   ListDocumentsData,
   ListEligibleInvoicesData,
   ListEmployeesData,
@@ -5789,8 +5789,9 @@ export const getAgreementOptions = (options: Options<GetAgreementData>) =>
     queryKey: getAgreementQueryKey(options),
   });
 
-export const listDocuments2QueryKey = (options?: Options<ListDocuments2Data>) =>
-  createQueryKey("listDocuments2", options);
+export const listArchiveDocumentsQueryKey = (
+  options?: Options<ListArchiveDocumentsData>,
+) => createQueryKey("listArchiveDocuments", options);
 
 /**
  * List the archive's documents
@@ -5799,15 +5800,17 @@ export const listDocuments2QueryKey = (options?: Options<ListDocuments2Data>) =>
  * tied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive
  * (`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.
  */
-export const listDocuments2Options = (options?: Options<ListDocuments2Data>) =>
+export const listArchiveDocumentsOptions = (
+  options?: Options<ListArchiveDocumentsData>,
+) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof listDocuments2QueryKey>
+    ReturnType<typeof listArchiveDocumentsQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listDocuments2({
+      const { data } = await listArchiveDocuments({
         ...options,
         ...queryKey[0],
         signal,
@@ -5815,7 +5818,7 @@ export const listDocuments2Options = (options?: Options<ListDocuments2Data>) =>
       });
       return data;
     },
-    queryKey: listDocuments2QueryKey(options),
+    queryKey: listArchiveDocumentsQueryKey(options),
   });
 
 export const documentFoldersQueryKey = (
@@ -5849,8 +5852,9 @@ export const documentFoldersOptions = (
     queryKey: documentFoldersQueryKey(options),
   });
 
-export const getDocument2QueryKey = (options: Options<GetDocument2Data>) =>
-  createQueryKey("getDocument2", options);
+export const getArchiveDocumentQueryKey = (
+  options: Options<GetArchiveDocumentData>,
+) => createQueryKey("getArchiveDocument", options);
 
 /**
  * A document's record
@@ -5859,15 +5863,17 @@ export const getDocument2QueryKey = (options: Options<GetDocument2Data>) =>
  * established (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE
  * /documents/{id} would take it, by the same rule over the same pins.
  */
-export const getDocument2Options = (options: Options<GetDocument2Data>) =>
+export const getArchiveDocumentOptions = (
+  options: Options<GetArchiveDocumentData>,
+) =>
   queryOptions<
     unknown,
-    GetDocument2Error,
+    GetArchiveDocumentError,
     unknown,
-    ReturnType<typeof getDocument2QueryKey>
+    ReturnType<typeof getArchiveDocumentQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getDocument2({
+      const { data } = await getArchiveDocument({
         ...options,
         ...queryKey[0],
         signal,
@@ -5875,7 +5881,7 @@ export const getDocument2Options = (options: Options<GetDocument2Data>) =>
       });
       return data;
     },
-    queryKey: getDocument2QueryKey(options),
+    queryKey: getArchiveDocumentQueryKey(options),
   });
 
 export const listFactsQueryKey = (options?: Options<ListFactsData>) =>

@@ -850,6 +850,9 @@ import type {
   GetArchivedInvoicePdfData,
   GetArchivedInvoicePdfErrors,
   GetArchivedInvoicePdfResponses,
+  GetArchiveDocumentData,
+  GetArchiveDocumentErrors,
+  GetArchiveDocumentResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -971,9 +974,6 @@ import type {
   GetDimensionPnlResponses,
   GetDimensionPnlXlsxData,
   GetDimensionPnlXlsxResponses,
-  GetDocument2Data,
-  GetDocument2Errors,
-  GetDocument2Responses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
@@ -1420,6 +1420,8 @@ import type {
   ListAgreementsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
+  ListArchiveDocumentsData,
+  ListArchiveDocumentsResponses,
   ListArticlesData,
   ListArticlesResponses,
   ListAssetsData,
@@ -1477,8 +1479,6 @@ import type {
   ListDimensionRulesResponses,
   ListDimensionsData,
   ListDimensionsResponses,
-  ListDocuments2Data,
-  ListDocuments2Responses,
   ListDocumentsData,
   ListDocumentsResponses,
   ListEligibleInvoicesData,
@@ -4635,11 +4635,11 @@ export const getAgreement = <ThrowOnError extends boolean = false>(
  * tied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive
  * (`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.
  */
-export const listDocuments2 = <ThrowOnError extends boolean = false>(
-  options?: Options<ListDocuments2Data, ThrowOnError>,
-): RequestResult<ListDocuments2Responses, unknown, ThrowOnError> =>
+export const listArchiveDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<ListArchiveDocumentsData, ThrowOnError>,
+): RequestResult<ListArchiveDocumentsResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<
-    ListDocuments2Responses,
+    ListArchiveDocumentsResponses,
     unknown,
     ThrowOnError
   >({
@@ -4674,12 +4674,16 @@ export const documentFolders = <ThrowOnError extends boolean = false>(
  * established (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE
  * /documents/{id} would take it, by the same rule over the same pins.
  */
-export const getDocument2 = <ThrowOnError extends boolean = false>(
-  options: Options<GetDocument2Data, ThrowOnError>,
-): RequestResult<GetDocument2Responses, GetDocument2Errors, ThrowOnError> =>
+export const getArchiveDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetArchiveDocumentData, ThrowOnError>,
+): RequestResult<
+  GetArchiveDocumentResponses,
+  GetArchiveDocumentErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
-    GetDocument2Responses,
-    GetDocument2Errors,
+    GetArchiveDocumentResponses,
+    GetArchiveDocumentErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
