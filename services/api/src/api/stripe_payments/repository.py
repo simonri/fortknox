@@ -41,7 +41,6 @@ class StripeRepository:
     await attempt(self.session, statement.values(status="error", error_message="Superseded by new connection attempt", oauth_state=None))
 
   async def create_pending(self, *, user_id: str, oauth_state: UUID, livemode: bool, return_origin: str) -> DbResult:
-    table = StripeConnection.__table__
     values = {
       "company_id": self.company_id,
       "user_id": UUID(user_id),
@@ -50,7 +49,7 @@ class StripeRepository:
       "livemode": livemode,
       "return_origin": return_origin,
     }
-    return await attempt(self.session, insert(table).values(values).returning(table.c.id))
+    return await attempt(self.session, insert(StripeConnection.__table__).values(values).returning(StripeConnection.__table__.c.id))
 
   async def invoice_payment_link(self, invoice_id: str) -> DbResult:
     c = Invoice.__table__.c
