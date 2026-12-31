@@ -37,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-TODAY = datetime.now(UTC).date()
+TODAY = date.fromisoformat(dates.today_iso_stockholm())
 
 
 @dataclass
@@ -62,11 +62,11 @@ class World:
 @pytest_asyncio.fixture
 async def company(session: AsyncSession, user: User) -> UUID:
   """The test user's active company (an enskild firma, as the TS settings mock said), with the accounts the cases
-  book on and open 2025 and 2026 fiscal periods."""
+  book on and open fiscal periods for 2025, 2026 and the current year."""
   company_id = await make_company(session, user, entity_type="enskild_firma")
   await insert_accounts(session, company_id, user.id, "1510", "1513", "1920", "1930", "1931", "1935", "2611", "3001", "3740", "3960", "7960")
-  await insert_fiscal_period(session, user.id, company_id)
-  await insert_fiscal_period(session, user.id, company_id, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+  for year in sorted({2025, 2026, TODAY.year}):
+    await insert_fiscal_period(session, user.id, company_id, period_start=date(year, 1, 1), period_end=date(year, 12, 31), name=str(year))
   return company_id
 
 
