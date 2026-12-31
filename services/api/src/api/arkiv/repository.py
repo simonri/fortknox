@@ -9,7 +9,7 @@ slices them the way the TS had to for its GET urls. PostgREST's ilike reads `*` 
 
 import json
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -463,6 +463,23 @@ async def live_facts(session: AsyncSession, company_id: UUID | str, subject_kind
   )
 
 
+async def fact_history(session: AsyncSession, company_id: UUID | str, subject_kind: str, subject_id: str, predicate: str | None) -> Fetched:
+  """Every reading of the subject, newest belief first."""
+  return await fetch(
+    session,
+    f"""
+      SELECT {FACT_COLUMNS} FROM company_facts
+      WHERE company_id = :c AND subject_kind = :kind AND subject_id = {_ID} AND (CAST(:predicate AS text) IS NULL OR predicate = :predicate)
+      ORDER BY company_facts.sys_from DESC LIMIT 200
+    """,
+    {"c": str(company_id), "kind": subject_kind, "id": subject_id, "predicate": predicate},
+  )
+
+
+async def subject_of_company(session: AsyncSession, company_id: UUID | str, table: Literal["agreements", "parties"], subject_id: str) -> Fetched:
+  return await fetch(session, f"SELECT id FROM {table} WHERE id = {_ID} AND company_id = :c", {"id": subject_id, "c": str(company_id)})
+
+
 async def fact_rank(session: AsyncSession, company_id: UUID, fact_id: str) -> Fetched:
   return await fetch(session, f"SELECT id, rank FROM company_facts WHERE id = {_ID} AND company_id = :c", {"id": fact_id, "c": company_id})
 
@@ -758,7 +775,163 @@ async def history_documents(session: AsyncSession, ids: Sequence[str]) -> list[d
   return await _history(session, "SELECT id, file_name, mime_type FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[]))", {"ids": list(ids)[:1000]})
 
 
+# ── the company's own facts (facts/derive-company.ts) ──────────────────────────────────────────────────────────
+
+
+async def result_lines_since(session: AsyncSession, company_id: UUID | str, since: str) -> Fetched:
+  """Posted and reversed lines (a storno cancels its original only when both are summed) on the result accounts the facts read."""
+  return await fetch(
+    session,
+    """
+      SELECT l.account_number, je.entry_date::text, coalesce(l.debit_amount, 0) AS debit, coalesce(l.credit_amount, 0) AS credit
+      FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+      WHERE je.company_id = :c AND je.status IN ('posted', 'reversed') AND je.entry_date >= CAST(CAST(:since AS text) AS date)
+        AND ((l.account_number >= '3000' AND l.account_number <= '3799') OR (l.account_number >= '4000' AND l.account_number <= '7999'))
+      ORDER BY l.id
+    """,
+    {"c": str(company_id), "since": since},
+  )
+
+
+async def loan_accounts(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  """Every loan account ever posted on."""
+  return await fetch(
+    session,
+    """
+      SELECT DISTINCT l.account_number FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+      WHERE je.company_id = :c AND je.status IN ('posted', 'reversed')
+        AND ((l.account_number >= '2310' AND l.account_number <= '2399') OR (l.account_number >= '2840' AND l.account_number <= '2849'))
+      ORDER BY l.account_number
+    """,
+    {"c": str(company_id)},
+  )
+
+
+async def active_employee_count(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT count(*) AS count FROM employees WHERE company_id = :c AND is_active = true", {"c": str(company_id)})
+
+
+async def accounting_settings(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT accounting_method, fiscal_year_start_month FROM company_settings WHERE company_id = :c", {"c": str(company_id)})
+
+
+async def registry_snapshot(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT tic_snapshot FROM companies WHERE id = :c", {"c": str(company_id)})
+
+
+async def active_banks(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      SELECT bank_name, (to_json(created_at AT TIME ZONE 'UTC') #>> '{}') || '+00:00' AS created_at FROM bank_connections
+      WHERE company_id = :c AND status = 'active' AND superseded_by IS NULL LIMIT 20
+    """,
+    {"c": str(company_id)},
+  )
+
+
 # ── the graph and the meter ─────────────────────────────────────────────────────────────────────────────────────
+
+
+# What the company graph is drawn from (graph/build.ts buildCompanyGraph), one read per source, in the order the TS made
+# them. Every read is capped; numeric columns come back as Decimals, dates and timestamps as text.
+GRAPH_LINE_CAP = 20000
+GRAPH_TRANSACTION_CAP = 5000
+GRAPH_DOCUMENT_CAP = 5000
+_DAY = "CAST(CAST(:{} AS text) AS date)"
+_FROM, _TODAY, _HORIZON = _DAY.format("from"), _DAY.format("today"), _DAY.format("horizon")
+_GRAPH_READS: dict[str, str] = {
+  "company": "SELECT name FROM companies WHERE id = :c",
+  "accounts": "SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = :c ORDER BY id LIMIT 3000",
+  # A reversed original stays in the ledger and its storno cancels it; the reports sum both, so must the graph.
+  "lines": f"""
+    SELECT l.account_number, l.debit_amount, l.credit_amount, l.journal_entry_id, je.entry_date::text, je.source_type, je.source_id
+    FROM journal_entry_lines l JOIN journal_entries je ON je.id = l.journal_entry_id
+    WHERE je.company_id = :c AND je.status IN ('posted', 'reversed') AND je.entry_date >= {_FROM}
+    ORDER BY l.id LIMIT {GRAPH_LINE_CAP}
+  """,
+  "parties": "SELECT id, display_name, kind FROM parties WHERE company_id = :c ORDER BY id LIMIT 2000",
+  "customers": "SELECT id, party_id FROM customers WHERE company_id = :c AND party_id IS NOT NULL ORDER BY id LIMIT 2000",
+  "suppliers": "SELECT id, party_id FROM suppliers WHERE company_id = :c AND party_id IS NOT NULL ORDER BY id LIMIT 2000",
+  "invoices": f"SELECT id, customer_id FROM invoices WHERE company_id = :c AND customer_id IS NOT NULL ORDER BY id LIMIT {GRAPH_DOCUMENT_CAP}",
+  "supplier_invoices": f"""
+    SELECT id, supplier_id, registration_journal_entry_id, payment_journal_entry_id FROM supplier_invoices
+    WHERE company_id = :c ORDER BY id LIMIT {GRAPH_DOCUMENT_CAP}
+  """,
+  "agreements": """
+    SELECT id, title, kind, status, ends_on::text, amount, period, principal, counterparty_party_id, counterparty_name, source_document_id
+    FROM agreements WHERE company_id = :c LIMIT 1000
+  """,
+  "obligations": f"""
+    SELECT id, agreement_id, kind, due_on::text, amount, status, transaction_id, direction FROM agreement_obligations
+    WHERE company_id = :c AND due_on >= {_FROM} AND due_on <= {_HORIZON} ORDER BY id LIMIT 3000
+  """,
+  "transactions": "SELECT id, journal_entry_id FROM transactions WHERE company_id = :c AND id = ANY(CAST(:matched AS uuid[]))",
+  # Counterparties known from the bank side: the alias a person or the resolver tied to a party, and every booked
+  # transaction of the period, so a loan paid straight from the account has a party too.
+  "aliases": "SELECT alias_key, party_id FROM counterparty_aliases WHERE company_id = :c AND party_id IS NOT NULL ORDER BY id LIMIT 5000",
+  "booked_transactions": f"""
+    SELECT id, journal_entry_id, original_description, description, merchant_name, date::text FROM transactions
+    WHERE company_id = :c AND journal_entry_id IS NOT NULL AND date >= {_FROM} ORDER BY id LIMIT {GRAPH_TRANSACTION_CAP}
+  """,
+  "facts": """
+    SELECT id, predicate, value_text, valid_from::text, source_document_id, sources FROM company_facts
+    WHERE company_id = :c AND subject_kind = 'company' AND subject_id = :c AND status = 'confirmed' AND sys_to IS NULL AND rank <> 'deprecated'
+    LIMIT 200
+  """,
+  "documents": f"""
+    SELECT id, file_name, doc_type, (to_json(created_at AT TIME ZONE 'UTC') #>> '{{}}') || '+00:00' AS created_at, journal_entry_id FROM document_attachments
+    WHERE company_id = :c AND admission_state = 'admitted' AND {NOT_STRUCTURED_MIME_SQL}
+    ORDER BY document_attachments.created_at DESC, id DESC LIMIT {GRAPH_DOCUMENT_CAP}
+  """,
+  "document_links": """
+    SELECT document_id, target_kind, party_id, agreement_id, asset_id FROM document_links
+    WHERE company_id = :c AND retired_at IS NULL ORDER BY id LIMIT 2000
+  """,
+  "employees": "SELECT id, first_name, last_name, employment_type, employment_end::text FROM employees WHERE company_id = :c LIMIT 500",
+  "run_employees": "SELECT salary_run_id, employee_id, gross_salary FROM salary_run_employees WHERE company_id = :c ORDER BY id LIMIT 5000",
+  # Open deadlines only, the rule of lib/deadlines/open.ts written out here (this block does not depend on the deadlines
+  # block): the stored status survives a tick-off and a dismissal, so it cannot say what is open.
+  "deadlines": f"""
+    SELECT id, title, due_date::text, deadline_type, tax_deadline_type, status FROM deadlines
+    WHERE company_id = :c AND is_completed = false AND dismissed_at IS NULL AND due_date >= {_TODAY} AND due_date <= {_HORIZON}
+      AND status IN ('upcoming', 'action_needed', 'in_progress', 'overdue')
+    LIMIT 100
+  """,
+  "expected": "SELECT id, detail FROM arkiv_findings WHERE company_id = :c AND kind = 'document_expected' AND status = 'open' LIMIT 50",
+}
+
+
+async def graph_rows(session: AsyncSession, company_id: UUID | str, *, from_: str, today: str, horizon: str) -> dict[str, list[dict[str, Any]]]:
+  """Every row the graph of [from_, horizon] is drawn from, per source; a read that fails raises, so no half company is drawn."""
+  rows: dict[str, list[dict[str, Any]]] = {}
+  days = {"from": from_, "today": today, "horizon": horizon}
+  for source, sql in _GRAPH_READS.items():
+    params: dict[str, Any] = {"c": str(company_id), **{name: day for name, day in days.items() if f":{name} " in sql}}
+    if source == "transactions":
+      params["matched"] = list(dict.fromkeys(str(o["transaction_id"]) for o in rows["obligations"] if o["transaction_id"]))
+    found = await fetch(session, sql, params)
+    if found.error is not None:
+      raise db_error(found.error, "graph read failed")
+    rows[source] = found.rows
+  return rows
+
+
+async def graph_snapshot(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "SELECT graph, computed_at, stale FROM arkiv_graph_snapshots WHERE company_id = :c", {"c": str(company_id)})
+
+
+async def save_graph_snapshot(session: AsyncSession, company_id: UUID | str, graph: Mapping[str, Any]) -> Fetched:
+  return await fetch(
+    session,
+    """
+      INSERT INTO arkiv_graph_snapshots (company_id, graph, node_count, link_count, computed_at, stale)
+      VALUES (:c, CAST(:graph AS jsonb), :nodes, :links, CAST(CAST(:computed_at AS text) AS timestamptz), false)
+      ON CONFLICT (company_id) DO UPDATE SET graph = EXCLUDED.graph, node_count = EXCLUDED.node_count, link_count = EXCLUDED.link_count,
+        computed_at = EXCLUDED.computed_at, stale = false
+    """,
+    {"c": str(company_id), "graph": json.dumps(graph), "nodes": len(graph["nodes"]), "links": len(graph["links"]), "computed_at": graph["computed_at"]},
+  )
 
 
 async def mark_graph_stale(session: AsyncSession, company_id: UUID | str) -> Fetched:

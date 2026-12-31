@@ -1,8 +1,8 @@
 """Arkiv services: what the other modules and the routes call. What is still a stub waits for
 arkiv.api.02 (PLAN 4.10). api.arkiv.ask is imported on its own: it reads documents, whose reader counts its pages here."""
 
-from collections.abc import Callable, Sequence
-from typing import Any, NotRequired, TypedDict
+from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,8 +18,11 @@ from api.arkiv.agreements.store import (
 )
 from api.arkiv.documents.title import document_date, document_title, underlag_payload
 from api.arkiv.events import capture_arkiv_event
+from api.arkiv.facts.derive_company import derive_company_facts
+from api.arkiv.facts.store import record_facts_for_document
 from api.arkiv.flag import arkiv_brain_rollout, arkiv_section_rollout, is_arkiv_brain_enabled, is_arkiv_section_enabled
 from api.arkiv.graph.snapshot import mark_company_graph_stale
+from api.arkiv.predicates import FIELD_PREDICATES, FieldPredicate, has_fact_predicates
 from api.arkiv.usage import record_arkiv_usage
 from api.common.port_stub import PortStub
 
@@ -55,19 +58,7 @@ __all__ = [
 ]
 
 
-def has_fact_predicates(schema_type: str | None) -> bool:
-  """src/lib/arkiv/facts/predicates.ts hasFactPredicates: whether an extraction schema's fields record facts. Stub
-  (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/arkiv/facts/predicates.ts:hasFactPredicates")
-
-
 # What the two arkiv crons (api.arkiv.jobs) call; arkiv.api.02 ports them.
-
-
-async def derive_company_facts(session: AsyncSession, company_id: str, today: str, account_name: Callable[[str], str | None]) -> dict[str, int]:
-  """src/lib/arkiv/facts/derive-company.ts deriveCompanyFacts: the company's facts from the ledger, the registers and the
-  Bolagsverket snapshot, as `{recorded, retired}`. Stub, arkiv.api.02's."""
-  raise PortStub("src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts")
 
 
 async def lint_companies(session: AsyncSession, company_ids: Sequence[str], today: str) -> dict[str, dict[str, Any]]:
@@ -85,215 +76,11 @@ async def refresh_stale_graphs(session: AsyncSession, company_ids: Sequence[str]
 # What documents.api.02's extraction (src/lib/documents/extract/) needs of arkiv (stubs/documents.csv).
 
 
-class FieldPredicate(TypedDict):
-  """src/lib/arkiv/facts/predicates.ts FieldPredicate: which settled field of an extraction schema feeds which
-  predicate, and which fields date the start and end of its validity."""
-
-  field: str
-  predicate: str
-  validFromField: NotRequired[str]
-  validToField: NotRequired[str]
-
-
-FIELD_PREDICATES: dict[str, list[FieldPredicate]] = {
-  "registration.bolagsverket": [
-    {"field": "company_name", "predicate": "legal_name"},
-    {"field": "org_number", "predicate": "org_number"},
-    {"field": "registered_office", "predicate": "registered_office"},
-    {"field": "postal_address", "predicate": "postal_address"},
-    {"field": "registration_date", "predicate": "registration_date"},
-    {"field": "share_capital", "predicate": "share_capital"},
-    {"field": "share_count", "predicate": "share_count"},
-    {"field": "board_members", "predicate": "board"},
-    {"field": "signatories_rule", "predicate": "signatories_rule"},
-    {"field": "auditor", "predicate": "auditor"},
-    {"field": "fiscal_year", "predicate": "fiscal_year"},
-    {"field": "business_description", "predicate": "business_description"},
-  ],
-  "decision.skatteverket": [
-    {"field": "f_skatt", "predicate": "f_skatt", "validFromField": "f_skatt_from"},
-    {"field": "vat_registered", "predicate": "vat_registered", "validFromField": "vat_from"},
-    {"field": "vat_period", "predicate": "vat_period"},
-    {"field": "vat_method", "predicate": "vat_method"},
-    {"field": "employer_registered", "predicate": "employer_registered", "validFromField": "employer_from"},
-  ],
-  "agreement.rental": [
-    {"field": "landlord_name", "predicate": "counterparty_name"},
-    {"field": "landlord_org_number", "predicate": "counterparty_org_number"},
-    {"field": "premises_address", "predicate": "premises_address"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "notice_months", "predicate": "notice_months"},
-    {"field": "renewal_terms", "predicate": "renewal_terms"},
-    {"field": "deposit_amount", "predicate": "deposit_amount"},
-    {"field": "index_clause", "predicate": "index_clause"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "monthly_rent", "predicate": "amount"},
-    {"field": "rent_currency", "predicate": "currency"},
-  ],
-  "agreement.lease": [
-    {"field": "lessor_name", "predicate": "counterparty_name"},
-    {"field": "lessor_org_number", "predicate": "counterparty_org_number"},
-    {"field": "object_description", "predicate": "object_description"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "term_months", "predicate": "term_months"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "residual_value", "predicate": "residual_value"},
-    {"field": "first_payment", "predicate": "first_payment"},
-    {"field": "interest_rate", "predicate": "interest_rate"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "monthly_fee", "predicate": "amount"},
-  ],
-  "agreement.loan": [
-    {"field": "lender_name", "predicate": "counterparty_name"},
-    {"field": "lender_org_number", "predicate": "counterparty_org_number"},
-    {"field": "principal", "predicate": "principal"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "interest_rate", "predicate": "interest_rate"},
-    {"field": "interest_terms", "predicate": "interest_terms"},
-    {"field": "term_months", "predicate": "term_months"},
-    {"field": "amortisation_free_months", "predicate": "amortisation_free_months"},
-    {"field": "instalment_frequency", "predicate": "instalment_frequency"},
-    {"field": "security", "predicate": "security"},
-    {"field": "conversion_terms", "predicate": "conversion_terms"},
-    {"field": "loan_number", "predicate": "loan_number"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "disbursed_on", "predicate": "starts_on"},
-    {"field": "maturity_on", "predicate": "ends_on"},
-    {"field": "instalment_amount", "predicate": "amount"},
-  ],
-  "agreement.subscription": [
-    {"field": "provider_name", "predicate": "counterparty_name"},
-    {"field": "provider_org_number", "predicate": "counterparty_org_number"},
-    {"field": "service_description", "predicate": "service_description"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "fee_period", "predicate": "fee_period"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "notice_period", "predicate": "notice_period"},
-    {"field": "auto_renewal", "predicate": "auto_renewal"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "fee_amount", "predicate": "amount"},
-  ],
-  "agreement.insurance": [
-    {"field": "insurer_name", "predicate": "counterparty_name"},
-    {"field": "insurer_org_number", "predicate": "counterparty_org_number"},
-    {"field": "policy_number", "predicate": "policy_number"},
-    {"field": "cover_description", "predicate": "cover_description"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "deductible_amount", "predicate": "deductible_amount"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "notice_months", "predicate": "notice_months"},
-    {"field": "auto_renewal", "predicate": "auto_renewal"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "premium_amount", "predicate": "amount"},
-    {"field": "premium_period", "predicate": "fee_period"},
-  ],
-  "agreement.employment": [
-    {"field": "employee_name", "predicate": "employee_name"},
-    {"field": "role_title", "predicate": "role_title"},
-    {"field": "employment_form", "predicate": "employment_form"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "hours_per_week", "predicate": "hours_per_week"},
-    {"field": "vacation_days", "predicate": "vacation_days"},
-    {"field": "notice_months", "predicate": "notice_months"},
-    {"field": "collective_agreement", "predicate": "collective_agreement"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "monthly_salary", "predicate": "amount"},
-  ],
-  "agreement.shareholder": [
-    {"field": "parties_summary", "predicate": "parties_summary"},
-    {"field": "transfer_restrictions", "predicate": "transfer_restrictions"},
-    {"field": "drag_along", "predicate": "drag_along"},
-    {"field": "tag_along", "predicate": "tag_along"},
-    {"field": "board_composition", "predicate": "board_composition"},
-    {"field": "reserved_matters", "predicate": "reserved_matters"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "effective_on", "predicate": "starts_on"},
-  ],
-  "agreement.investment": [
-    {"field": "investor_name", "predicate": "counterparty_name"},
-    {"field": "investor_org_number", "predicate": "counterparty_org_number"},
-    {"field": "investment_amount", "predicate": "investment_amount"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "price_per_share", "predicate": "price_per_share"},
-    {"field": "pre_money_valuation", "predicate": "pre_money_valuation"},
-    {"field": "closing_on", "predicate": "closing_on"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "share_count", "predicate": "shares_subscribed"},
-  ],
-  "agreement.customer": [
-    {"field": "customer_name", "predicate": "counterparty_name"},
-    {"field": "customer_org_number", "predicate": "counterparty_org_number"},
-    {"field": "service_description", "predicate": "service_description"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "fee_period", "predicate": "fee_period"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "notice_months", "predicate": "notice_months"},
-    {"field": "signed_on", "predicate": "signed_on"},
-    {"field": "fee_amount", "predicate": "amount"},
-  ],
-  "agreement.other": [
-    {"field": "counterparty_name", "predicate": "counterparty_name"},
-    {"field": "counterparty_org_number", "predicate": "counterparty_org_number"},
-    {"field": "subject", "predicate": "subject"},
-    {"field": "amount", "predicate": "amount"},
-    {"field": "currency", "predicate": "currency"},
-    {"field": "starts_on", "predicate": "starts_on"},
-    {"field": "ends_on", "predicate": "ends_on"},
-    {"field": "notice_months", "predicate": "notice_months"},
-    {"field": "signed_on", "predicate": "signed_on"},
-  ],
-  "minutes.board": [
-    {"field": "decisions", "predicate": "minutes_decisions", "validFromField": "meeting_date"},
-  ],
-  "minutes.agm": [
-    {"field": "decisions", "predicate": "minutes_decisions", "validFromField": "meeting_date"},
-    {"field": "dividend_amount", "predicate": "dividend_decided", "validFromField": "meeting_date"},
-    {"field": "board_elected", "predicate": "board_elected", "validFromField": "meeting_date"},
-    {"field": "auditor_elected", "predicate": "auditor_elected", "validFromField": "meeting_date"},
-  ],
-  "share_subscription_list": [
-    {"field": "price_per_share", "predicate": "share_issue_price", "validFromField": "decision_date"},
-  ],
-  "annual_report": [
-    {"field": "revenue", "predicate": "annual_revenue", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-    {"field": "net_result", "predicate": "annual_net_result", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-    {"field": "total_assets", "predicate": "annual_total_assets", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-    {"field": "equity", "predicate": "annual_equity", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-    {"field": "employees_average", "predicate": "employees_average", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-    {"field": "auditor_report", "predicate": "auditor_report", "validFromField": "fiscal_year_start", "validToField": "fiscal_year_end"},
-  ],
-  "filing.bolagsverket": [
-    {"field": "changes_summary", "predicate": "bolagsverket_filing", "validFromField": "filed_on"},
-  ],
-}
-"""src/lib/arkiv/facts/predicates.ts FIELD_PREDICATES, as a value stub (RULINGS 1): extract/eager.ts reads the fact
-fields of a company's own documents on arrival. Pinned to the TS by tests/parity/documents (field_predicates); arkiv
-replaces it with its port of predicates.ts."""
-
-
 def audit_one_in(level: int | None) -> int:
   """src/lib/arkiv/lint/autonomy.ts auditOneIn: one settled record in this many goes to a person at the company's
   earned autonomy level for a document type (20 at level 0 and for an unknown level). Stub (PLAN 4.10), needed by
   documents.api.02."""
   raise PortStub("src/lib/arkiv/lint/autonomy.ts:auditOneIn")
-
-
-# What documents.api.03's pipeline queue and reader (src/lib/documents/jobs, read/) need of arkiv (stubs/documents.csv).
-
-
-async def record_facts_for_document(session: AsyncSession, document_id: str) -> dict[str, Any]:
-  """src/lib/arkiv/facts/store.ts recordFactsForDocument: the settled fields of the document's current record as facts
-  about the company or its agreement. `{status: 'recorded', facts, subjectKind}`, `{status: 'skipped', reason}` or
-  `{status: 'error', reason}`. Stub (PLAN 4.10), needed by documents.api.03."""
-  raise PortStub("src/lib/arkiv/facts/store.ts:recordFactsForDocument")
 
 
 def settings_mismatches(facts: list[Any], settings: Any) -> list[Any]:
