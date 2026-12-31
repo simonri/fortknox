@@ -114,3 +114,8 @@ files,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests
 tests,tests/pg/self-billing-invoice.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_self_billing_invoice.py; cases 4/4
 tests,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_trial_suppression_byra.py; cases 6/6
 chunks,billing.tests.01,done,
+files,tests/pg/building-tax-plan.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_building_tax_plan.py; cases 5/5
+files,tests/pg/rls-initplan-hot-tables.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_rls_initplan_hot_tables.py; cases 6/7 (the initplan form of the 30 policies is dropped: Fortknox has no RLS, PLAN 4.1 step 4, asserted by test_db_baseline.py); the notice_dismissals write half waits for POST /notices/dismiss (agent.api.01, needs_stub)"
+tests,tests/pg/building-tax-plan.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_building_tax_plan.py; cases 5/5
+tests,tests/pg/rls-initplan-hot-tables.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_rls_initplan_hot_tables.py; cases 6/7 (the initplan form of the 30 policies is dropped: Fortknox has no RLS, PLAN 4.1 step 4, asserted by test_db_baseline.py); the notice_dismissals write half waits for POST /notices/dismiss (agent.api.01, needs_stub)"
+chunks,billing.tests.02,done,
