@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.audit.processing_history import AppendEventInput
 from api.models.user import User
+from api.settings import settings
 from api.supplier_invoices import inbox_sweep, provider_retry, route_from_arkiv, upload_and_extract
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.inbox_provisioning import (
@@ -64,7 +65,7 @@ class TestRunInboxSweep:
   @pytest.fixture(autouse=True)
   def errors(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
     """What the sweep logged as an error; no company sees the Dokument section unless a case says so."""
-    monkeypatch.delenv("ARKIV_COMPANY_IDS", raising=False)
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", "")
     logged: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(inbox_sweep.log, "error", lambda event, **fields: logged.append((event, fields)))
     return logged
@@ -120,7 +121,7 @@ class TestRunInboxSweep:
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     hidden = await make_company(session, user, name="Dold AB", active=False)
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", str(company))
     routed = [await insert_inbox_item(session, hidden, user.id, routed_to_arkiv_at=datetime.now(UTC), routed_doc_type="agreement") for _ in range(3)]
     stale = await agreement_item(session, company, user)
     assert await run_inbox_sweep(session) == {"flipped": 0, "routed": 1, "requeued": 3, "reread": NO_REREAD}
@@ -165,7 +166,7 @@ class TestRunInboxSweep:
   async def test_never_throws_a_failed_requeue_still_lets_the_routing_run(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", str(company))
 
     async def boom(_: AsyncSession) -> int:
       raise RuntimeError("boom")

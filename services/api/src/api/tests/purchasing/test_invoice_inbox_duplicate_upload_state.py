@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.audit.processing_history import AppendEventInput
 from api.models.user import User
+from api.settings import settings
 from api.supplier_invoices import upload_and_extract
 from api.supplier_invoices.upload_and_extract import duplicate_item_state
 from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, replica
@@ -113,7 +114,7 @@ class TestAPersonsReuploadOfTheirOwnUploadThatArkivTook:
   @pytest.fixture(autouse=True)
   def _section(self, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     # The company sees the Dokument section, so the replayed routing could take the item out again.
-    monkeypatch.setenv("ARKIV_COMPANY_IDS", str(company))
+    monkeypatch.setattr(settings, "ARKIV_COMPANY_IDS", str(company))
 
   ROUTED: dict[str, Any] = {"routed_to_arkiv_at": ROUTED_AT, "routed_doc_type": "other", "kind": "other"}
 

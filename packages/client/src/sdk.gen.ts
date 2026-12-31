@@ -83,6 +83,8 @@ import type {
   ArchiveCashAccountData,
   ArchiveCashAccountErrors,
   ArchiveCashAccountResponses,
+  ArchiveHistoryData,
+  ArchiveHistoryResponses,
   ArchiveOrderUnderlagData,
   ArchiveOrderUnderlagErrors,
   ArchiveOrderUnderlagResponses,
@@ -314,6 +316,9 @@ import type {
   ClientsLandingData,
   ClientsLandingErrors,
   ClientsLandingResponses,
+  CloseFindingData,
+  CloseFindingErrors,
+  CloseFindingResponses,
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyErrors,
   CloseFiscalPeriodExternallyResponses,
@@ -731,6 +736,8 @@ import type {
   DocumentArrivalsResponses,
   DocumentCountsData,
   DocumentCountsResponses,
+  DocumentFoldersData,
+  DocumentFoldersResponses,
   DocumentTextData,
   DocumentTextErrors,
   DocumentTextResponses,
@@ -830,6 +837,9 @@ import type {
   GetAgiXmlData,
   GetAgiXmlErrors,
   GetAgiXmlResponses,
+  GetAgreementData,
+  GetAgreementErrors,
+  GetAgreementResponses,
   GetAktiebrevData,
   GetAktiebrevErrors,
   GetAktiebrevResponses,
@@ -840,6 +850,9 @@ import type {
   GetArchivedInvoicePdfData,
   GetArchivedInvoicePdfErrors,
   GetArchivedInvoicePdfResponses,
+  GetArchiveDocumentData,
+  GetArchiveDocumentErrors,
+  GetArchiveDocumentResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -1403,8 +1416,12 @@ import type {
   ListAccountsResponses,
   ListAccrualsData,
   ListAccrualsResponses,
+  ListAgreementsData,
+  ListAgreementsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
+  ListArchiveDocumentsData,
+  ListArchiveDocumentsResponses,
   ListArticlesData,
   ListArticlesResponses,
   ListAssetsData,
@@ -1472,8 +1489,12 @@ import type {
   ListEventsResponses,
   ListExpenseClaimsData,
   ListExpenseClaimsResponses,
+  ListFactsData,
+  ListFactsResponses,
   ListFinanceLeasesData,
   ListFinanceLeasesResponses,
+  ListFindingsData,
+  ListFindingsResponses,
   ListFiscalPeriodsData,
   ListFiscalPeriodsResponses,
   ListGiroNumbersData,
@@ -2074,9 +2095,14 @@ import type {
   ReverseJournalEntryData,
   ReverseJournalEntryErrors,
   ReverseJournalEntryResponses,
+  RevertFactData,
+  RevertFactErrors,
+  RevertFactResponses,
   RevertRunData,
   RevertRunErrors,
   RevertRunResponses,
+  ReviewData,
+  ReviewResponses,
   ReviewRunData,
   ReviewRunErrors,
   ReviewRunResponses,
@@ -2117,6 +2143,8 @@ import type {
   SaveTaxLossCarryforwardResponses,
   SearchCompaniesData,
   SearchCompaniesResponses,
+  SearchData,
+  SearchResponses,
   SelectAccountsData,
   SelectAccountsErrors,
   SelectAccountsResponses,
@@ -4558,6 +4586,231 @@ export const updatePortal = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/inkorg/portals/{id}",
+    ...options,
+  });
+
+/**
+ * List the archive's agreements
+ *
+ * The company's agreements as derived from its documents: what each one costs and how often, the next expected
+ * payment and whether it arrived, the dates in Viktiga datum, and the source page. `duplicate`: the nightly lint found
+ * another agreement read from another file with the same kind, counterparty, amount and start.
+ */
+export const listAgreements = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAgreementsData, ThrowOnError>,
+): RequestResult<ListAgreementsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListAgreementsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/agreements",
+    ...options,
+  });
+
+/**
+ * An agreement's page
+ *
+ * The agreement page: its facts with sources, the source excerpt, expected payments, the dates in Viktiga datum, the
+ * fact history, and what refers to it.
+ */
+export const getAgreement = <ThrowOnError extends boolean = false>(
+  options: Options<GetAgreementData, ThrowOnError>,
+): RequestResult<GetAgreementResponses, GetAgreementErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAgreementResponses,
+    GetAgreementErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/agreements/{id}",
+    ...options,
+  });
+
+/**
+ * List the archive's documents
+ *
+ * The Arkiv table (`?q=&year=&limit=`): every admitted document with its type, counterparty, amount and what it is
+ * tied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive
+ * (`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.
+ */
+export const listArchiveDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<ListArchiveDocumentsData, ThrowOnError>,
+): RequestResult<ListArchiveDocumentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListArchiveDocumentsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/documents",
+    ...options,
+  });
+
+/**
+ * The archive's folders
+ *
+ * The Dokument tree's folders with their counts and type mix over the whole archive (`?year=`). Each folder then
+ * loads its own rows, page by page.
+ */
+export const documentFolders = <ThrowOnError extends boolean = false>(
+  options?: Options<DocumentFoldersData, ThrowOnError>,
+): RequestResult<DocumentFoldersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    DocumentFoldersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/documents/folders",
+    ...options,
+  });
+
+/**
+ * A document's record
+ *
+ * One document as a record page needs it: what it is, every extracted field with its page and quote, the facts it
+ * established (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE
+ * /documents/{id} would take it, by the same rule over the same pins.
+ */
+export const getArchiveDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetArchiveDocumentData, ThrowOnError>,
+): RequestResult<
+  GetArchiveDocumentResponses,
+  GetArchiveDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetArchiveDocumentResponses,
+    GetArchiveDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/documents/{id}",
+    ...options,
+  });
+
+/**
+ * List live facts
+ *
+ * The live facts about the company (or, with `subject_kind` and `subject_id`, an agreement or party), each with its
+ * source and how many earlier readings it replaced.
+ */
+export const listFacts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListFactsData, ThrowOnError>,
+): RequestResult<ListFactsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListFactsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/facts",
+    ...options,
+  });
+
+/**
+ * Revert a fact
+ *
+ * `{ reason }`: the fact is deprecated with the reason and the fact it replaced comes back as the live value. Nothing
+ * is deleted.
+ */
+export const revertFact = <ThrowOnError extends boolean = false>(
+  options: Options<RevertFactData, ThrowOnError>,
+): RequestResult<RevertFactResponses, RevertFactErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RevertFactResponses,
+    RevertFactErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/facts/{id}/revert",
+    ...options,
+  });
+
+/**
+ * List open findings
+ *
+ * The open findings of the nightly lint, warnings first and then the newest, for the Granska page and the Att göra
+ * row. The review page asks this on every load: outside the rollout there are no findings, and that is the answer, an
+ * empty list and not a 404.
+ */
+export const listFindings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListFindingsData, ThrowOnError>,
+): RequestResult<ListFindingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListFindingsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/arkiv/findings",
+      ...options,
+    },
+  );
+
+/**
+ * Close a finding
+ *
+ * A person closes a finding: `applied` after acting on it (a settings mismatch is applied through PUT /settings
+ * first, so the deadline regeneration there runs), or `dismissed` to stop seeing it. A dismissed finding stays closed
+ * even when the nightly lint still sees it.
+ */
+export const closeFinding = <ThrowOnError extends boolean = false>(
+  options: Options<CloseFindingData, ThrowOnError>,
+): RequestResult<CloseFindingResponses, CloseFindingErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CloseFindingResponses,
+    CloseFindingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/findings/{id}",
+    ...options,
+  });
+
+/**
+ * The archive's history
+ *
+ * What has happened to the company's documents, newest first, from the logs that already exist.
+ */
+export const archiveHistory = <ThrowOnError extends boolean = false>(
+  options?: Options<ArchiveHistoryData, ThrowOnError>,
+): RequestResult<ArchiveHistoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ArchiveHistoryResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/history",
+    ...options,
+  });
+
+/**
+ * The archive's questions
+ *
+ * The review queues: documents held at the door ("rör det här bolaget?"), admitted documents whose type the model
+ * could not settle, and records with fields a person must confirm. The first two work wherever the Dokument section is
+ * open; field questions come from the brain. A document on a verifikat is never asked about: the booking already says
+ * what it is. 404 where neither is on.
+ */
+export const review = <ThrowOnError extends boolean = false>(
+  options?: Options<ReviewData, ThrowOnError>,
+): RequestResult<ReviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ReviewResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/review",
+    ...options,
+  });
+
+/**
+ * Search the archive
+ *
+ * The archive searched for a person (`?q=&kinds=&limit=`): the retrieval the agent tool uses, presented for a page. A
+ * document hit is titled the way the table titles it, not by its file name, and every hit has the record to open and,
+ * for a page hit, the original file at that page.
+ */
+export const search = <ThrowOnError extends boolean = false>(
+  options?: Options<SearchData, ThrowOnError>,
+): RequestResult<SearchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<SearchResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/arkiv/search",
     ...options,
   });
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from api.accounts.endpoints import router as accounts_router
 from api.api_keys.endpoints import router as api_keys_router
+from api.arkiv.endpoints import router as arkiv_router
 from api.articles.endpoints import router as articles_router
 from api.assets.endpoints import router as assets_router
 from api.auth.endpoints import router as auth_router
@@ -136,6 +137,7 @@ router.include_router(sie_storage_router)
 router.include_router(storage_router)
 router.include_router(companies_router)
 router.include_router(documents_router)
+router.include_router(arkiv_router)
 router.include_router(teams_router)
 router.include_router(users_router)
 router.include_router(api_keys_router)

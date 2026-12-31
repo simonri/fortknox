@@ -1,0 +1,15 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk)
+api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk)
+api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron)
+api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron)
+api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron)
+api.arkiv.service.lint_companies,arkiv,arkiv.api.01,src/lib/arkiv/lint/run.ts:lintCompanies (arkiv.api.02; the arkiv.lint cron)
+api.arkiv.service.refresh_stale_graphs,arkiv,arkiv.api.01,src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs (arkiv.api.02; the arkiv.lint cron)
+api.agent.service.review_since,agent,arkiv.api.01,"src/lib/worklist/categories.ts:REVIEW_RECENT_DAYS,reviewSince (ported ahead for GET /arkiv/review, pinned by tests/arkiv/test_review_search_routes.py)"
+api.agent.arkiv_propose_fact_inputs.ArkivProposeFactParams,agent,arkiv.api.02,src/lib/pending-operations/schemas/arkiv-propose-fact.ts (value stub for agent.api.13; parity tests/parity/arkiv/propose_fact_params)
+web:apps/web/src/components/arkiv/UploadDrop.tsx,arkiv,arkiv.web.01,src/components/arkiv/UploadDrop.tsx:UploadDrop (rendering throws; ArkivHome; part 2 of the chunk)
+web:apps/web/src/components/arkiv/DocumentRecord.tsx,arkiv,arkiv.web.01,src/components/arkiv/DocumentRecord.tsx:DocumentRecord (rendering throws; /arkiv/dokument/$id; part 2 of the chunk)
+mcp:src/extensions/general/mcp-server/arkiv-tools.ts arkiv fact tools,mcp,arkiv (mcp_tools rows),the tool definitions in arkiv-tools.ts (mcp.api.02) of gnubok_get_fact_history and gnubok_propose_fact over api.arkiv.facts and agent's staged operation arkiv_propose_fact
+mcp:src/extensions/general/mcp-server/server.ts arkiv tools,mcp,arkiv (mcp_tools rows),the tool definition in server.ts (mcp.api.04) of gnubok_forget_fact over company_agent_memory
+agent:src/lib/operations/commitments.ts agreement operations,agent,arkiv (mcp_tools rows),"the operation registry entries (agent.api.19) that define gnubok_list_agreements, gnubok_list_agreement_obligations, gnubok_create_agreement, gnubok_update_agreement and gnubok_end_agreement over api.corporate.commitments.agreements"

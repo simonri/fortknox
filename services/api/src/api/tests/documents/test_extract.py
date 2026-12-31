@@ -4,8 +4,7 @@ extract (9), fields (8), locate (4), merge (9), schemas (4) and store (9) cases.
 The pure parts run as the TS tests ran them. The store's cases run against the migrated database: the document, its
 pages and its current record are rows, provenance is real (the activities and agents rows are asserted where the TS
 asserted its mocks), and save_document_extraction is the ported RPC, so the refused save is a real race. What the TS
-mocked stays faked: the model (readFields, generateStructured) and AI status, and arkiv's auditOneIn while it is a
-stub (fake_while_stubbed: level 0 samples one in 20).
+mocked stays faked: the model (readFields, generateStructured) and AI status.
 """
 
 import json
@@ -16,7 +15,6 @@ from uuid import UUID, uuid4
 import pytest
 from api.ai.errors import AiRequestError
 from api.ai.types import GenerateStructuredResult
-from api.arkiv import service as arkiv
 from api.documents.classify.classify import CompanyIdentity
 from api.documents.classify.taxonomy import DOC_TYPES
 from api.documents.extract import extract as extract_module
@@ -29,7 +27,7 @@ from api.documents.extract.locate import PageText, locate_quote
 from api.documents.extract.merge import merge_readings, run_checks
 from api.documents.extract.schemas import SCHEMAS, field_kinds, json_schema_for, readings_from_answer, schema_for_type
 from api.documents.extract.store import AUDIT_ONE_IN, audit_sample, extract_document, record_human_fields
-from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, row, rows
+from api.tests.documents.conftest import ArkivFake, insert_doc, row, rows
 from api.tests.fixtures.pg import Seeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -497,8 +495,6 @@ def reader(monkeypatch: pytest.MonkeyPatch, arkiv_fake: ArkivFake) -> FakeReader
   fake = FakeReader()
   monkeypatch.setattr(store_module, "read_fields", fake)
   monkeypatch.setattr(store_module, "get_ai_status", lambda: _Status(True))
-  # auditOneIn (arkiv/lint/autonomy.ts) while arkiv's stub: one in 20 at level 0, 40, 80 and 160 above.
-  fake_while_stubbed(monkeypatch, arkiv, "audit_one_in", lambda level: {0: 20, 1: 40, 2: 80, 3: 160}.get(level or 0, 20), 0)
   return fake
 
 

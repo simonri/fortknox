@@ -1,18 +1,18 @@
+import type { FindingKind } from "@/lib/arkiv/lint/checks";
 import { type DocType, isDocType } from "@/lib/documents/classify/taxonomy";
 
 /**
- * Stub of Accounted's src/lib/arkiv/questions.ts (arkiv.api.02): the questions Arkiv has about a document, which the
- * invoice inbox (InvoiceInboxWorkspace, integrations_core.web.04) asks in its rail. The file is pure, so every
- * function is copied with its TS body over the web copy of documents' taxonomy; Reading is the shape of
- * lib/documents/extract/fields.ts's and FindingKind (lib/arkiv/lint/checks) stays a string until arkiv ports it.
- * arkiv replaces this file with the port.
+ * The questions Arkiv has for a person, as one list with one shape (port of Accounted's src/lib/arkiv/questions.ts),
+ * so Granska and Underlag ask the same way: a sentence with the answer we would give, one tap, and what happens next.
+ * The review route serves the raw material; this turns it into questions. Pure, so both pages and the tests share it.
  */
-interface Reading {
+
+/** A reading of a field, as lib/documents/extract/fields.ts (the API) stores it. */
+export interface Reading {
   value: string | number | null;
   page: number | null;
   quote: string | null;
 }
-type FindingKind = string;
 
 export interface ReviewDocument {
   document_id: string;
@@ -31,6 +31,7 @@ export interface ReviewDocument {
 
 export interface FieldQuestion {
   field: string;
+  /** The check that failed, when one did; else the two readings disagreed. */
   check: string | null;
   readings: Reading[];
 }
@@ -53,6 +54,7 @@ export interface ReviewData {
   fields: FieldReviewDocument[];
 }
 
+/** What a finding question needs of a finding: the route's answer satisfies it. */
 export interface QuestionFinding {
   finding_id: string;
   kind: FindingKind;
@@ -79,6 +81,7 @@ export type ArkivQuestion =
     }
   | { id: string; kind: "finding"; finding: QuestionFinding };
 
+/** The type one tap would save: the model's suggestion when it is a real type, else its own unsure type, never "other". */
 export function proposedType(
   doc: Pick<ReviewDocument, "doc_type" | "suggested_type">,
 ): DocType | null {
@@ -88,6 +91,7 @@ export function proposedType(
   return null;
 }
 
+/** The readings worth a chip: one per distinct value, first page kept, empties dropped. */
 export function distinctReadings(readings: Reading[]): Reading[] {
   const seen = new Set<string>();
   const out: Reading[] = [];
@@ -116,6 +120,7 @@ export function questionsFrom(
       proposed: proposedType(d),
     });
   for (const d of review?.fields ?? []) {
+    // One question per document at a time: the first field with something to choose between or a failed check, else the first field.
     const first =
       d.questions.find(
         (q) => q.check || distinctReadings(q.readings).length > 0,
@@ -136,6 +141,7 @@ export function questionsFrom(
   return out;
 }
 
+/** The question about one document, for a page that shows that document. */
 export function questionForDocument(
   questions: ArkivQuestion[],
   documentId: string,
