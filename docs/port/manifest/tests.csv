@@ -736,7 +736,7 @@ src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,d
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
-src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15
+src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
 src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
