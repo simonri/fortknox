@@ -1,5 +1,4 @@
-"""Port of src/lib/digital-mailboxes/__tests__/rollout.test.ts: the rollout and the doors it opens. The registry is faked until
-channels.api.06 ports it."""
+"""Port of src/lib/digital-mailboxes/__tests__/rollout.test.ts: the rollout and the doors it opens, over a faked registry."""
 
 from typing import Any
 from uuid import uuid4

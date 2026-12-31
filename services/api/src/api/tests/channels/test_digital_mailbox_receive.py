@@ -12,7 +12,7 @@ import pytest_asyncio
 import structlog
 from api.integrations.registry import extension_registry
 from api.models.user import User
-from api.notifications.digital_mailboxes import connections, deliver_mailbox_document, resolve_inbox_owner
+from api.notifications.digital_mailboxes import connections, deliver_mailbox_document, receive, resolve_inbox_owner
 from api.notifications.digital_mailboxes.connections import Connection
 from api.notifications.digital_mailboxes.http import DigitalMailboxApiError
 from api.notifications.digital_mailboxes.receive import InboxUnavailableError, sync_connection
@@ -173,12 +173,12 @@ class TestDeliverMailboxDocument:
 
   @pytest.mark.asyncio
   async def test_a_further_part_that_cannot_be_archived_does_not_stop_the_delivery(
-    self, session: AsyncSession, company: UUID, connection: Connection, mailbox: Mailbox, user: User
+    self, session: AsyncSession, company: UUID, connection: Connection, mailbox: Mailbox, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    mailbox.files = [
-      {"name": "c1.pdf", "contentType": "application/pdf", "bytes": make_pdf(1)},
-      {"name": "c1-bild.png", "contentType": "image/png", "bytes": b"not a picture"},
-    ]
+    async def refused(session: AsyncSession, *_: Any) -> None:
+      await session.execute(text("SELECT 1 / 0"))
+
+    monkeypatch.setattr(receive, "upload_document", refused)
     with capture_logs() as logged:
       assert await self.deliver(session, connection, mailbox, user) == "filed"
     assert "mailbox document part could not be archived" in [entry["event"] for entry in logged]

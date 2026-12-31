@@ -1,6 +1,6 @@
-// Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/connections.ts (channels, channels.api.06):
-// the ConnectionSummary wire shape GET /api/digital-mailboxes answers, verbatim, for the Inkorg's mailbox row
-// (documents.api.06). The owner's port replaces it.
+// Web copy of Accounted's src/lib/digital-mailboxes/connections.ts (the server's port is
+// api.notifications.digital_mailboxes.connections):
+// the ConnectionSummary wire shape GET /digital-mailboxes answers.
 import type { DigitalMailboxProviderId } from "./types";
 
 export type ReceiveState = "off" | "pending" | "active" | "ended";

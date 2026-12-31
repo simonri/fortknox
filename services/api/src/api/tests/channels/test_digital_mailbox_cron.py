@@ -74,8 +74,8 @@ async def test_asks_about_sender_access_requests_that_wait_for_the_provider_afte
   answered = await jobs.run_digital_mailboxes_cron()
   # What the sweep filed is kept whatever the second pass meets.
   assert run.steps == ["sweep", "commit", "senders", "commit"]
-  # Bounded by what is left of the run (300 s), less a started request's timeouts.
+  # Bounded by what is left of the run (300 s), less a started request's timeouts; the start is rounded to a millisecond.
   [budget] = run.budgets
-  assert 200_000 < budget <= 255_000
+  assert 200_000 < budget <= 255_001
   assert answered["sender_requests"] == {"checked": 3, "activated": 1, "rejected": 0, "deferred": 0, "errors": 1}
   assert answered["errors"] == 2

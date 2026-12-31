@@ -249,7 +249,7 @@ files,src/lib/digital-mailboxes/connections.ts,done,ported early by channels.api
 files,src/lib/digital-mailboxes/identifiers.ts,done,ported early by channels.api.05: services/api/src/api/notifications/digital_mailboxes/identifiers.py
 files,src/lib/digital-mailboxes/__tests__/identifiers-and-tokens.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_identifiers.py and test_digital_mailbox_http.py; cases 6/6; ported early by channels.api.05
 files,src/lib/digital-mailboxes/__tests__/rollout.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_rollout.py; cases 6/6
-files,src/lib/digital-mailboxes/providers.ts,todo,services/api/src/api/notifications/digital_mailboxes/providers.py has the rollout and availability (channels.api.05); the registry is a stub
+files,src/lib/digital-mailboxes/providers.ts,done,services/api/src/api/notifications/digital_mailboxes/providers.py
 env,DIGITAL_MAILBOX_COMPANY_IDS,done,FORTKNOX_DIGITAL_MAILBOX_COMPANY_IDS (services/api/src/api/settings.py)
 stubs,api.notifications.digital_mailboxes.find_receiving_connection,done,ported by channels.api.05
 stubs,api.notifications.digital_mailboxes.get_connection,done,ported by channels.api.05
@@ -312,3 +312,33 @@ env,BILLO_PARTNER_API_KEY,done,FORTKNOX_BILLO_PARTNER_API_KEY (services/api/src/
 env,BILLO_SENDER_CLIENT_ID,done,FORTKNOX_BILLO_SENDER_CLIENT_ID (services/api/src/api/settings.py)
 env,BILLO_SENDER_CLIENT_SECRET,done,FORTKNOX_BILLO_SENDER_CLIENT_SECRET (services/api/src/api/settings.py)
 chunks,channels.api.05,done,
+files,src/lib/digital-mailboxes/kivra.ts,done,"services/api/src/api/notifications/digital_mailboxes/kivra.py and region_names_en.json (Intl.DisplayNames, recorded by docs/port/tools/parity/record_channels_region_names.mjs)"
+files,src/lib/digital-mailboxes/receive.ts,done,services/api/src/api/notifications/digital_mailboxes/receive.py
+files,src/lib/digital-mailboxes/sending-not-active.ts,done,services/api/src/api/notifications/digital_mailboxes/sending_not_active.py
+files,src/lib/digital-mailboxes/__tests__/kivra.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra.py; cases 23/23
+tests,src/lib/digital-mailboxes/__tests__/kivra.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_kivra.py; cases 23/23
+files,src/lib/digital-mailboxes/__tests__/receive.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_receive.py; cases 8/8
+tests,src/lib/digital-mailboxes/__tests__/receive.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_receive.py; cases 8/8
+files,src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
+tests,src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,done,services/api/src/api/tests/channels/test_digital_mailbox_sending_not_active.py; cases 7/7
+stubs,api.notifications.digital_mailboxes.receive.sync_connection,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.receive.InboxUnavailableError,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.get_digital_mailbox_providers,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.parse_kivra_webhook,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.verify_kivra_webhook_signature,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.resolve_inbox_owner,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.deliver_mailbox_document,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.is_active_sender,done,ported by channels.api.06
+stubs,api.notifications.digital_mailboxes.sending_not_active_refusal,done,ported by channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/connections.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/identifiers.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/providers.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+stubs,web:apps/web/src/lib/digital-mailboxes/receive.ts,done,the web copy stays; the source is ported by channels.api.05 and channels.api.06
+env,KIVRA_ENVIRONMENT,done,FORTKNOX_KIVRA_ENVIRONMENT (services/api/src/api/settings.py)
+env,KIVRA_CLIENT_ID,done,FORTKNOX_KIVRA_CLIENT_ID (services/api/src/api/settings.py)
+env,KIVRA_CLIENT_SECRET,done,FORTKNOX_KIVRA_CLIENT_SECRET (services/api/src/api/settings.py)
+env,KIVRA_PARTNER_CLIENT_ID,done,FORTKNOX_KIVRA_PARTNER_CLIENT_ID (services/api/src/api/settings.py)
+env,KIVRA_PARTNER_CLIENT_SECRET,done,FORTKNOX_KIVRA_PARTNER_CLIENT_SECRET (services/api/src/api/settings.py)
+env,KIVRA_ONBOARDING_URL,done,FORTKNOX_KIVRA_ONBOARDING_URL (services/api/src/api/settings.py)
+files,src/lib/digital-mailboxes/sending-status.ts,todo,services/api/src/api/notifications/digital_mailboxes/sending_status.py has DIGITAL_MAILBOX_PROVIDER_NAMES and sendingStateOf (channels.api.06 part 1); activeSendingProviders and the web copy remain

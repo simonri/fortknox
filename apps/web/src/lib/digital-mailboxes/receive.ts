@@ -1,6 +1,6 @@
-// Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/receive.ts (channels, channels.api.06):
-// the SyncResult type only, verbatim, the answer of POST /digital-mailboxes/{provider}/sync as the Inkorg's
-// Lägg till brevlåda reads it (documents.web.01). The owner's port replaces it.
+// Web copy of Accounted's src/lib/digital-mailboxes/receive.ts (the server's port is
+// api.notifications.digital_mailboxes.receive):
+// the SyncResult answer of POST /digital-mailboxes/{provider}/sync.
 
 export interface SyncResult {
   filed: number;

@@ -125,7 +125,7 @@ class TestReadKivraConfigFromEnv:
     assert read_kivra_config_from_env() is None
 
   def test_defaults_to_sandbox_and_keeps_the_two_clients_apart(self, configure: Callable[..., None]) -> None:
-    configure(CLIENT_ID="t", CLIENT_SECRET="ts", PARTNER_CLIENT_ID="p", PARTNER_CLIENT_SECRET="ps")  # noqa: S106 - made up
+    configure(CLIENT_ID="t", CLIENT_SECRET="ts", PARTNER_CLIENT_ID="p", PARTNER_CLIENT_SECRET="ps")
     # The onboarding link is Kivra's partner-only flow: settings, never a default in the code.
     assert read_kivra_config_from_env() == {
       "environment": "sandbox",
@@ -137,14 +137,14 @@ class TestReadKivraConfigFromEnv:
     }
 
   def test_uses_production_only_when_asked_to(self, configure: Callable[..., None]) -> None:
-    configure(ENVIRONMENT="production", CLIENT_ID="t", CLIENT_SECRET="ts")  # noqa: S106 - made up
+    configure(ENVIRONMENT="production", CLIENT_ID="t", CLIENT_SECRET="ts")
     config = read_kivra_config_from_env()
     assert config is not None
     assert (config["baseUrl"], config["partner"]) == ("https://sender.api.kivra.com", None)
 
   def test_receives_only_with_the_onboarding_link_kivra_gave_the_partner_which_must_be_https(self, configure: Callable[..., None]) -> None:
     def config(**values: str) -> dict[str, Any]:
-      configure(PARTNER_CLIENT_ID="p", PARTNER_CLIENT_SECRET="ps", **values)  # noqa: S106 - made up
+      configure(PARTNER_CLIENT_ID="p", PARTNER_CLIENT_SECRET="ps", **values)
       read = read_kivra_config_from_env()
       assert read is not None
       return read
@@ -163,7 +163,7 @@ class TestGetDigitalMailboxProviders:
     self, configure: Callable[..., None], monkeypatch: pytest.MonkeyPatch
   ) -> None:
     assert providers.get_digital_mailbox_providers() == {}
-    configure(CLIENT_ID="t", CLIENT_SECRET="ts")  # noqa: S106 - made up
+    configure(CLIENT_ID="t", CLIENT_SECRET="ts")
     monkeypatch.setattr(settings, "BILLO_PARTNER_API_KEY", "k")
     configured = providers.get_digital_mailbox_providers()
     assert {name: (provider["receiver"] is not None, provider["sender"] is not None) for name, provider in configured.items()} == {
@@ -491,3 +491,5 @@ class TestParseKivraWebhook:
       parse_kivra_webhook("not json")
     with pytest.raises(DigitalMailboxApiError):
       parse_kivra_webhook(json.dumps({"event_type": "integration.created", "data": {}}))
+    with pytest.raises(DigitalMailboxApiError):
+      parse_kivra_webhook(json.dumps({"id": "event_3", "event_type": "integration.created", "data": {"company_key": ""}}))
