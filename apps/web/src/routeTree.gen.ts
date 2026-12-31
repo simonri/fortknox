@@ -26,6 +26,7 @@ import { Route as AppCommitmentsRouteImport } from './routes/_app/commitments'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
+import { Route as AppKassaRouteImport } from './routes/_app/kassa'
 import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
@@ -238,6 +239,11 @@ const AppImportRoute = AppImportRouteImport.update({
 const AppInkorgRoute = AppInkorgRouteImport.update({
   id: '/inkorg',
   path: '/inkorg',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKassaRoute = AppKassaRouteImport.update({
+  id: '/kassa',
+  path: '/kassa',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKpiRoute = AppKpiRouteImport.update({
@@ -929,6 +935,7 @@ export interface FileRoutesByFullPath {
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kassa': typeof AppKassaRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -1075,6 +1082,7 @@ export interface FileRoutesByTo {
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kassa': typeof AppKassaRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -1223,6 +1231,7 @@ export interface FileRoutesById {
   '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/import': typeof AppImportRoute
   '/_app/inkorg': typeof AppInkorgRoute
+  '/_app/kassa': typeof AppKassaRoute
   '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
@@ -1373,6 +1382,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/import'
     | '/inkorg'
+    | '/kassa'
     | '/kpi'
     | '/mileage'
     | '/payments'
@@ -1519,6 +1529,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/import'
     | '/inkorg'
+    | '/kassa'
     | '/kpi'
     | '/mileage'
     | '/payments'
@@ -1666,6 +1677,7 @@ export interface FileRouteTypes {
     | '/_app/deadlines'
     | '/_app/import'
     | '/_app/inkorg'
+    | '/_app/kassa'
     | '/_app/kpi'
     | '/_app/mileage'
     | '/_app/payments'
@@ -1953,6 +1965,13 @@ declare module '@tanstack/react-router' {
       path: '/inkorg'
       fullPath: '/inkorg'
       preLoaderRoute: typeof AppInkorgRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kassa': {
+      id: '/_app/kassa'
+      path: '/kassa'
+      fullPath: '/kassa'
+      preLoaderRoute: typeof AppKassaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kpi': {
@@ -2931,6 +2950,7 @@ interface AppRouteChildren {
   AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppImportRoute: typeof AppImportRoute
   AppInkorgRoute: typeof AppInkorgRoute
+  AppKassaRoute: typeof AppKassaRoute
   AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
@@ -3022,6 +3042,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDeadlinesRoute: AppDeadlinesRoute,
   AppImportRoute: AppImportRoute,
   AppInkorgRoute: AppInkorgRoute,
+  AppKassaRoute: AppKassaRoute,
   AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,

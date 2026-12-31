@@ -143,8 +143,8 @@ src/app/(dashboard)/invoices/page.tsx,page,web,1689,invoicing,invoicing.web.02,d
 src/app/(dashboard)/invoices/recurring/page.tsx,page,web,471,invoicing,invoicing.web.02,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx at the pin f55bc8614
 src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,759,invoicing,invoicing.web.02,done,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx at the pin f55bc8614 (MigratedDeductionPointer behind arcim-migration)
 src/app/(dashboard)/invoices/settlements/page.tsx,page,web,381,invoicing,invoicing.web.08,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
-src/app/(dashboard)/kassa/loading.tsx,layout,web,5,agent,agent.web.01,todo,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%)"
-src/app/(dashboard)/kassa/page.tsx,page,web,398,webshops,webshops.web.02,todo,
+src/app/(dashboard)/kassa/loading.tsx,layout,web,5,agent,agent.web.01,done,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%); ported early by webshops.web.02: the pendingComponent of apps/web/src/routes/_app/kassa.tsx"
+src/app/(dashboard)/kassa/page.tsx,page,web,398,webshops,webshops.web.02,done,apps/web/src/routes/_app/kassa.tsx; vitest apps/web/src/routes/_app/-kassa-route.test.tsx 14 cases (no original tests)
 src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,done,pendingComponent in apps/web/src/routes/_app/kpi.tsx
 src/app/(dashboard)/kpi/page.tsx,page,web,314,reports,reports.web.01,done,apps/web/src/routes/_app/kpi.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
 src/app/(dashboard)/layout.tsx,layout,web,875,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +290/-74; apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions: isNoCompanyDashboardPath, the invoicer redirect); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context (navGate with services/api/src/api/web_shell/nav_rollouts.py, acceptance, the chat/support/booking/send-order switches, addCompanyHref, the Discord card); generateMetadata (the tab title `<company_name> · <appName>`): apps/web/src/lib/dashboard/tab-title.ts set by DashboardShell; addCompanyHref through the tic extension service (stubs/web_shell.csv); AllMessagesProvider not needed (DECISIONS)"
@@ -3453,9 +3453,9 @@ src/components/pending-operations/spot-check.ts,component,web,91,agent,agent.web
 src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,todo,
 src/components/pending-operations/use-rows-underlag.ts,component,web,73,agent,agent.web.08,todo,
 src/components/pending-operations/vocabulary.ts,component,web,457,agent,agent.web.04,todo,
-src/components/pos-sales/PosDayDialog.tsx,component,web,275,webshops,webshops.web.02,todo,
-src/components/pos-sales/reason-text.ts,component,web,58,webshops,webshops.web.02,todo,
-src/components/pos-sales/types.ts,component,web,111,webshops,webshops.web.02,todo,
+src/components/pos-sales/PosDayDialog.tsx,component,web,275,webshops,webshops.web.02,done,apps/web/src/components/pos-sales/PosDayDialog.tsx; tested in apps/web/src/routes/_app/-kassa-route.test.tsx
+src/components/pos-sales/reason-text.ts,component,web,58,webshops,webshops.web.02,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/reason-text.ts; compared with the pin
+src/components/pos-sales/types.ts,component,web,111,webshops,webshops.web.02,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/types.ts; compared with the pin
 src/components/providers/AllMessagesProvider.tsx,component,web,26,import_export,import_export.web.06,replaced,"the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so there is nothing for it to add (DECISIONS web_shell.delta.01)"
 src/components/providers/FiscalScopeProvider.tsx,component,web,158,import_export,import_export.web.06,done,"apps/web/src/components/providers/FiscalScopeProvider.tsx (ported ahead whole by banking.delta.01, checked equal to the pin here); mounted in both DashboardShell branches; pinned by fiscal-scope-provider.test.tsx (10 cases; Accounted has none)"
 src/components/providers/NonceProvider.tsx,component,web,27,import_export,import_export.web.05,replaced,"the static SPA has no per-request nonce: inline scripts are allowed by hash (apps/web/scripts/write-serve-config.mjs), Turnstile's script by origin (DECISIONS web_shell.web.01 and auth.web.01)"

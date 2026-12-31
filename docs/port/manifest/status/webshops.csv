@@ -413,3 +413,11 @@ files,src/lib/webshop-orders/service.ts,done,services/api/src/api/webshop_orders
 files,src/lib/webshop-orders/__tests__/service-released.test.ts,done,"services/api/src/api/tests/webshops/test_order_service.py; cases 6/6 against real Postgres (29 added); the list and read run without their operation wrappers (lib/operations/webshop-orders.ts, agent.api.23)"
 tests,src/lib/webshop-orders/__tests__/service-released.test.ts,done,"services/api/src/api/tests/webshops/test_order_service.py; cases 6/6 against real Postgres (29 added); the list and read run without their operation wrappers (lib/operations/webshop-orders.ts, agent.api.23)"
 chunks,webshops.api.08,done,"the OSS underlag and the machine doors' order service; ported in 2 parts, 3 of the 5 sources early by webshops.api.01"
+files,src/app/(dashboard)/kassa/page.tsx,done,apps/web/src/routes/_app/kassa.tsx; vitest apps/web/src/routes/_app/-kassa-route.test.tsx 14 cases (no original tests)
+pages,src/app/(dashboard)/kassa/page.tsx,done,apps/web/src/routes/_app/kassa.tsx
+files,src/components/pos-sales/PosDayDialog.tsx,done,apps/web/src/components/pos-sales/PosDayDialog.tsx; tested in apps/web/src/routes/_app/-kassa-route.test.tsx
+files,src/components/pos-sales/reason-text.ts,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/reason-text.ts; compared with the pin
+files,src/components/pos-sales/types.ts,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/types.ts; compared with the pin
+stubs,web:apps/web/src/components/pos-sales/types.ts,done,ported ahead whole by tenancy.web.09; compared with the pin by webshops.web.02
+stubs,web:apps/web/src/components/pos-sales/reason-text.ts,done,ported ahead whole by tenancy.web.09; compared with the pin by webshops.web.02
+chunks,webshops.web.02,done,the /kassa page and the day dialog; the shared types and reason texts were ported early by tenancy.web.09 and the day underlag by webshops.api.07
