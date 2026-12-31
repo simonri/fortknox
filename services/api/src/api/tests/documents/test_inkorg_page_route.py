@@ -4,8 +4,8 @@ documents.web.01), with the /inkorg cases of src/app/(dashboard)/__tests__/inbox
 The TS walked both inbox addresses through their real route functions. The /inkorg address answers here: what the
 endpoint says the page decided (the web route turns `no_extension` into its not-found page, any other reason into
 the workspace's address, None into the page; apps/web/src/routes/_app/-inkorg-route.test.ts). The workspace
-address (/e/general/invoice-inbox) is the workspace module's route (workspace.web.01, stubs/web_shell.csv): its
-cases wait for it. As in the TS, hasCapability and getExtensionDefinition are faked and INKORG_V2_COMPANY_IDS is set
+address (/e/general/invoice-inbox) is the workspace module's route (workspace.web.01): its
+cases run in tests/workspace/test_extension_page_route.py. As in the TS, hasCapability and getExtensionDefinition are faked and INKORG_V2_COMPANY_IDS is set
 per case; the settings row, the capabilities and the legal form are read from the migrated database.
 """
 
