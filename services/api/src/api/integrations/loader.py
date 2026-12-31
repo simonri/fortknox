@@ -20,6 +20,7 @@ from api.integrations.types import Extension
 
 FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "arcim-migration": "api.migration_providers.extension:arcim_migration_extension",
+  "bolagsverket": "api.company_lookup.bolagsverket.extension:bolagsverket_extension",
   "cloud-backup": "api.backup.extension:cloud_backup_extension",
   "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
   "email": "api.mail.email_extension:email_extension",

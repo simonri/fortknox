@@ -558,6 +558,9 @@ class Settings(BaseSettings):
   # package; off until a lawyer has read it).
   # The Arelle service that validates an iXBRL document against the taxonomy: BOLAGSVERKET_ARELLE_VALIDATOR_URL and its bearer token
   # BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN.
+  # The Bolagsverket integration (api.company_lookup.bolagsverket): BOLAGSVERKET_ENV is test, accept or prod, the ceiling of what a
+  # company may choose (unset is test). CLIENT_CERT and CLIENT_KEY are the organisationscertifikat and its key (PEM, or PEM in
+  # base64), needed for accept and prod; CA is an optional CA chain of its own.
   # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
   # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
   # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
@@ -580,6 +583,10 @@ class Settings(BaseSettings):
   K3_ARSREDOVISNING_ENABLED: str = ""
   K3_IXBRL_ENABLED: str = ""
   BOLAGSVERKET_FILING_ENABLED: str = ""
+  BOLAGSVERKET_ENV: str = ""
+  BOLAGSVERKET_CLIENT_CERT: str = ""
+  BOLAGSVERKET_CLIENT_KEY: str = ""
+  BOLAGSVERKET_CA: str = ""
   BOLAGSVERKET_ARELLE_VALIDATOR_URL: str = ""
   BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN: str = ""
   ASSISTANT_CHAT_ENABLED: str = ""
