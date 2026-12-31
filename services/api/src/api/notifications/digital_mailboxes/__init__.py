@@ -2,7 +2,7 @@
 re-exported here. Rows and results are dicts with the TS's field names: a digital_mailbox_connections row carries its values as
 PostgREST's JSON did (uuids and timestamps as text).
 
-What is still a stub raises PortStub until channels.api.06 lands (PLAN 4.10); the owner replaces the
+The sweep (sweep.py) raises PortStub until channels.api.06 lands (PLAN 4.10); the owner replaces the
 body and keeps the signature."""
 
 from api.notifications.digital_mailboxes.billo import parse_billo_webhook

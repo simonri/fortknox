@@ -363,6 +363,15 @@ class Settings(BaseSettings):
   # Kivra's company match, asked before a company connects Kivra (api.notifications.digital_mailboxes.company_mailbox): the tenant
   # key it is made under. Empty: the question is not asked.
   KIVRA_MATCH_TENANT_KEY: str = ""
+  # Kivra (api.notifications.digital_mailboxes.kivra), Accounted's names: sandbox unless "production"; the Tenant API client sends, the
+  # Partner API client receives (with the onboarding link Kivra gives the partner), and the webhook secret signs its callbacks.
+  KIVRA_ENVIRONMENT: str = ""
+  KIVRA_CLIENT_ID: str = ""
+  KIVRA_CLIENT_SECRET: str = ""
+  KIVRA_PARTNER_CLIENT_ID: str = ""
+  KIVRA_PARTNER_CLIENT_SECRET: str = ""
+  KIVRA_ONBOARDING_URL: str = ""
+  KIVRA_WEBHOOK_SECRET: str = ""
   # Billo (api.notifications.digital_mailboxes.billo), Accounted's names: sandbox unless "production"; the partner key receives, the
   # OAuth client sends, and the webhook is registered with the URL and secret (without them the cron alone reads the mailboxes).
   BILLO_ENVIRONMENT: str = ""

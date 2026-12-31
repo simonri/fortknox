@@ -1,20 +1,25 @@
-"""The providers this deployment is configured for, and which companies they are open to (src/lib/digital-mailboxes/providers.ts).
-The registry itself is a stub until channels.api.06 lands."""
+"""The digital mailbox providers this deployment is configured for, and which companies they are open to (port of
+src/lib/digital-mailboxes/providers.ts). Each direction of a provider is None on its own: a deployment with only Kivra's Partner API
+client receives from Kivra and sends nowhere. Kivra and Billo issue the credentials to the operator, so a self-hosted operator brings
+their own, or none, and the doors stay hidden."""
 
+from functools import cache
 from typing import Any, Literal
 from uuid import UUID
 
-from api.common.port_stub import PortStub
 from api.common.zod import js_trim
+from api.notifications.digital_mailboxes.billo import create_billo_provider, read_billo_config_from_env
+from api.notifications.digital_mailboxes.kivra import create_kivra_provider, read_kivra_config_from_env
 from api.notifications.digital_mailboxes.types import DIGITAL_MAILBOX_PROVIDERS, DigitalMailboxProviderId
 from api.settings import settings
 
 
+@cache
 def get_digital_mailbox_providers() -> dict[str, Any]:
-  """getDigitalMailboxProviders: the configured providers by id ('kivra', 'billo'), each with `receiver` (a MailboxReceiver, or
-  None), `sender` (a MailboxSender, or None, its members in snake_case) and `config` (`webhookSecret` among it). A provider without
-  configuration is absent."""
-  raise PortStub("src/lib/digital-mailboxes/providers.ts:getDigitalMailboxProviders")
+  """The configured providers by id ('kivra', 'billo'), each `{id, config, receiver, sender}`; one without credentials is absent. Built
+  once per process, so their token caches live as long as it does (`cache_clear` forgets them)."""
+  kivra, billo = read_kivra_config_from_env(), read_billo_config_from_env()
+  return {**({"kivra": create_kivra_provider(kivra)} if kivra else {}), **({"billo": create_billo_provider(billo)} if billo else {})}
 
 
 def digital_mailbox_rollout() -> Literal["all"] | list[str]:
