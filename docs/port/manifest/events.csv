@@ -2,10 +2,10 @@ event,module,status,notes
 account.deleted,events,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/account/delete/route.ts (auth.api.01)
 agent.feedback,agent,todo,
 agi.generated,salary,done,emitted by services/api/src/api/salary/agi/generate_declaration.py (GET /salary/runs/{run_id}/agi/xml)
-arsredovisning.forelagd,closing,todo,
-arsredovisning.registered,closing,todo,
-arsredovisning.status_changed,closing,todo,
-arsredovisning.uploaded,closing,todo,
+arsredovisning.forelagd,closing,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+arsredovisning.registered,closing,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+arsredovisning.status_changed,closing,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+arsredovisning.uploaded,closing,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
 article.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
 article.deleted,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
 article.updated,parties,done,emitted by the parties routes through api.events.bus (no parties handler)

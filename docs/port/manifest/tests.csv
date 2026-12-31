@@ -1316,7 +1316,7 @@ src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test
 src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,import_export,22,628,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
 src/extensions/general/bolagsverket/__tests__/client.test.ts,test,company_lookup,12,100,done,services/api/src/api/tests/company_lookup/test_bolagsverket_client.py; cases 12/12
 src/extensions/general/bolagsverket/__tests__/index.test.ts,test,company_lookup,17,363,done,services/api/src/api/tests/company_lookup/test_bolagsverket_routes.py; cases 17/17 and the it.each of 3
-src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,test,company_lookup,29,982,todo,
+src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,test,company_lookup,29,982,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py; cases 29/29 and the it.each of 2
 src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,import_export,27,576,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
 src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import_export,8,225,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
 src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"

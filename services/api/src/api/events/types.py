@@ -679,8 +679,13 @@ class ArsredovisningUploaded(EventPayload):
   environment: Literal["test", "accept", "prod"]
 
 
+class _ArsredovisningCaseEvent(EventPayload):
+  # The user who filed, None once they are deleted.
+  user_id: IdStr | None  # type: ignore[assignment]
+
+
 @_event("arsredovisning.status_changed")
-class ArsredovisningStatusChanged(EventPayload):
+class ArsredovisningStatusChanged(_ArsredovisningCaseEvent):
   submission_id: str
   fiscal_period_id: str | None
   previous_status: str
@@ -689,13 +694,13 @@ class ArsredovisningStatusChanged(EventPayload):
 
 
 @_event("arsredovisning.registered")
-class ArsredovisningRegistered(EventPayload):
+class ArsredovisningRegistered(_ArsredovisningCaseEvent):
   submission_id: str
   fiscal_period_id: str | None
 
 
 @_event("arsredovisning.forelagd")
-class ArsredovisningForelagd(EventPayload):
+class ArsredovisningForelagd(_ArsredovisningCaseEvent):
   submission_id: str
   fiscal_period_id: str | None
 

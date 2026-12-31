@@ -2,8 +2,8 @@ table,key,status,notes
 files,src/extensions/general/bolagsverket/index.ts,done,"services/api/src/api/company_lookup/bolagsverket/extension.py (request bodies in schemas.py, queries in company_lookup/repository.py), registered in api.integrations.loader; served at /extensions/ext/bolagsverket/<path>"
 files,src/extensions/general/bolagsverket/lib/client.ts,done,services/api/src/api/company_lookup/bolagsverket/client.py (httpx and an ssl context for node:https)
 files,src/extensions/general/bolagsverket/lib/schemas.ts,done,services/api/src/api/company_lookup/bolagsverket/schemas.py
-files,src/extensions/general/bolagsverket/types.ts,todo,"ported whole by part 1 because client.ts and index.ts import it: services/api/src/api/company_lookup/bolagsverket/types.py (with submission-service.ts's MAX_HANDLING_BYTES); part 2 closes it"
-files,src/extensions/general/bolagsverket/lib/submission-service.ts,todo,"part 2: services/api/src/api/company_lookup/bolagsverket/submission_service.py has getOrgnr, the error class and the parameter and outcome shapes; submit_arsredovisning, submit_revisionsberattelse, apply_handelse and handle_webhook raise PortStub"
+files,src/extensions/general/bolagsverket/types.ts,done,services/api/src/api/company_lookup/bolagsverket/types.py
+files,src/extensions/general/bolagsverket/lib/submission-service.ts,done,services/api/src/api/company_lookup/bolagsverket/submission_service.py (queries in company_lookup/repository.py)
 files,src/extensions/general/bolagsverket/__tests__/client.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_client.py; cases 12/12
 files,src/extensions/general/bolagsverket/__tests__/index.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_routes.py; cases 17/17 and the it.each of 3
 tests,src/extensions/general/bolagsverket/__tests__/client.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_client.py; cases 12/12
@@ -14,3 +14,20 @@ env,BOLAGSVERKET_CLIENT_KEY,done,settings.BOLAGSVERKET_CLIENT_KEY (FORTKNOX_BOLA
 env,BOLAGSVERKET_CA,done,settings.BOLAGSVERKET_CA (FORTKNOX_BOLAGSVERKET_CA)
 env,BOLAGSVERKET_FILING_ENABLED,done,"settings.BOLAGSVERKET_FILING_ENABLED, read through api.annual_report.capabilities.connected_filing_public_released"
 env,NEXT_PUBLIC_BOLAGSVERKET_FILING_ENABLED,done,the same setting on the API and the web build variable FORTKNOX_BOLAGSVERKET_FILING_ENABLED (closing.web.01)
+files,src/extensions/general/bolagsverket/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS; the env vars are settings
+files,src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py; cases 29/29 and the it.each of 2
+tests,src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py; cases 29/29 and the it.each of 2
+stubs,company_lookup:src/extensions/general/bolagsverket/lib/submission-service.ts,done,services/api/src/api/company_lookup/bolagsverket/submission_service.py; the events and policies rows are closed here
+events,arsredovisning.uploaded,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.status_changed,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.registered,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.forelagd,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+db_objects,policy:arsredovisning_submissions.insert own-company arsredovisning submissions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:arsredovisning_submissions.update own-company arsredovisning submissions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_avtal_acceptances.insert own-company avtal acceptances,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_avtal_acceptances.view own-company avtal acceptances,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.insert own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.update own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.view own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.delete own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_nothing_deletes_a_subscription: no code deletes one
+chunks,company_lookup.api.01,done,
