@@ -2,6 +2,7 @@
 
 The service client's queue is the real database here, and the magic link the browser got is the exchange's one-time token."""
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -325,6 +326,27 @@ class TestPendingIdentities:
     assert bankid.exchange.minted == bankid.mail.calls == await bankid.identities() == []
     assert bankid.provider_calls("update_user") == [(user.auth0_sub, {"app_metadata": {"bankid_pending": None, "has_password": has_password}})]
     assert bankid.provider_calls("delete_user") == []
+
+  @pytest.mark.parametrize("attempt", [login, signup])
+  async def test_keeps_the_link_and_the_flow_when_the_provider_cannot_be_read(
+    self, bankid: BankIdHarness, attempt: Callable[[BankIdHarness], Awaitable[Response]]
+  ) -> None:
+    user = await bankid.pending_shell()
+    bankid.idp.fail["get_user"] = IdentityError("boom", status=500)
+    response = await attempt(bankid)
+    assert (response.status_code, body_of(response)["error"]) == (500, "internal_error")
+    assert not clears_flow(response)
+    assert [identity["user_id"] for identity in await bankid.identities()] == [user.id]
+    assert await bankid.spent() == []
+
+  async def test_sends_no_mail_that_could_not_promote_when_the_flag_cannot_be_healed(self, bankid: BankIdHarness) -> None:
+    user = await bankid.pending_shell(app_metadata={"has_password": False})
+    bankid.idp.fail["update_user"] = IdentityError("boom", status=500)
+    response = await login(bankid)
+    assert (response.status_code, body_of(response)["error"]) == (500, "internal_error")
+    assert not clears_flow(response)
+    assert bankid.mail.calls == []
+    assert [identity["user_id"] for identity in await bankid.identities()] == [user.id]
 
   async def test_signup_replaces_a_stale_unadopted_account(self, bankid: BankIdHarness) -> None:
     stale = await bankid.pending_shell("typo@exmaple.com")
