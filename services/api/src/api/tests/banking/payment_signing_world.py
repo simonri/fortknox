@@ -103,7 +103,8 @@ class SigningWorld(PaymentOrderWorld):
       text("""
         INSERT INTO supplier_invoices (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date,
                                        subtotal, vat_amount, total, remaining_amount, status)
-        VALUES (:id, :u, :c, :s, floor(random() * 1000000)::int, :n, '2026-09-20', '2026-10-20', 590, 147.5, 737.5, 737.5, 'approved')
+        VALUES (:id, :u, :c, :s, (SELECT coalesce(max(arrival_number), 0) + 1 FROM supplier_invoices WHERE company_id = :c), :n,
+                '2026-09-20', '2026-10-20', 590, 147.5, 737.5, 737.5, 'approved')
       """),
       ids,
     )
