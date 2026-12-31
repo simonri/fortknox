@@ -382,6 +382,24 @@ class TestRunner:
     assert body["results"] == [{"connectionId": first["id"], "inserted": 0, "updated": 0, "status": "locked"}]
     assert sync.calls[0][3] == TIME_BUDGET_MS
 
+  async def test_clears_the_note_of_the_connections_the_budget_reached_and_leaves_the_rest_for_the_next_night(self, world: World, sync: Sync) -> None:
+    earlier = failure_note("Shopify", RuntimeError("boom"))
+    connections = [await world.connection("shopify_connections", error_message=earlier) for _ in range(5)]
+    clock = 0
+
+    async def a_third_of_the_budget(*_: Any) -> OrderSyncSummary:
+      nonlocal clock
+      clock += TIME_BUDGET_MS // 3
+      return OrderSyncSummary(inserted=1)
+
+    world.monkeypatch.setattr(shopify_sync, "sync_shopify_orders", a_third_of_the_budget)
+    with capture_logs() as logs:
+      body = await run(world, shopify_jobs.order_cron_spec(), now=lambda: clock)
+    assert [result["connectionId"] for result in body["results"]] == [c["id"] for c in connections[:3]]
+    assert [await self.note(world, c) for c in connections] == [None, None, None, earlier, earlier]
+    [stopped] = [entry for entry in logs if entry["event"] == "time budget reached"]
+    assert (stopped["processedSoFar"], stopped["scanned"]) == (3, 3)
+
   async def test_an_unconfigured_installation_reports_an_error_only_when_a_connection_expects_a_sync(self, world: World, sync: Sync) -> None:
     world.monkeypatch.setattr(settings, "SHOPIFY_CREDENTIALS_ENCRYPTION_KEY", "")
     with capture_logs() as quiet:
@@ -454,6 +472,15 @@ class TestRunner:
     connection = await world.connection("shopify_connections")
     sync.answers = [RuntimeError("boom")]
     await refuse(world.session, "shopify_connections")
-    body = await run(world, shopify_jobs.order_cron_spec())
+    with capture_logs() as logs:
+      body = await run(world, shopify_jobs.order_cron_spec())
     assert [result["status"] for result in body["results"]] == ["error"]
     assert await self.note(world, connection) is None
+    [failed] = [entry for entry in logs if entry["log_level"] == "error"]
+    assert (failed["event"], failed["connectionId"], failed["companyId"]) == (
+      "shopify order sync failed for connection",
+      connection["id"],
+      connection["company_id"],
+    )
+    [warning] = [entry for entry in logs if entry["log_level"] == "warning"]
+    assert (warning["event"], warning["connectionId"]) == ("could not write the sync failure text on the connection", connection["id"])
