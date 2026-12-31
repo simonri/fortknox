@@ -20,6 +20,7 @@ from api.integrations.types import Extension
 
 FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "arcim-migration": "api.migration_providers.extension:arcim_migration_extension",
+  "bolagsverket": "api.company_lookup.bolagsverket.extension:bolagsverket_extension",
   "cloud-backup": "api.backup.extension:cloud_backup_extension",
   "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
   "email": "api.mail.email_extension:email_extension",
@@ -29,6 +30,7 @@ FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "shopify": "api.shopify.extension:shopify_extension",
   "skatteverket": "api.skatteverket.extension:skatteverket_extension",
   "stripe": "api.stripe_payments.extension:stripe_extension",
+  "tic": "api.company_lookup.tic.extension:tic_extension",
   "whatsapp-inbox": "api.whatsapp.extension:whatsapp_inbox_extension",
   "woocommerce": "api.woocommerce.extension:woocommerce_extension",
   "zettle": "api.zettle.extension:zettle_extension",

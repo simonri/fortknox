@@ -1,0 +1,142 @@
+table,key,status,notes
+files,src/extensions/general/bolagsverket/index.ts,done,"services/api/src/api/company_lookup/bolagsverket/extension.py (request bodies in schemas.py, queries in company_lookup/repository.py), registered in api.integrations.loader; served at /extensions/ext/bolagsverket/<path>"
+files,src/extensions/general/bolagsverket/lib/client.ts,done,services/api/src/api/company_lookup/bolagsverket/client.py (httpx and an ssl context for node:https)
+files,src/extensions/general/bolagsverket/lib/schemas.ts,done,services/api/src/api/company_lookup/bolagsverket/schemas.py
+files,src/extensions/general/bolagsverket/types.ts,done,services/api/src/api/company_lookup/bolagsverket/types.py
+files,src/extensions/general/bolagsverket/lib/submission-service.ts,done,services/api/src/api/company_lookup/bolagsverket/submission_service.py (queries in company_lookup/repository.py)
+files,src/extensions/general/bolagsverket/__tests__/client.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_client.py; cases 12/12
+files,src/extensions/general/bolagsverket/__tests__/index.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_routes.py; cases 17/17 and the it.each of 3
+tests,src/extensions/general/bolagsverket/__tests__/client.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_client.py; cases 12/12
+tests,src/extensions/general/bolagsverket/__tests__/index.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_routes.py; cases 17/17 and the it.each of 3
+env,BOLAGSVERKET_ENV,done,settings.BOLAGSVERKET_ENV (FORTKNOX_BOLAGSVERKET_ENV)
+env,BOLAGSVERKET_CLIENT_CERT,done,settings.BOLAGSVERKET_CLIENT_CERT (FORTKNOX_BOLAGSVERKET_CLIENT_CERT)
+env,BOLAGSVERKET_CLIENT_KEY,done,settings.BOLAGSVERKET_CLIENT_KEY (FORTKNOX_BOLAGSVERKET_CLIENT_KEY)
+env,BOLAGSVERKET_CA,done,settings.BOLAGSVERKET_CA (FORTKNOX_BOLAGSVERKET_CA)
+env,BOLAGSVERKET_FILING_ENABLED,done,"settings.BOLAGSVERKET_FILING_ENABLED, read through api.annual_report.capabilities.connected_filing_public_released"
+env,NEXT_PUBLIC_BOLAGSVERKET_FILING_ENABLED,done,the same setting on the API and the web build variable FORTKNOX_BOLAGSVERKET_FILING_ENABLED (closing.web.01)
+files,src/extensions/general/bolagsverket/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS; the env vars are settings
+files,src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py; cases 29/29 and the it.each of 2
+tests,src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py; cases 29/29 and the it.each of 2
+stubs,company_lookup:src/extensions/general/bolagsverket/lib/submission-service.ts,done,services/api/src/api/company_lookup/bolagsverket/submission_service.py; the events and policies rows are closed here
+events,arsredovisning.uploaded,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.status_changed,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.registered,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+events,arsredovisning.forelagd,done,emitted by services/api/src/api/company_lookup/bolagsverket/submission_service.py
+db_objects,policy:arsredovisning_submissions.insert own-company arsredovisning submissions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:arsredovisning_submissions.update own-company arsredovisning submissions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_avtal_acceptances.insert own-company avtal acceptances,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_avtal_acceptances.view own-company avtal acceptances,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.insert own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.update own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.view own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_another_company_cannot_read_change_or_add_a_row
+db_objects,policy:bolagsverket_subscriptions.delete own-company bolagsverket subscriptions,done,services/api/src/api/tests/company_lookup/test_bolagsverket_submission_service.py TestTenancy test_nothing_deletes_a_subscription: no code deletes one
+chunks,company_lookup.api.01,done,
+files,src/extensions/general/tic/index.ts,done,"services/api/src/api/company_lookup/tic/extension.py (lookup, search, services), tic/bankid_routes.py (/bankid/*), tic/enrichment.py (fetchAndStoreEnrichment), tic/repository.py; registered in api.integrations.loader"
+files,src/extensions/general/tic/lib/bankid-client.ts,done,"services/api/src/api/company_lookup/tic/bankid_client.py (settings TIC_IDENTITY_API_URL, TIC_IDENTITY_API_KEY)"
+files,src/extensions/general/tic/__tests__/bankid-client.test.ts,done,"services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9, plus the failures and enrichment"
+files,src/extensions/general/tic/__tests__/bankid-complete.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62 (PGRST116 and no-row are one read here; the password is the provider adapter's); against the real database
+files,src/extensions/general/tic/__tests__/bankid-unlink.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
+files,src/extensions/general/tic/__tests__/lookup.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_routes.py (route and SCB fallback) and test_tic_lookup.py (document mapping and the service); cases 31/31
+files,src/extensions/general/tic/__tests__/search.test.ts,done,"services/api/src/api/tests/company_lookup/test_tic_routes.py (route) and test_tic_lookup.py (searchCompaniesForLookup, lensRegistrationToOrgNumber); cases 21/21"
+files,src/extensions/general/tic/lib/bankid-flow-cookie.ts,done,services/api/src/api/company_lookup/tic/bankid_flow_cookie.py
+files,src/extensions/general/tic/lib/bankid-flow-result.ts,done,services/api/src/api/company_lookup/tic/bankid_flow_result.py
+files,src/extensions/general/tic/lib/bankid-pending.ts,done,services/api/src/api/company_lookup/tic/bankid_pending.py; hasForeignCredential is api.auth.callback.has_foreign_credential
+files,src/extensions/general/tic/lib/bankid-types.ts,done,services/api/src/api/company_lookup/tic/bankid_types.py
+files,src/lib/company-lookup/own-firm.ts,done,"services/api/src/api/company_lookup/own_firm.py, ported early by company_lookup.api.02 (index.ts and the stubs of /company/search need it)"
+files,src/lib/company-lookup/__tests__/own-firm.test.ts,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
+files,src/lib/company-lookup/entity-type-map.ts,done,services/api/src/api/company_lookup/entity_type_map.py; also web: apps/web/src/lib/company-lookup/entity-type-map.ts
+stubs,api.company_lookup.bankid.link_bankid_identity,done,implemented as services/api/src/api/company_lookup/tic/bankid_routes.py link (signed-in user's own row) and complete (the pending row of the account it created)
+stubs,api.company_lookup.service.own_personal_number_hash,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
+stubs,api.company_lookup.service.offerable_search_hits,done,"services/api/src/api/company_lookup/own_firm.py, re-exported by service.py"
+stubs,api.integrations tic service addableBankIdEngagements,done,services/api/src/api/company_lookup/tic/extension.py addable_bankid_engagements
+tests,src/extensions/general/tic/__tests__/bankid-client.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_client.py; cases 9/9
+tests,src/extensions/general/tic/__tests__/bankid-complete.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_complete.py; cases 62/62
+tests,src/extensions/general/tic/__tests__/bankid-unlink.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_link.py; cases 17/17
+tests,src/lib/company-lookup/__tests__/own-firm.test.ts,done,"services/api/src/api/tests/company_lookup/test_own_firm.py; cases 13/13, ported early by company_lookup.api.02"
+files,src/extensions/general/tic/lib/bankid-confirmation-mail.ts,done,services/api/src/api/company_lookup/tic/bankid_confirmation_mail.py (an Auth0 email-verification ticket for the magic link; api.auth.identity create_email_verification_ticket)
+files,src/extensions/general/tic/lib/lens-status.ts,done,services/api/src/api/company_lookup/tic/lens_status.py
+files,src/extensions/general/tic/lib/lookup.ts,done,services/api/src/api/company_lookup/tic/lookup.py
+files,src/extensions/general/tic/lib/tic-client.ts,done,"services/api/src/api/company_lookup/tic/tic_client.py (settings TIC_API_PROXY_URL, TIC_API_PROXY_SECRET)"
+files,src/extensions/general/tic/lib/profile.ts,done,services/api/src/api/company_lookup/tic/profile.py; the fetchCompanyProfile service; ported early by company_lookup.api.02
+files,src/lib/tic-budget/budget.ts,done,"services/api/src/api/company_lookup/tic_budget/budget.py (settings TIC_MONTHLY_CALL_BUDGET, TIC_BUDGET_*, TIC_MCP_LOOKUP_DAILY_PER_KEY); ported early by company_lookup.api.02"
+files,src/lib/tic-budget/cache.ts,done,services/api/src/api/company_lookup/tic_budget/cache.py and repository.py (setting TIC_CACHE_TTL_HOURS); ported early by company_lookup.api.02
+files,src/lib/tic-budget/proxy.ts,done,services/api/src/api/company_lookup/tic_budget/proxy.py; ported early by company_lookup.api.02
+files,src/lib/tic-budget/service-client.ts,done,services/api/src/api/company_lookup/tic_budget/sessions.py; ported early by company_lookup.api.02
+files,src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,done,"services/api/src/api/tests/company_lookup/test_bankid_confirmation_mail.py; cases 9/9 and the it.each of 5, plus the Auth0 ticket request"
+tests,src/extensions/general/tic/__tests__/bankid-confirmation-mail.test.ts,done,"services/api/src/api/tests/company_lookup/test_bankid_confirmation_mail.py; cases 9/9 and the it.each of 5, plus the Auth0 ticket request"
+files,src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py; cases 27/27
+tests,src/extensions/general/tic/__tests__/bankid-flow-cookie.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py; cases 27/27
+files,src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py TestSealedResult; cases 7/7
+tests,src/extensions/general/tic/__tests__/bankid-flow-result.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_flow.py TestSealedResult; cases 7/7
+files,src/extensions/general/tic/__tests__/bankid-pending.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_pending.py; cases 10/10
+tests,src/extensions/general/tic/__tests__/bankid-pending.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_pending.py; cases 10/10
+tests,src/extensions/general/tic/__tests__/lookup.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_routes.py (route and SCB fallback) and test_tic_lookup.py (document mapping and the service); cases 31/31
+tests,src/extensions/general/tic/__tests__/search.test.ts,done,"services/api/src/api/tests/company_lookup/test_tic_routes.py (route) and test_tic_lookup.py (searchCompaniesForLookup, lensRegistrationToOrgNumber); cases 21/21"
+files,src/extensions/general/tic/__tests__/pick-company-name.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_lookup.py TestPickCompanyName; cases 4/4
+tests,src/extensions/general/tic/__tests__/pick-company-name.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_lookup.py TestPickCompanyName; cases 4/4
+files,src/extensions/general/tic/__tests__/profile.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_profile.py; cases 11/11
+tests,src/extensions/general/tic/__tests__/profile.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_profile.py; cases 11/11
+files,src/extensions/general/tic/__tests__/tic-client.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py; cases 26/26
+tests,src/extensions/general/tic/__tests__/tic-client.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py; cases 26/26
+files,src/extensions/general/tic/__tests__/tic-client-budget.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestBudgetAndSharedCache; cases 9/9
+tests,src/extensions/general/tic/__tests__/tic-client-budget.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestBudgetAndSharedCache; cases 9/9
+files,src/extensions/general/tic/__tests__/tic-client-search.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestSearchCompaniesByName; cases 6/6
+tests,src/extensions/general/tic/__tests__/tic-client-search.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_client.py TestSearchCompaniesByName; cases 6/6
+files,src/lib/tic-budget/__tests__/budget.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 13/13; ported early by company_lookup.api.02
+tests,src/lib/tic-budget/__tests__/budget.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 13/13; ported early by company_lookup.api.02
+files,src/lib/tic-budget/__tests__/cache.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 5/5; ported early by company_lookup.api.02
+tests,src/lib/tic-budget/__tests__/cache.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget.py; cases 5/5; ported early by company_lookup.api.02
+stubs,api.company_lookup.tic.bankid_confirmation_mail.send_bankid_signup_confirmation,done,services/api/src/api/company_lookup/tic/bankid_confirmation_mail.py
+stubs,api.company_lookup.tic.lookup.lookup_company_by_org_number,done,services/api/src/api/company_lookup/tic/lookup.py
+stubs,api.company_lookup.tic.lookup.lookup_company_outcome,done,services/api/src/api/company_lookup/tic/lookup.py
+stubs,api.company_lookup.tic.lookup.search_companies_for_lookup,done,services/api/src/api/company_lookup/tic/lookup.py
+stubs,api.company_lookup.tic.extension service fetchCompanyProfile,done,services/api/src/api/company_lookup/tic/extension.py fetch_company_profile
+chunks,company_lookup.api.02,done,
+files,src/extensions/general/tic/lib/tic-types.ts,done,"services/api/src/api/company_lookup/tic/tic_types.py (TypedDicts in the wire's keys), typing tic_client.py, lookup.py and profile.py"
+files,src/extensions/general/tic/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS; the env vars are settings TIC_* (company_lookup.api.02)
+files,src/lib/company-lookup/fetch-company-lookup.ts,done,apps/web/src/lib/company-lookup/fetch-company-lookup.ts (browser code; calls the API origin with the bearer token)
+files,src/lib/company-lookup/normalize-org-number.ts,done,a re-export: callers import api.common.invariants.org_number.normalize_org_number; web: apps/web/src/lib/invariants/org-number.ts
+files,src/lib/company-lookup/scb-suggestion.ts,done,"services/api/src/api/company_lookup/scb_suggestion.py, re-exported by service.py"
+files,src/lib/company-lookup/types.ts,done,services/api/src/api/company_lookup/types.py; also web: apps/web/src/lib/company-lookup/types.ts
+files,src/lib/company-lookup/__tests__/entity-type-map.test.ts,done,services/api/src/api/tests/company_lookup/test_entity_type_map.py; cases 17/17; also web: apps/web/src/lib/company-lookup/entity-type-map.test.ts
+tests,src/lib/company-lookup/__tests__/entity-type-map.test.ts,done,services/api/src/api/tests/company_lookup/test_entity_type_map.py; cases 17/17; also web: apps/web/src/lib/company-lookup/entity-type-map.test.ts
+files,src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,done,"apps/web/src/lib/company-lookup/fetch-company-lookup.test.ts; cases 15/15, plus the bearer token"
+tests,src/lib/company-lookup/__tests__/fetch-company-lookup.test.ts,done,"apps/web/src/lib/company-lookup/fetch-company-lookup.test.ts; cases 15/15, plus the bearer token"
+files,src/lib/company-lookup/__tests__/fetch-company-search.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-search.test.ts; cases 11/11
+tests,src/lib/company-lookup/__tests__/fetch-company-search.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-search.test.ts; cases 11/11
+files,src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-suggestions.test.ts; cases 6/6
+tests,src/lib/company-lookup/__tests__/fetch-company-suggestions.test.ts,done,apps/web/src/lib/company-lookup/fetch-company-suggestions.test.ts; cases 6/6
+files,src/lib/company-lookup/__tests__/normalize-org-number.test.ts,done,services/api/src/api/tests/company_lookup/test_normalize_org_number.py; cases 6/6
+tests,src/lib/company-lookup/__tests__/normalize-org-number.test.ts,done,services/api/src/api/tests/company_lookup/test_normalize_org_number.py; cases 6/6
+files,src/lib/company-lookup/__tests__/scb-suggestion.test.ts,done,services/api/src/api/tests/company_lookup/test_scb_suggestion.py; cases 3/3
+tests,src/lib/company-lookup/__tests__/scb-suggestion.test.ts,done,services/api/src/api/tests/company_lookup/test_scb_suggestion.py; cases 3/3
+stubs,api.company_lookup.service.to_company_suggestion,done,"services/api/src/api/company_lookup/scb_suggestion.py, re-exported by service.py; the three needs_stub cases of tests/tenancy/test_company_routes.py run"
+stubs,api.company_lookup.service.COMPANY_SUGGEST_MAX,done,"services/api/src/api/company_lookup/types.py, re-exported by service.py"
+stubs,web:apps/web/src/lib/company-lookup/fetch-company-lookup.ts,done,the port replaces the stub
+stubs,web:apps/web/src/lib/company-lookup/types.ts,done,the port replaces the stub
+stubs,web:apps/web/src/lib/company-lookup/entity-type-map.ts,done,the whole file is ported
+chunks,company_lookup.api.03,done,
+files,scripts/scb/discover.ts,done,"services/api/src/api/cli/scb.py (`python -m api.cli scb discover [--org] [--env <file>]`); tests services/api/src/api/tests/company_lookup/test_scb_discover_script.py (0 original cases, 6 new)"
+chunks,company_lookup.script.01,done,
+files,src/lib/company-lookup/engagements.ts,done,services/api/src/api/company_lookup/engagements.py (web_shell/dashboard.py calls its may_have_bankid_engagements); also web: apps/web/src/lib/company-lookup/engagements.ts
+files,src/lib/company-lookup/registry-lookup.ts,done,"services/api/src/api/company_lookup/registry_lookup.py; tests services/api/src/api/tests/company_lookup/test_registry_lookup.py (0 original cases, 3 new)"
+files,src/lib/company-lookup/signatory.ts,done,"services/api/src/api/company_lookup/signatory.py, re-exported by service.py; queries in repository.py"
+files,src/extensions/general/tic/lib/bankid-signing.ts,done,"services/api/src/api/company_lookup/tic/bankid_signing.py, registered on tic_extension"
+files,src/lib/tic-budget/status.ts,done,services/api/src/api/company_lookup/tic_budget/status.py; the counters read in tic_budget/repository.py
+files,src/app/api/extensions/tic/budget/cron/route.ts,done,"services/api/src/api/company_lookup/jobs.py (actor company_lookup.tic_budget, 20 6 * * *)"
+routes,src/app/api/extensions/tic/budget/cron/route.ts,done,"services/api/src/api/company_lookup/jobs.py (actor company_lookup.tic_budget, 20 6 * * *)"
+files,src/lib/company-lookup/__tests__/engagements.test.ts,done,services/api/src/api/tests/company_lookup/test_engagements.py; cases 15/15
+tests,src/lib/company-lookup/__tests__/engagements.test.ts,done,services/api/src/api/tests/company_lookup/test_engagements.py; cases 15/15
+files,src/lib/company-lookup/__tests__/signatory.test.ts,done,services/api/src/api/tests/company_lookup/test_signatory.py; cases 9/9
+tests,src/lib/company-lookup/__tests__/signatory.test.ts,done,services/api/src/api/tests/company_lookup/test_signatory.py; cases 9/9
+files,src/extensions/general/tic/__tests__/bankid-signing.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_signing.py; cases 10/10
+tests,src/extensions/general/tic/__tests__/bankid-signing.test.ts,done,services/api/src/api/tests/company_lookup/test_bankid_signing.py; cases 10/10
+files,src/lib/tic-budget/__tests__/status.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget_status.py; cases 7/7
+tests,src/lib/tic-budget/__tests__/status.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget_status.py; cases 7/7
+files,src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget_status.py; cases 4/4
+tests,src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,done,services/api/src/api/tests/company_lookup/test_tic_budget_status.py; cases 4/4
+stubs,api.company_lookup.tic.extension services bankIdSigningServices,done,services/api/src/api/company_lookup/tic/bankid_signing.py BANKID_SIGNING_SERVICES
+stubs,api.company_lookup.service.bankid_signatory_proof,done,"services/api/src/api/company_lookup/signatory.py, re-exported by service.py; the four needs_stub cases of tests/channels/test_digital_mailbox_kivra_ownership.py run"
+stubs,api.company_lookup.service.read_tic_purpose_spent,done,"services/api/src/api/company_lookup/tic_budget/status.py, re-exported by service.py"
+stubs,api.worker.cron_placeholders.company_lookup_tic_budget,done,"replaced by services/api/src/api/company_lookup/jobs.py (actor company_lookup.tic_budget, 20 6 * * *)"
+chunks,company_lookup.api.04,done,

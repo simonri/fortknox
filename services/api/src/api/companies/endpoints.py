@@ -15,7 +15,6 @@ The member and invitation routes are in api.companies.members_endpoints, the set
 peppol_endpoints; this router includes them.
 """
 
-import asyncio
 import json
 import re
 from datetime import UTC, datetime
@@ -219,9 +218,9 @@ async def search_companies(request: Request, route_session: DBSession, route_use
   # A sole trader's firm is listed only when it is the caller's own: its org number is the owner's personnummer, so a
   # name match is no proof of whose firm it is (crm#1456). Everyone else's firm stays out of the response.
   try:
-    result, own_hash = await asyncio.gather(
-      parties.scb_search_by_name(q, include_sole_traders=True), company_lookup.own_personal_number_hash(route_session, user.id)
-    )
+    # In turn, not gathered as in Accounted: SCB failing first would leave this read running on the request's session.
+    own_hash = await company_lookup.own_personal_number_hash(route_session, user.id)
+    result = await parties.scb_search_by_name(q, include_sole_traders=True)
     candidates = company_lookup.offerable_search_hits(
       [company_lookup.to_company_suggestion(c) for c in result.candidates],
       lambda s: (s.get("orgNumber"), s.get("legalEntityType")),

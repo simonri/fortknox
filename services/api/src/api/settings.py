@@ -171,6 +171,28 @@ class Settings(BaseSettings):
   # and the 32-byte hex AES-256-GCM key personnummer are encrypted with in bankid_identities.personal_number_enc.
   BANKID_ENABLED: str = ""
   BANKID_ENCRYPTION_KEY: str = ""
+  # TIC's Identity API (Accounted's TIC_IDENTITY_API_URL and TIC_IDENTITY_API_KEY). Empty url: https://id.tic.io/api/v1.
+  TIC_IDENTITY_API_URL: str = ""
+  TIC_IDENTITY_API_KEY: str = ""
+  # TIC's company register (Lens) through our proxy, which adds the API key: its URL (empty: lookups are off) and the secret each request
+  # carries in x-proxy-secret. Then the call budget (api.company_lookup.tic_budget; empty or not a number: the default): the calls of one
+  # quota cycle (3000), the day of the month it resets (22), the calls kept for onboarding's lookup (500), each other purpose's cap
+  # (1200, 600, 300, 200, 200), the MCP lookups of one API key per day (20) and the shared response cache's hours (24).
+  TIC_API_PROXY_URL: str = ""
+  TIC_API_PROXY_SECRET: str = ""
+  TIC_MONTHLY_CALL_BUDGET: str = ""
+  TIC_BUDGET_CYCLE_DAY: str = ""
+  TIC_BUDGET_ONBOARDING_RESERVE: str = ""
+  TIC_BUDGET_CAP_COMPOSER: str = ""
+  TIC_BUDGET_CAP_REFRESH: str = ""
+  TIC_BUDGET_CAP_MCP_LOOKUP: str = ""
+  TIC_BUDGET_CAP_PROFILE: str = ""
+  TIC_BUDGET_CAP_OTHER: str = ""
+  TIC_MCP_LOOKUP_DAILY_PER_KEY: str = ""
+  TIC_CACHE_TTL_HOURS: str = ""
+  # Signs the one-minute assertion a completed BankID login is exchanged for an Auth0 session with
+  # (api.company_lookup.tic.session_exchange). Empty: BankID login is refused outside development and testing.
+  BANKID_LOGIN_ASSERTION_SECRET: str = ""
   # The namespace of the custom claims the Auth0 post-login Action adds to access tokens (app_metadata, the
   # authentication methods), as Auth0 requires for non-standard claims.
   AUTH0_CLAIMS_NAMESPACE: str = "https://fortknox.example/"
@@ -558,6 +580,9 @@ class Settings(BaseSettings):
   # package; off until a lawyer has read it).
   # The Arelle service that validates an iXBRL document against the taxonomy: BOLAGSVERKET_ARELLE_VALIDATOR_URL and its bearer token
   # BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN.
+  # The Bolagsverket integration (api.company_lookup.bolagsverket): BOLAGSVERKET_ENV is test, accept or prod, the ceiling of what a
+  # company may choose (unset is test). CLIENT_CERT and CLIENT_KEY are the organisationscertifikat and its key (PEM, or PEM in
+  # base64), needed for accept and prod; CA is an optional CA chain of its own.
   # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
   # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
   # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
@@ -580,6 +605,10 @@ class Settings(BaseSettings):
   K3_ARSREDOVISNING_ENABLED: str = ""
   K3_IXBRL_ENABLED: str = ""
   BOLAGSVERKET_FILING_ENABLED: str = ""
+  BOLAGSVERKET_ENV: str = ""
+  BOLAGSVERKET_CLIENT_CERT: str = ""
+  BOLAGSVERKET_CLIENT_KEY: str = ""
+  BOLAGSVERKET_CA: str = ""
   BOLAGSVERKET_ARELLE_VALIDATOR_URL: str = ""
   BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN: str = ""
   ASSISTANT_CHAT_ENABLED: str = ""

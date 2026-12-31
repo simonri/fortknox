@@ -211,10 +211,10 @@ channels.api.02,channels,api,5,10,2979,src/extensions/general/mail/lib/search-se
 channels.api.03,channels,api,5,9,2891,src/extensions/general/whatsapp-inbox/lib/company-question.ts,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,
 channels.api.04,channels,api,5,9,3216,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,src/lib/notifications/member-email.ts,done,
 channels.web.01,channels,web,5,3,15,src/app/(dashboard)/settings/mail/page.tsx,src/app/(dashboard)/settings/whatsapp/page.tsx,done,
-company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsverket/index.ts,src/extensions/general/bolagsverket/types.ts,todo,
-company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,todo,
-company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,todo,
-company_lookup.script.01,company_lookup,script,5,1,44,scripts/scb/discover.ts,scripts/scb/discover.ts,todo,
+company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsverket/index.ts,src/extensions/general/bolagsverket/types.ts,done,
+company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,done,
+company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,done,
+company_lookup.script.01,company_lookup,script,5,1,44,scripts/scb/discover.ts,scripts/scb/discover.ts,done,
 import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,done,
 import_export.api.02,import_export,api,5,8,3722,src/app/api/import/skattekonto-file/parse/route.ts,src/extensions/general/arcim-migration/lib/customer-metadata.ts,done,see the file rows
 import_export.api.03,import_export,api,5,12,4861,src/extensions/general/arcim-migration/lib/entity-mapper.ts,src/extensions/general/arcim-migration/lib/migration-job-routes.ts,done,see the file rows
@@ -475,7 +475,7 @@ billing.api.02,billing,api,5,20,3009,src/app/api/billing/payment-packs/route.ts,
 channels.api.05,channels,api,5,12,3378,src/app/api/digital-mailboxes/[provider]/receive/route.ts,src/lib/digital-mailboxes/connect.ts,done,
 channels.api.06,channels,api,5,10,2177,src/lib/digital-mailboxes/connections.ts,src/lib/digital-mailboxes/types.ts,done,
 channels.script.01,channels,script,5,1,101,scripts/digital-mailboxes/probe.ts,scripts/digital-mailboxes/probe.ts,done,
-company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,todo,
+company_lookup.api.04,company_lookup,api,5,12,1376,src/app/api/extensions/tic/budget/cron/route.ts,src/lib/tic-budget/status.ts,done,
 corporate.api.01,corporate,api,5,82,3441,src/app/api/bolaget/aktiebok/export/route.ts,src/lib/bolaget/capital/dividend-math.ts,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
 corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,src/lib/bolaget/meetings/payloads.ts,done,
 corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,done,

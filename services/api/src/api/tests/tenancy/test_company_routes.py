@@ -4,7 +4,7 @@
   company/[id]/migration-reset (10), company/[id]/migration-reset/archive (13); at the f55bc8614 pin (tenancy.delta.01).
 
 Accounted mocked the Supabase client; here the routes read and write the migrated database and only other modules'
-stubs (SCB, the own-firm filter, the migration-reset RPCs, the full-archive export, Stripe, the mail seam, the event
+stubs (SCB, the migration-reset RPCs, the full-archive export, Stripe, the mail seam, the event
 bus) are replaced per test,
 as vi.mock replaced them.
 """
@@ -914,25 +914,7 @@ def scb(monkeypatch: pytest.MonkeyPatch) -> FakeScb:
 
   monkeypatch.setattr(endpoints.parties, "is_scb_configured", lambda: fake.configured)
   monkeypatch.setattr(endpoints.parties, "scb_search_by_name", search)
-  # toCompanySuggestion is company_lookup's (stub); the rows it maps are compared in the needs_stub case.
-  monkeypatch.setattr(endpoints.company_lookup, "to_company_suggestion", lambda c: {"orgNumber": c.org_number, "name": c.name})
-  # The own-firm filter is company_lookup's too (stubs): an account without BankID, as Accounted's default mock, and
-  # no sole trader among these rows, so every row is offerable. The crm#1456 cases run the real filter (needs_stub).
-  monkeypatch.setattr(endpoints.company_lookup, "own_personal_number_hash", no_bankid)
-  fake_while_stubbed(monkeypatch, endpoints.company_lookup, "offerable_search_hits", lambda rows, describe, own_hash: list(rows), [], None, None)
   return fake
-
-
-async def no_bankid(session: AsyncSession, user_id: UUID) -> str | None:
-  return None
-
-
-def real_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
-  """company_lookup's own code, for the cases that compare what it maps and filters (needs_stub until it lands)."""
-  from api.company_lookup import service as company_lookup
-
-  for name in ("to_company_suggestion", "own_personal_number_hash", "offerable_search_hits"):
-    monkeypatch.setattr(endpoints.company_lookup, name, getattr(company_lookup, name))
 
 
 async def link_bankid(session: AsyncSession, user: User, personal_number: str) -> None:
@@ -980,13 +962,9 @@ class TestCompanySearch:
     assert response.json()["error"]["code"] == "SCB_NOT_CONFIGURED"
     assert scb.calls == []
 
-  @pytest.mark.needs_stub("api.company_lookup.service.to_company_suggestion")
-  @pytest.mark.needs_stub("api.company_lookup.service.own_personal_number_hash")
-  @pytest.mark.needs_stub("api.company_lookup.service.offerable_search_hits")
   async def test_asks_scb_with_sole_traders_included_and_maps_the_rows_the_picker_needs_the_callers_own_firm_too(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb: FakeScb, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb: FakeScb
   ) -> None:
-    real_lookup(monkeypatch)
     await link_bankid(session, user, "198001011234")
     scb.result = ScbSearchResult([candidate(), candidate(org_number="8001011234", name="ANDERSSON, ANNA", legal_form_code="10", city="Lund")], truncated=False)
     response = await client.get("/company/search", params={"q": "Testbrand"})
@@ -1000,24 +978,16 @@ class TestCompanySearch:
       "truncated": False,
     }
 
-  @pytest.mark.needs_stub("api.company_lookup.service.to_company_suggestion")
-  @pytest.mark.needs_stub("api.company_lookup.service.own_personal_number_hash")
-  @pytest.mark.needs_stub("api.company_lookup.service.offerable_search_hits")
   async def test_lists_only_the_sole_trader_firm_whose_org_number_is_the_callers_bankid_personnummer(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb: FakeScb, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, scb: FakeScb
   ) -> None:
     # crm#1456. Synthetic personnummer: three firms under one owner name, the middle one the caller's own.
-    real_lookup(monkeypatch)
     await link_bankid(session, user, "198201022343")
     scb.result = same_name_sole_traders()
     response = await client.get("/company/search", params={"q": "Anna Andersson"})
     assert [s["orgNumber"] for s in response.json()["data"]["suggestions"]] == ["8201022343", "5566778899"]
 
-  @pytest.mark.needs_stub("api.company_lookup.service.to_company_suggestion")
-  @pytest.mark.needs_stub("api.company_lookup.service.own_personal_number_hash")
-  @pytest.mark.needs_stub("api.company_lookup.service.offerable_search_hits")
-  async def test_lists_no_sole_trader_to_an_account_without_bankid(self, client: httpx.AsyncClient, scb: FakeScb, monkeypatch: pytest.MonkeyPatch) -> None:
-    real_lookup(monkeypatch)
+  async def test_lists_no_sole_trader_to_an_account_without_bankid(self, client: httpx.AsyncClient, scb: FakeScb) -> None:
     scb.result = same_name_sole_traders()
     response = await client.get("/company/search", params={"q": "Anna Andersson"})
     assert [s["orgNumber"] for s in response.json()["data"]["suggestions"]] == ["5566778899"]

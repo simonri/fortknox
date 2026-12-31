@@ -2,11 +2,11 @@ import {
   orgNumberKey,
   registrationNumberKey,
 } from "@/lib/invariants/org-number";
+import type { EnrichmentCompanyRole } from "./types";
 
 /**
  * Web copy of Accounted's src/lib/company-lookup/engagements.ts (company_lookup.api.04) minus
- * mayHaveBankIdEngagements, with the EnrichmentCompanyRole of src/lib/company-lookup/types.ts, copied by
- * tenancy.web.08 for addCompanyHref (components/settings/company-deletion.ts).
+ * mayHaveBankIdEngagements, copied by tenancy.web.08 for addCompanyHref (components/settings/company-deletion.ts).
  *
  * BankID engagements: the companies a person holds a registered position in,
  * from TIC's CompanyRoles enrichment of Bolagsverket's register. Fetched at
@@ -20,25 +20,6 @@ import {
  * state is `companyStatus`: absent for a company with no registered status
  * event, a TIC status code otherwise.
  */
-
-export interface EnrichmentCompanyRole {
-  companyId: number;
-  companyRegistrationNumber: string;
-  legalName: string;
-  legalEntityType: string;
-  positionTypes: string[];
-  positionDescriptions: string[];
-  positionStart: string;
-  /** Absent in every payload seen so far: the register keeps positions open. */
-  positionEnd: string | null;
-  /**
-   * The company's state: absent for an active company, a TIC status code
-   * such as `Deregistered` or `LiquidationDecided` otherwise. See
-   * isCeasedCompanyStatus below.
-   */
-  companyStatus?: string | null;
-  signatureDescription?: string;
-}
 
 /**
  * Status families after which the company no longer exists, so there are no
