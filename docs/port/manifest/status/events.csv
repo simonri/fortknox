@@ -124,7 +124,7 @@ crons,/api/extensions/arcim-migration/document-import/cron,replaced,"actor migra
 crons,/api/extensions/arcim-migration/fortnox-topup/cron,replaced,"actor migration_providers.arcim_fortnox_topup, 0 2,4 * * * UTC (services/api/src/api/migration_providers/jobs.py)"
 crons,/api/extensions/arcim-migration/register-repair/cron,replaced,"actor migration_providers.arcim_register_repair, */5 * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
 crons,/api/extensions/skatteverket/ombud/sync/cron,replaced,"actor skatteverket.ombud_sync, 50 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
-crons,/api/extensions/tic/budget/cron,todo,"placeholder actor company_lookup.tic_budget, 20 6 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.company_lookup_tic_budget); the company_lookup owner replaces it; added by events.delta.03 at f55bc8614"
+crons,/api/extensions/tic/budget/cron,replaced,"actor company_lookup.tic_budget, 20 6 * * * UTC (services/api/src/api/company_lookup/jobs.py)"
 crons,/api/health/cron-runs/cron,replaced,"actor common.cron_runs_watch, 7-59/10 * * * * UTC (services/api/src/api/common/jobs.py, platform.api.09; the placeholder row is gone)"
 crons,/api/payments/orders/status/cron,replaced,"actor transactions.payment_orders_status, */15 * * * * UTC (services/api/src/api/transactions/jobs.py); closed by banking.api.17"
 crons,/api/peppol/daily-report/cron,todo,"placeholder actor peppol.daily_report, 0 5 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.peppol_daily_report); the peppol owner replaces it; added by events.delta.03 at f55bc8614"
