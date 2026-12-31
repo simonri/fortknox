@@ -421,3 +421,8 @@ files,src/components/pos-sales/types.ts,done,ported early by tenancy.web.09: app
 stubs,web:apps/web/src/components/pos-sales/types.ts,done,ported ahead whole by tenancy.web.09; compared with the pin by webshops.web.02
 stubs,web:apps/web/src/components/pos-sales/reason-text.ts,done,ported ahead whole by tenancy.web.09; compared with the pin by webshops.web.02
 chunks,webshops.web.02,done,the /kassa page and the day dialog; the shared types and reason texts were ported early by tenancy.web.09 and the day underlag by webshops.api.07
+files,tests/pg/webshop-orders-kustom-platform.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_kustom_platform.py; cases 3/3 (the RLS read on company_scope)
+files,tests/pg/webshop-orders-voided-mark.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_voided_mark.py; cases 6/6 (the member UPDATE policy on company_scope)
+tests,tests/pg/webshop-orders-kustom-platform.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_kustom_platform.py; cases 3/3 (the RLS read on company_scope)
+tests,tests/pg/webshop-orders-voided-mark.pg.test.ts,done,services/api/src/api/tests/webshops/test_pg_webshop_orders_voided_mark.py; cases 6/6 (the member UPDATE policy on company_scope)
+chunks,webshops.tests.02,done,
