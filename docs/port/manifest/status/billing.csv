@@ -109,3 +109,8 @@ stubs,web:apps/web/src/components/billing/TrialExpiredDialog.tsx,dropped,"Fortkn
 chunks,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 chunks,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 chunks,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+files,tests/pg/self-billing-invoice.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_self_billing_invoice.py; cases 4/4
+files,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_trial_suppression_byra.py; cases 6/6
+tests,tests/pg/self-billing-invoice.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_self_billing_invoice.py; cases 4/4
+tests,tests/pg/trial-suppression-byra.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_trial_suppression_byra.py; cases 6/6
+chunks,billing.tests.01,done,
