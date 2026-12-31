@@ -402,3 +402,10 @@ files,src/lib/webshop-orders/__tests__/order-bank-row.test.ts,done,"services/api
 tests,src/lib/webshop-orders/__tests__/order-bank-row.test.ts,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
 stubs,api.webshop_orders.order_bank_row.check_order_bank_row,done,ported by webshops.api.07: services/api/src/api/webshop_orders/order_bank_row.py
 stubs,api.webshop_orders.order_bank_row.link_order_bank_row,done,ported by webshops.api.07: services/api/src/api/webshop_orders/order_bank_row.py
+files,src/lib/webshop-orders/oss-underlag.ts,done,services/api/src/api/webshop_orders/oss_underlag.py
+files,src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,done,"services/api/src/api/tests/webshops/test_oss_underlag_load.py; cases 5/6 against real Postgres (3 added): the paged read for a database without get_entries_with_account_lines has no counterpart, the function is Python"
+files,src/lib/webshop-orders/__tests__/oss-underlag.test.ts,done,"services/api/src/api/tests/webshops/test_oss_underlag.py; cases 36/36, plus 1,500 recorded quarters (test_parity_webshops_oss_underlag.py)"
+tests,src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,done,"services/api/src/api/tests/webshops/test_oss_underlag_load.py; cases 5/6 against real Postgres (3 added): the paged read for a database without get_entries_with_account_lines has no counterpart, the function is Python"
+tests,src/lib/webshop-orders/__tests__/oss-underlag.test.ts,done,"services/api/src/api/tests/webshops/test_oss_underlag.py; cases 36/36, plus 1,500 recorded quarters (test_parity_webshops_oss_underlag.py)"
+stubs,api.webshop_orders.oss_underlag.get_oss_underlag,done,ported by webshops.api.08: services/api/src/api/webshop_orders/oss_underlag.py
+stubs,web:apps/web/src/lib/webshop-orders/oss-underlag.ts,done,the underlag is ported by webshops.api.08 (services/api/src/api/webshop_orders/oss_underlag.py); the web keeps the types it reads

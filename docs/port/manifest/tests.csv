@@ -4843,8 +4843,8 @@ src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,
 src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,done,"services/api/src/api/tests/webshops/test_order_bank_row.py; cases 16/16 (5 added), against real Postgres, the real booking gate and link door"
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
 src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,webshops,18,348,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
-src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,webshops,6,284,todo,
-src/lib/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,36,658,todo,
+src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,webshops,6,284,done,"services/api/src/api/tests/webshops/test_oss_underlag_load.py; cases 5/6 against real Postgres (3 added): the paged read for a database without get_entries_with_account_lines has no counterpart, the function is Python"
+src/lib/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,36,658,done,"services/api/src/api/tests/webshops/test_oss_underlag.py; cases 36/36, plus 1,500 recorded quarters (test_parity_webshops_oss_underlag.py)"
 src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,test,webshops,3,44,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lines.py; cases 3/3
 src/lib/webshop-orders/__tests__/released-booking.test.ts,test,webshops,4,92,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
 src/lib/webshop-orders/__tests__/service-released.test.ts,test,webshops,6,149,todo,
