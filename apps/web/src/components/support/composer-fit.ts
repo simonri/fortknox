@@ -1,6 +1,3 @@
-// Web copy of Accounted's src/components/support/composer-fit.ts (workspace.web.02), verbatim: SupportLink
-// (web_shell.delta.02) sizes its message box with it on every open, so the stub is the whole file. The workspace
-// module replaces it with its port and closes its row in stubs/web_shell.csv.
 /**
  * Sizing for the support dialog's message box (PH 216).
  *

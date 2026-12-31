@@ -1190,10 +1190,10 @@ src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,tes
 src/components/supplier-invoices/__tests__/use-inbox-prefill.test.ts,test,purchasing,32,481,done,apps/web/src/components/supplier-invoices/use-inbox-prefill.test.ts (vitest); cases 32/32 (purchasing.delta.04)
 src/components/supplier-invoices/__tests__/use-supplier-invoice-submit.test.ts,test,purchasing,5,191,done,apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.test.ts (vitest); cases 5/5 (7 with both it.each companies); requests recorded at apiFetch (purchasing.delta.04)
 src/components/supplier-invoices/__tests__/vat-guidance-render.test.ts,test,purchasing,5,57,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/vat-guidance-render.test.ts (vitest); cases 5/5
-src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,todo,
-src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,todo,
-src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61,todo,
-src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,todo,
+src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,done,apps/web/src/components/transactions/bankrader-bokfor-door.test.ts; cases 5/5 (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
@@ -4628,7 +4628,7 @@ src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,done,ser
 src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
 src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
-src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
+src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
 src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
 src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01

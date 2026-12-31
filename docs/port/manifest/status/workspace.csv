@@ -105,3 +105,23 @@ files,src/components/legal/LegalAcceptanceGate.tsx,done,"apps/web/src/components
 stubs,web:apps/web/src/components/legal/LegalAcceptanceGate.tsx,done,implemented by workspace.web.02
 stubs,web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,done,implemented by workspace.web.02
 stubs,web:legal page cases waiting on workspace.web.02,done,-legal-disclosures.test.ts runs them unconditionally
+files,src/components/support/SupportAsk.tsx,done,apps/web/src/components/support/SupportAsk.tsx; apiFetch to /support/ask and /agent/feedback (agent.api.*); support-ask-render.test.ts and support-ask-flow.test.tsx
+files,src/components/support/SupportAskTrigger.tsx,done,apps/web/src/components/support/SupportAskTrigger.tsx; support-ask-trigger.test.ts
+files,src/components/support/SupportDock.tsx,done,apps/web/src/components/support/SupportDock.tsx; support-dock.test.ts and support-ask-flow.test.tsx
+files,src/components/support/composer-fit.ts,done,apps/web/src/components/support/composer-fit.ts; composer-fit.test.ts
+files,src/lib/support/dock.ts,done,browser code: apps/web/src/lib/support/dock.ts; dock.test.ts
+files,src/components/support/__tests__/composer-fit.test.ts,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+tests,src/components/support/__tests__/composer-fit.test.ts,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+files,src/components/support/__tests__/support-ask-render.test.ts,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+tests,src/components/support/__tests__/support-ask-render.test.ts,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+files,src/components/support/__tests__/support-ask-trigger.test.ts,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+tests,src/components/support/__tests__/support-ask-trigger.test.ts,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+files,src/components/support/__tests__/support-dock.test.ts,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+tests,src/components/support/__tests__/support-dock.test.ts,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+files,src/lib/support/__tests__/dock.test.ts,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+tests,src/lib/support/__tests__/dock.test.ts,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+stubs,web:apps/web/src/components/support/SupportDock.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/support/SupportAsk.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/lib/support/dock.ts,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/support/composer-fit.ts,done,implemented by workspace.web.02
+chunks,workspace.web.02,done,all 18 file rows closed

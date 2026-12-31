@@ -49,3 +49,5 @@ api.onboarding.hem_inputs.walk_questions,onboarding,workspace.web.02,"src/lib/on
 api.onboarding.hem_inputs.load_ai_clients_bound_to,onboarding,workspace.web.02,src/lib/onboarding/ai-clients.server.ts:loadAiClientsBoundTo
 api.agent.hem_inputs.list_app_questions,agent,workspace.web.02,src/lib/questions/app-answer.ts:listAppQuestions (GET /hem/first-thing)
 api.agent.hem_inputs.has_answer_since,agent,workspace.web.02,src/lib/questions/app-answer.ts:hasAnswerSince (GET /hem/first-thing)
+web:apps/web/src/components/agent/use-fab-hidden.tsx,agent,workspace.web.02,"src/components/agent/use-fab-hidden.tsx:useFabHidden (agent.web.06; follows the stored choice, hideFab does nothing) (SupportAskTrigger)"
+web:apps/web/src/components/agent/lazy-markdown.tsx,agent,workspace.web.02,"src/components/agent/lazy-markdown.ts:MarkdownMessage and useMarkdownReady (agent.web.06; never ready, so SupportAsk shows its plain-text fallback)"

@@ -3826,15 +3826,15 @@ src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,component,we
 src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,727,purchasing,purchasing.web.04,done,"ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.ts (at f55bc8614, with the editor); the create URL posted without form-payload's /api prefix; compared with the pin again in purchasing.delta.05"
 src/components/suppliers/SupplierForm.tsx,component,web,612,parties,parties.web.03,done,delta b0b481b9d..f55bc8614: +190/-34; ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx; at the pin (parties.delta.03); the giro check stays hidden until banking serves /payments/creditor-lookup
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,380,parties,parties.web.03,done,"delta b0b481b9d..f55bc8614: +104/-263; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.tsx (mounted by purchasing's supplier-invoice editor when it lands); also web: apps/web/src/lib/supplier-invoices/editor-amounts.ts, rounding-item.ts, display-figures.ts (purchasing's, whole), apps/web/src/lib/invoices/rounding.ts (invoicing's getDisplayTotal), apps/web/src/lib/bookkeeping/slp-lines.ts, line-side.ts, supplier-invoice-description.ts, accruals/account-suggestions.ts (whole), booking-mode.ts (invoiceBookingMoment part) and resolveReverseChargeRate in vat-entries.ts (bookkeeping's); no test row of its own; the render halves of purchasing's review-booking-moment.test.ts (4/4 cases) and rounding-booking.test.ts (cases 2 and 3) mirrored in SupplierInvoiceReviewContent.test.tsx (12 vitest tests), purchasing's rows left to purchasing; at the pin (parties.delta.03); BookingBlockNotice is a render-nothing stub until bookkeeping.web.11"
-src/components/support/SupportAsk.tsx,component,web,352,workspace,workspace.web.02,todo,
-src/components/support/SupportAskTrigger.tsx,component,web,73,workspace,workspace.web.02,todo,
+src/components/support/SupportAsk.tsx,component,web,352,workspace,workspace.web.02,done,apps/web/src/components/support/SupportAsk.tsx; apiFetch to /support/ask and /agent/feedback (agent.api.*); support-ask-render.test.ts and support-ask-flow.test.tsx
+src/components/support/SupportAskTrigger.tsx,component,web,73,workspace,workspace.web.02,done,apps/web/src/components/support/SupportAskTrigger.tsx; support-ask-trigger.test.ts
 src/components/support/SupportDialogHost.tsx,component,web,32,workspace,workspace.web.01,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
-src/components/support/SupportDock.tsx,component,web,52,workspace,workspace.web.02,todo,
-src/components/support/__tests__/composer-fit.test.ts,test,web,237,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-ask-trigger.test.ts,test,web,61,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-dock.test.ts,test,web,89,workspace,workspace.web.02,todo,
-src/components/support/composer-fit.ts,component,web,87,workspace,workspace.web.02,todo,
+src/components/support/SupportDock.tsx,component,web,52,workspace,workspace.web.02,done,apps/web/src/components/support/SupportDock.tsx; support-dock.test.ts and support-ask-flow.test.tsx
+src/components/support/__tests__/composer-fit.test.ts,test,web,237,workspace,workspace.web.02,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspace,workspace.web.02,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+src/components/support/__tests__/support-ask-trigger.test.ts,test,web,61,workspace,workspace.web.02,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+src/components/support/__tests__/support-dock.test.ts,test,web,89,workspace,workspace.web.02,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+src/components/support/composer-fit.ts,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/support/composer-fit.ts; composer-fit.test.ts
 src/components/system/AppErrorBoundary.tsx,component,web,119,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +24/-11; apps/web/src/components/system/AppErrorBoundary.tsx; at f55bc8614 by web_shell.delta.02: StandaloneMessage from components/standalone (web_shell.web.06, ported early)"
 src/components/system/DeployReloadPrompt.tsx,component,web,131,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +83/-30; apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version); at f55bc8614 by web_shell.delta.02: FORTKNOX_BUILD_ID vs the API's /version through createVisiblePoller; stale-deploy and deploy-navigation (web_shell.api.02, ported early to apps/web/src/lib/browser)"
 src/components/system/RefreshWhenRestored.tsx,component,web,22,web_shell,web_shell.web.06,done,apps/web/src/components/system/RefreshWhenRestored.tsx (router.refresh is useAppRouter's refresh)
@@ -10644,7 +10644,7 @@ src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,done,"se
 src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
 src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
 src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
-src/lib/support/__tests__/dock.test.ts,test,api,87,workspace,workspace.web.02,todo,
+src/lib/support/__tests__/dock.test.ts,test,api,87,workspace,workspace.web.02,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
 src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
 src/lib/support/__tests__/submit-feedback.test.ts,test,api,451,workspace,workspace.api.01,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
 src/lib/support/assistant-handoff.ts,lib,api,86,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-handoff.ts (browser code)
@@ -10652,7 +10652,7 @@ src/lib/support/assistant-session.ts,lib,api,43,workspace,workspace.api.02,done,
 src/lib/support/assistant-stream.ts,lib,api,80,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-stream.ts (the reader); the server writes the events in services/api/src/api/workspace/support_ask.py
 src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,done,services/api/src/api/workspace/support_attachments.py; also web: apps/web/src/lib/support/attachments.ts
 src/lib/support/conversations.ts,lib,api,287,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/conversations.ts
-src/lib/support/dock.ts,lib,web,82,workspace,workspace.web.02,todo,
+src/lib/support/dock.ts,lib,web,82,workspace,workspace.web.02,done,browser code: apps/web/src/lib/support/dock.ts; dock.test.ts
 src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/draft.ts
 src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/submit-feedback.ts (through apiFetch)
 src/lib/support.ts,lib,api,13,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/common/support.py (FORTKNOX_SUPPORT_RECIPIENT_EMAIL, else companies.get_branding (tenancy stub)) (comment-only change at f55bc8614: the lazy resolution the Python already has)"

@@ -1,6 +1,5 @@
-// Accounted's src/components/ui/support-link.tsx (web_shell.web.03, brought to f55bc8614 by web_shell.delta.02). The
-// support assistant's parts (components/support/*, lib/support/assistant-handoff, dock) and documents' image shrinking
-// are stubbed in apps/web until their chunks land. Without PostHog the dialog is the mail form, as in Accounted.
+// Accounted's src/components/ui/support-link.tsx (web_shell.web.03, brought to f55bc8614 by web_shell.delta.02).
+// Without PostHog the dialog is the mail form, as in Accounted.
 
 import { Button } from "@fortknox/ui/components/button";
 import {
