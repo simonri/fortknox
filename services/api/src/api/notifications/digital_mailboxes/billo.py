@@ -140,7 +140,11 @@ class BilloMailboxClient:
 
   async def _partner_customer_id(self) -> str:
     """Fortknox's partner customer, which the API key is bound to."""
-    partner_customer_id = billo_partner_customer_id(await self._tokens.get())
+
+    async def named_by(token: str) -> str | None:
+      return billo_partner_customer_id(token)
+
+    partner_customer_id = await with_token(self._tokens, named_by)
     if not partner_customer_id:
       raise DigitalMailboxApiError(_PROVIDER, "auth", "the partner token names no partner customer")
     return partner_customer_id

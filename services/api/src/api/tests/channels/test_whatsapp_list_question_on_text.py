@@ -305,6 +305,15 @@ class TestAWrittenReplyWhenTheCompanyHasAReplyReader:
     assert (await asked.ended())[3] == "Kontoret på Storgatan"
     assert asked.desk.texts() == [Template.M24_LIST_ANSWERED]
 
+  @pytest.mark.needs_stub("api.agent.questions.reply_reader.read_reply")
+  async def test_saves_the_reply_as_written_when_the_reader_does_not_answer_within_its_8_seconds(self, asked: Talk) -> None:
+    saved_before_the_limit = asked.desk.reader_hangs()
+    await asked.replies("Kontoret på Storgatan")
+    assert saved_before_the_limit == [0]
+    row = await asked.row()
+    assert (row["status"], row["answer_text"], row["answered_via"]) == ("answered", "Kontoret på Storgatan", "whatsapp")
+    assert asked.desk.texts() == [Template.M24_LIST_ANSWERED]
+
   async def test_a_tap_answers_without_a_call_to_the_reader(self, asked: Talk) -> None:
     asked.desk.reads(ReplyReading("later"))
     await asked.taps("office")

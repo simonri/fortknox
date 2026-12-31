@@ -38,6 +38,8 @@ class BilloFake:
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
     self.requests: list[httpx.Request] = []
     self.partner_token = jwt({"partner_customer_id": "pc-fortknox", "scope": ["mailbox.all", "partner.all"]})
+    # Answers of the partner token endpoint that come before a token is issued.
+    self.token_answers: list[httpx.Response] = []
     self.responder: Callable[[str], httpx.Response] = lambda url: answer({})
     monkeypatch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(self._answer), timeout=None))
 
@@ -45,10 +47,16 @@ class BilloFake:
     self.requests.append(request)
     url = str(request.url)
     if url.endswith("/v1/auth/token"):
+      if self.token_answers:
+        return self.token_answers.pop(0)
       return answer({"accessToken": self.partner_token, "expiresIn": 900, "refreshToken": "r"})
     if url == HOSTS["identity"]:
       return answer({"access_token": "oauth", "expires_in": 28800})
     return self.responder(url)
+
+  @property
+  def token_calls(self) -> list[httpx.Request]:
+    return [r for r in self.requests if str(r.url).endswith("/v1/auth/token")]
 
   @property
   def api_calls(self) -> list[httpx.Request]:

@@ -1,13 +1,14 @@
 """Port of src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts, on Postgres, part 3: a tap, a written reply, the reply
 reader and a question settled through another door.
 
-The reader's wire (its request, signature and 8 seconds) belongs to api.agent.questions.reply_reader, agent.api.25; here a reading that
-never came is None."""
+The reader's wire (its request, signature and 8 seconds) belongs to api.agent.questions.reply_reader, agent.api.25: the two cases that
+need it wait for that stub, and elsewhere a reading that never came is None."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 import pytest_asyncio
 from api.agent.questions import lists, reply_reader, rows
@@ -353,6 +354,24 @@ class TestAWrittenReplyWhenTheCompanyHasAReplyReader:
     # Nothing is written, and no next question is looked for.
     assert (asked.desk.saved, asked.desk.lists_read, await asked.desk.history()) == ([], [], [])
     assert await asked.desk.linked.conversation_row() == before
+
+  @pytest.mark.needs_stub("api.agent.questions.reply_reader.read_reply")
+  async def test_question_back_sends_at_most_600_characters_of_the_readers_reply(self, asked: Asked) -> None:
+    async def asks_back(_request: httpx.Request) -> httpx.Response:
+      return httpx.Response(200, json={"kind": "question_back", "reply": "a" * 900})
+
+    asked.desk.reader_answers(asks_back)
+    await asked.write("Vilken hyra menar du?")
+    [message] = asked.desk.chat.sent
+    assert (message.template, message.body) == (Template.M28_LIST_QUESTION_BACK, "a" * 600)
+
+  @pytest.mark.needs_stub("api.agent.questions.reply_reader.read_reply")
+  async def test_saves_the_reply_as_written_when_the_reader_has_not_answered_within_its_8_seconds(self, asked: Asked) -> None:
+    saved_before_the_limit = asked.desk.reader_hangs()
+    await asked.write("Det är kontoret")
+    assert saved_before_the_limit == [0]
+    assert asked.desk.saved == [asked.saved(option_id=None, text="Det är kontoret")]
+    assert asked.desk.texts() == [Template.M24_LIST_ANSWERED]
 
   async def test_saves_the_reply_as_written_without_a_usable_reading(self, asked: Asked) -> None:
     asked.desk.reads(None)

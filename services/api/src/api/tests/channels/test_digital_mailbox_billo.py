@@ -164,6 +164,19 @@ class TestBilloMailboxClient:
     assert str(register.url) == f"{HOSTS['mailbox']}/v1/clients/pc-fortknox/webhook"
     assert body_of(register) == {"callbackUrl": "https://app.example/webhooks/billo", "secret": "whsec_x", "eventTypes": ["PartnerDocumentReceived"]}
 
+  async def test_asks_for_the_partner_token_again_when_the_token_endpoint_answers_401_once(self, billo: BilloFake, mailbox: BilloMailboxClient) -> None:
+    billo.token_answers = [answer({}, 401)]
+    billo.responder = lambda url: answer({"id": "wh-1"})
+    assert await mailbox.register_webhook("https://app.example/webhooks/billo", "whsec_x") == {"id": "wh-1"}
+    assert (len(billo.token_calls), len(billo.api_calls)) == (2, 1)
+
+  async def test_a_second_401_from_the_token_endpoint_is_raised(self, billo: BilloFake, mailbox: BilloMailboxClient) -> None:
+    billo.token_answers = [answer({}, 401), answer({}, 401)]
+    with pytest.raises(DigitalMailboxApiError) as refused:
+      await mailbox.create_business_mailbox(COMPANY)
+    assert (refused.value.kind, refused.value.status) == ("auth", 401)
+    assert (len(billo.token_calls), billo.api_calls) == (2, [])
+
   async def test_lists_published_documents_newest_first_and_stops_at_the_first_page_reaching_before_since(
     self, billo: BilloFake, mailbox: BilloMailboxClient
   ) -> None:

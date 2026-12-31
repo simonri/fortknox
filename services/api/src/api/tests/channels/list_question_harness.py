@@ -2,19 +2,22 @@
 companies' lists. The list itself (api.agent.questions) is not ported yet (agent.api.25): `Desk` stands in for it, reading and writing
 company_questions."""
 
+import asyncio
 import contextlib
 import json
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from api.agent.questions import lists, person_answers, reply_reader, rows
 from api.agent.questions.lists import OpenQuestionOfCompany
 from api.agent.questions.reply_reader import ReplyReading
 from api.agent.questions.types import CompanyQuestion
+from api.common import fetch as fetch_module
 from api.common.dates import today_iso_stockholm
 from api.common.refusal import coded_refusal
 from api.common.switches.company_questions_switch import is_company_questions_enabled
@@ -116,6 +119,31 @@ class Desk:
 
     self.patch.setattr(reply_reader, "has_reply_reader", lambda company_id: company_id in (companies or (self.company,)))
     self.patch.setattr(reply_reader, "read_reply", read)
+
+  def reader_answers(self, answer: Callable[[httpx.Request], Awaitable[httpx.Response]]) -> None:
+    """The first company has a reply reader, reached over the real wire of `reply_reader`."""
+    self.patch.setattr(settings, "QUESTION_REPLY_READER_URL", "https://reader.example/read")
+    self.patch.setattr(settings, "QUESTION_REPLY_READER_SECRET", "reader-secret")
+    self.patch.setattr(settings, "QUESTION_REPLY_READER_COMPANY_IDS", self.company)
+    self.patch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(answer), timeout=None))
+
+  def reader_hangs(self) -> list[int]:
+    """The reply reader never answers, and the loop's clock jumps to just before its 8 seconds and then past them. Gives, for each
+    request, how much had been saved just before the 8 seconds."""
+    saved_before_the_limit: list[int] = []
+    loop = asyncio.get_running_loop()
+    clock = loop.time
+
+    async def hang(_request: httpx.Request) -> httpx.Response:
+      self.patch.setattr(loop, "time", lambda: clock() + 7.5)
+      await asyncio.sleep(0.05)
+      saved_before_the_limit.append(len(self.saved))
+      self.patch.setattr(loop, "time", lambda: clock() + 8)
+      await asyncio.sleep(3600)
+      raise AssertionError("the reader was waited for")
+
+    self.reader_answers(hang)
+    return saved_before_the_limit
 
   # ── The world ──
 
