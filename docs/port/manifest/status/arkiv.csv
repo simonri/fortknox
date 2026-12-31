@@ -280,3 +280,13 @@ chunks,arkiv.tests.01,done,
 files,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,apps/web/src/routes/_app/arkiv/signeringar.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 pages,src/app/(dashboard)/arkiv/signeringar/page.tsx,done,apps/web/src/routes/_app/arkiv/signeringar.tsx
 chunks,arkiv.web.02,done,
+mcp_tools,gnubok_get_fact_history,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts arkiv fact tools (mcp, wave 6): mcp.api.02 (RULINGS 14)"
+mcp_tools,gnubok_propose_fact,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/arkiv-tools.ts arkiv fact tools (mcp, wave 6): mcp.api.02 (RULINGS 14)"
+mcp_tools,gnubok_forget_fact,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts arkiv tools (mcp, wave 6): mcp.api.04 (RULINGS 14)"
+mcp_tools,gnubok_create_agreement,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+mcp_tools,gnubok_end_agreement,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+mcp_tools,gnubok_list_agreement_obligations,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+mcp_tools,gnubok_list_agreements,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+mcp_tools,gnubok_update_agreement,todo,"blocked by open stub agent:src/lib/operations/commitments.ts agreement operations (agent, wave 6): agent.api.19 (RULINGS 14)"
+env,ARKIV_BACKFILL_PAGES_PER_DAY,done,"FORTKNOX_ARKIV_BACKFILL_PAGES_PER_DAY (api.settings, api.documents.jobs)"
+env,ARKIV_HISTORY_READER_TIER,done,"FORTKNOX_ARKIV_HISTORY_READER_TIER (api.settings, api.documents.read.lanes)"
