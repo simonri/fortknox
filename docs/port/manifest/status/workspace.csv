@@ -30,3 +30,16 @@ files,src/app/(public)/dpa/page.tsx,done,"apps/web/src/routes/dpa.tsx (LEGAL_PRO
 pages,src/app/(public)/dpa/page.tsx,done,apps/web/src/routes/dpa.tsx
 files,src/components/legal/LegalShell.tsx,done,"apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01"
 files,src/lib/legal/documents.ts,todo,"also web: apps/web/src/lib/legal/documents.ts (workspace.web.01); workspace.api.02 ports the server side (api.workspace.legal.LEGAL_PATHS is its value stub)"
+files,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,done,apps/web/src/components/extensions/ExtensionWorkspaceLoading.tsx (the route's pendingComponent)
+files,src/app/(dashboard)/e/[sector]/[slug]/page.tsx,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py); no upgrade offer (RULINGS 17)
+files,src/app/(dashboard)/hem-sections.tsx,done,"apps/web/src/components/dashboard/HemSections.tsx over GET /hem/notices, /hem/checklist and /hem/panes (services/api/src/api/workspace/hem.py)"
+files,src/app/(dashboard)/page.tsx,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py); the invoicer redirect is the layout's (resolveDashboardShell)
+pages,src/app/(dashboard)/e/[sector]/[slug]/page.tsx,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py)
+pages,src/app/(dashboard)/page.tsx,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py)
+files,src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+files,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+tests,src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+tests,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+stubs,test:src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,ported by workspace.web.01
+stubs,test:src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,ported by workspace.web.01
+stubs,test:src/app/(dashboard)/__tests__/inbox-routes.test.ts,done,ported by workspace.web.01

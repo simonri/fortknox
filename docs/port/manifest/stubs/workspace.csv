@@ -1,0 +1,27 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.hem_inputs.get_worklist_counts,agent,workspace.web.01,src/lib/worklist/aggregate.ts:getWorklistCounts (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_suggested_matches,agent,workspace.web.01,src/lib/worklist/categories.ts:listSuggestedMatches (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_expense_payouts_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listExpensePayoutsDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_bank_switch_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listBankSwitchDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_verification_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsVerificationDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_supplier_invoice_attests_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listSupplierInvoiceAttestsDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_documents_to_sign,agent,workspace.web.01,src/lib/worklist/categories.ts:listDocumentsToSign (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_supplier_payee_changes_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listSupplierPayeeChangesDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_failed_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsFailedDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_attested_to_pay_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listAttestedToPayDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_to_sign_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsToSignDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_missing_underlag_sample,agent,workspace.web.01,src/lib/worklist/missing-underlag.ts:listMissingUnderlagSample (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_resume_items,agent,workspace.web.01,src/lib/worklist/resume.ts:listResumeItems (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.count_open_questions,agent,workspace.web.01,src/lib/questions/app-answer.ts:countOpenQuestions (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.get_company_notices,agent,workspace.web.01,src/lib/notices/aggregate.ts:getCompanyNotices (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.SUGGESTED_MATCH_SCAN_CAP,agent,workspace.web.01,src/lib/worklist/categories.ts:SUGGESTED_MATCH_SCAN_CAP (value stub)
+api.onboarding.hem_inputs.decide_hem_gate,onboarding,workspace.web.01,src/lib/onboarding/hem-gate.ts:decideHemGate (behaving)
+api.onboarding.hem_inputs.has_bank_feed,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:hasBankFeed (behaving)
+api.onboarding.hem_inputs.RECEIPT_UPLOAD_SOURCES,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:RECEIPT_UPLOAD_SOURCES (value stub)
+api.onboarding.hem_inputs.SKIPPABLE_SETUP_STEPS,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:SKIPPABLE_SETUP_STEPS (value stub)
+api.onboarding.hem_inputs.skipped_setup_steps,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:skippedSetupSteps (behaving)
+api.onboarding.hem_inputs.read_ai_connection,onboarding,workspace.web.01,src/lib/onboarding/ai-clients.server.ts:readAiConnection
+api.onboarding.hem_inputs.read_first_task_client,onboarding,workspace.web.01,src/lib/onboarding/ai-clients.server.ts:readFirstTaskClient
+api.onboarding.hem_inputs.is_hem_first_thing_enabled,onboarding,workspace.web.01,src/lib/onboarding/first-thing-rollout.ts:isHemFirstThingEnabled
+web:apps/web/src/components/onboarding/NewUserChecklist.tsx,onboarding,workspace.web.01,"src/components/onboarding/NewUserChecklist.tsx:default (onboarding.web.01; renders nothing, typed props; Kom igång on Hem)"
+web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,workspace,workspace.web.01,src/app/(dashboard)/hem-first-thing-section.tsx:HemFirstThingSection (workspace.web.02; renders the usual Hem)
