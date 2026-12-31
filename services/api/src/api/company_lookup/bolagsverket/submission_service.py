@@ -35,7 +35,7 @@ from api.annual_report.version_service import AnnualReportVersion, get_annual_re
 from api.bookkeeping.document_service import upload_document
 from api.closing.rows import column_values
 from api.common.dates import today_iso_stockholm
-from api.common.js_error import error_message, js_slice, js_str
+from api.common.js_error import error_message, js_slice, js_str, truthy
 from api.common.zod import compile_js_regex, js_trim
 from api.companies.org_number import company_org_number
 from api.company_lookup.bolagsverket.client import BolagsverketClient
@@ -853,7 +853,7 @@ async def handle_webhook(session: AsyncSession, message: Any, auth_header: str |
   """`message` is the parsed JSON body, whatever it is: the sender is not known to be Bolagsverket until the auth header matches a secret
   registered for exactly the orgnr the message names (GUIDE 5.4.5.2). Its status is not trusted after that either: _STATUS_OF_ARENDE lists
   the ones that apply, and the database's status machine refuses an illegal move."""
-  if not isinstance(message, dict) or not message.get("data"):
+  if not isinstance(message, dict) or not truthy(message.get("data")):
     return WebhookHandlingResult(400, {"ok": False, "reason": "malformed"})
   orgnr = js_str(message.get("id")) if message.get("id") is not None else ""
   if not _ORGNR.fullmatch(orgnr):

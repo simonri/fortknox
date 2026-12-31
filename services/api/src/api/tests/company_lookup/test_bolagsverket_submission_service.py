@@ -337,6 +337,21 @@ class TestHandleWebhook:
     assert (changed.user_id, changed.company_id) == (str(world.user_id), str(world.company_id))
     assert len(world.emitted.of("arsredovisning.registered")) == 1
 
+  @pytest.mark.parametrize("data", [{}, []], ids=str)
+  async def test_empty_data_is_truthy_and_goes_on_to_the_orgnr_and_auth_checks(self, world: World, data: Any) -> None:
+    await world.subscribe()
+    result = await handle_webhook(world.session, message(data=data), "s3cret")
+    assert (result.status, result.body) == (200, {"ok": True})
+    assert (await handle_webhook(world.session, message(data=data), "wrong-secret")).status == 401
+    result = await handle_webhook(world.session, message(id="12345", data=data), "s3cret")
+    assert (result.status, result.body) == (400, {"ok": False, "reason": "malformed orgnr"})
+
+  @pytest.mark.parametrize("data", [None, False, 0, ""], ids=repr)
+  async def test_falsy_data_is_malformed(self, world: World, data: Any) -> None:
+    await world.subscribe()
+    result = await handle_webhook(world.session, message(data=data), "s3cret")
+    assert (result.status, result.body) == (400, {"ok": False, "reason": "malformed"})
+
   @pytest.mark.parametrize("body", [{}, None, [], "text", {"id": ORGNR}, message(id="12345"), message(id=f"{ORGNR}\n"), message(id=None)])
   async def test_rejects_malformed_payloads(self, session: AsyncSession, body: Any) -> None:
     assert (await handle_webhook(session, body, "s3cret")).status == 400
