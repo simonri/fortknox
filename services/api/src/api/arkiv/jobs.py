@@ -25,8 +25,7 @@ from api.common.db_error import db_error
 from api.common.switches.commitments_switch import commitments_enabled_for, commitments_rollout_configured
 from api.corporate.commitments.agreements import refresh_manual_agreements
 from api.documents.service import enqueue_document_job
-from api.postgres import AsyncSessionMaker
-from api.worker import TaskPriority, actor
+from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
 
 DERIVE_MAX_COMPANIES = 50

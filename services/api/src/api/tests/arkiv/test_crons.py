@@ -18,6 +18,7 @@ from api.settings import settings
 from api.tests.arkiv.conftest import break_table, insert_agreement, insert_fact
 from api.tests.documents.conftest import insert_doc, rows
 from api.tests.fixtures.pg import Seeded, seed_company
+from api.worker import _sqlalchemy as worker_db
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -91,12 +92,13 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
 
 @pytest.fixture
 def job_sessions(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-  """The actors open their own session on the test's connection: what they leave uncommitted is rolled back when it closes."""
+  """The actors open their own session through the worker's session maker, here on the test's connection: what they leave
+  uncommitted when they raise is rolled back."""
 
   def job_session() -> AsyncSession:
     return AsyncSession(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
 
-  monkeypatch.setattr(jobs, "AsyncSessionMaker", job_session)
+  monkeypatch.setattr(worker_db, "_sqlalchemy_async_sessionmaker", job_session)
 
 
 async def snapshot(session: AsyncSession, company: Seeded) -> None:
