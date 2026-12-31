@@ -257,7 +257,7 @@ src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,api,64,on
 src/app/(onboarding)/onboarding/agent/page.tsx,page,web,10,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/onboarding/page.tsx,page,web,226,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (engagements.ts ported ahead into services/api/src/api/company_lookup/service.py; the ceased-company case in tests/tenancy/test_page_endpoints.py)
-src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,todo,
+src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,component,web,161,invoicing,invoicing.web.08,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
 src/app/(public)/invoice-action/[token]/page.tsx,page,web,176,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx (top-level public route; the server page's read is GET /invoices/reminders/action through apiFetch)
 src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,todo,
@@ -3306,7 +3306,7 @@ src/components/kpi/months-table.ts,component,web,43,reports,reports.web.02,done,
 src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
 src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,todo,
 src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,todo,
-src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,todo,
+src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
 src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,todo,
 src/components/onboarding/AiConnectorDialog.tsx,component,web,45,onboarding,onboarding.web.01,todo,
 src/components/onboarding/BankIdCompanyPicker.tsx,component,web,170,onboarding,onboarding.web.01,todo,
@@ -8641,7 +8641,7 @@ src/lib/legal/__tests__/data-choices-store.test.ts,test,api,124,workspace,worksp
 src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,todo,
 src/lib/legal/data-choices-store.ts,lib,api,149,workspace,workspace.api.02,todo,
 src/lib/legal/data-choices.ts,lib,api,40,workspace,workspace.api.02,todo,
-src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,todo,
+src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,todo,also web: apps/web/src/lib/legal/documents.ts (workspace.web.01); workspace.api.02 ports the server side (api.workspace.legal.LEGAL_PATHS is its value stub)
 src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,todo,
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,api,125,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,api,142,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)

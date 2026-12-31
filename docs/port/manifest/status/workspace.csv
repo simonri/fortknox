@@ -26,3 +26,7 @@ stubs,web:apps/web/src/lib/support/conversations.ts,done,implemented by workspac
 stubs,web:apps/web/src/lib/support/draft.ts,done,implemented by workspace.api.01
 stubs,web:apps/web/src/lib/support/submit-feedback.ts,done,implemented by workspace.api.01
 chunks,workspace.api.01,done,all rows closed
+files,src/app/(public)/dpa/page.tsx,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/dpa/page.tsx,done,apps/web/src/routes/dpa.tsx
+files,src/components/legal/LegalShell.tsx,done,"apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01"
+files,src/lib/legal/documents.ts,todo,"also web: apps/web/src/lib/legal/documents.ts (workspace.web.01); workspace.api.02 ports the server side (api.workspace.legal.LEGAL_PATHS is its value stub)"

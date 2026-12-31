@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as DpaRouteImport } from './routes/dpa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -163,6 +164,11 @@ import { Route as ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport } from
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DpaRoute = DpaRouteImport.update({
+  id: '/dpa',
+  path: '/dpa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -945,6 +951,7 @@ const ExtensionsExtCloudBackupOauthDropboxCallbackRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1096,6 +1103,7 @@ export interface FileRoutesByFullPath {
   '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesByTo {
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1249,6 +1257,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1404,6 +1413,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/dpa'
     | '/login'
     | '/register'
     | '/reset-password'
@@ -1555,6 +1565,7 @@ export interface FileRouteTypes {
     | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/dpa'
     | '/login'
     | '/register'
     | '/reset-password'
@@ -1707,6 +1718,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/dpa'
     | '/login'
     | '/register'
     | '/reset-password'
@@ -1861,6 +1873,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  DpaRoute: typeof DpaRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -1903,6 +1916,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dpa': {
+      id: '/dpa'
+      path: '/dpa'
+      fullPath: '/dpa'
+      preLoaderRoute: typeof DpaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3217,6 +3237,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  DpaRoute: DpaRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
