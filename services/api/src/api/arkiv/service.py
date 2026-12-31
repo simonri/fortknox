@@ -1,23 +1,30 @@
 """Arkiv services: what the other modules and the routes call. What is still a stub waits for the rest of arkiv.api.01 and
-arkiv.api.02 (PLAN 4.10)."""
+arkiv.api.02 (PLAN 4.10). api.arkiv.ask is imported on its own: it reads documents, whose reader counts its pages here."""
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from datetime import datetime
-from typing import Any, Literal, NotRequired, TypedDict
-from uuid import UUID
+from typing import Any, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.arkiv.agreements.derive import DeadlineDraft, ObligationDraft
+from api.arkiv.agreements.derive import agreement_kind_for
+from api.arkiv.agreements.observe import ObserveSummary, observe_obligations
+from api.arkiv.agreements.store import (
+  WithdrawOutcome,
+  derive_document,
+  needs_rederivation,
+  sync_agreement_deadlines,
+  sync_obligations,
+  withdraw_derived_agreement,
+)
 from api.arkiv.events import capture_arkiv_event
 from api.arkiv.flag import arkiv_brain_rollout, arkiv_section_rollout, is_arkiv_brain_enabled, is_arkiv_section_enabled
+from api.arkiv.graph.snapshot import mark_company_graph_stale
+from api.arkiv.usage import record_arkiv_usage
 from api.common.port_stub import PortStub
 
 __all__ = [
   "FIELD_PREDICATES",
   "FieldPredicate",
-  "LinkByPersonResult",
   "ObserveSummary",
   "WithdrawOutcome",
   "agreement_kind_for",
@@ -32,7 +39,6 @@ __all__ = [
   "has_fact_predicates",
   "is_arkiv_brain_enabled",
   "is_arkiv_section_enabled",
-  "link_by_person",
   "lint_companies",
   "mark_company_graph_stale",
   "needs_rederivation",
@@ -46,76 +52,6 @@ __all__ = [
   "underlag_payload",
   "withdraw_derived_agreement",
 ]
-
-
-async def mark_company_graph_stale(session: AsyncSession, company_id: str) -> None:
-  """src/lib/arkiv/graph/snapshot.ts markCompanyGraphStale: the next graph read rebuilds. Never throws. Stub (PLAN
-  4.10), needed by documents.api.01 (the classifier)."""
-  raise PortStub("src/lib/arkiv/graph/snapshot.ts:markCompanyGraphStale")
-
-
-@dataclass(frozen=True, slots=True)
-class WithdrawOutcome:
-  """`{status: 'withdrawn', agreementId, facts, deadlines} | {status: 'skipped', reason} | {status: 'error', reason}`."""
-
-  status: Literal["withdrawn", "skipped", "error"]
-  agreement_id: str | None = None
-  reason: str | None = None
-  facts: int = 0
-  deadlines: int = 0
-
-
-async def withdraw_derived_agreement(session: AsyncSession, document_id: str, new_doc_type: str, reason: str) -> WithdrawOutcome:
-  """src/lib/arkiv/agreements/store.ts withdrawDerivedAgreement: a person retyped the document, so the agreement its
-  old reading derived (with its facts and deadlines) goes, unless the new type is the same kind. Stub (PLAN 4.10),
-  needed by documents.api.01 (POST /documents/{id}/classification)."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement")
-
-
-async def sync_obligations(session: AsyncSession, company_id: UUID, agreement_id: str, drafts: Sequence[ObligationDraft], today: str) -> int:
-  """src/lib/arkiv/agreements/store.ts syncObligations: the agreement's expected payments inside the horizon become its
-  agreement_obligations rows, what a person or a bank transaction settled left alone; answers how many the drafts are. Stub
-  (PLAN 4.10), needed by corporate.api.05 (the manual agreements)."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:syncObligations")
-
-
-async def sync_agreement_deadlines(
-  session: AsyncSession,
-  company_id: UUID,
-  agreement_id: str,
-  deadlines: Sequence[DeadlineDraft],
-  today: str,
-  *,
-  document_id: str | None,
-  note_for: Callable[[DeadlineDraft], str],
-) -> int:
-  """src/lib/arkiv/agreements/store.ts syncAgreementDeadlines: the agreement's dates in Viktiga datum, one row per key
-  (agreement:<id>:<key>), those it no longer implies removed; answers how many the drafts are. Stub (PLAN 4.10), needed by
-  corporate.api.05 (the manual agreements)."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines")
-
-
-@dataclass(frozen=True, slots=True)
-class LinkByPersonResult:
-  """`{id} | {conflict: true}`."""
-
-  id: str | None = None
-  conflict: bool = False
-
-
-async def link_by_person(
-  session: AsyncSession, *, company_id: str, document_id: str, user_id: str, target_kind: Literal["party", "agreement", "asset"], target_id: str
-) -> LinkByPersonResult:
-  """src/lib/arkiv/agreements/store.ts linkByPerson: a person links a document to a party, an agreement or an asset
-  (basis proven, method person); `conflict` when the live link exists. Stub (PLAN 4.10), needed by documents.api.01
-  (POST /documents/{id}/links)."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:linkByPerson")
-
-
-def agreement_kind_for(schema_type: str | None) -> str | None:
-  """src/lib/arkiv/agreements/derive.ts agreementKindFor: the agreement kind an extraction schema derives, None for
-  a schema that is not an agreement. Stub (PLAN 4.10), needed by documents.api.01."""
-  raise PortStub("src/lib/arkiv/agreements/derive.ts:agreementKindFor")
 
 
 def has_fact_predicates(schema_type: str | None) -> bool:
@@ -142,27 +78,7 @@ def underlag_payload(extracted: Mapping[str, Any] | None, doc_type: str | None) 
   raise PortStub("src/lib/arkiv/documents/title.ts:underlagPayload")
 
 
-# What the two arkiv crons (api.arkiv.jobs) call; the rest of arkiv.api.01 and arkiv.api.02 port them.
-
-
-@dataclass(frozen=True, slots=True)
-class ObserveSummary:
-  """ObserveSummary of src/lib/arkiv/agreements/observe.ts."""
-
-  checked: int
-  matched: int
-  missed: int
-
-
-async def observe_obligations(session: AsyncSession, company_id: str, today: str, *, agreement_ids: Sequence[str] | None = None) -> ObserveSummary:
-  """src/lib/arkiv/agreements/observe.ts observeObligations: the company's expected payments (or those of `agreement_ids`)
-  compared with its bank transactions. Stub, arkiv.api.01's own."""
-  raise PortStub("src/lib/arkiv/agreements/observe.ts:observeObligations")
-
-
-def needs_rederivation(derived_at: datetime) -> bool:
-  """src/lib/arkiv/agreements/store.ts needsRederivation: the derivation is older than a week. Stub, arkiv.api.01's own."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:needsRederivation")
+# What the two arkiv crons (api.arkiv.jobs) call; arkiv.api.02 ports them.
 
 
 async def derive_company_facts(session: AsyncSession, company_id: str, today: str, account_name: Callable[[str], str | None]) -> dict[str, int]:
@@ -388,20 +304,6 @@ def audit_one_in(level: int | None) -> int:
 
 
 # What documents.api.03's pipeline queue and reader (src/lib/documents/jobs, read/) need of arkiv (stubs/documents.csv).
-
-
-async def record_arkiv_usage(session: AsyncSession, company_id: str, activity: str, units: float = 1) -> None:
-  """src/lib/arkiv/usage.ts recordArkivUsage: count `units` (rounded) of an activity ('documents' | 'pages_read' |
-  'pages_vision' | 'extractions' | 'asks') for the company today, through the `arkiv_usage_add` RPC. Nothing for a
-  non-positive or non-finite count; never raises (a failure is logged). Stub (PLAN 4.10), needed by documents.api.03."""
-  raise PortStub("src/lib/arkiv/usage.ts:recordArkivUsage")
-
-
-async def derive_document(session: AsyncSession, document_id: str) -> dict[str, Any]:
-  """src/lib/arkiv/agreements/store.ts deriveDocument: the agreement, obligations and deadlines a document's current
-  record derives. `{status: 'derived', agreementId, obligations, deadlines, counterparty, waitingOn}`,
-  `{status: 'skipped', reason}` or `{status: 'error', reason}`. Stub (PLAN 4.10), needed by documents.api.03."""
-  raise PortStub("src/lib/arkiv/agreements/store.ts:deriveDocument")
 
 
 async def record_facts_for_document(session: AsyncSession, document_id: str) -> dict[str, Any]:

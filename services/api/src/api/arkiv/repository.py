@@ -1,4 +1,4 @@
-"""The reads and writes of the Arkiv routes, search, history and crons (src/app/api/arkiv, src/lib/arkiv).
+"""The reads and writes of the Arkiv routes, search, history, crons and derivation (src/app/api/arkiv, src/lib/arkiv).
 
 Accounted read through PostgREST, so each read was its own statement and a failed one answered `{ error }`: `fetch`
 (api.documents.repository) keeps that, and the caller decides whether the failure is a 500 body or an exception. Ids a
@@ -7,7 +7,8 @@ PostgREST's. Dates come back as ISO strings (they are compared as such); id list
 slices them the way the TS had to for its GET urls. PostgREST's ilike reads `*` as `%`, and so do these.
 """
 
-from collections.abc import Sequence
+import json
+from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
@@ -210,6 +211,199 @@ async def active_manual_agreement_companies(session: AsyncSession) -> Fetched:
   return await fetch(session, "SELECT company_id FROM agreements WHERE origin = 'manual' AND status = 'active' ORDER BY id ASC")
 
 
+# What a document's record derives (api.arkiv.agreements.store) and the bank's answer to it (.observe). An amount leaves the
+# drafts as a Decimal and a date as an ISO string.
+
+
+async def document_to_derive(session: AsyncSession, document_id: UUID | str) -> Fetched:
+  return await fetch(
+    session, f"SELECT id, company_id, user_id, file_name, admission_state FROM document_attachments WHERE id = {_ID}", {"id": str(document_id)}
+  )
+
+
+async def agreement_of_document(session: AsyncSession, document_id: UUID | str) -> Fetched:
+  return await fetch(session, f"SELECT id, company_id, kind FROM agreements WHERE source_document_id = {_ID}", {"id": str(document_id)})
+
+
+async def upsert_derived_agreement(session: AsyncSession, row: Mapping[str, Any]) -> Fetched:
+  """The document's agreement (one per document), inserted or brought to `row`."""
+  casts = {"starts_on": "CAST(CAST(:starts_on AS text) AS date)", "ends_on": "CAST(CAST(:ends_on AS text) AS date)", "sources": "CAST(:sources AS jsonb)"}
+  return await fetch(
+    session,
+    f"""
+      INSERT INTO agreements ({", ".join(row)}) VALUES ({", ".join(casts.get(c, f":{c}") for c in row)})
+      ON CONFLICT (source_document_id) DO UPDATE SET {", ".join(f"{c} = EXCLUDED.{c}" for c in row)}
+      RETURNING id
+    """,
+    {**row, "sources": json.dumps(row["sources"])},
+  )
+
+
+async def delete_agreement(session: AsyncSession, company_id: UUID, agreement_id: str) -> Fetched:
+  return await fetch(session, f"DELETE FROM agreements WHERE id = {_ID} AND company_id = :c", {"id": agreement_id, "c": company_id})
+
+
+async def retire_other_party_links(session: AsyncSession, document_id: UUID, party_id: str) -> Fetched:
+  """The document's live party links to anyone but `party_id`, except the ones a person made."""
+  return await fetch(
+    session,
+    f"""
+      UPDATE document_links SET retired_at = now(), retired_reason = 'counterparty changed on re-derivation'
+      WHERE document_id = :d AND target_kind = 'party' AND party_id <> {_ID} AND method <> 'person' AND retired_at IS NULL
+    """,
+    {"d": document_id, "id": party_id},
+  )
+
+
+async def live_link(session: AsyncSession, document_id: UUID, target_kind: str, target_id: str) -> Fetched:
+  return await fetch(
+    session,
+    f"SELECT id FROM document_links WHERE document_id = :d AND target_kind = :kind AND target_id = {_ID} AND retired_at IS NULL",
+    {"d": document_id, "kind": target_kind, "id": target_id},
+  )
+
+
+async def insert_link(session: AsyncSession, link: Mapping[str, Any]) -> Fetched:
+  column = {"party": "party_id", "agreement": "agreement_id"}[link["target_kind"]]
+  return await fetch(
+    session,
+    f"""
+      INSERT INTO document_links (company_id, document_id, target_kind, {column}, basis, method, confidence, evidence, activity_id)
+      VALUES (:company_id, :document_id, :target_kind, :target_id, :basis, :method, :confidence, CAST(:evidence AS jsonb), :activity_id)
+    """,
+    {**link, "evidence": json.dumps(link["evidence"])},
+  )
+
+
+async def agreement_obligations(session: AsyncSession, agreement_id: str) -> Fetched:
+  return await fetch(
+    session,
+    f"SELECT id, kind, due_on::text, amount, amount_is_estimate, status FROM agreement_obligations WHERE agreement_id = {_ID}",
+    {"id": agreement_id},
+  )
+
+
+async def insert_obligations(session: AsyncSession, company_id: UUID, agreement_id: str, drafts: Sequence[Mapping[str, Any]]) -> Fetched:
+  """The drafts (ObligationDraft as dicts) as expected payments, all or none."""
+  rows = [{**draft, "amount": str(draft["amount"]), "evidence": {"fields": draft["fields"]}} for draft in drafts]
+  return await fetch(
+    session,
+    f"""
+      INSERT INTO agreement_obligations (company_id, agreement_id, kind, due_on, amount, currency, amount_is_estimate, direction, evidence)
+      SELECT :c, {_ID}, d.kind, d.due_on, d.amount, d.currency, d.estimate, d.direction, d.evidence
+      FROM jsonb_to_recordset(CAST(:rows AS jsonb))
+        AS d(kind text, due_on date, amount numeric, currency text, estimate boolean, direction text, evidence jsonb)
+    """,
+    {"c": company_id, "id": agreement_id, "rows": json.dumps(rows)},
+  )
+
+
+async def update_obligation_draft(session: AsyncSession, obligation_id: UUID, draft: Mapping[str, Any]) -> Fetched:
+  return await fetch(
+    session,
+    "UPDATE agreement_obligations SET amount = :amount, amount_is_estimate = :estimate, evidence = CAST(:evidence AS jsonb) WHERE id = :id",
+    {"id": obligation_id, "amount": draft["amount"], "estimate": draft["estimate"], "evidence": json.dumps({"fields": draft["fields"]})},
+  )
+
+
+async def delete_obligation(session: AsyncSession, obligation_id: UUID) -> Fetched:
+  return await fetch(session, "DELETE FROM agreement_obligations WHERE id = :id", {"id": obligation_id})
+
+
+async def source_key_deadlines(session: AsyncSession, company_id: UUID, prefix: str) -> Fetched:
+  return await fetch(
+    session,
+    """
+      SELECT id, source_key, title, due_date::text, is_completed, dismissed_at, status FROM deadlines
+      WHERE company_id = :c AND source_key LIKE :prefix
+    """,
+    {"c": company_id, "prefix": f"{prefix}%"},
+  )
+
+
+async def insert_agreement_deadline(
+  session: AsyncSession, company_id: UUID, values: Mapping[str, Any], *, source_key: str, document_id: UUID | str | None
+) -> Fetched:
+  """values: {title, due_date, priority, notes, status, status_changed_at}."""
+  return await fetch(
+    session,
+    """
+      INSERT INTO deadlines (
+        company_id, user_id, title, due_date, deadline_type, priority, is_completed, source, status, status_changed_at, notes,
+        is_auto_generated, reminder_offsets, source_document_id, source_key
+      ) VALUES (
+        :c, NULL, :title, CAST(CAST(:due_date AS text) AS date), 'other', :priority, false, 'system', :status, :status_changed_at, :notes,
+        true, '{14,7,1,0}', CAST(CAST(:document_id AS text) AS uuid), :source_key
+      )
+    """,
+    {"c": company_id, **values, "source_key": source_key, "document_id": str(document_id) if document_id else None},
+  )
+
+
+async def update_deadline(session: AsyncSession, deadline_id: UUID, values: Mapping[str, Any]) -> Fetched:
+  """values: {title, due_date, priority, notes} and, for a recomputed status, {status, status_changed_at}."""
+  columns = ", ".join(f"{c} = {'CAST(CAST(:due_date AS text) AS date)' if c == 'due_date' else f':{c}'}" for c in values)
+  return await fetch(session, f"UPDATE deadlines SET {columns} WHERE id = :id", {"id": deadline_id, **values})
+
+
+async def delete_deadline(session: AsyncSession, deadline_id: UUID) -> Fetched:
+  return await fetch(session, "DELETE FROM deadlines WHERE id = :id", {"id": deadline_id})
+
+
+async def delete_source_key_deadlines(session: AsyncSession, company_id: UUID, prefix: str) -> Fetched:
+  """Every deadline under the key prefix, completed and dismissed ones too; answers their ids."""
+  return await fetch(session, "DELETE FROM deadlines WHERE company_id = :c AND source_key LIKE :prefix RETURNING id", {"c": company_id, "prefix": f"{prefix}%"})
+
+
+async def obligations_to_observe(session: AsyncSession, company_id: UUID | str, from_: str, to: str, agreement_ids: Sequence[str] | None) -> Fetched:
+  """The payments that may still arrive, due inside [from_, to], in due order; of `agreement_ids` only when given."""
+  return await fetch(
+    session,
+    """
+      SELECT id, agreement_id, due_on::text, amount, currency, amount_is_estimate, status, direction FROM agreement_obligations
+      WHERE company_id = :c AND status IN ('expected', 'missed')
+        AND due_on BETWEEN CAST(CAST(:from_ AS text) AS date) AND CAST(CAST(:to AS text) AS date)
+        AND (CAST(:ids AS uuid[]) IS NULL OR agreement_id = ANY(CAST(:ids AS uuid[])))
+      ORDER BY agreement_obligations.due_on ASC, id ASC
+    """,
+    {"c": str(company_id), "from_": from_, "to": to, "ids": None if agreement_ids is None else [str(i) for i in agreement_ids]},
+  )
+
+
+async def agreement_counterparties(session: AsyncSession, agreement_ids: Sequence[Any]) -> Fetched:
+  return await _by_ids(session, "SELECT id, counterparty_party_id, counterparty_name FROM agreements WHERE id = ANY(CAST(:ids AS uuid[]))", agreement_ids)
+
+
+async def party_identities(session: AsyncSession, ids: Sequence[Any]) -> Fetched:
+  return await _by_ids(session, "SELECT id, display_name, legal_name, alias_keys FROM parties WHERE id = ANY(CAST(:ids AS uuid[]))", ids)
+
+
+async def transactions_between(session: AsyncSession, company_id: UUID | str, from_: str, to: str) -> Fetched:
+  """The company's bank rows of the days nobody ignored."""
+  return await fetch(
+    session,
+    """
+      SELECT id, date::text, amount, currency, description, original_description, merchant_name FROM transactions
+      WHERE company_id = :c AND is_ignored = false
+        AND date BETWEEN CAST(CAST(:from_ AS text) AS date) AND CAST(CAST(:to AS text) AS date)
+      ORDER BY id ASC
+    """,
+    {"c": str(company_id), "from_": from_, "to": to},
+  )
+
+
+async def match_obligation(session: AsyncSession, obligation_id: UUID, transaction_id: UUID, basis: str) -> Fetched:
+  return await fetch(
+    session,
+    "UPDATE agreement_obligations SET status = 'matched', transaction_id = :t, matched_basis = :basis, matched_at = now() WHERE id = :id",
+    {"id": obligation_id, "t": transaction_id, "basis": basis},
+  )
+
+
+async def miss_obligation(session: AsyncSession, obligation_id: UUID) -> Fetched:
+  return await fetch(session, "UPDATE agreement_obligations SET status = 'missed' WHERE id = :id", {"id": obligation_id})
+
+
 async def every_company(session: AsyncSession, limit: int) -> list[str]:
   fetched = await fetch(session, "SELECT id FROM companies LIMIT :n", {"n": limit})
   if fetched.error is not None:
@@ -250,6 +444,22 @@ async def document_facts(session: AsyncSession, company_id: UUID, document_id: s
       WHERE company_id = :c AND source_document_id = {_ID} AND rank <> 'deprecated' ORDER BY sys_from DESC LIMIT 200
     """,
     {"c": company_id, "id": document_id},
+  )
+
+
+async def live_facts(session: AsyncSession, company_id: UUID | str, subject_kind: str, subject_id: str, as_of: str | None) -> Fetched:
+  """The subject's facts believed now, not deprecated and confirmed; valid on `as_of` when given."""
+  return await fetch(
+    session,
+    f"""
+      SELECT {FACT_COLUMNS} FROM company_facts
+      WHERE company_id = :c AND subject_kind = :kind AND subject_id = {_ID} AND sys_to IS NULL AND rank <> 'deprecated' AND status = 'confirmed'
+        AND (CAST(:as_of AS text) IS NULL OR (
+          (valid_from IS NULL OR valid_from <= CAST(CAST(:as_of AS text) AS date)) AND (valid_to IS NULL OR valid_to >= CAST(CAST(:as_of AS text) AS date))
+        ))
+      ORDER BY predicate ASC
+    """,
+    {"c": str(company_id), "kind": subject_kind, "id": subject_id, "as_of": as_of},
   )
 
 
@@ -546,3 +756,36 @@ async def history_documents(session: AsyncSession, ids: Sequence[str]) -> list[d
   if not ids:
     return []
   return await _history(session, "SELECT id, file_name, mime_type FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[]))", {"ids": list(ids)[:1000]})
+
+
+# ── the graph and the meter ─────────────────────────────────────────────────────────────────────────────────────
+
+
+async def mark_graph_stale(session: AsyncSession, company_id: UUID | str) -> Fetched:
+  return await fetch(session, "UPDATE arkiv_graph_snapshots SET stale = true WHERE company_id = :c", {"c": str(company_id)})
+
+
+async def add_usage(session: AsyncSession, company_id: UUID | str, activity: str, units: int, day: str) -> Fetched:
+  """arkiv_usage_add (db_objects python_service): the day's count of the activity grows by `units`."""
+  return await fetch(
+    session,
+    """
+      INSERT INTO arkiv_usage_daily (company_id, day, activity, units)
+      VALUES (:c, CAST(CAST(:day AS text) AS date), :activity, GREATEST(CAST(:units AS integer), 0))
+      ON CONFLICT (company_id, day, activity) DO UPDATE SET units = arkiv_usage_daily.units + EXCLUDED.units, updated_at = now()
+    """,
+    {"c": str(company_id), "day": day, "activity": activity, "units": units},
+  )
+
+
+# ── ask ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def document_to_ask(session: AsyncSession, company_id: UUID | str, document_id: str) -> Fetched:
+  return await fetch(
+    session, f"SELECT id, file_name, page_count FROM document_attachments WHERE id = {_ID} AND company_id = :c", {"id": document_id, "c": str(company_id)}
+  )
+
+
+async def page_texts(session: AsyncSession, document_id: str) -> Fetched:
+  return await fetch(session, f"SELECT page_no, text, words FROM document_pages WHERE document_id = {_ID} ORDER BY page_no ASC", {"id": document_id})

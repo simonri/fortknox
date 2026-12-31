@@ -1,8 +1,8 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),todo,
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),todo,
-api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),todo,
-api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron),todo,
+api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
+api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.store
 api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron),todo,
 api.arkiv.service.lint_companies,arkiv,arkiv.api.01,src/lib/arkiv/lint/run.ts:lintCompanies (arkiv.api.02; the arkiv.lint cron),todo,
 api.arkiv.service.refresh_stale_graphs,arkiv,arkiv.api.01,src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs (arkiv.api.02; the arkiv.lint cron),todo,
@@ -993,10 +993,10 @@ api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"
 api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)",done,ported by corporate.api.02: services/api/src/api/corporate/meetings/payloads.py
 api.corporate.meetings.view.build_meeting_view,corporate,corporate.api.03,"src/lib/bolaget/meetings/view.ts:buildMeetingView (same module, corporate.api.03 part 2)",done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
-api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncObligations,todo,
-api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines,todo,
+api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncObligations,done,arkiv.api.01: api.arkiv.agreements.store
+api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines,done,arkiv.api.01: api.arkiv.agreements.store
 api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)",done,arkiv.api.01
-api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)",todo,
+api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)",done,arkiv.api.01: the rest of the file landed
 api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/skatteverket.py
 api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
 api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
@@ -1016,10 +1016,10 @@ web:apps/web/src/components/arkiv/DefList.tsx,arkiv,corporate.web.04,"src/compon
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,dropped,arkiv.api.01: isArkivEnabled is gone at f55bc8614 (the shelf has no flag) and nothing called it
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,done,arkiv.api.01: api.arkiv.flag
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,done,arkiv.api.01: api.arkiv.events
-api.arkiv.service.mark_company_graph_stale,arkiv,documents.api.01,src/lib/arkiv/graph/snapshot.ts:markCompanyGraphStale,todo,
-api.arkiv.service.withdraw_derived_agreement,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement,todo,
-api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:linkByPerson,todo,
-api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor,todo,
+api.arkiv.service.mark_company_graph_stale,arkiv,documents.api.01,src/lib/arkiv/graph/snapshot.ts:markCompanyGraphStale,done,arkiv.api.01: api.arkiv.graph.snapshot
+api.arkiv.service.withdraw_derived_agreement,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement,done,arkiv.api.01: api.arkiv.agreements.store
+api.arkiv.service.link_by_person,arkiv,documents.api.01,src/lib/arkiv/agreements/store.ts:linkByPerson,dropped,arkiv.api.01: linkByPerson is gone at f55bc8614 and nothing called it
+api.arkiv.service.agreement_kind_for,arkiv,documents.api.01,src/lib/arkiv/agreements/derive.ts:agreementKindFor,done,arkiv.api.01: api.arkiv.agreements.derive
 api.arkiv.service.has_fact_predicates,arkiv,documents.api.01,src/lib/arkiv/facts/predicates.ts:hasFactPredicates,todo,
 api.arkiv.service.document_title,arkiv,documents.api.01,src/lib/arkiv/documents/title.ts:documentTitle,todo,
 api.bookkeeping.service.validate_document_file,bookkeeping,documents.api.01,src/lib/core/documents/document-service.ts:validateDocumentFile,done,merge of master into port/documents: api.bookkeeping.service re-exports or delegates to bookkeeping's port
@@ -1069,8 +1069,8 @@ api.public_v1.service.decode_default_cursor,public_api,documents.api.02,src/lib/
 api.transactions.service.resolve_booked_journal_entry_ids,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveBookedJournalEntryIds,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 api.transactions.service.resolve_underlag_anchoring,banking,documents.api.02,src/lib/transactions/inbox-underlag.ts:resolveUnderlagAnchoring,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 api.arkiv.service.arkiv_brain_rollout,arkiv,documents.api.03,src/lib/arkiv/flag.ts:arkivBrainRollout,done,arkiv.api.01: api.arkiv.flag
-api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.ts:recordArkivUsage,todo,
-api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument,todo,
+api.arkiv.service.record_arkiv_usage,arkiv,documents.api.03,src/lib/arkiv/usage.ts:recordArkivUsage,done,arkiv.api.01: api.arkiv.usage
+api.arkiv.service.derive_document,arkiv,documents.api.03,src/lib/arkiv/agreements/store.ts:deriveDocument,done,arkiv.api.01: api.arkiv.agreements.store
 api.arkiv.service.record_facts_for_document,arkiv,documents.api.03,src/lib/arkiv/facts/store.ts:recordFactsForDocument,todo,
 api.transactions.service.complete_inbox_items_for_booked_transaction,banking,documents.api.03,src/lib/transactions/inbox-underlag.ts:completeInboxItemsForBookedTransaction,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 api.reconciliation.service.insert_attachment_row,reconciliation,documents.tests.01,src/lib/reconciliation/attachments-store.ts:insertAttachmentRow,done,ported: services/api/src/api/reconciliation/attachments_store.py (re-exported from api.reconciliation.service); documents' test_pg_account_reconciliation_attachments.py viewer/member cases unskipped
@@ -2555,7 +2555,7 @@ web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.08,reports
 api.sie.budget_import.import_budget_file,import_export,reports.api.10,"src/lib/import/budget/import-budget.ts:importBudgetFile (import_export.api.19; the budget doors' multipart reading, session-door.ts, is ported in api.reports.budget_endpoints._import)",done,ported by import_export.api.19 part 1
 api.reports.forecast_build.build_cash_forecast,reports,reports.api.10,src/lib/forecast/build.ts:buildCashForecast (reports.api.11; the Likviditetsprognos route reads its `today`),done,ported by reports.api.11: services/api/src/api/reports/forecast_build.py
 api.reports.measures.registry.get_measure,reports,reports.api.10,"src/lib/measures/registry.ts:getMeasure (reports.api.11; the forecast's booked opening balance, forecast_adapters/opening.py)",done,ported by reports.api.11: services/api/src/api/reports/measures/registry.py
-api.arkiv.agreements.observe,arkiv,reports.api.11,"src/lib/arkiv/agreements/observe.ts:findMatch,counterpartyKeys,DATE_TOLERANCE_DAYS (pure; ported ahead at the owner's target for realise_forecast_rows, pinned by tests/parity/reports/forecast_realisations.expected.json.gz; observeObligations and its reads are arkiv.api.01's)",todo,
+api.arkiv.agreements.observe,arkiv,reports.api.11,"src/lib/arkiv/agreements/observe.ts:findMatch,counterpartyKeys,DATE_TOLERANCE_DAYS (pure; ported ahead at the owner's target for realise_forecast_rows, pinned by tests/parity/reports/forecast_realisations.expected.json.gz; observeObligations and its reads are arkiv.api.01's)",done,arkiv.api.01: the rest of the file landed
 api.operations.measures.MEASURE_ID_LIST,agent,reports.api.11,src/lib/operations/measures.ts:MEASURE_ID_LIST (agent.api.22; needs_stub case of test_measures.py),todo,
 web:apps/web/src/components/pending-operations/ProposalNumber.tsx,agent,reports.web.06,"src/components/pending-operations/ProposalNumber.tsx (agent.web.07; the whole file, copied ahead; HemDone)",todo,
 web:apps/web/src/lib/pending-operations/operation-number.ts,agent,reports.web.06,"src/lib/pending-operations/operation-number.ts (agent.api.24; the whole file, copied ahead with its test; ProposalNumber)",todo,

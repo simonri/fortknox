@@ -105,3 +105,35 @@ stubs,api.arkiv.service.is_arkiv_enabled,dropped,arkiv.api.01: isArkivEnabled is
 stubs,api.arkiv.service.capture_arkiv_event,done,arkiv.api.01: api.arkiv.events
 stubs,api.arkiv.agreements.dates.monthly_series,done,arkiv.api.01
 stubs,route:GET /api/arkiv/documents,done,arkiv.api.01: services/api/src/api/arkiv/endpoints.py
+files,src/lib/arkiv/agreements/derive.ts,done,services/api/src/api/arkiv/agreements/derive.py
+files,src/lib/arkiv/agreements/observe.ts,done,services/api/src/api/arkiv/agreements/observe.py (queries in repository.py)
+files,src/lib/arkiv/agreements/store.ts,done,services/api/src/api/arkiv/agreements/store.py (queries in repository.py); initialDeadlineStatus is api.corporate.system_deadlines.initial_deadline_status
+files,src/lib/arkiv/ask.ts,done,services/api/src/api/arkiv/ask.py (queries in repository.py)
+files,src/lib/arkiv/usage.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/usage.py
+files,src/lib/arkiv/facts/store.ts,todo,"listLiveFacts and revertFact are ported early by arkiv.api.01 (services/api/src/api/arkiv/facts/store.py); recordFact, recordFactsForDocument and factHistory remain"
+files,src/lib/arkiv/graph/snapshot.ts,todo,markCompanyGraphStale is ported early by arkiv.api.01 (services/api/src/api/arkiv/graph/snapshot.py); the rest remains
+files,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
+tests,src/lib/arkiv/agreements/__tests__/derive.test.ts,done,cases 17/17: services/api/src/api/tests/arkiv/test_derive.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py (921 recorded cases)
+files,src/lib/arkiv/agreements/__tests__/observe.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
+tests,src/lib/arkiv/agreements/__tests__/observe.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_observe.py
+files,src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,done,"cases 2/2: services/api/src/api/tests/arkiv/test_observe.py: ids are bound arrays, so there is no gateway URL to slice for; 250 agreements are observed, and the payment due first takes the bank row"
+tests,src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,done,"cases 2/2: services/api/src/api/tests/arkiv/test_observe.py: ids are bound arrays, so there is no gateway URL to slice for; 250 agreements are observed, and the payment due first takes the bank row"
+files,src/lib/arkiv/agreements/__tests__/store.test.ts,done,cases 11/11: services/api/src/api/tests/arkiv/test_store.py
+tests,src/lib/arkiv/agreements/__tests__/store.test.ts,done,cases 11/11: services/api/src/api/tests/arkiv/test_store.py
+files,src/lib/arkiv/__tests__/ask.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_ask.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py
+tests,src/lib/arkiv/__tests__/ask.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_ask.py; parity: services/api/src/api/tests/parity/arkiv/test_parity_arkiv_api01.py
+files,src/lib/arkiv/__tests__/usage.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_usage.py
+tests,src/lib/arkiv/__tests__/usage.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_usage.py
+db_objects,function:arkiv_usage_add,done,"services/api/src/api/arkiv/repository.py add_usage, called by usage.record_arkiv_usage"
+stubs,api.arkiv.service.observe_obligations,done,arkiv.api.01: api.arkiv.agreements.observe
+stubs,api.arkiv.service.needs_rederivation,done,arkiv.api.01: api.arkiv.agreements.store
+stubs,api.arkiv.service.sync_obligations,done,arkiv.api.01: api.arkiv.agreements.store
+stubs,api.arkiv.service.sync_agreement_deadlines,done,arkiv.api.01: api.arkiv.agreements.store
+stubs,api.arkiv.service.withdraw_derived_agreement,done,arkiv.api.01: api.arkiv.agreements.store
+stubs,api.arkiv.service.derive_document,done,arkiv.api.01: api.arkiv.agreements.store
+stubs,api.arkiv.service.agreement_kind_for,done,arkiv.api.01: api.arkiv.agreements.derive
+stubs,api.arkiv.service.mark_company_graph_stale,done,arkiv.api.01: api.arkiv.graph.snapshot
+stubs,api.arkiv.service.record_arkiv_usage,done,arkiv.api.01: api.arkiv.usage
+stubs,api.arkiv.service.link_by_person,dropped,arkiv.api.01: linkByPerson is gone at f55bc8614 and nothing called it
+stubs,api.arkiv.agreements.observe,done,arkiv.api.01: the rest of the file landed
+stubs,api.arkiv.agreements.derive,done,arkiv.api.01: the rest of the file landed

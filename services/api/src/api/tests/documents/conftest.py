@@ -70,7 +70,7 @@ def arkiv_fake(monkeypatch: pytest.MonkeyPatch) -> ArkivFake:
 
   monkeypatch.setattr(arkiv, "is_arkiv_brain_enabled", brain_enabled)
   monkeypatch.setattr(arkiv, "arkiv_brain_rollout", lambda: fake.rollout)
-  fake_while_stubbed(monkeypatch, arkiv, "record_arkiv_usage", record_arkiv_usage)
+  monkeypatch.setattr(arkiv, "record_arkiv_usage", record_arkiv_usage)
   fake_while_stubbed(monkeypatch, arkiv, "mark_company_graph_stale", mark_company_graph_stale)
   monkeypatch.setattr(arkiv, "capture_arkiv_event", capture_arkiv_event)
   return fake
