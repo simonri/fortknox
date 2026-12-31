@@ -177,6 +177,13 @@ class TestFolderPage:
     body = (await client.get("/arkiv/documents?folder=receipts&limit=2&offset=3&year=2025")).json()
     assert ([r["document_id"] for r in body["data"]], body["next_offset"]) == ([str(ids[3])], None)
 
+  async def test_keeps_the_order_of_the_document_dates_not_of_the_uploads(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
+    january, june = await post_entry(session, tenant, 1, date(2026, 1, 10)), await post_entry(session, tenant, 2, date(2026, 6, 1))
+    receipt = {"doc_type": "receipt", "admission_state": "admitted"}
+    uploaded_last = await insert_doc(session, tenant, created_at=at("20"), journal_entry_id=january, **receipt)
+    uploaded_first = await insert_doc(session, tenant, created_at=at("10"), journal_entry_id=june, **receipt)
+    assert [r["document_id"] for r in await listed(client, "?folder=receipts")] == [str(uploaded_first), str(uploaded_last)]
+
   async def test_pages_the_other_folder_as_every_type_no_folder_names(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

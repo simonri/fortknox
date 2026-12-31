@@ -2217,6 +2217,230 @@ export type UpdatePortalResponses = {
   200: unknown;
 };
 
+export type ListAgreementsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/agreements";
+};
+
+export type ListAgreementsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAgreementData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/arkiv/agreements/{id}";
+};
+
+export type GetAgreementErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAgreementError = GetAgreementErrors[keyof GetAgreementErrors];
+
+export type GetAgreementResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListDocuments2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/documents";
+};
+
+export type ListDocuments2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DocumentFoldersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/documents/folders";
+};
+
+export type DocumentFoldersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDocument2Data = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/arkiv/documents/{id}";
+};
+
+export type GetDocument2Errors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDocument2Error = GetDocument2Errors[keyof GetDocument2Errors];
+
+export type GetDocument2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListFactsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/facts";
+};
+
+export type ListFactsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevertFactData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/arkiv/facts/{id}/revert";
+};
+
+export type RevertFactErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevertFactError = RevertFactErrors[keyof RevertFactErrors];
+
+export type RevertFactResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListFindingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/findings";
+};
+
+export type ListFindingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CloseFindingData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/arkiv/findings/{id}";
+};
+
+export type CloseFindingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CloseFindingError = CloseFindingErrors[keyof CloseFindingErrors];
+
+export type CloseFindingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ArchiveHistoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/history";
+};
+
+export type ArchiveHistoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/review";
+};
+
+export type ReviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SearchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/arkiv/search";
+};
+
+export type SearchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetByraBrandData = {
   body?: never;
   path?: never;

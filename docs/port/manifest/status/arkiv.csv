@@ -11,3 +11,97 @@ files,src/app/api/arkiv/usage/__tests__/route.test.ts,dropped,deleted upstream a
 tests,src/app/api/arkiv/usage/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/arkiv/usage/route.ts,dropped,deleted upstream at f55bc8614
 routes,src/app/api/arkiv/usage/route.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/arkiv/agreements/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
+routes,src/app/api/arkiv/agreements/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
+files,src/app/api/arkiv/agreements/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements)
+routes,src/app/api/arkiv/agreements/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements)
+files,src/app/api/arkiv/documents/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/{id})
+routes,src/app/api/arkiv/documents/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/{id})
+files,src/app/api/arkiv/documents/folders/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/folders)
+routes,src/app/api/arkiv/documents/folders/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/folders)
+files,src/app/api/arkiv/documents/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents)
+routes,src/app/api/arkiv/documents/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents)
+files,src/app/api/arkiv/facts/[id]/revert/route.ts,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/facts/{id}/revert)
+routes,src/app/api/arkiv/facts/[id]/revert/route.ts,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/facts/{id}/revert)
+files,src/app/api/arkiv/facts/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/facts)
+routes,src/app/api/arkiv/facts/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/facts)
+files,src/app/api/arkiv/findings/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/findings/{id})
+routes,src/app/api/arkiv/findings/[id]/route.ts,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/findings/{id})
+files,src/app/api/arkiv/findings/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/findings)
+routes,src/app/api/arkiv/findings/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/findings)
+files,src/app/api/arkiv/history/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/history)
+routes,src/app/api/arkiv/history/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/history)
+files,src/app/api/arkiv/review/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/review)
+routes,src/app/api/arkiv/review/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/review)
+files,src/app/api/arkiv/search/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/search)
+routes,src/app/api/arkiv/search/route.ts,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/search)
+files,src/app/api/arkiv/derive/cron/route.ts,done,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
+routes,src/app/api/arkiv/derive/cron/route.ts,replaced,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
+crons,/api/arkiv/derive/cron,replaced,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
+stubs,api.worker.cron_placeholders.arkiv_derive,done,arkiv.api.01: the real actor arkiv.derive in services/api/src/api/arkiv/jobs.py
+files,src/app/api/arkiv/lint/cron/route.ts,done,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
+routes,src/app/api/arkiv/lint/cron/route.ts,replaced,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
+crons,/api/arkiv/lint/cron,replaced,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
+stubs,api.worker.cron_placeholders.arkiv_lint,done,arkiv.api.01: the real actor arkiv.lint in services/api/src/api/arkiv/jobs.py
+files,src/lib/arkiv/agreements/counterparty.ts,done,services/api/src/api/arkiv/agreements/counterparty.py (queries in repository.py)
+files,src/lib/arkiv/agreements/dates.ts,done,services/api/src/api/arkiv/agreements/dates.py (monthly_series); the rest is api.common.dates
+files,src/lib/arkiv/flag.ts,done,"ported early by arkiv.api.01: services/api/src/api/arkiv/flag.py (settings ARKIV_COMPANY_IDS, ARKIV_BRAIN_COMPANY_IDS)"
+files,src/lib/arkiv/events.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/events.py
+files,src/lib/arkiv/folders.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/folders.py
+files,src/lib/arkiv/history.ts,done,ported early by arkiv.api.01: services/api/src/api/arkiv/history.py (queries in repository.py)
+files,src/lib/arkiv/search.ts,todo,searchRecords is ported early by arkiv.api.01 (services/api/src/api/arkiv/search.py); searchArchive and countUnreadDocuments remain
+files,src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
+tests,src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
+files,src/app/api/arkiv/agreements/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
+tests,src/app/api/arkiv/agreements/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
+files,src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
+tests,src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
+files,src/app/api/arkiv/derive/cron/__tests__/route.test.ts,done,cases 8/9: services/api/src/api/tests/arkiv/test_crons.py (TestDerive); dropped 1 (CRON_SECRET 401: no HTTP cron)
+tests,src/app/api/arkiv/derive/cron/__tests__/route.test.ts,done,cases 8/9: services/api/src/api/tests/arkiv/test_crons.py (TestDerive); dropped 1 (CRON_SECRET 401: no HTTP cron)
+files,src/app/api/arkiv/lint/cron/__tests__/route.test.ts,done,cases 4/5: services/api/src/api/tests/arkiv/test_crons.py (TestLint); dropped 1 (CRON_SECRET 401: no HTTP cron)
+tests,src/app/api/arkiv/lint/cron/__tests__/route.test.ts,done,cases 4/5: services/api/src/api/tests/arkiv/test_crons.py (TestLint); dropped 1 (CRON_SECRET 401: no HTTP cron)
+files,src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,done,"cases 14/14: services/api/src/api/tests/arkiv/test_documents_routes.py (TestDocument, TestDeletable)"
+tests,src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,done,"cases 14/14: services/api/src/api/tests/arkiv/test_documents_routes.py (TestDocument, TestDeletable)"
+files,src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestManyDocuments): no gateway URL to slice for; the same page sizes on real rows
+tests,src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestManyDocuments): no gateway URL to slice for; the same page sizes on real rows
+files,src/app/api/arkiv/documents/__tests__/route.test.ts,done,"cases 11/11: services/api/src/api/tests/arkiv/test_documents_routes.py (TestList, TestFolderPage)"
+tests,src/app/api/arkiv/documents/__tests__/route.test.ts,done,"cases 11/11: services/api/src/api/tests/arkiv/test_documents_routes.py (TestList, TestFolderPage)"
+files,src/app/api/arkiv/documents/folders/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestFolders)
+tests,src/app/api/arkiv/documents/folders/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestFolders)
+files,src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestRevert)
+tests,src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestRevert)
+files,src/app/api/arkiv/facts/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFacts)
+tests,src/app/api/arkiv/facts/__tests__/route.test.ts,done,cases 2/2: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFacts)
+files,src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestCloseFinding)
+tests,src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestCloseFinding)
+files,src/app/api/arkiv/findings/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFindings)
+tests,src/app/api/arkiv/findings/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFindings)
+files,src/app/api/arkiv/history/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_history.py (TestRoute)
+tests,src/app/api/arkiv/history/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_history.py (TestRoute)
+files,src/app/api/arkiv/review/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestReview)
+tests,src/app/api/arkiv/review/__tests__/route.test.ts,done,cases 4/4: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestReview)
+files,src/app/api/arkiv/search/__tests__/route.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestSearch)
+tests,src/app/api/arkiv/search/__tests__/route.test.ts,done,cases 5/5: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestSearch)
+files,src/lib/arkiv/agreements/__tests__/counterparty.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
+tests,src/lib/arkiv/agreements/__tests__/counterparty.test.ts,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
+files,src/lib/arkiv/agreements/__tests__/dates.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
+tests,src/lib/arkiv/agreements/__tests__/dates.test.ts,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
+files,src/lib/arkiv/__tests__/flag.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_flag.py
+tests,src/lib/arkiv/__tests__/flag.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_flag.py
+files,src/lib/arkiv/__tests__/events.test.ts,done,ported early by arkiv.api.01: cases 2/2: services/api/src/api/tests/arkiv/test_events.py
+tests,src/lib/arkiv/__tests__/events.test.ts,done,ported early by arkiv.api.01: cases 2/2: services/api/src/api/tests/arkiv/test_events.py
+files,src/lib/arkiv/__tests__/folders.test.ts,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_folders.py
+tests,src/lib/arkiv/__tests__/folders.test.ts,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_folders.py
+files,src/lib/arkiv/__tests__/search.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
+tests,src/lib/arkiv/__tests__/search.test.ts,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
+files,src/lib/arkiv/__tests__/history.test.ts,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_history.py
+tests,src/lib/arkiv/__tests__/history.test.ts,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_history.py
+env,ARKIV_COMPANY_IDS,done,"FORTKNOX_ARKIV_COMPANY_IDS (api.settings, api.arkiv.flag)"
+stubs,api.arkiv.service.is_arkiv_section_enabled,done,arkiv.api.01: api.arkiv.flag
+stubs,api.arkiv.service.arkiv_section_rollout,done,arkiv.api.01: api.arkiv.flag
+stubs,api.arkiv.service.is_arkiv_brain_enabled,done,arkiv.api.01: api.arkiv.flag
+stubs,api.arkiv.service.arkiv_brain_rollout,done,arkiv.api.01: api.arkiv.flag
+stubs,api.arkiv.service.is_arkiv_enabled,dropped,arkiv.api.01: isArkivEnabled is gone at f55bc8614 (the shelf has no flag) and nothing called it
+stubs,api.arkiv.service.capture_arkiv_event,done,arkiv.api.01: api.arkiv.events
+stubs,api.arkiv.agreements.dates.monthly_series,done,arkiv.api.01
+stubs,route:GET /api/arkiv/documents,done,arkiv.api.01: services/api/src/api/arkiv/endpoints.py

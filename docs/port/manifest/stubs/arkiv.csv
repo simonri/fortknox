@@ -1,0 +1,9 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk)
+api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk)
+api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron)
+api.arkiv.service.needs_rederivation,arkiv,arkiv.api.01,src/lib/arkiv/agreements/store.ts:needsRederivation (part 2 of the chunk; the arkiv.derive cron)
+api.arkiv.service.derive_company_facts,arkiv,arkiv.api.01,src/lib/arkiv/facts/derive-company.ts:deriveCompanyFacts (arkiv.api.02; the arkiv.derive cron)
+api.arkiv.service.lint_companies,arkiv,arkiv.api.01,src/lib/arkiv/lint/run.ts:lintCompanies (arkiv.api.02; the arkiv.lint cron)
+api.arkiv.service.refresh_stale_graphs,arkiv,arkiv.api.01,src/lib/arkiv/graph/snapshot.ts:refreshStaleGraphs (arkiv.api.02; the arkiv.lint cron)
+api.agent.service.review_since,agent,arkiv.api.01,"src/lib/worklist/categories.ts:REVIEW_RECENT_DAYS,reviewSince (ported ahead for GET /arkiv/review, pinned by tests/arkiv/test_review_search_routes.py)"

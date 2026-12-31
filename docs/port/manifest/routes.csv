@@ -26,20 +26,20 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/agents/knowledge,GET PATCH,src/app/api/agents/knowledge/route.ts,agent,,route_context,,33,todo,
 /api/agents,GET,src/app/api/agents/route.ts,agent,,route_context,,18,todo,
 /api/ai/connections,GET,src/app/api/ai/connections/route.ts,agent,,route_context,,20,todo,
-/api/arkiv/agreements/[id],GET,src/app/api/arkiv/agreements/[id]/route.ts,arkiv,,route_context,,259,todo,
-/api/arkiv/agreements,GET,src/app/api/arkiv/agreements/route.ts,arkiv,,route_context,,159,todo,
-/api/arkiv/derive/cron,GET,src/app/api/arkiv/derive/cron/route.ts,arkiv,,custom,,172,todo,
-/api/arkiv/documents/[id],GET,src/app/api/arkiv/documents/[id]/route.ts,arkiv,,route_context,,203,todo,
-/api/arkiv/documents/folders,GET,src/app/api/arkiv/documents/folders/route.ts,arkiv,,route_context,,33,todo,
-/api/arkiv/documents,GET,src/app/api/arkiv/documents/route.ts,arkiv,,route_context,,277,todo,
-/api/arkiv/facts/[id]/revert,POST,src/app/api/arkiv/facts/[id]/revert/route.ts,arkiv,,route_context,,34,todo,
-/api/arkiv/facts,GET,src/app/api/arkiv/facts/route.ts,arkiv,,route_context,,67,todo,
-/api/arkiv/findings/[id],POST,src/app/api/arkiv/findings/[id]/route.ts,arkiv,,route_context,,43,todo,
-/api/arkiv/findings,GET,src/app/api/arkiv/findings/route.ts,arkiv,,route_context,,61,todo,
-/api/arkiv/history,GET,src/app/api/arkiv/history/route.ts,arkiv,,route_context,,21,todo,
-/api/arkiv/lint/cron,GET,src/app/api/arkiv/lint/cron/route.ts,arkiv,,custom,,61,todo,
-/api/arkiv/review,GET,src/app/api/arkiv/review/route.ts,arkiv,,route_context,,126,todo,
-/api/arkiv/search,GET,src/app/api/arkiv/search/route.ts,arkiv,,route_context,,123,todo,
+/api/arkiv/agreements/[id],GET,src/app/api/arkiv/agreements/[id]/route.ts,arkiv,,route_context,,259,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
+/api/arkiv/agreements,GET,src/app/api/arkiv/agreements/route.ts,arkiv,,route_context,,159,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements)
+/api/arkiv/derive/cron,GET,src/app/api/arkiv/derive/cron/route.ts,arkiv,,custom,,172,replaced,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
+/api/arkiv/documents/[id],GET,src/app/api/arkiv/documents/[id]/route.ts,arkiv,,route_context,,203,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/{id})
+/api/arkiv/documents/folders,GET,src/app/api/arkiv/documents/folders/route.ts,arkiv,,route_context,,33,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents/folders)
+/api/arkiv/documents,GET,src/app/api/arkiv/documents/route.ts,arkiv,,route_context,,277,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/documents)
+/api/arkiv/facts/[id]/revert,POST,src/app/api/arkiv/facts/[id]/revert/route.ts,arkiv,,route_context,,34,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/facts/{id}/revert)
+/api/arkiv/facts,GET,src/app/api/arkiv/facts/route.ts,arkiv,,route_context,,67,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/facts)
+/api/arkiv/findings/[id],POST,src/app/api/arkiv/findings/[id]/route.ts,arkiv,,route_context,,43,done,services/api/src/api/arkiv/endpoints.py (POST /arkiv/findings/{id})
+/api/arkiv/findings,GET,src/app/api/arkiv/findings/route.ts,arkiv,,route_context,,61,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/findings)
+/api/arkiv/history,GET,src/app/api/arkiv/history/route.ts,arkiv,,route_context,,21,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/history)
+/api/arkiv/lint/cron,GET,src/app/api/arkiv/lint/cron/route.ts,arkiv,,custom,,61,replaced,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
+/api/arkiv/review,GET,src/app/api/arkiv/review/route.ts,arkiv,,route_context,,126,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/review)
+/api/arkiv/search,GET,src/app/api/arkiv/search/route.ts,arkiv,,route_context,,123,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/search)
 /api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,145,done,PATCH/GET/DELETE /articles/{id}
 /api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,,60,done,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles; at the pin (POST on api.articles.commands.create_article since parties.delta.01)
 /api/assets/[id]/components/[componentId]/replace,POST,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,assets,,route_context,,51,done,services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/components/{component_id}/replace (assets.components.replace require_write)

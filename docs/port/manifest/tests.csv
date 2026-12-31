@@ -67,22 +67,22 @@ src/app/api/agents/__tests__/route.test.ts,test,agent,3,43,todo,
 src/app/api/agents/community/feedback/__tests__/route.test.ts,test,agent,5,61,todo,
 src/app/api/agents/knowledge/__tests__/route.test.ts,test,agent,9,111,todo,
 src/app/api/ai/connections/__tests__/route.test.ts,test,agent,4,34,todo,
-src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,arkiv,2,57,todo,
-src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,arkiv,3,157,todo,
-src/app/api/arkiv/agreements/__tests__/route.test.ts,test,arkiv,4,89,todo,
-src/app/api/arkiv/derive/cron/__tests__/route.test.ts,test,arkiv,9,162,todo,
-src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,test,arkiv,14,188,todo,
-src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,test,arkiv,4,152,todo,
-src/app/api/arkiv/documents/__tests__/route.test.ts,test,arkiv,11,183,todo,
-src/app/api/arkiv/documents/folders/__tests__/route.test.ts,test,arkiv,4,82,todo,
-src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,test,arkiv,3,60,todo,
-src/app/api/arkiv/facts/__tests__/route.test.ts,test,arkiv,2,44,todo,
-src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,test,arkiv,6,83,todo,
-src/app/api/arkiv/findings/__tests__/route.test.ts,test,arkiv,3,64,todo,
-src/app/api/arkiv/history/__tests__/route.test.ts,test,arkiv,3,45,todo,
-src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,arkiv,5,93,todo,
-src/app/api/arkiv/review/__tests__/route.test.ts,test,arkiv,4,104,todo,
-src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,5,124,todo,
+src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,arkiv,2,57,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
+src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,arkiv,3,157,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
+src/app/api/arkiv/agreements/__tests__/route.test.ts,test,arkiv,4,89,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
+src/app/api/arkiv/derive/cron/__tests__/route.test.ts,test,arkiv,9,162,done,cases 8/9: services/api/src/api/tests/arkiv/test_crons.py (TestDerive); dropped 1 (CRON_SECRET 401: no HTTP cron)
+src/app/api/arkiv/documents/[id]/__tests__/route.test.ts,test,arkiv,14,188,done,"cases 14/14: services/api/src/api/tests/arkiv/test_documents_routes.py (TestDocument, TestDeletable)"
+src/app/api/arkiv/documents/__tests__/route-many-documents.test.ts,test,arkiv,4,152,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestManyDocuments): no gateway URL to slice for; the same page sizes on real rows
+src/app/api/arkiv/documents/__tests__/route.test.ts,test,arkiv,11,183,done,"cases 11/11: services/api/src/api/tests/arkiv/test_documents_routes.py (TestList, TestFolderPage)"
+src/app/api/arkiv/documents/folders/__tests__/route.test.ts,test,arkiv,4,82,done,cases 4/4: services/api/src/api/tests/arkiv/test_documents_routes.py (TestFolders)
+src/app/api/arkiv/facts/[id]/revert/__tests__/route.test.ts,test,arkiv,3,60,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestRevert)
+src/app/api/arkiv/facts/__tests__/route.test.ts,test,arkiv,2,44,done,cases 2/2: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFacts)
+src/app/api/arkiv/findings/[id]/__tests__/route.test.ts,test,arkiv,6,83,done,cases 6/6: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestCloseFinding)
+src/app/api/arkiv/findings/__tests__/route.test.ts,test,arkiv,3,64,done,cases 3/3: services/api/src/api/tests/arkiv/test_facts_findings_routes.py (TestFindings)
+src/app/api/arkiv/history/__tests__/route.test.ts,test,arkiv,3,45,done,cases 3/3: services/api/src/api/tests/arkiv/test_history.py (TestRoute)
+src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,arkiv,5,93,done,cases 4/5: services/api/src/api/tests/arkiv/test_crons.py (TestLint); dropped 1 (CRON_SECRET 401: no HTTP cron)
+src/app/api/arkiv/review/__tests__/route.test.ts,test,arkiv,4,104,done,cases 4/4: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestReview)
+src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,5,124,done,cases 5/5: services/api/src/api/tests/arkiv/test_review_search_routes.py (TestSearch)
 src/app/api/articles/__tests__/article-doors.parity.test.ts,test,parties,4,170,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
 src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,done,services/api/src/api/tests/parties/test_article_routes.py; cases 11/11
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
@@ -2093,21 +2093,21 @@ src/lib/api/v1/__tests__/with-api-v1-package-gate.test.ts,test,public_api,2,118,
 src/lib/api/v1/__tests__/with-api-v1-shadow.test.ts,test,public_api,3,177,todo,
 src/lib/api/v1/__tests__/with-api-v1.test.ts,test,public_api,76,1825,todo,
 src/lib/arkiv/__tests__/ask.test.ts,test,arkiv,5,202,todo,
-src/lib/arkiv/__tests__/events.test.ts,test,arkiv,2,35,todo,
-src/lib/arkiv/__tests__/flag.test.ts,test,arkiv,6,69,todo,
-src/lib/arkiv/__tests__/folders.test.ts,test,arkiv,4,74,todo,
-src/lib/arkiv/__tests__/history.test.ts,test,arkiv,4,120,todo,
+src/lib/arkiv/__tests__/events.test.ts,test,arkiv,2,35,done,ported early by arkiv.api.01: cases 2/2: services/api/src/api/tests/arkiv/test_events.py
+src/lib/arkiv/__tests__/flag.test.ts,test,arkiv,6,69,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_flag.py
+src/lib/arkiv/__tests__/folders.test.ts,test,arkiv,4,74,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_folders.py
+src/lib/arkiv/__tests__/history.test.ts,test,arkiv,4,120,done,ported early by arkiv.api.01: cases 4/4: services/api/src/api/tests/arkiv/test_history.py
 src/lib/arkiv/__tests__/list-records-originals.test.ts,test,arkiv,3,108,todo,
 src/lib/arkiv/__tests__/list-records.test.ts,test,arkiv,4,80,todo,
 src/lib/arkiv/__tests__/map.test.ts,test,arkiv,4,130,todo,
 src/lib/arkiv/__tests__/questions.test.ts,test,arkiv,6,90,todo,
 src/lib/arkiv/__tests__/refresh-coalescer.test.ts,test,arkiv,6,73,todo,
-src/lib/arkiv/__tests__/search.test.ts,test,arkiv,6,85,todo,
+src/lib/arkiv/__tests__/search.test.ts,test,arkiv,6,85,done,ported early by arkiv.api.01: cases 6/6: services/api/src/api/tests/arkiv/test_search.py
 src/lib/arkiv/__tests__/suggested-type.test.ts,test,arkiv,2,17,todo,
 src/lib/arkiv/__tests__/untrusted.test.ts,test,arkiv,3,31,todo,
 src/lib/arkiv/__tests__/usage.test.ts,test,arkiv,6,80,todo,
-src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,arkiv,6,79,todo,
-src/lib/arkiv/agreements/__tests__/dates.test.ts,test,arkiv,3,23,todo,
+src/lib/arkiv/agreements/__tests__/counterparty.test.ts,test,arkiv,6,79,done,cases 6/6: services/api/src/api/tests/arkiv/test_counterparty.py
+src/lib/arkiv/agreements/__tests__/dates.test.ts,test,arkiv,3,23,done,cases 3/3: services/api/src/api/tests/arkiv/test_dates.py
 src/lib/arkiv/agreements/__tests__/derive.test.ts,test,arkiv,17,233,todo,
 src/lib/arkiv/agreements/__tests__/observe-many-agreements.test.ts,test,arkiv,2,87,todo,
 src/lib/arkiv/agreements/__tests__/observe.test.ts,test,arkiv,6,80,todo,

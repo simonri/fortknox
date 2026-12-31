@@ -3355,6 +3355,390 @@
         }
       }
     },
+    "/arkiv/agreements": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "List the archive's agreements",
+        "description": "The company's agreements as derived from its documents: what each one costs and how often, the next expected\npayment and whether it arrived, the dates in Viktiga datum, and the source page. `duplicate`: the nightly lint found\nanother agreement read from another file with the same kind, counterparty, amount and start.",
+        "operationId": "list_agreements",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/agreements/{id}": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "An agreement's page",
+        "description": "The agreement page: its facts with sources, the source excerpt, expected payments, the dates in Viktiga datum, the\nfact history, and what refers to it.",
+        "operationId": "get_agreement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/arkiv/documents": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "List the archive's documents",
+        "description": "The Arkiv table (`?q=&year=&limit=`): every admitted document with its type, counterparty, amount and what it is\ntied to. `q` searches page text and file names. `folder` pages one folder of the Dokument tree over the whole archive\n(`?folder=&year=&offset=&limit=`), newest document date first, with `next_offset` for the next page.",
+        "operationId": "list_documents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/documents/folders": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "The archive's folders",
+        "description": "The Dokument tree's folders with their counts and type mix over the whole archive (`?year=`). Each folder then\nloads its own rows, page by page.",
+        "operationId": "document_folders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/documents/{id}": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "A document's record",
+        "description": "One document as a record page needs it: what it is, every extracted field with its page and quote, the facts it\nestablished (with history), what it is tied to, and the agreement it made, if any. `deletable`: exactly where DELETE\n/documents/{id} would take it, by the same rule over the same pins.",
+        "operationId": "get_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/arkiv/facts": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "List live facts",
+        "description": "The live facts about the company (or, with `subject_kind` and `subject_id`, an agreement or party), each with its\nsource and how many earlier readings it replaced.",
+        "operationId": "list_facts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/facts/{id}/revert": {
+      "post": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "Revert a fact",
+        "description": "`{ reason }`: the fact is deprecated with the reason and the fact it replaced comes back as the live value. Nothing\nis deleted.",
+        "operationId": "revert_fact",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/arkiv/findings": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "List open findings",
+        "description": "The open findings of the nightly lint, warnings first and then the newest, for the Granska page and the Att g\u00f6ra\nrow. The review page asks this on every load: outside the rollout there are no findings, and that is the answer, an\nempty list and not a 404.",
+        "operationId": "list_findings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/findings/{id}": {
+      "post": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "Close a finding",
+        "description": "A person closes a finding: `applied` after acting on it (a settings mismatch is applied through PUT /settings\nfirst, so the deadline regeneration there runs), or `dismissed` to stop seeing it. A dismissed finding stays closed\neven when the nightly lint still sees it.",
+        "operationId": "close_finding",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/arkiv/history": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "The archive's history",
+        "description": "What has happened to the company's documents, newest first, from the logs that already exist.",
+        "operationId": "archive_history",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/review": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "The archive's questions",
+        "description": "The review queues: documents held at the door (\"r\u00f6r det h\u00e4r bolaget?\"), admitted documents whose type the model\ncould not settle, and records with fields a person must confirm. The first two work wherever the Dokument section is\nopen; field questions come from the brain. A document on a verifikat is never asked about: the booking already says\nwhat it is. 404 where neither is on.",
+        "operationId": "review",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/arkiv/search": {
+      "get": {
+        "tags": [
+          "arkiv"
+        ],
+        "summary": "Search the archive",
+        "description": "The archive searched for a person (`?q=&kinds=&limit=`): the retrieval the agent tool uses, presented for a page. A\ndocument hit is titled the way the table titles it, not by its file name, and every hit has the record to open and,\nfor a page hit, the original file at that page.",
+        "operationId": "search",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/byra/brand": {
       "get": {
         "tags": [

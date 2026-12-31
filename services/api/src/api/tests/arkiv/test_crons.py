@@ -49,9 +49,8 @@ class Seams:
     assert today == "2026-09-15"
     self.observed.append((company_id, agreement_ids))
     answer = self.summary.get(company_id, ObserveSummary(checked=2, matched=1, missed=0))
-    if isinstance(answer, Exception):
-      # A failure in the database, as a broken statement would leave it, must not take the run's transaction with it.
-      await session.execute(text("SELECT 1/0"))
+    # A failure in the database must not take the run's transaction, and with it the next company, along.
+    await session.execute(text("SELECT 1/0" if isinstance(answer, Exception) else "SELECT 1"))
     assert isinstance(answer, ObserveSummary)
     return answer
 
