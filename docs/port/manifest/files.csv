@@ -11469,7 +11469,7 @@ scripts/checks/uuid-path-param.mjs,script,script,372,tooling,,replaced,
 scripts/ci/replay-migrations.sh,script,script,34,tooling,,replaced,
 scripts/create-extension.ts,script,script,346,tooling,,replaced,
 scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,done,copied verbatim to docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt (import-tax-tables input)
-scripts/digital-mailboxes/probe.ts,script,script,101,channels,channels.script.01,todo,
+scripts/digital-mailboxes/probe.ts,script,script,101,channels,channels.script.01,done,"services/api/src/api/cli/digital_mailboxes.py (`python -m api.cli digital-mailboxes kivra-companies|kivra-inbox|kivra-match|billo-token|billo-sender-token`); tests services/api/src/api/tests/channels/test_digital_mailbox_probe_script.py (0 original cases, 22 new)"
 scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,todo,
 scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
 scripts/generate-crontabs.ts,script,script,376,tooling,,replaced,

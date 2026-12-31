@@ -355,3 +355,5 @@ stubs,web:apps/web/src/lib/digital-mailboxes/sending-status.ts fetchActiveSendin
 stubs,web:apps/web/src/lib/digital-mailboxes/types.ts,done,the web copy stays; the source is ported by channels.api.06
 stubs,web:apps/web/src/components/inkorg/AddMailboxDialog.tsx digital-mailboxes routes,done,the routes are ported by channels.api.05 (services/api/src/api/notifications/endpoints.py)
 chunks,channels.api.06,done,
+files,scripts/digital-mailboxes/probe.ts,done,"services/api/src/api/cli/digital_mailboxes.py (`python -m api.cli digital-mailboxes kivra-companies|kivra-inbox|kivra-match|billo-token|billo-sender-token`); tests services/api/src/api/tests/channels/test_digital_mailbox_probe_script.py (0 original cases, 22 new)"
+chunks,channels.script.01,done,
