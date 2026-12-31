@@ -466,7 +466,11 @@ class TestInputValidation:
     response = await signup(bankid)
     assert (response.status_code, body_of(response)["error"]) == (400, "session_invalid")
 
-  @pytest.mark.parametrize("body", [{}, {"email": "  "}, None, {"email": 5}])
+  async def test_trims_the_typed_email_as_js_does(self, bankid: BankIdHarness) -> None:
+    response = await signup(bankid, {"email": "\ufeffFresh@Example.com\u00a0"})
+    assert body_of(response) == {"data": {"status": "confirmation_sent", "email": "fresh@example.com"}}
+
+  @pytest.mark.parametrize("body", [{}, {"email": "  "}, {"email": "\ufeff"}, None, {"email": 5}])
   async def test_answers_400_when_a_signup_names_no_email(self, bankid: BankIdHarness, body: Any) -> None:
     response = await signup(bankid, body)
     assert (response.status_code, body_of(response)) == (400, {"error": "email is required for signup"})
@@ -603,6 +607,7 @@ class TestStart:
     assert (response.status_code, body_of(response)["error"]) == (status, code)
     assert reissued_cookie(response) is None
 
+  @pytest.mark.usefixtures("tic_registered")
   async def test_is_public_through_the_dispatcher(self, bankid: BankIdHarness, client: AsyncClient) -> None:
     bankid.start.answer = STARTED
     response = await client.post("/extensions/ext/tic/bankid/start", json={"mode": "login"})

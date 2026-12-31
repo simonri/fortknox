@@ -27,6 +27,7 @@ from api.auth.require_auth import AuthResult, require_auth
 from api.common.ip import request_client_ip
 from api.common.logger import create_logger
 from api.common.route_context import request_user
+from api.common.zod import js_trim
 from api.company_lookup.tic import bankid_client
 from api.company_lookup.tic.bankid_confirmation_mail import send_bankid_signup_confirmation
 from api.company_lookup.tic.bankid_flow_cookie import (
@@ -558,7 +559,7 @@ async def _complete(request: Request) -> Response:
     return _refused("complete", "link_mode", flow)
 
   typed = (await _body(request)).get("email")
-  email = typed.strip().lower() if isinstance(typed, str) else ""
+  email = js_trim(typed).lower() if isinstance(typed, str) else ""
   if flow.mode == "signup" and not email:
     log.warn("complete refused", {"reason": "signup_no_email", "session": flow.session_id[:8]})
     return JSONResponse({"error": "email is required for signup"}, 400)

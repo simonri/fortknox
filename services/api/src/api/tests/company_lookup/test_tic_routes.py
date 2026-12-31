@@ -96,6 +96,7 @@ class TestLookupRoute:
     assert "upstream failure" in repr(logs)
     assert "8201022343" not in repr(logs)
 
+  @pytest.mark.usefixtures("tic_registered")
   async def test_through_the_dispatcher_without_a_company(self, bankid: BankIdHarness, lookups: AsyncSpy, client: AsyncClient) -> None:
     lookups.answer = {"companyName": "Test AB"}
     response = await client.post("/extensions/ext/tic/lookup", json={"org_number": AB})
