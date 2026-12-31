@@ -26,6 +26,7 @@ import { Route as AppCommitmentsRouteImport } from './routes/_app/commitments'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
+import { Route as AppKassaRouteImport } from './routes/_app/kassa'
 import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
@@ -130,6 +131,9 @@ import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/i
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
 import { Route as AttestListaTokenRouteImport } from './routes/attest/lista/$token'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
+import { Route as ExtensionsStripeCallbackRouteImport } from './routes/extensions/stripe/callback'
+import { Route as ExtensionsWoocommerceReturnRouteImport } from './routes/extensions/woocommerce/return'
+import { Route as ExtensionsZettleCallbackRouteImport } from './routes/extensions/zettle/callback'
 import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
@@ -239,6 +243,11 @@ const AppImportRoute = AppImportRouteImport.update({
 const AppInkorgRoute = AppInkorgRouteImport.update({
   id: '/inkorg',
   path: '/inkorg',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKassaRoute = AppKassaRouteImport.update({
+  id: '/kassa',
+  path: '/kassa',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKpiRoute = AppKpiRouteImport.update({
@@ -768,6 +777,24 @@ const ExtensionsEnableBankingCallbackRoute =
     path: '/extensions/enable-banking/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ExtensionsStripeCallbackRoute =
+  ExtensionsStripeCallbackRouteImport.update({
+    id: '/extensions/stripe/callback',
+    path: '/extensions/stripe/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsWoocommerceReturnRoute =
+  ExtensionsWoocommerceReturnRouteImport.update({
+    id: '/extensions/woocommerce/return',
+    path: '/extensions/woocommerce/return',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsZettleCallbackRoute =
+  ExtensionsZettleCallbackRouteImport.update({
+    id: '/extensions/zettle/callback',
+    path: '/extensions/zettle/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAssetsIdDisposeRoute = AppAssetsIdDisposeRouteImport.update({
   id: '/assets/$id/dispose',
   path: '/assets/$id/dispose',
@@ -933,6 +960,7 @@ export interface FileRoutesByFullPath {
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kassa': typeof AppKassaRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -1016,6 +1044,9 @@ export interface FileRoutesByFullPath {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/bolaget/': typeof AppBolagetIndexRoute
@@ -1080,6 +1111,7 @@ export interface FileRoutesByTo {
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kassa': typeof AppKassaRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
@@ -1163,6 +1195,9 @@ export interface FileRoutesByTo {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/assets': typeof AppAssetsIndexRoute
   '/bolaget': typeof AppBolagetIndexRoute
@@ -1229,6 +1264,7 @@ export interface FileRoutesById {
   '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/import': typeof AppImportRoute
   '/_app/inkorg': typeof AppInkorgRoute
+  '/_app/kassa': typeof AppKassaRoute
   '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
@@ -1313,6 +1349,9 @@ export interface FileRoutesById {
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/bolaget/': typeof AppBolagetIndexRoute
@@ -1380,6 +1419,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/import'
     | '/inkorg'
+    | '/kassa'
     | '/kpi'
     | '/mileage'
     | '/payments'
@@ -1463,6 +1503,9 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/articles/'
     | '/assets/'
     | '/bolaget/'
@@ -1527,6 +1570,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/import'
     | '/inkorg'
+    | '/kassa'
     | '/kpi'
     | '/mileage'
     | '/payments'
@@ -1610,6 +1654,9 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/articles'
     | '/assets'
     | '/bolaget'
@@ -1675,6 +1722,7 @@ export interface FileRouteTypes {
     | '/_app/deadlines'
     | '/_app/import'
     | '/_app/inkorg'
+    | '/_app/kassa'
     | '/_app/kpi'
     | '/_app/mileage'
     | '/_app/payments'
@@ -1759,6 +1807,9 @@ export interface FileRouteTypes {
     | '/_app/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/_app/articles/'
     | '/_app/assets/'
     | '/_app/bolaget/'
@@ -1833,6 +1884,9 @@ export interface RootRouteChildren {
   SigneraTokenRoute: typeof SigneraTokenRoute
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
+  ExtensionsStripeCallbackRoute: typeof ExtensionsStripeCallbackRoute
+  ExtensionsWoocommerceReturnRoute: typeof ExtensionsWoocommerceReturnRoute
+  ExtensionsZettleCallbackRoute: typeof ExtensionsZettleCallbackRoute
   ExtensionsExtArcimMigrationCallbackRoute: typeof ExtensionsExtArcimMigrationCallbackRoute
   ExtensionsExtSkatteverketAuthorizeRoute: typeof ExtensionsExtSkatteverketAuthorizeRoute
   ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
@@ -1961,6 +2015,13 @@ declare module '@tanstack/react-router' {
       path: '/inkorg'
       fullPath: '/inkorg'
       preLoaderRoute: typeof AppInkorgRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kassa': {
+      id: '/_app/kassa'
+      path: '/kassa'
+      fullPath: '/kassa'
+      preLoaderRoute: typeof AppKassaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kpi': {
@@ -2691,6 +2752,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/extensions/stripe/callback': {
+      id: '/extensions/stripe/callback'
+      path: '/extensions/stripe/callback'
+      fullPath: '/extensions/stripe/callback'
+      preLoaderRoute: typeof ExtensionsStripeCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/woocommerce/return': {
+      id: '/extensions/woocommerce/return'
+      path: '/extensions/woocommerce/return'
+      fullPath: '/extensions/woocommerce/return'
+      preLoaderRoute: typeof ExtensionsWoocommerceReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/zettle/callback': {
+      id: '/extensions/zettle/callback'
+      path: '/extensions/zettle/callback'
+      fullPath: '/extensions/zettle/callback'
+      preLoaderRoute: typeof ExtensionsZettleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/assets/$id/dispose': {
       id: '/_app/assets/$id/dispose'
       path: '/assets/$id/dispose'
@@ -2952,6 +3034,7 @@ interface AppRouteChildren {
   AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppImportRoute: typeof AppImportRoute
   AppInkorgRoute: typeof AppInkorgRoute
+  AppKassaRoute: typeof AppKassaRoute
   AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
@@ -3043,6 +3126,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDeadlinesRoute: AppDeadlinesRoute,
   AppImportRoute: AppImportRoute,
   AppInkorgRoute: AppInkorgRoute,
+  AppKassaRoute: AppKassaRoute,
   AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,
@@ -3156,6 +3240,9 @@ const rootRouteChildren: RootRouteChildren = {
   SigneraTokenRoute: SigneraTokenRoute,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
+  ExtensionsStripeCallbackRoute: ExtensionsStripeCallbackRoute,
+  ExtensionsWoocommerceReturnRoute: ExtensionsWoocommerceReturnRoute,
+  ExtensionsZettleCallbackRoute: ExtensionsZettleCallbackRoute,
   ExtensionsExtArcimMigrationCallbackRoute:
     ExtensionsExtArcimMigrationCallbackRoute,
   ExtensionsExtSkatteverketAuthorizeRoute:

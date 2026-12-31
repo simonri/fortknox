@@ -14,10 +14,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.db import as_service
 from api.common.js_error import database_error_fields
 from api.common.js_json import js_stringify, to_js_value
 from api.companies.permissions import user_is_company_admin
-from api.corporate.repository import as_service
 from api.documents.repository import Fetched, fetch
 
 type Row = dict[str, Any]

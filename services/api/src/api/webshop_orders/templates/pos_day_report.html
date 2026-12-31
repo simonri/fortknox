@@ -1,0 +1,97 @@
+{#- Dagsrapport kassa (port of src/lib/pos-sales/day-report-pdf.tsx PosDayReportPDF): the underlag of a point-of-sale day's
+takings voucher. Swedish in both locales. The header repeats on every page, as react-pdf's `fixed` did. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "106pt 36pt 60pt 36pt" %}
+{% block style %}
+html { color: #1a1a1a; font-size: 8.5pt; }
+@page { @top-left { content: element(header); vertical-align: top; padding-top: 36pt; width: 100%; } @bottom-left { content: element(footer); vertical-align: top; width: 100%; } }
+.header { position: running(header); display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.footer { position: running(footer); display: flex; justify-content: space-between; border-top: 0.5pt solid #d4d4d4; padding-top: 5pt; font-size: 7pt; color: #888; }
+.footer .note { flex: 1; margin: 0 16pt 0 0; font-size: 7pt; color: #888; overflow-wrap: anywhere; }
+.pages { width: 150pt; text-align: right; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.title { font-size: 17pt; font-weight: 700; margin-bottom: 3pt; }
+.subtitle { font-size: 10pt; color: #333; margin-bottom: 2pt; }
+.meta { color: #666; }
+.company-info { text-align: right; }
+.company-name { font-size: 10.5pt; font-weight: 700; margin-bottom: 2pt; }
+.section { font-size: 10.5pt; font-weight: 700; margin-top: 10pt; margin-bottom: 4pt; padding-bottom: 2pt; border-bottom: 1pt solid #1a1a1a; page-break-after: avoid; }
+.section.own-page { page-break-before: always; }
+.row { display: flex; padding: 2.5pt 0; border-bottom: 0.4pt solid #e4e4e4; page-break-inside: avoid; }
+.row.head { padding: 3pt 0; border-bottom: 0.8pt solid #999; font-size: 7pt; font-weight: 700; color: #555; text-transform: uppercase; }
+.row.total { padding: 3.5pt 0; margin-top: 1pt; border-top: 1pt solid #1a1a1a; border-bottom: none; font-weight: 700; }
+.name { flex: 1; padding-right: 6pt; }
+.short { width: 60pt; padding-right: 6pt; }
+.count { width: 48pt; text-align: right; font-variant-numeric: tabular-nums; }
+.amount { width: 72pt; text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: #333; margin: 2pt 0; }
+.muted { color: #888; font-style: italic; }
+.issue { color: #8a5a00; margin-bottom: 2pt; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">Dagsrapport kassa</div>
+    <div class="subtitle">{{ report.venue_name }} ({{ report.provider_name }})</div>
+    <div class="meta">Affärsdag {{ day.businessDate }} · {{ day.receiptCount }} kvitton{{ receipt_range }}{% if report.voucher_label %} · Verifikat {{ report.voucher_label }}{% else %} · Ej bokförd{% endif %}</div>
+    {% if day.firstPaidAt or day.lastPaidAt %}
+    <div class="meta">Första betalning {{ time_of(day.firstPaidAt) }} · sista {{ time_of(day.lastPaidAt) }}</div>
+    {% endif %}
+  </div>
+  <div class="company-info">
+    {% if report.company_name %}<div class="company-name">{{ report.company_name }}</div>{% endif %}
+    {% if report.org_number %}<div class="meta">Org.nr: {{ report.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer">
+  <span class="note">Sammanställning av kassasystemets kvitton för affärsdagen, hämtad {{ report.fetched_at[:16].replace("T", " ") }} UTC via Fortknox Connect. Svaret arkiveras oförändrat, SHA-256 {{ report.raw_sha256 }}. Kassasystemets Z-dagrapport finns kvar i kassasystemet.</span>
+  <span class="pages">Genererad {{ report.generated_at }} · </span>
+</div>
+
+<div class="section">Försäljning per momssats ({{ day.currency }})</div>
+<div class="row head"><div class="name">Momssats</div><div class="amount">Netto</div><div class="amount">Moms</div><div class="amount">Inkl. moms</div></div>
+{% for group in day.vatGroups %}
+<div class="row"><div class="name">{{ "Utan moms" if group.ratePercent == 0 else number(group.ratePercent) ~ " %" }}</div><div class="amount">{{ money(group.net) }}</div><div class="amount">{{ money(group.vat) }}</div><div class="amount">{{ money(group.gross) }}</div></div>
+{% else %}
+<div class="muted">Ingen försäljning.</div>
+{% endfor %}
+<div class="row total"><div class="name">Summa försäljning</div><div class="amount">{{ money(day.sales.net) }}</div><div class="amount">{{ money(day.sales.vat) }}</div><div class="amount">{{ money(day.sales.gross) }}</div></div>
+
+<div class="section">Betalningar ({{ day.currency }})</div>
+<div class="row head"><div class="name">Betalsätt</div><div class="count">Kvitton</div><div class="amount">Varav dricks</div><div class="amount">Belopp</div></div>
+{% for tender in day.tenders %}
+<div class="row"><div class="name">{{ tender_labels[tender.kind] }}{% if tender.kind == "other" or tender.method.lower() != tender.kind %} ({{ tender.method }}){% endif %}</div><div class="count">{{ tender.receiptCount }}</div><div class="amount">{{ money(tender.tips) }}</div><div class="amount">{{ money(tender.amount) }}</div></div>
+{% endfor %}
+<div class="row total"><div class="name">Summa betalningar</div><div class="count"></div><div class="amount">{{ money(day.tips) }}</div><div class="amount">{{ money(tendered) }}</div></div>
+<div class="note">Rabatter {{ money(day.discounts) }} kr · Returer {{ day.refunds["count"] }} st, {{ money(day.refunds.gross) }} kr (redan avdragna från försäljningen).</div>
+
+{% if report.lines %}
+<div class="section">{% if report.voucher_label %}Kontering, verifikat {{ report.voucher_label }}{% else %}Konteringsförslag{% endif %}</div>
+<div class="row head"><div class="short">Konto</div><div class="name">Text</div><div class="amount">Debet</div><div class="amount">Kredit</div></div>
+{% for line in report.lines %}
+<div class="row"><div class="short">{{ line.account_number }}</div><div class="name">{{ line.line_description or "" }}</div><div class="amount">{{ money(line.debit_amount) if line.debit_amount else "" }}</div><div class="amount">{{ money(line.credit_amount) if line.credit_amount else "" }}</div></div>
+{% endfor %}
+<div class="row total"><div class="short"></div><div class="name">Summa</div><div class="amount">{{ money(total_debit) }}</div><div class="amount">{{ money(total_credit) }}</div></div>
+{% endif %}
+
+{% if day.issues %}
+<div class="section">Att granska</div>
+{% for issue in day.issues %}
+<div class="issue">{{ issue.message }}</div>
+{% endfor %}
+{% endif %}
+
+{% if day.categories %}
+<div class="section">Försäljning per varugrupp ({{ day.currency }})</div>
+<div class="row head"><div class="name">Varugrupp</div><div class="count">Antal</div><div class="amount">Moms</div><div class="amount">Inkl. moms</div></div>
+{% for category in day.categories %}
+<div class="row"><div class="name">{{ category.name }}</div><div class="count">{{ number(category.quantity) }}</div><div class="amount">{{ money(category.vat) }}</div><div class="amount">{{ money(category.gross) }}</div></div>
+{% endfor %}
+{% endif %}
+
+<div class="section{% if day.receipts | length > 25 %} own-page{% endif %}">Kvitton ({{ day.receipts | length }})</div>
+<div class="row head"><div class="short">Kvitto</div><div class="short">Tid</div><div class="name">Betalsätt</div><div class="amount">Dricks</div><div class="amount">Belopp</div></div>
+{% for receipt in day.receipts %}
+<div class="row"><div class="short">{{ receipt.number }}</div><div class="short">{{ time_of(receipt.paidAt) }}</div><div class="name">{{ tender_labels.get(receipt.method.lower(), receipt.method) }}{% if receipt.kind == "refund" %}, retur{% endif %}</div><div class="amount">{{ money(receipt.tips) if receipt.tips else "" }}</div><div class="amount">{{ money(receipt.gross) }}</div></div>
+{% endfor %}
+{% endblock %}

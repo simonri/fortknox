@@ -75,7 +75,7 @@ url,file,module,lines,status,notes
 /invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,471,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx
 /invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,759,done,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx
 /invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
-/kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,todo,
+/kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,done,apps/web/src/routes/_app/kassa.tsx
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,done,apps/web/src/routes/_app/kpi.tsx
 /mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,done,apps/web/src/routes/_app/mileage.tsx at f55bc8614 (purchasing.delta.01); the CSV export link fetches through openApiFile (bearer-token API on another origin); web copy lib/mileage/counter-accounts.ts; vitest -purchasing-web01-pages.test.tsx
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,85,todo,

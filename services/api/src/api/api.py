@@ -90,6 +90,7 @@ from api.sie.suppliers import endpoints as supplier_import_endpoints  # noqa: F4
 from api.signing.endpoints import router as signing_router
 from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
+from api.stripe_payments.endpoints import router as stripe_payments_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
 from api.tax.endpoints import router as tax_router
@@ -114,6 +115,9 @@ from api.vat.endpoints import router as vat_router
 from api.web_shell.endpoints import router as web_shell_router
 from api.webhooks.endpoints import api_v1_alias as webhooks_api_v1_alias
 from api.webhooks.endpoints import router as webhooks_router
+from api.webshop_orders.endpoints import router as webshop_orders_router
+from api.woocommerce.endpoints import router as woocommerce_router
+from api.zettle.endpoints import router as zettle_router
 
 # The auth session gate's /api branch (src/lib/supabase/middleware.ts) runs in front of every route here.
 router = APIRouter(dependencies=[Depends(api_session_gate)])
@@ -147,6 +151,10 @@ router.include_router(bookkeeping_router)
 router.include_router(cash_accounts_router)
 router.include_router(transactions_router)
 router.include_router(open_banking_router)
+router.include_router(stripe_payments_router)
+router.include_router(webshop_orders_router)
+router.include_router(woocommerce_router)
+router.include_router(zettle_router)
 router.include_router(notifications_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)

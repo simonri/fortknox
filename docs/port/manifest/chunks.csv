@@ -246,12 +246,12 @@ onboarding.web.04,onboarding,web,5,6,2330,src/components/onboarding/journey/Onbo
 peppol.api.01,peppol,api,5,2,292,src/app/api/peppol/inbound/cron/route.ts,src/app/api/peppol/outbound/status/cron/route.ts,todo,
 peppol.script.01,peppol,script,5,2,356,scripts/peppol/access.ts,scripts/peppol/qvalia-probe.ts,todo,
 peppol.web.01,peppol,web,5,1,5,src/app/(dashboard)/settings/peppol/page.tsx,src/app/(dashboard)/settings/peppol/page.tsx,todo,
-webshops.api.01,webshops,api,5,15,2224,src/app/api/extensions/shopify/orders/cron/route.ts,src/app/api/webshop-orders/settings/route.ts,todo,
-webshops.api.02,webshops,api,5,13,2986,src/extensions/general/shopify/api-routes.ts,src/extensions/general/stripe/lib/settings-actions.ts,todo,
-webshops.api.03,webshops,api,5,10,3399,src/extensions/general/stripe/lib/sync.ts,src/extensions/general/woocommerce/lib/order-currency.ts,todo,
-webshops.api.04,webshops,api,5,15,2851,src/extensions/general/woocommerce/lib/order-sync.ts,src/extensions/general/zettle/types.ts,todo,
-webshops.api.05,webshops,api,5,5,1966,src/lib/webshop-orders/book-order.ts,src/lib/webshop-orders/types.ts,todo,
-webshops.web.01,webshops,web,5,6,1226,src/app/(dashboard)/settings/payments/page.tsx,src/lib/webshop-orders/order-underlag.tsx,todo,
+webshops.api.01,webshops,api,5,15,2224,src/app/api/extensions/shopify/orders/cron/route.ts,src/app/api/webshop-orders/settings/route.ts,done,"15 sources and their tests closed; the order syncs, the bank row check and the WooCommerce connection test it calls are stubs of webshops.api.02/03/04/07"
+webshops.api.02,webshops,api,5,13,2986,src/extensions/general/shopify/api-routes.ts,src/extensions/general/stripe/lib/settings-actions.ts,done,"Shopify routes, client, order sync and Stripe extension, payment links and panel actions; ported in 2 parts"
+webshops.api.03,webshops,api,5,10,3399,src/extensions/general/stripe/lib/sync.ts,src/extensions/general/woocommerce/lib/order-currency.ts,done,"Stripe balance feed, WooCommerce routes, client and order currency; ported in 2 parts"
+webshops.api.04,webshops,api,5,15,2851,src/extensions/general/woocommerce/lib/order-sync.ts,src/extensions/general/zettle/types.ts,done,"WooCommerce order sync and skipped orders, Zettle client, routes and purchase sync; ported in 2 parts"
+webshops.api.05,webshops,api,5,5,1966,src/lib/webshop-orders/book-order.ts,src/lib/webshop-orders/types.ts,done,"order booking, booking lines, accounts, ingest and types; ported early by webshops.api.01 and .02, checked against the pin in 2 parts"
+webshops.web.01,webshops,web,5,6,1226,src/app/(dashboard)/settings/payments/page.tsx,src/lib/webshop-orders/order-underlag.tsx,done,the four connector settings panels and the Stripe invoice-link row; order-underlag was ported early by webshops.api.01
 agent.api.01,agent,api,6,38,3643,src/app/api/agent/ask/route.ts,src/app/api/skills/usage/route.ts,todo,
 agent.api.02,agent,api,6,27,3714,src/app/api/v1/operations/[id]/route.ts,src/lib/agent-skills/flag.ts,todo,
 agent.api.03,agent,api,6,25,3652,src/lib/agent-skills/knowledge-choices.ts,src/lib/agent-skills/workflows/year-end-close.ts,todo,
@@ -347,7 +347,7 @@ skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-sys
 tax.tests.01,tax,tests,4,3,539,tests/pg/payroll-rates-calendar.pg.test.ts,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,
 tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 44/48 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
 vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,both files closed; get_vat_declaration_totals ported with them
-webshops.tests.01,webshops,tests,5,5,1498,tests/pg/shopify-connections.pg.test.ts,tests/pg/zettle-connections.pg.test.ts,todo,
+webshops.tests.01,webshops,tests,5,5,1498,tests/pg/shopify-connections.pg.test.ts,tests/pg/zettle-connections.pg.test.ts,done,
 auth.api.04,auth,api,0,36,3387,src/app/api/account/deleted-companies/[id]/archive/route.ts,src/lib/auth/oauth-partner-clients.ts,done,"all 36 file rows closed (5 ported early by auth.delta.01/.02; 16 ported here, 15 replaced by Auth0 Universal Login/MFA/DCR, CompanyScoped or the one-request gate); require-session.ts (auth.api.05) ported early; test cases 64/170"
 auth.api.05,auth,api,0,28,3432,src/lib/auth/partner-oauth-callback.ts,src/lib/ui-state/ordered-save.ts,done,"49/49 file rows closed: 7 ported early (password-change-result, require-session, cookie-options, request-repeat-report and their tests), 20 ported here (API: partner OAuth callback, resource PSU, service accounts and v1, like-pattern, read-in-slices, trace header; web: session-client, webauthn-mfa, role-may-write, ordered-save; with their tests), 22 replaced or dropped Supabase/GoTrue client plumbing; 4 service-account RPCs ported; tenancy.web.05's two mfa-factors stubs closed"
 auth.web.03,auth,web,0,11,662,src/app/(auth)/auth/confirm/confirm-link-form.tsx,src/lib/ui-state/fab-preference.ts,done,"11/11 file rows closed: 4 ported early by auth.delta.01 (confirm page, confirm-link-form, autostart and its test), 7 ported here"
@@ -498,10 +498,10 @@ import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepos
 onboarding.api.03,onboarding,api,5,13,1534,src/app/api/sandbox/seed/representation.ts,src/lib/sandbox/demo-pages.ts,todo,
 onboarding.web.05,onboarding,web,5,9,311,src/app/sandbox/agenter/layout.tsx,src/components/onboarding/books/ui/use-ai-connection.ts,todo,
 peppol.api.02,peppol,api,5,1,26,src/app/api/peppol/daily-report/cron/route.ts,src/app/api/peppol/daily-report/cron/route.ts,todo,
-webshops.api.06,webshops,api,5,29,3428,src/app/api/pos-sales/clearing-balance/route.ts,src/lib/pos-sales/service.ts,todo,
-webshops.api.07,webshops,api,5,12,3444,src/lib/pos-sales/settings.ts,src/lib/webshop-orders/order-cron.ts,todo,
-webshops.api.08,webshops,api,5,5,2341,src/lib/webshop-orders/oss-underlag.ts,src/lib/webshop-orders/unattended-lines.ts,todo,
-webshops.web.02,webshops,web,5,6,1146,src/app/(dashboard)/kassa/page.tsx,src/lib/webshop-orders/day-underlag.tsx,todo,
+webshops.api.06,webshops,api,5,29,3428,src/app/api/pos-sales/clearing-balance/route.ts,src/lib/pos-sales/service.ts,done,"point-of-sale and order file routes, the pos-sales services, payout proposals and cron; ported in 2 parts; the fetch itself (sync_pos_connection) is a stub of webshops.api.07"
+webshops.api.07,webshops,api,5,12,3444,src/lib/pos-sales/settings.ts,src/lib/webshop-orders/order-cron.ts,done,"the point-of-sale sync, day booking, order bank row, country rules, Kustom settlement and nightly order cron; ported in 3 parts, 9 of the 12 sources early by webshops.api.01 and .06"
+webshops.api.08,webshops,api,5,5,2341,src/lib/webshop-orders/oss-underlag.ts,src/lib/webshop-orders/unattended-lines.ts,done,"the OSS underlag and the machine doors' order service; ported in 2 parts, 3 of the 5 sources early by webshops.api.01"
+webshops.web.02,webshops,web,5,6,1146,src/app/(dashboard)/kassa/page.tsx,src/lib/webshop-orders/day-underlag.tsx,done,the /kassa page and the day dialog; the shared types and reason texts were ported early by tenancy.web.09 and the day underlag by webshops.api.07
 agent.api.15,agent,api,6,23,3398,src/app/(dashboard)/chat/chat-switch.ts,src/lib/agent-context/profile-line.ts,todo,
 agent.api.16,agent,api,6,26,3240,src/lib/agent-context/remembered-facts.ts,src/lib/community/discord-invite.ts,todo,
 agent.api.17,agent,api,6,13,3007,src/lib/context-graph/build.ts,src/lib/operations/bankgiro-lookup.ts,todo,
@@ -580,7 +580,7 @@ tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.t
 tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
 tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.test.ts,tests/pg/team-member-company-access.pg.test.ts,done,3/3 files closed
 vat.tests.02,vat,tests,4,10,1721,tests/pg/account-default-vat-rate.pg.test.ts,tests/pg/vat-totals-shape-pass.pg.test.ts,done,all 10 files closed; get_vat_ruta_source_lines ported with them
-webshops.tests.02,webshops,tests,5,2,224,tests/pg/webshop-orders-kustom-platform.pg.test.ts,tests/pg/webshop-orders-voided-mark.pg.test.ts,todo,
+webshops.tests.02,webshops,tests,5,2,224,tests/pg/webshop-orders-kustom-platform.pg.test.ts,tests/pg/webshop-orders-voided-mark.pg.test.ts,done,
 platform.schema.01,platform,schema,0,133,3459,table:account_reconciliation_settlements,table:inventory_count_rows,done,"133/133 rows closed (126 done, 7 dropped): revision 0006_platform_schema_01; 5 FKs into platform.schema.02 tables left to its revision; 5 helper functions, 3 triggers and 8 policies of dropped tables ported early"
 platform.schema.02,platform,schema,0,148,3487,table:inventory_counts,function:audit_development_expenditure_model,done,"148/148 rows closed (136 done, 7 replaced, 4 dropped, 1 done earlier by platform.schema.01): revision 0007_platform_schema_02; 23 functions kept in SQL (their triggers are platform.schema.06 rows), 7 python_service helpers left to the RPCs that call them; invoice_number_value_key, normalize_counterparty_key (SQL copy), erase_user_personal_data, webhooks_sync_event_types with its trigger and the dropped projects trigger ported early"
 platform.schema.03,platform,schema,0,83,3483,function:audit_employee_pay_basis,function:enforce_asset_post_disposal_immutability,done,"83/83 rows closed (59 done, 23 replaced, 1 dropped): revision 0008_platform_schema_03; 47 functions kept in SQL (their triggers are platform.schema.06 rows), 9 kept functions replaced at the pin, 3 Python ports (bank_configuration_token, capture_bank_booking_context, claim_invoice_completion_work) brought to the pin, 23 python_service RPCs and helpers left to the code that calls them; normalize_iban, posted_entries_naming_bank_row, service_request_actor, invoice_attachments_fixed, standing_correction, byra_task_clients(_for) and the bank_row_anchors view ported early"

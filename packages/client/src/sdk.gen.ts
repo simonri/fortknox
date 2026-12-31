@@ -83,6 +83,9 @@ import type {
   ArchiveCashAccountData,
   ArchiveCashAccountErrors,
   ArchiveCashAccountResponses,
+  ArchiveOrderUnderlagData,
+  ArchiveOrderUnderlagErrors,
+  ArchiveOrderUnderlagResponses,
   ArLedgerCustomerInvoicesData,
   ArLedgerCustomerInvoicesErrors,
   ArLedgerCustomerInvoicesResponses,
@@ -210,9 +213,15 @@ import type {
   BookItemResponses,
   BookMileageData,
   BookMileageResponses,
+  BookOrderData,
+  BookOrderErrors,
+  BookOrderResponses,
   BookPaymentData,
   BookPaymentErrors,
   BookPaymentResponses,
+  BookPosDayData,
+  BookPosDayErrors,
+  BookPosDayResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -240,6 +249,8 @@ import type {
   BulkBookData,
   BulkBookInvoicesRouteData,
   BulkBookInvoicesRouteResponses,
+  BulkBookOrdersData,
+  BulkBookOrdersResponses,
   BulkBookResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
@@ -339,6 +350,8 @@ import type {
   ConnectDigitalMailboxData,
   ConnectDigitalMailboxErrors,
   ConnectDigitalMailboxResponses,
+  ConnectPosVenueData,
+  ConnectPosVenueResponses,
   ConvertInvoiceData,
   ConvertInvoiceErrors,
   ConvertInvoiceResponses,
@@ -448,6 +461,9 @@ import type {
   CreateNoticeData,
   CreateNoticeResponses,
   CreateOrderData,
+  CreateOrderInvoiceData,
+  CreateOrderInvoiceErrors,
+  CreateOrderInvoiceResponses,
   CreateOrderResponses,
   CreateOwnerLoanData,
   CreateOwnerLoanResponses,
@@ -689,6 +705,9 @@ import type {
   DisconnectDigitalMailboxData,
   DisconnectDigitalMailboxErrors,
   DisconnectDigitalMailboxResponses,
+  DisconnectPosConnectionData,
+  DisconnectPosConnectionErrors,
+  DisconnectPosConnectionResponses,
   DismissCollectionPossiblePaymentData,
   DismissCollectionPossiblePaymentErrors,
   DismissCollectionPossiblePaymentResponses,
@@ -791,6 +810,8 @@ import type {
   ExtractionStatusData,
   ExtractionStatusErrors,
   ExtractionStatusResponses,
+  FetchPosDaysData,
+  FetchPosDaysResponses,
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
@@ -1101,6 +1122,10 @@ import type {
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
+  GetOssUnderlagData,
+  GetOssUnderlagResponses,
+  GetOssUnderlagXlsxData,
+  GetOssUnderlagXlsxResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
   GetOwnerTaxData,
@@ -1122,6 +1147,14 @@ import type {
   GetPeriodiskSammanstallningCsvResponses,
   GetPeriodiskSammanstallningData,
   GetPeriodiskSammanstallningResponses,
+  GetPosClearingBalanceData,
+  GetPosClearingBalanceResponses,
+  GetPosDayData,
+  GetPosDayErrors,
+  GetPosDayReportData,
+  GetPosDayReportErrors,
+  GetPosDayReportResponses,
+  GetPosDayResponses,
   GetPreferencesData,
   GetPreferencesResponses,
   GetPublicFeedData,
@@ -1309,6 +1342,8 @@ import type {
   ImportBudgetResponses,
   ImportExistingData,
   ImportExistingResponses,
+  ImportKustomSettlementData,
+  ImportKustomSettlementResponses,
   InboxAvailableData,
   InboxAvailableResponses,
   InlineData,
@@ -1509,6 +1544,12 @@ import type {
   ListPeppolFailedInvoicesResponses,
   ListPortalsData,
   ListPortalsResponses,
+  ListPosConnectionsData,
+  ListPosConnectionsResponses,
+  ListPosDaysData,
+  ListPosDaysResponses,
+  ListPosVenuesData,
+  ListPosVenuesResponses,
   ListPremiumRulesData,
   ListPremiumRulesResponses,
   ListRecurringLinesData,
@@ -1567,6 +1608,8 @@ import type {
   ListVoucherGapsResponses,
   ListVoucherSequencesData,
   ListVoucherSequencesResponses,
+  ListWebshopOrdersData,
+  ListWebshopOrdersResponses,
   ListWorkedHoursData,
   ListWorkedHoursErrors,
   ListWorkedHoursResponses,
@@ -1582,6 +1625,9 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkBookedData,
+  MarkBookedErrors,
+  MarkBookedResponses,
   MarkCheckReviewedData,
   MarkCheckReviewedResponses,
   MarkInvoicePaidData,
@@ -1803,6 +1849,9 @@ import type {
   PreviewNextInvoiceNumberResponses,
   PreviewOpeningBalanceSplitData,
   PreviewOpeningBalanceSplitResponses,
+  PreviewOrderUnderlagData,
+  PreviewOrderUnderlagErrors,
+  PreviewOrderUnderlagResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
   PreviewProposalData,
@@ -1857,6 +1906,8 @@ import type {
   RattelseLogResponses,
   ReadPageData,
   ReadPageResponses,
+  ReadSettingsData,
+  ReadSettingsResponses,
   ReadSkattekontoPaymentOrdersData,
   ReadSkattekontoPaymentOrdersResponses,
   RebookPaymentData,
@@ -2221,6 +2272,8 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  StripeCallbackData,
+  StripeCallbackResponses,
   SubmitFormationData,
   SubmitFormationErrors,
   SubmitFormationResponses,
@@ -2342,6 +2395,9 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmarkBookedData,
+  UnmarkBookedErrors,
+  UnmarkBookedResponses,
   UnmarkVatFilingData,
   UnmarkVatFilingResponses,
   UnmatchedEntriesData,
@@ -2467,6 +2523,9 @@ import type {
   UpdatePortalData,
   UpdatePortalErrors,
   UpdatePortalResponses,
+  UpdatePosSettingsData,
+  UpdatePosSettingsErrors,
+  UpdatePosSettingsResponses,
   UpdatePremiumRuleData,
   UpdatePremiumRuleErrors,
   UpdatePremiumRuleResponses,
@@ -2508,6 +2567,8 @@ import type {
   UpdateTripData,
   UpdateTripErrors,
   UpdateTripResponses,
+  UpdateWebshopSettingsData,
+  UpdateWebshopSettingsResponses,
   UploadByraLogoData,
   UploadByraLogoResponses,
   UploadDocumentData,
@@ -2540,12 +2601,18 @@ import type {
   WithdrawCheckReviewResponses,
   WithdrawNotMomsredovisningData,
   WithdrawNotMomsredovisningResponses,
+  WoocommerceCallbackData,
+  WoocommerceCallbackResponses,
+  WoocommerceReturnData,
+  WoocommerceReturnResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
   YearEndPreviewData,
   YearEndPreviewErrors,
   YearEndPreviewResponses,
+  ZettleCallbackData,
+  ZettleCallbackResponses,
 } from "./types.gen.js";
 
 export type Options<
@@ -10982,6 +11049,505 @@ export const bankConnectionLatestImport = <
     url: "/bank-connections/{connection_id}/latest-import",
     ...options,
   });
+
+/**
+ * Finish the Stripe Connect authorization
+ */
+export const stripeCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<StripeCallbackData, ThrowOnError>,
+): RequestResult<StripeCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    StripeCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/stripe/callback", ...options });
+
+/**
+ * Read a Kustom settlement report onto the Orders page
+ *
+ * multipart/form-data `file`: the report's sales as orders and its returns as refunds, through the write the shop feeds use. The
+ * same file read twice changes nothing (rows are keyed by Kustom's capture and refund ids). Answers with the payout as the report
+ * states it, so the user can book the payout's bank row against 1686.
+ *
+ * A sale the shop's own feed already has, by order number, is held rather than imported bookable: booking both would double the
+ * revenue and the VAT.
+ */
+export const importKustomSettlement = <ThrowOnError extends boolean = false>(
+  options?: Options<ImportKustomSettlementData, ThrowOnError>,
+): RequestResult<ImportKustomSettlementResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ImportKustomSettlementResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/kustom-settlement",
+    ...options,
+  });
+
+/**
+ * Get the OSS underlag of a quarter
+ */
+export const getOssUnderlag = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOssUnderlagData, ThrowOnError>,
+): RequestResult<GetOssUnderlagResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOssUnderlagResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/oss-underlag",
+    ...options,
+  });
+
+/**
+ * Get the OSS underlag of a quarter as a workbook
+ */
+export const getOssUnderlagXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOssUnderlagXlsxData, ThrowOnError>,
+): RequestResult<GetOssUnderlagXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetOssUnderlagXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/oss-underlag/xlsx",
+    ...options,
+  });
+
+/**
+ * Preview an order's orderunderlag
+ *
+ * The PDF booking archives, from the same renderer, so the booking dialog can show what will land on the verifikat. Refused while
+ * a non-SEK row has no SEK conversion: the booking dialog blocks the same rows.
+ */
+export const previewOrderUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewOrderUnderlagData, ThrowOnError>,
+): RequestResult<
+  PreviewOrderUnderlagResponses,
+  PreviewOrderUnderlagErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PreviewOrderUnderlagResponses,
+    PreviewOrderUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/underlag",
+    ...options,
+  });
+
+/**
+ * Archive a booked order's missing orderunderlag
+ *
+ * Booking never fails on the PDF, so a verifikat can lack it. A repeat answers already_attached instead of filing a second copy.
+ * Attaches a document; the posted entry itself is untouched.
+ */
+export const archiveOrderUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<ArchiveOrderUnderlagData, ThrowOnError>,
+): RequestResult<
+  ArchiveOrderUnderlagResponses,
+  ArchiveOrderUnderlagErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ArchiveOrderUnderlagResponses,
+    ArchiveOrderUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/underlag",
+    ...options,
+  });
+
+/**
+ * List the point-of-sale connections
+ */
+export const listPosConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosConnectionsData, ThrowOnError>,
+): RequestResult<ListPosConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPosConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections",
+    ...options,
+  });
+
+/**
+ * Connect a point-of-sale venue
+ *
+ * The first fetch runs right after the answer, so the days appear without waiting for the morning run. Nothing here books.
+ */
+export const connectPosVenue = <ThrowOnError extends boolean = false>(
+  options?: Options<ConnectPosVenueData, ThrowOnError>,
+): RequestResult<ConnectPosVenueResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ConnectPosVenueResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections",
+    ...options,
+  });
+
+/**
+ * End a point-of-sale connection
+ */
+export const disconnectPosConnection = <ThrowOnError extends boolean = false>(
+  options: Options<DisconnectPosConnectionData, ThrowOnError>,
+): RequestResult<
+  DisconnectPosConnectionResponses,
+  DisconnectPosConnectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DisconnectPosConnectionResponses,
+    DisconnectPosConnectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections/{connection_id}/disconnect",
+    ...options,
+  });
+
+/**
+ * Change the accounts a till books to
+ *
+ * Booked days never change.
+ */
+export const updatePosSettings = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePosSettingsData, ThrowOnError>,
+): RequestResult<
+  UpdatePosSettingsResponses,
+  UpdatePosSettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdatePosSettingsResponses,
+    UpdatePosSettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/connections/{connection_id}/settings",
+    ...options,
+  });
+
+/**
+ * List the venues open to the company
+ */
+export const listPosVenues = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosVenuesData, ThrowOnError>,
+): RequestResult<ListPosVenuesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPosVenuesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/venues",
+    ...options,
+  });
+
+/**
+ * List the point-of-sale days
+ */
+export const listPosDays = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPosDaysData, ThrowOnError>,
+): RequestResult<ListPosDaysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListPosDaysResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days",
+    ...options,
+  });
+
+/**
+ * Get a point-of-sale day
+ */
+export const getPosDay = <ThrowOnError extends boolean = false>(
+  options: Options<GetPosDayData, ThrowOnError>,
+): RequestResult<GetPosDayResponses, GetPosDayErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetPosDayResponses,
+    GetPosDayErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}",
+    ...options,
+  });
+
+/**
+ * Get a day report as a PDF
+ *
+ * Rendered on demand: the booked voucher's own lines once the day is booked, the proposal before. The copy archived on the
+ * verifikat at booking is the underlag; this is the view of it, and of an unbooked day, for review.
+ */
+export const getPosDayReport = <ThrowOnError extends boolean = false>(
+  options: Options<GetPosDayReportData, ThrowOnError>,
+): RequestResult<
+  GetPosDayReportResponses,
+  GetPosDayReportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetPosDayReportResponses,
+    GetPosDayReportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}/report",
+    ...options,
+  });
+
+/**
+ * Book a point-of-sale day
+ *
+ * The lines are the server's, from the stored day and the connection's mapping; expected_raw_sha256 pins the version of the day
+ * the person reviewed.
+ */
+export const bookPosDay = <ThrowOnError extends boolean = false>(
+  options: Options<BookPosDayData, ThrowOnError>,
+): RequestResult<BookPosDayResponses, BookPosDayErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookPosDayResponses,
+    BookPosDayErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/days/{day_id}/book",
+    ...options,
+  });
+
+/**
+ * Fetch point-of-sale days now
+ *
+ * The given closed days, or the regular plan. Nothing is booked.
+ */
+export const fetchPosDays = <ThrowOnError extends boolean = false>(
+  options?: Options<FetchPosDaysData, ThrowOnError>,
+): RequestResult<FetchPosDaysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    FetchPosDaysResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/fetch",
+    ...options,
+  });
+
+/**
+ * Get the till money not yet in the bank
+ */
+export const getPosClearingBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPosClearingBalanceData, ThrowOnError>,
+): RequestResult<GetPosClearingBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPosClearingBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pos-sales/clearing-balance",
+    ...options,
+  });
+
+/**
+ * List webshop orders
+ *
+ * The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
+ * client-side under their parent. booking_released says whether a storno released the row from the verifikat it names.
+ */
+export const listWebshopOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<ListWebshopOrdersData, ThrowOnError>,
+): RequestResult<ListWebshopOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListWebshopOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders",
+    ...options,
+  });
+
+/**
+ * Read webshop store settings
+ *
+ * Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination
+ * country. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.
+ */
+export const readSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadSettingsData, ThrowOnError>,
+): RequestResult<ReadSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ReadSettingsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/webshop-orders/settings",
+      ...options,
+    },
+  );
+
+/**
+ * Save webshop store settings
+ *
+ * Only the parts the request carries are written: the payment-method form and the country form save independently and
+ * must not reset each other.
+ */
+export const updateWebshopSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateWebshopSettingsData, ThrowOnError>,
+): RequestResult<UpdateWebshopSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateWebshopSettingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/settings",
+    ...options,
+  });
+
+/**
+ * Book several webshop orders
+ *
+ * Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.
+ */
+export const bulkBookOrders = <ThrowOnError extends boolean = false>(
+  options?: Options<BulkBookOrdersData, ThrowOnError>,
+): RequestResult<BulkBookOrdersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BulkBookOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/bulk-book",
+    ...options,
+  });
+
+/**
+ * Book a webshop order
+ *
+ * Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here
+ * and everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.
+ */
+export const bookOrder = <ThrowOnError extends boolean = false>(
+  options: Options<BookOrderData, ThrowOnError>,
+): RequestResult<BookOrderResponses, BookOrderErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookOrderResponses,
+    BookOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/book",
+    ...options,
+  });
+
+/**
+ * Create a draft invoice from a webshop order
+ *
+ * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
+ */
+export const createOrderInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CreateOrderInvoiceData, ThrowOnError>,
+): RequestResult<
+  CreateOrderInvoiceResponses,
+  CreateOrderInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateOrderInvoiceResponses,
+    CreateOrderInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/create-invoice",
+    ...options,
+  });
+
+/**
+ * Undo a manual mark
+ *
+ * Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side
+ * effects and the row simply returns to the to-book list.
+ */
+export const unmarkBooked = <ThrowOnError extends boolean = false>(
+  options: Options<UnmarkBookedData, ThrowOnError>,
+): RequestResult<UnmarkBookedResponses, UnmarkBookedErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    UnmarkBookedResponses,
+    UnmarkBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/mark-booked",
+    ...options,
+  });
+
+/**
+ * Mark a webshop order as booked or voided
+ *
+ * Mark one row as already booked/handled OUTSIDE the integration, so it leaves the "Att bokföra" list without a
+ * verifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so
+ * the financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som
+ * makulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.
+ */
+export const markBooked = <ThrowOnError extends boolean = false>(
+  options: Options<MarkBookedData, ThrowOnError>,
+): RequestResult<MarkBookedResponses, MarkBookedErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MarkBookedResponses,
+    MarkBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/mark-booked",
+    ...options,
+  });
+
+/**
+ * Receive a WooCommerce store's keys
+ */
+export const woocommerceCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<WoocommerceCallbackData, ThrowOnError>,
+): RequestResult<WoocommerceCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    WoocommerceCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/woocommerce/callback", ...options });
+
+/**
+ * Finish the browser leg of the WooCommerce handshake
+ */
+export const woocommerceReturn = <ThrowOnError extends boolean = false>(
+  options?: Options<WoocommerceReturnData, ThrowOnError>,
+): RequestResult<WoocommerceReturnResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    WoocommerceReturnResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/woocommerce/return", ...options });
+
+/**
+ * Finish the Zettle authorization
+ */
+export const zettleCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<ZettleCallbackData, ThrowOnError>,
+): RequestResult<ZettleCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ZettleCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/zettle/callback", ...options });
 
 /**
  * List the digital mailbox connections

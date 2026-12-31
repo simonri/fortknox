@@ -1,0 +1,79 @@
+{#- Orderunderlag (port of src/lib/webshop-orders/order-underlag.tsx WebshopOrderUnderlagPDF): what a webshop order's
+verifikat rests on. Swedish in both locales. The header repeats on every page, as react-pdf's `fixed` did. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "112pt 40pt 60pt 40pt" %}
+{% block style %}
+html { color: #1a1a1a; font-size: 9pt; }
+@page { @top-left { content: element(header); vertical-align: top; padding-top: 40pt; width: 100%; } @bottom-left { content: element(footer); vertical-align: top; width: 100%; } }
+.header { position: running(header); display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12pt; border-bottom: 1pt solid #d4d4d4; }
+.footer { position: running(footer); display: flex; justify-content: space-between; border-top: 0.5pt solid #d4d4d4; padding-top: 6pt; font-size: 8pt; color: #888; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #333; margin-bottom: 2pt; }
+.meta { color: #666; }
+.company-info { text-align: right; }
+.company-name { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
+.blocks { display: flex; gap: 32pt; margin-bottom: 26pt; }
+.label { font-size: 7.5pt; font-weight: 700; color: #555; text-transform: uppercase; margin-bottom: 3pt; }
+.line { margin-bottom: 1pt; }
+.muted { color: #888; font-style: italic; }
+.section { font-size: 11pt; font-weight: 700; margin-top: 8pt; margin-bottom: 5pt; padding-bottom: 3pt; border-bottom: 1pt solid #1a1a1a; }
+.row { display: flex; padding: 3pt 0; border-bottom: 0.4pt solid #e4e4e4; page-break-inside: avoid; }
+.row.head { border-bottom: 0.8pt solid #999; font-size: 7.5pt; font-weight: 700; color: #555; text-transform: uppercase; }
+.row.total { padding: 4pt 0; margin-top: 2pt; border-top: 1pt solid #1a1a1a; border-bottom: none; font-weight: 700; }
+.name { flex: 1; padding-right: 8pt; }
+.qty { width: 40pt; text-align: right; font-variant-numeric: tabular-nums; }
+.amount { width: 70pt; text-align: right; font-variant-numeric: tabular-nums; }
+.rate { width: 50pt; text-align: right; }
+.row:not(.head) > .rate { color: #666; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">{{ model.title }}</div>
+    <div class="subtitle">Order {{ model.order_number }}{% if model.store_label %} · {{ model.store_label }}{% endif %} ({{ model.platform_label }})</div>
+    <div class="meta">Orderdatum: {{ model.order_date }}{% if model.paid_date %} · Betald: {{ model.paid_date }}{% endif %} · Status: {{ model.status }}</div>
+  </div>
+  <div class="company-info">
+    {% if company.company_name %}<div class="company-name">{{ company.company_name }}</div>{% endif %}
+    {% if company.org_number %}<div class="meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>Underlag genererat ur butikens orderdata vid bokföring</span><span class="pages">Genererad {{ generated_at }} · </span></div>
+
+<div class="blocks">
+  <div>
+    <div class="label">Kund</div>
+    {% for line in model.customer_lines %}
+    <div class="line">{{ line }}</div>
+    {% else %}
+    <div class="muted">Uppgift saknas i ordern</div>
+    {% endfor %}
+  </div>
+  <div>
+    <div class="label">Betalning</div>
+    <div class="line">{{ model.payment_method or "Okänd betalmetod" }}</div>
+    {% if model.gateway_reference %}<div class="line">Referens: {{ model.gateway_reference }}</div>{% endif %}
+    {% if model.total_sek is not none %}
+    <div class="line">Motsvarande i SEK: {{ money(model.total_sek) }} kr{% if model.exchange_rate %} (kurs {{ number(model.exchange_rate) }}){% endif %}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section">Orderrader ({{ model.currency }})</div>
+{% if model.lines %}
+<div class="row head"><div class="name">Beskrivning</div><div class="qty">Antal</div><div class="amount">Exkl. moms</div><div class="amount">Moms</div><div class="rate">Sats</div></div>
+{% for line in model.lines %}
+<div class="row"><div class="name">{{ line.name }}</div><div class="qty">{{ number(line.quantity) }}</div><div class="amount">{{ money(line.net) }}</div><div class="amount">{{ money(line.tax) }}</div><div class="rate">{{ line.vat_rate_label }}</div></div>
+{% endfor %}
+{% else %}
+<div class="muted">Ordern saknar radspecifikation från butiken.</div>
+{% endif %}
+
+<div class="section">Belopp per momssats ({{ model.currency }})</div>
+<div class="row head"><div class="name">Momssats</div><div class="amount">Netto</div><div class="amount">Moms</div><div class="amount">Summa</div></div>
+{% for row in model.vat_rows %}
+<div class="row"><div class="name">{{ row.rate_label }}</div><div class="amount">{{ money(row.net) }}</div><div class="amount">{{ money(row.tax) }}</div><div class="amount">{{ money(row.gross) }}</div></div>
+{% endfor %}
+<div class="row total"><div class="name">Totalt</div><div class="amount">{{ money(model.total_net) }}</div><div class="amount">{{ money(model.total_tax) }}</div><div class="amount">{{ money(model.total_gross) }}</div></div>
+{% endblock %}

@@ -63,6 +63,12 @@ async def guard_sandbox(session: AsyncSession, company_id: UUID) -> Any:
   raise PortStub("src/lib/sandbox/guard.ts:guardSandbox")
 
 
+def sandbox_blocked_response() -> Any:
+  """src/lib/sandbox/guard.ts sandboxBlockedResponse: the 403 guard_sandbox answers, for a door that already knows the
+  caller is a sandbox session."""
+  raise PortStub("src/lib/sandbox/guard.ts:sandboxBlockedResponse")
+
+
 async def load_connected_ai_clients(session: AsyncSession, user_id: UUID | str) -> list[str]:
   """src/lib/onboarding/ai-clients.server.ts loadConnectedAiClients: which of 'claude' / 'chatgpt' / 'grok' the user
   has connected over MCP (verified clients of loadAiConnection; api_keys follow the person, read across companies).

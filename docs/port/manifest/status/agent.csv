@@ -1,5 +1,5 @@
 table,key,status,notes
-files,src/app/(dashboard)/kassa/loading.tsx,todo,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%)"
+files,src/app/(dashboard)/kassa/loading.tsx,done,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%); ported early by webshops.web.02: the pendingComponent of apps/web/src/routes/_app/kassa.tsx"
 files,scripts/seed-agent-atom-registry.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/agent/__tests__/onboarding-stream.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/app/api/agent/__tests__/onboarding-stream.test.ts,dropped,deleted upstream at f55bc8614

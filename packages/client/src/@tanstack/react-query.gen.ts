@@ -36,6 +36,7 @@ import {
   approveSupplierInvoice,
   archiveBlock,
   archiveCashAccount,
+  archiveOrderUnderlag,
   arLedger,
   arLedgerCustomerInvoices,
   arLedgerPdf,
@@ -85,7 +86,9 @@ import {
   bookInvoiceRoute,
   bookItem,
   bookMileage,
+  bookOrder,
   bookPayment,
+  bookPosDay,
   bookResidual,
   bookRun,
   bookSetoff,
@@ -96,6 +99,7 @@ import {
   bookTransaction,
   bulkBook,
   bulkBookInvoicesRoute,
+  bulkBookOrders,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
@@ -135,6 +139,7 @@ import {
   confirmBeneficialOwners,
   confirmSuggestions,
   connectDigitalMailbox,
+  connectPosVenue,
   convertInvoice,
   convertInvoiceToOrder,
   copyActuals,
@@ -184,6 +189,7 @@ import {
   createMeeting,
   createNotice,
   createOrder,
+  createOrderInvoice,
   createOwnerLoan,
   createPaymentBatch,
   createPayout,
@@ -275,6 +281,7 @@ import {
   detachUnderlag,
   disconnectConnection,
   disconnectDigitalMailbox,
+  disconnectPosConnection,
   dismissCollectionPossiblePayment,
   disposeAsset,
   dispositionerAdjustments,
@@ -315,6 +322,7 @@ import {
   extraction,
   extractionFields,
   extractionStatus,
+  fetchPosDays,
   finalizeInvoice,
   fixRcBasisGap,
   followCompanion,
@@ -442,6 +450,8 @@ import {
   getOpeningBalances,
   getOpenItems,
   getOrder,
+  getOssUnderlag,
+  getOssUnderlagXlsx,
   getOwnBankidIdentity,
   getOwnerTax,
   getPaidAtIssueAccounts,
@@ -452,6 +462,9 @@ import {
   getPeppol,
   getPeriodiskSammanstallning,
   getPeriodiskSammanstallningCsv,
+  getPosClearingBalance,
+  getPosDay,
+  getPosDayReport,
   getPreferences,
   getPublicFeed,
   getPublicPayslip,
@@ -528,6 +541,7 @@ import {
   importBookingTemplates,
   importBudget,
   importExisting,
+  importKustomSettlement,
   inboxAvailable,
   inline,
   integrity,
@@ -616,6 +630,9 @@ import {
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listPortals,
+  listPosConnections,
+  listPosDays,
+  listPosVenues,
   listPremiumRules,
   listRecurringLines,
   listRecurringSchedules,
@@ -643,12 +660,14 @@ import {
   listVersions,
   listVoucherGaps,
   listVoucherSequences,
+  listWebshopOrders,
   listWorkedHours,
   lockFiscalPeriod,
   logout,
   lookupCreditor,
   makePrimary,
   manifest,
+  markBooked,
   markCheckReviewed,
   markInvoicePaid,
   markInvoiceSent,
@@ -740,6 +759,7 @@ import {
   previewK3Transition,
   previewNextInvoiceNumber,
   previewOpeningBalanceSplit,
+  previewOrderUnderlag,
   previewPaymentBatch,
   previewProposal,
   previewReopen,
@@ -764,6 +784,7 @@ import {
   rattelseFlags,
   rattelseLog,
   readPage,
+  readSettings,
   readSkattekontoPaymentOrders,
   rebookPayment,
   receiptHuntAgentHandoff,
@@ -902,6 +923,7 @@ import {
   status,
   stockCountPdf,
   strikeLines,
+  stripeCallback,
   submitFormation,
   suggest,
   suggestCategories,
@@ -950,6 +972,7 @@ import {
   unlinkAttachment,
   unlinkVoucher,
   unlockFiscalPeriod,
+  unmarkBooked,
   unmarkVatFiling,
   unmatchedEntries,
   unmatchedOutgoing,
@@ -995,6 +1018,7 @@ import {
   updateOwnerLoan,
   updatePerson,
   updatePortal,
+  updatePosSettings,
   updatePremiumRule,
   updateRecurringLine,
   updateRecurringSchedule,
@@ -1009,6 +1033,7 @@ import {
   updateTeamMemberRole,
   updateTransactionTitle,
   updateTrip,
+  updateWebshopSettings,
   uploadByraLogo,
   uploadDocument,
   uploadInvoiceFont,
@@ -1023,8 +1048,11 @@ import {
   withdrawAutogiroDebitFile,
   withdrawCheckReview,
   withdrawNotMomsredovisning,
+  woocommerceCallback,
+  woocommerceReturn,
   yearEndExecute,
   yearEndPreview,
+  zettleCallback,
 } from "../sdk.gen.js";
 import type {
   AbandonLinkConnectionData,
@@ -1073,6 +1101,8 @@ import type {
   ArchiveBlockError,
   ArchiveCashAccountData,
   ArchiveCashAccountError,
+  ArchiveOrderUnderlagData,
+  ArchiveOrderUnderlagError,
   ArLedgerCustomerInvoicesData,
   ArLedgerCustomerInvoicesError,
   ArLedgerData,
@@ -1151,8 +1181,12 @@ import type {
   BookItemData,
   BookItemError,
   BookMileageData,
+  BookOrderData,
+  BookOrderError,
   BookPaymentData,
   BookPaymentError,
+  BookPosDayData,
+  BookPosDayError,
   BookResidualData,
   BookResidualError,
   BookRunData,
@@ -1171,6 +1205,7 @@ import type {
   BookTransactionError,
   BulkBookData,
   BulkBookInvoicesRouteData,
+  BulkBookOrdersData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
@@ -1230,6 +1265,7 @@ import type {
   ConfirmSuggestionsData,
   ConnectDigitalMailboxData,
   ConnectDigitalMailboxError,
+  ConnectPosVenueData,
   ConvertInvoiceData,
   ConvertInvoiceError,
   ConvertInvoiceToOrderData,
@@ -1291,6 +1327,8 @@ import type {
   CreateMeetingData,
   CreateNoticeData,
   CreateOrderData,
+  CreateOrderInvoiceData,
+  CreateOrderInvoiceError,
   CreateOwnerLoanData,
   CreatePaymentBatchData,
   CreatePayoutData,
@@ -1440,6 +1478,8 @@ import type {
   DisconnectConnectionError,
   DisconnectDigitalMailboxData,
   DisconnectDigitalMailboxError,
+  DisconnectPosConnectionData,
+  DisconnectPosConnectionError,
   DismissCollectionPossiblePaymentData,
   DismissCollectionPossiblePaymentError,
   DisposeAssetData,
@@ -1502,6 +1542,7 @@ import type {
   ExtractionFieldsError,
   ExtractionStatusData,
   ExtractionStatusError,
+  FetchPosDaysData,
   FinalizeInvoiceData,
   FinalizeInvoiceError,
   FixRcBasisGapData,
@@ -1687,6 +1728,8 @@ import type {
   GetOpenItemsError,
   GetOrderData,
   GetOrderError,
+  GetOssUnderlagData,
+  GetOssUnderlagXlsxData,
   GetOwnBankidIdentityData,
   GetOwnerTaxData,
   GetPaidAtIssueAccountsData,
@@ -1698,6 +1741,11 @@ import type {
   GetPeppolData,
   GetPeriodiskSammanstallningCsvData,
   GetPeriodiskSammanstallningData,
+  GetPosClearingBalanceData,
+  GetPosDayData,
+  GetPosDayError,
+  GetPosDayReportData,
+  GetPosDayReportError,
   GetPreferencesData,
   GetPublicFeedData,
   GetPublicFeedError,
@@ -1810,6 +1858,7 @@ import type {
   ImportBudgetData,
   ImportBudgetError,
   ImportExistingData,
+  ImportKustomSettlementData,
   InboxAvailableData,
   InlineData,
   InlineError,
@@ -1922,6 +1971,9 @@ import type {
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
   ListPortalsData,
+  ListPosConnectionsData,
+  ListPosDaysData,
+  ListPosVenuesData,
   ListPremiumRulesData,
   ListRecurringLinesData,
   ListRecurringLinesError,
@@ -1953,6 +2005,7 @@ import type {
   ListVersionsError,
   ListVoucherGapsData,
   ListVoucherSequencesData,
+  ListWebshopOrdersData,
   ListWorkedHoursData,
   ListWorkedHoursError,
   LockFiscalPeriodData,
@@ -1962,6 +2015,8 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MarkBookedData,
+  MarkBookedError,
   MarkCheckReviewedData,
   MarkInvoicePaidData,
   MarkInvoicePaidError,
@@ -2093,6 +2148,8 @@ import type {
   PreviewK3TransitionData,
   PreviewNextInvoiceNumberData,
   PreviewOpeningBalanceSplitData,
+  PreviewOrderUnderlagData,
+  PreviewOrderUnderlagError,
   PreviewPaymentBatchData,
   PreviewProposalData,
   PreviewReopenData,
@@ -2123,6 +2180,7 @@ import type {
   RattelseLogData,
   RattelseLogError,
   ReadPageData,
+  ReadSettingsData,
   ReadSkattekontoPaymentOrdersData,
   RebookPaymentData,
   RebookPaymentError,
@@ -2349,6 +2407,7 @@ import type {
   StockCountPdfError,
   StrikeLinesData,
   StrikeLinesError,
+  StripeCallbackData,
   SubmitFormationData,
   SubmitFormationError,
   SuggestCategoriesData,
@@ -2422,6 +2481,8 @@ import type {
   UnlinkVoucherError,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
+  UnmarkBookedData,
+  UnmarkBookedError,
   UnmarkVatFilingData,
   UnmatchedEntriesData,
   UnmatchedOutgoingData,
@@ -2503,6 +2564,8 @@ import type {
   UpdatePersonError,
   UpdatePortalData,
   UpdatePortalError,
+  UpdatePosSettingsData,
+  UpdatePosSettingsError,
   UpdatePremiumRuleData,
   UpdatePremiumRuleError,
   UpdateRecurringLineData,
@@ -2530,6 +2593,7 @@ import type {
   UpdateTransactionTitleError,
   UpdateTripData,
   UpdateTripError,
+  UpdateWebshopSettingsData,
   UploadByraLogoData,
   UploadDocumentData,
   UploadInvoiceFontData,
@@ -2548,10 +2612,13 @@ import type {
   WithdrawAutogiroDebitFileError,
   WithdrawCheckReviewData,
   WithdrawNotMomsredovisningData,
+  WoocommerceCallbackData,
+  WoocommerceReturnData,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
   YearEndPreviewError,
+  ZettleCallbackData,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -15370,6 +15437,778 @@ export const bankConnectionLatestImportOptions = (
       return data;
     },
     queryKey: bankConnectionLatestImportQueryKey(options),
+  });
+
+export const stripeCallbackQueryKey = (options?: Options<StripeCallbackData>) =>
+  createQueryKey("stripeCallback", options);
+
+/**
+ * Finish the Stripe Connect authorization
+ */
+export const stripeCallbackOptions = (options?: Options<StripeCallbackData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof stripeCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await stripeCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: stripeCallbackQueryKey(options),
+  });
+
+/**
+ * Read a Kustom settlement report onto the Orders page
+ *
+ * multipart/form-data `file`: the report's sales as orders and its returns as refunds, through the write the shop feeds use. The
+ * same file read twice changes nothing (rows are keyed by Kustom's capture and refund ids). Answers with the payout as the report
+ * states it, so the user can book the payout's bank row against 1686.
+ *
+ * A sale the shop's own feed already has, by order number, is held rather than imported bookable: booking both would double the
+ * revenue and the VAT.
+ */
+export const importKustomSettlementMutation = (
+  options?: Partial<Options<ImportKustomSettlementData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ImportKustomSettlementData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ImportKustomSettlementData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importKustomSettlement({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getOssUnderlagQueryKey = (options?: Options<GetOssUnderlagData>) =>
+  createQueryKey("getOssUnderlag", options);
+
+/**
+ * Get the OSS underlag of a quarter
+ */
+export const getOssUnderlagOptions = (options?: Options<GetOssUnderlagData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getOssUnderlagQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOssUnderlag({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOssUnderlagQueryKey(options),
+  });
+
+export const getOssUnderlagXlsxQueryKey = (
+  options?: Options<GetOssUnderlagXlsxData>,
+) => createQueryKey("getOssUnderlagXlsx", options);
+
+/**
+ * Get the OSS underlag of a quarter as a workbook
+ */
+export const getOssUnderlagXlsxOptions = (
+  options?: Options<GetOssUnderlagXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getOssUnderlagXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOssUnderlagXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOssUnderlagXlsxQueryKey(options),
+  });
+
+export const previewOrderUnderlagQueryKey = (
+  options: Options<PreviewOrderUnderlagData>,
+) => createQueryKey("previewOrderUnderlag", options);
+
+/**
+ * Preview an order's orderunderlag
+ *
+ * The PDF booking archives, from the same renderer, so the booking dialog can show what will land on the verifikat. Refused while
+ * a non-SEK row has no SEK conversion: the booking dialog blocks the same rows.
+ */
+export const previewOrderUnderlagOptions = (
+  options: Options<PreviewOrderUnderlagData>,
+) =>
+  queryOptions<
+    unknown,
+    PreviewOrderUnderlagError,
+    unknown,
+    ReturnType<typeof previewOrderUnderlagQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previewOrderUnderlag({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previewOrderUnderlagQueryKey(options),
+  });
+
+/**
+ * Archive a booked order's missing orderunderlag
+ *
+ * Booking never fails on the PDF, so a verifikat can lack it. A repeat answers already_attached instead of filing a second copy.
+ * Attaches a document; the posted entry itself is untouched.
+ */
+export const archiveOrderUnderlagMutation = (
+  options?: Partial<Options<ArchiveOrderUnderlagData>>,
+): UseMutationOptions<
+  unknown,
+  ArchiveOrderUnderlagError,
+  Options<ArchiveOrderUnderlagData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ArchiveOrderUnderlagError,
+    Options<ArchiveOrderUnderlagData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await archiveOrderUnderlag({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPosConnectionsQueryKey = (
+  options?: Options<ListPosConnectionsData>,
+) => createQueryKey("listPosConnections", options);
+
+/**
+ * List the point-of-sale connections
+ */
+export const listPosConnectionsOptions = (
+  options?: Options<ListPosConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPosConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPosConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPosConnectionsQueryKey(options),
+  });
+
+/**
+ * Connect a point-of-sale venue
+ *
+ * The first fetch runs right after the answer, so the days appear without waiting for the morning run. Nothing here books.
+ */
+export const connectPosVenueMutation = (
+  options?: Partial<Options<ConnectPosVenueData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ConnectPosVenueData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ConnectPosVenueData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await connectPosVenue({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * End a point-of-sale connection
+ */
+export const disconnectPosConnectionMutation = (
+  options?: Partial<Options<DisconnectPosConnectionData>>,
+): UseMutationOptions<
+  unknown,
+  DisconnectPosConnectionError,
+  Options<DisconnectPosConnectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DisconnectPosConnectionError,
+    Options<DisconnectPosConnectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disconnectPosConnection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change the accounts a till books to
+ *
+ * Booked days never change.
+ */
+export const updatePosSettingsMutation = (
+  options?: Partial<Options<UpdatePosSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  UpdatePosSettingsError,
+  Options<UpdatePosSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdatePosSettingsError,
+    Options<UpdatePosSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updatePosSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPosVenuesQueryKey = (options?: Options<ListPosVenuesData>) =>
+  createQueryKey("listPosVenues", options);
+
+/**
+ * List the venues open to the company
+ */
+export const listPosVenuesOptions = (options?: Options<ListPosVenuesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPosVenuesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPosVenues({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPosVenuesQueryKey(options),
+  });
+
+export const listPosDaysQueryKey = (options?: Options<ListPosDaysData>) =>
+  createQueryKey("listPosDays", options);
+
+/**
+ * List the point-of-sale days
+ */
+export const listPosDaysOptions = (options?: Options<ListPosDaysData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPosDaysQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPosDays({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPosDaysQueryKey(options),
+  });
+
+export const getPosDayQueryKey = (options: Options<GetPosDayData>) =>
+  createQueryKey("getPosDay", options);
+
+/**
+ * Get a point-of-sale day
+ */
+export const getPosDayOptions = (options: Options<GetPosDayData>) =>
+  queryOptions<
+    unknown,
+    GetPosDayError,
+    unknown,
+    ReturnType<typeof getPosDayQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPosDay({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPosDayQueryKey(options),
+  });
+
+export const getPosDayReportQueryKey = (
+  options: Options<GetPosDayReportData>,
+) => createQueryKey("getPosDayReport", options);
+
+/**
+ * Get a day report as a PDF
+ *
+ * Rendered on demand: the booked voucher's own lines once the day is booked, the proposal before. The copy archived on the
+ * verifikat at booking is the underlag; this is the view of it, and of an unbooked day, for review.
+ */
+export const getPosDayReportOptions = (options: Options<GetPosDayReportData>) =>
+  queryOptions<
+    unknown,
+    GetPosDayReportError,
+    unknown,
+    ReturnType<typeof getPosDayReportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPosDayReport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPosDayReportQueryKey(options),
+  });
+
+/**
+ * Book a point-of-sale day
+ *
+ * The lines are the server's, from the stored day and the connection's mapping; expected_raw_sha256 pins the version of the day
+ * the person reviewed.
+ */
+export const bookPosDayMutation = (
+  options?: Partial<Options<BookPosDayData>>,
+): UseMutationOptions<unknown, BookPosDayError, Options<BookPosDayData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookPosDayError,
+    Options<BookPosDayData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookPosDay({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fetch point-of-sale days now
+ *
+ * The given closed days, or the regular plan. Nothing is booked.
+ */
+export const fetchPosDaysMutation = (
+  options?: Partial<Options<FetchPosDaysData>>,
+): UseMutationOptions<unknown, DefaultError, Options<FetchPosDaysData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<FetchPosDaysData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await fetchPosDays({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPosClearingBalanceQueryKey = (
+  options?: Options<GetPosClearingBalanceData>,
+) => createQueryKey("getPosClearingBalance", options);
+
+/**
+ * Get the till money not yet in the bank
+ */
+export const getPosClearingBalanceOptions = (
+  options?: Options<GetPosClearingBalanceData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPosClearingBalanceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPosClearingBalance({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPosClearingBalanceQueryKey(options),
+  });
+
+export const listWebshopOrdersQueryKey = (
+  options?: Options<ListWebshopOrdersData>,
+) => createQueryKey("listWebshopOrders", options);
+
+/**
+ * List webshop orders
+ *
+ * The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
+ * client-side under their parent. booking_released says whether a storno released the row from the verifikat it names.
+ */
+export const listWebshopOrdersOptions = (
+  options?: Options<ListWebshopOrdersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listWebshopOrdersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listWebshopOrders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listWebshopOrdersQueryKey(options),
+  });
+
+export const readSettingsQueryKey = (options?: Options<ReadSettingsData>) =>
+  createQueryKey("readSettings", options);
+
+/**
+ * Read webshop store settings
+ *
+ * Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination
+ * country. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.
+ */
+export const readSettingsOptions = (options?: Options<ReadSettingsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readSettingsQueryKey(options),
+  });
+
+/**
+ * Save webshop store settings
+ *
+ * Only the parts the request carries are written: the payment-method form and the country form save independently and
+ * must not reset each other.
+ */
+export const updateWebshopSettingsMutation = (
+  options?: Partial<Options<UpdateWebshopSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateWebshopSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateWebshopSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateWebshopSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book several webshop orders
+ *
+ * Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.
+ */
+export const bulkBookOrdersMutation = (
+  options?: Partial<Options<BulkBookOrdersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<BulkBookOrdersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkBookOrdersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkBookOrders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a webshop order
+ *
+ * Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here
+ * and everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.
+ */
+export const bookOrderMutation = (
+  options?: Partial<Options<BookOrderData>>,
+): UseMutationOptions<unknown, BookOrderError, Options<BookOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookOrderError,
+    Options<BookOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a draft invoice from a webshop order
+ *
+ * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
+ */
+export const createOrderInvoiceMutation = (
+  options?: Partial<Options<CreateOrderInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  CreateOrderInvoiceError,
+  Options<CreateOrderInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateOrderInvoiceError,
+    Options<CreateOrderInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createOrderInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a manual mark
+ *
+ * Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side
+ * effects and the row simply returns to the to-book list.
+ */
+export const unmarkBookedMutation = (
+  options?: Partial<Options<UnmarkBookedData>>,
+): UseMutationOptions<
+  unknown,
+  UnmarkBookedError,
+  Options<UnmarkBookedData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnmarkBookedError,
+    Options<UnmarkBookedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unmarkBooked({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark a webshop order as booked or voided
+ *
+ * Mark one row as already booked/handled OUTSIDE the integration, so it leaves the "Att bokföra" list without a
+ * verifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so
+ * the financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som
+ * makulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.
+ */
+export const markBookedMutation = (
+  options?: Partial<Options<MarkBookedData>>,
+): UseMutationOptions<unknown, MarkBookedError, Options<MarkBookedData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkBookedError,
+    Options<MarkBookedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markBooked({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Receive a WooCommerce store's keys
+ */
+export const woocommerceCallbackMutation = (
+  options?: Partial<Options<WoocommerceCallbackData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<WoocommerceCallbackData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<WoocommerceCallbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await woocommerceCallback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const woocommerceReturnQueryKey = (
+  options?: Options<WoocommerceReturnData>,
+) => createQueryKey("woocommerceReturn", options);
+
+/**
+ * Finish the browser leg of the WooCommerce handshake
+ */
+export const woocommerceReturnOptions = (
+  options?: Options<WoocommerceReturnData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof woocommerceReturnQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await woocommerceReturn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: woocommerceReturnQueryKey(options),
+  });
+
+export const zettleCallbackQueryKey = (options?: Options<ZettleCallbackData>) =>
+  createQueryKey("zettleCallback", options);
+
+/**
+ * Finish the Zettle authorization
+ */
+export const zettleCallbackOptions = (options?: Options<ZettleCallbackData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof zettleCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await zettleCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: zettleCallbackQueryKey(options),
   });
 
 export const listDigitalMailboxesQueryKey = (

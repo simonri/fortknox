@@ -9,34 +9,11 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
-from api.common.whatwg_url import url_origin
+from api.auth.oauth_browser_hop import NO_STORE, browser_request, for_caller, wants_json
 
-_NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
-
-
-def wants_json(request: Request) -> bool:
-  return "application/json" in request.headers.get("accept", "").lower()
-
-
-def browser_request(request: Request) -> Request:
-  """The request as the browser addressed it: on the web app's call the host is that of the page's `Origin`, not the API's.
-  Only the host changes hands here; resolve_oauth_origin accepts it when it is the app's or a registered brand's."""
-  origin = url_origin(request.headers.get("origin") or "") if wants_json(request) else None
-  if not origin or "://" not in origin:
-    return request
-  headers = [(name, value) for name, value in request.scope["headers"] if name.lower() != b"host"]
-  return Request({**request.scope, "headers": [*headers, (b"host", origin.split("://", 1)[1].encode())]}, request.receive)
-
-
-def for_caller(request: Request, response: Response) -> Response:
-  """A redirect as the web app's call reads it; anything else as it is."""
-  location = response.headers.get("location")
-  if location and wants_json(request):
-    return JSONResponse({"redirect": location}, headers=_NO_STORE)
-  return response
+__all__ = ["browser_request", "for_caller", "outcome_json", "private_redirect", "redirect", "set_query_params", "wants_json"]
 
 
 def redirect(url: str) -> Response:
@@ -45,7 +22,7 @@ def redirect(url: str) -> Response:
 
 def private_redirect(url: str) -> Response:
   """A 302 that no cache keeps and no referrer names: its URL carries a one-shot id."""
-  return Response(None, 302, headers={"Location": url, **_NO_STORE})
+  return Response(None, 302, headers={"Location": url, **NO_STORE})
 
 
 def set_query_params(url: str, values: Mapping[str, str]) -> str:
@@ -56,4 +33,4 @@ def set_query_params(url: str, values: Mapping[str, str]) -> str:
 
 
 def outcome_json(outcome: dict[str, Any]) -> Response:
-  return JSONResponse(outcome, headers=_NO_STORE)
+  return JSONResponse(outcome, headers=NO_STORE)

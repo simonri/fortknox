@@ -12,11 +12,10 @@ The TS's PostgREST shim and its grammar assertion have no counterpart: the doors
 underlag PDFs the kassa and webbshop doors archive after the commit are not part of the verifikat; the stubbed doors'
 owners mock their storage as the TS did.
 
-What runs now: the expense and mileage doors, so the off-mode cases run for those nine flows as split halves: their
-dumps equal the fixture's first nine flows, and no business event is written. The whole flow list waits for the kassa
-and webbshop doors (webshops.api.05/06) and the staged flow's operation scope (agent.api.24); shadow and strict wait for
-those doors too. In the halves the staged mileage flow books without its operation scope: with POSTING_EVENTS off the
-scope reaches nothing but the event, so the verifikat is the same.
+What runs now: every door, so the off-mode cases run for the whole flow list as split halves (its dumps equal the fixture, and
+no business event is written), and the failed event write under shadow and strict. The cases that read the staged flow's event
+wait for its operation scope (agent.api.24). In the halves the staged mileage flow books without that scope: with
+POSTING_EVENTS off the scope reaches nothing but the event, so the verifikat is the same.
 
 Amounts are dumped through trim_scale: the engine stores js_round2's Decimal, whose from_double keeps an integral
 double's '.0' ('400.0' where Accounted stores '400', FOLLOWUPS); the value is the same.
@@ -36,6 +35,7 @@ from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
 from api.expenses.claims_service import Failure, delete_expense_claim, register_expense_claim
 from api.expenses.mileage_service import book_mileage_period
+from api.settings import settings
 from api.tests.fixtures.pg import scalar, seed_company
 from api.webshop_orders import book_order, booking_lines, pos_book_day
 from sqlalchemy import text
@@ -46,19 +46,7 @@ pytestmark = pytest.mark.asyncio
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "posting-parity-blocks.fixture.json"
 USER = CommitActor(type="user")
 
-POS_DOORS = "api.webshop_orders.pos_book_day.book_pos_sales_day"
-WEBSHOP_DOORS = ", ".join(
-  (
-    "api.webshop_orders.book_order.assert_order_bookable",
-    "api.webshop_orders.book_order.resolve_order_fx",
-    "api.webshop_orders.book_order.book_order_through_engine",
-    "api.webshop_orders.booking_lines.build_order_booking_lines",
-    "api.webshop_orders.booking_lines.order_booking_description",
-  )
-)
 COMMIT_SCOPE = "api.agent.commit_scope.run_in_operation_commit"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-ALL_DOORS = f"{POS_DOORS}, {WEBSHOP_DOORS}, {COMMIT_SCOPE}"
 
 
 @dataclass
@@ -526,10 +514,6 @@ FLOWS: list[Flow] = [
   ),
 ]
 
-# The flows whose doors are ported: the expense and mileage block, ahead of kassa and webbshop in the fixture.
-PORTED_FLOWS = [flow for flow in FLOWS if flow.name.startswith(("expenses:", "mileage:"))]
-assert FLOWS[: len(PORTED_FLOWS)] == PORTED_FLOWS
-
 # A storno's line order follows the order reverse_entry reads its original's lines back in, so a storno's lines are
 # compared as a set: in account and amount order, without sort_order.
 DUMP_SQL = """
@@ -644,38 +628,38 @@ async def fail_inserts(session: AsyncSession, table: Literal["business_events", 
 
 @pytest.fixture
 def posting_events(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], None]]:
-  """vi.stubEnv('POSTING_EVENTS', mode): the environment variable the TS's postingEventsMode read."""
-  yield lambda mode: monkeypatch.setenv("POSTING_EVENTS", mode)
+  """vi.stubEnv('POSTING_EVENTS', mode): the setting posting_events_mode reads."""
+  yield lambda mode: monkeypatch.setattr(settings, "POSTING_EVENTS", mode)
 
 
 class TestPostingParityBlocks:
   async def test_books_the_ported_flows_exactly_as_before_the_move_with_posting_events_off(
-    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:
-    monkeypatch.delenv("POSTING_EVENTS", raising=False)
-    run = await run_flows(session, PORTED_FLOWS, scoped=False)
-    assert run.dumps == fixture()[: len(PORTED_FLOWS)]
+    posting_events("")
+    run = await run_flows(session, scoped=False)
+    assert run.dumps == fixture()
 
-  async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("POSTING_EVENTS", raising=False)
-    run = await run_flows(session, PORTED_FLOWS, scoped=False)
+  async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
+    posting_events("")
+    run = await run_flows(session, scoped=False)
     assert await events_of(session, run.company_id) == []
     assert [entry for entry in await link_counts(session, run.company_id) if entry["links"] > 0] == []
 
-  @pytest.mark.needs_stub(ALL_DOORS)
+  @pytest.mark.needs_stub(COMMIT_SCOPE)
   async def test_books_the_flows_exactly_as_before_the_move_with_posting_events_off(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
     run = await run_flows(session)
     assert run.dumps == fixture()
 
-  @pytest.mark.needs_stub(ALL_DOORS)
+  @pytest.mark.needs_stub(COMMIT_SCOPE)
   async def test_off_writes_no_business_event(self, session: AsyncSession, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
     run = await run_flows(session)
     assert await events_of(session, run.company_id) == []
     assert [entry for entry in await link_counts(session, run.company_id) if entry["links"] > 0] == []
 
-  @pytest.mark.needs_stub(f"{ALL_DOORS}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(COMMIT_SCOPE)
   async def test_books_the_same_verifikat_with_shadow_and_links_exactly_one_event_to_every_posting(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:
@@ -733,7 +717,6 @@ class TestPostingParityBlocks:
     assert staged["pending_operation_id"] is not None and len(staged["pending_operation_id"]) == 36
     assert staged["evidence"]["link_evidence"] == {"pending_operation_id": staged["pending_operation_id"]}
 
-  @pytest.mark.needs_stub(f"{POS_DOORS}, {POSTING_MODE}")
   async def test_shadow_posts_through_a_failed_event_or_link_write_and_strict_stops_before_a_voucher_number_is_drawn(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:

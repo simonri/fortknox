@@ -11,6 +11,7 @@ from typing import Any, TypedDict, cast
 
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.common.dates import add_days_iso, today_iso_stockholm
+from api.common.db import as_service
 from api.common.zod import js_trim
 from api.corporate import people, repository
 from api.corporate.capital.values import date_or_none, refused, uuid_or_none
@@ -45,7 +46,7 @@ async def seed_roles_from_snapshot(ctx: OperationContext) -> int:
   rules = [] if await repository.has_signatory_rules(session, company_id) else signatory_rules_from_tic_snapshot(snapshot)
   if not roles and not rules:
     return 0
-  async with repository.as_service(session):
+  async with as_service(session):
     if not await repository.claim_roles_seed(session, company_id):
       return 0
     party_by_name: dict[str, str] = {}

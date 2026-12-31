@@ -1,15 +1,18 @@
 """What is left of billing: Fortknox is free (docs/port/RULINGS.md 17), so Accounted's Stripe subscription billing and
 usage metering are not ported. These are the answers other modules ask for: nobody pays, nothing is billed or capped,
-and no company has a Stripe customer. Accounted's prices stay as the values its texts and tests are held to."""
+and no company has a Stripe customer. Accounted's prices stay as the values its texts and tests are held to. The live
+piece is get_stripe: the companies' own Stripe accounts run on it."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cache
 from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from stripe import StripeClient
 
 from api.settings import settings
 
@@ -35,9 +38,14 @@ async def read_company_stripe_ref(session: AsyncSession, company_id: UUID) -> Co
   return CompanyStripeRef(customer_id=row.stripe_customer_id, subscription_id=row.stripe_subscription_id)
 
 
-def get_stripe() -> Any:
-  """src/lib/stripe/client.ts getStripe: the platform's Stripe client."""
-  raise RuntimeError("Fortknox has no Stripe billing")
+@cache
+def get_stripe() -> StripeClient:
+  """src/lib/stripe/client.ts getStripe: the platform's one Stripe client, which the companies' own Stripe accounts run on
+  (api.stripe_payments). Raises without a key, so a misconfiguration fails at the call. The SDK pins the API version; two
+  retries are stripe-node's default, the Python SDK has none."""
+  if not settings.STRIPE_SECRET_KEY:
+    raise RuntimeError("STRIPE_SECRET_KEY is not configured")
+  return StripeClient(settings.STRIPE_SECRET_KEY, max_network_retries=2)
 
 
 async def end_company_subscriptions(stripe: Any, company_id: UUID, ref: CompanyStripeRef) -> list[str]:

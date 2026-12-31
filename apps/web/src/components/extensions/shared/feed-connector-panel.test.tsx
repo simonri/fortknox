@@ -14,10 +14,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CreditCardIcon } from "@/components/icons";
 import type {
   PanelRequestOptions,
   PanelRequestResult,
@@ -77,7 +77,7 @@ async function renderPanel(
     <FeedConnectorPanel<FeedPanelConnection, FeedSyncPayload>
       extensionId="zettle"
       namespace="zettle"
-      icon={Store}
+      icon={CreditCardIcon}
       request={
         request as FeedConnectorPanelProps<
           FeedPanelConnection,

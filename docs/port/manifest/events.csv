@@ -72,8 +72,8 @@ salary_run.approval_reverted,salary,done,emitted by services/api/src/api/salary/
 salary_run.approved,salary,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
 salary_run.booked,salary,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 salary_run.created,salary,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
-shopify.connected,webshops,todo,
-shopify.disconnected,webshops,todo,
+shopify.connected,webshops,done,emitted by services/api/src/api/shopify/extension.py (POST /extensions/ext/shopify/connect)
+shopify.disconnected,webshops,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Shopify feed (DELETE /extensions/ext/shopify/disconnect)
 signing.cancelled,corporate,done,services/api/src/api/events/types.py SigningCancelled; emitted through api.events.bus by signing/requests.py (cancel_signing_request)
 signing.completed,corporate,done,services/api/src/api/events/types.py SigningCompleted; emitted through api.events.bus by signing/ceremony.py (the last signature)
 signing.declined,corporate,done,services/api/src/api/events/types.py SigningDeclined; emitted through api.events.bus by signing/ceremony.py (a signer declines)
@@ -96,10 +96,10 @@ supplier_invoice.uncredited,purchasing,done,services/api/src/api/events/types.py
 transaction.categorized,banking,done,emitted by services/api/src/api/transactions/endpoints.py (categorize/book routes) and transactions/categorize_core.py through api.events.bus
 transaction.reconciled,banking,done,emitted by services/api/src/api/transactions/bulk_book.py and reconciliation/bank_reconciliation.py through api.events.bus
 transaction.synced,banking,done,emitted by services/api/src/api/open_banking/trigger_sync.py through api.events.bus
-woocommerce.connected,webshops,todo,
-woocommerce.disconnected,webshops,todo,
-zettle.connected,webshops,todo,
-zettle.disconnected,webshops,todo,
+woocommerce.connected,webshops,done,emitted by services/api/src/api/woocommerce/extension.py (POST /extensions/ext/woocommerce/manual-connect and /verify-store)
+woocommerce.disconnected,webshops,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the WooCommerce feed (DELETE /extensions/ext/woocommerce/disconnect)
+zettle.connected,webshops,done,emitted by services/api/src/api/zettle/callback.py (GET /extensions/zettle/callback)
+zettle.disconnected,webshops,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Zettle feed (DELETE /extensions/ext/zettle/disconnect)
 agi.submitted,salary,dropped,"removed upstream; Fortknox has no counterpart left: the payload model is out of services/api/src/api/events/types.py, and no emitter or subscriber names it"
 bank_connection.cash_account_mirror_failed,banking,dropped,"removed upstream; Accounted declared and logged it but no code emitted it. Fortknox holds no payload model, handler entry or web reference of it any more"
 mcp.workflow_completed,mcp,dropped,removed upstream at f55bc8614

@@ -15207,6 +15207,885 @@
         }
       }
     },
+    "/extensions/stripe/callback": {
+      "get": {
+        "summary": "Finish the Stripe Connect authorization",
+        "operationId": "stripe_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/kustom-settlement": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Read a Kustom settlement report onto the Orders page",
+        "description": "multipart/form-data `file`: the report's sales as orders and its returns as refunds, through the write the shop feeds use. The\nsame file read twice changes nothing (rows are keyed by Kustom's capture and refund ids). Answers with the payout as the report\nstates it, so the user can book the payout's bank row against 1686.\n\nA sale the shop's own feed already has, by order number, is held rather than imported bookable: booking both would double the\nrevenue and the VAT.",
+        "operationId": "import_kustom_settlement",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/oss-underlag": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Get the OSS underlag of a quarter",
+        "operationId": "get_oss_underlag",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/oss-underlag/xlsx": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Get the OSS underlag of a quarter as a workbook",
+        "operationId": "get_oss_underlag_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/{order_id}/underlag": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Preview an order's orderunderlag",
+        "description": "The PDF booking archives, from the same renderer, so the booking dialog can show what will land on the verifikat. Refused while\na non-SEK row has no SEK conversion: the booking dialog blocks the same rows.",
+        "operationId": "preview_order_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Archive a booked order's missing orderunderlag",
+        "description": "Booking never fails on the PDF, so a verifikat can lack it. A repeat answers already_attached instead of filing a second copy.\nAttaches a document; the posted entry itself is untouched.",
+        "operationId": "archive_order_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/connections": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "List the point-of-sale connections",
+        "operationId": "list_pos_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Connect a point-of-sale venue",
+        "description": "The first fetch runs right after the answer, so the days appear without waiting for the morning run. Nothing here books.",
+        "operationId": "connect_pos_venue",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/pos-sales/connections/{connection_id}/disconnect": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "End a point-of-sale connection",
+        "operationId": "disconnect_pos_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/connections/{connection_id}/settings": {
+      "patch": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Change the accounts a till books to",
+        "description": "Booked days never change.",
+        "operationId": "update_pos_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/venues": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "List the venues open to the company",
+        "operationId": "list_pos_venues",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/pos-sales/days": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "List the point-of-sale days",
+        "operationId": "list_pos_days",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/pos-sales/days/{day_id}": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Get a point-of-sale day",
+        "operationId": "get_pos_day",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Day Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/days/{day_id}/report": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Get a day report as a PDF",
+        "description": "Rendered on demand: the booked voucher's own lines once the day is booked, the proposal before. The copy archived on the\nverifikat at booking is the underlag; this is the view of it, and of an unbooked day, for review.",
+        "operationId": "get_pos_day_report",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Day Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/days/{day_id}/book": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Book a point-of-sale day",
+        "description": "The lines are the server's, from the stored day and the connection's mapping; expected_raw_sha256 pins the version of the day\nthe person reviewed.",
+        "operationId": "book_pos_day",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Day Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos-sales/fetch": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Fetch point-of-sale days now",
+        "description": "The given closed days, or the regular plan. Nothing is booked.",
+        "operationId": "fetch_pos_days",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/pos-sales/clearing-balance": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Get the till money not yet in the bank",
+        "operationId": "get_pos_clearing_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "List webshop orders",
+        "description": "The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped\nclient-side under their parent. booking_released says whether a storno released the row from the verifikat it names.",
+        "operationId": "list_webshop_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/settings": {
+      "get": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Read webshop store settings",
+        "description": "Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination\ncountry. Both only shape the booking prefill and the bulk sweep; nothing here auto-books.",
+        "operationId": "read_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Save webshop store settings",
+        "description": "Only the parts the request carries are written: the payment-method form and the country form save independently and\nmust not reset each other.",
+        "operationId": "update_webshop_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/bulk-book": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Book several webshop orders",
+        "description": "Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order.",
+        "operationId": "bulk_book_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/webshop-orders/{order_id}/book": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Book a webshop order",
+        "description": "Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here\nand everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.",
+        "operationId": "book_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/{order_id}/create-invoice": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Create a draft invoice from a webshop order",
+        "description": "Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.",
+        "operationId": "create_order_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/{order_id}/mark-booked": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Mark a webshop order as booked or voided",
+        "description": "Mark one row as already booked/handled OUTSIDE the integration, so it leaves the \"Att bokf\u00f6ra\" list without a\nverifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so\nthe financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som\nmakulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.",
+        "operationId": "mark_booked",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Undo a manual mark",
+        "description": "Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side\neffects and the row simply returns to the to-book list.",
+        "operationId": "unmark_booked",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/woocommerce/callback": {
+      "post": {
+        "summary": "Receive a WooCommerce store's keys",
+        "operationId": "woocommerce_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/woocommerce/return": {
+      "get": {
+        "summary": "Finish the browser leg of the WooCommerce handshake",
+        "operationId": "woocommerce_return",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/zettle/callback": {
+      "get": {
+        "summary": "Finish the Zettle authorization",
+        "operationId": "zettle_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/digital-mailboxes": {
       "get": {
         "tags": [

@@ -54,10 +54,6 @@ def _route(path: str, schedule: str, module: str, actor_name: str) -> CronPlaceh
 
 CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
-  _route("/api/extensions/stripe/transactions/cron", "30 3 * * *", "webshops", "stripe_payments.transactions"),
-  _route("/api/extensions/woocommerce/orders/cron", "45 3 * * *", "webshops", "woocommerce.orders"),
-  _route("/api/extensions/shopify/orders/cron", "15 3 * * *", "webshops", "shopify.orders"),
-  _route("/api/extensions/zettle/orders/cron", "30 3 * * *", "webshops", "zettle.orders"),
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
@@ -71,7 +67,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
-  _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),
 )
 
 
