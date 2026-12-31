@@ -196,7 +196,7 @@ async def linked(chat: Chat) -> Linked:
 
 
 @pytest_asyncio.fixture
-async def desk(whatsapp_settings: pytest.MonkeyPatch, linked: Linked) -> Desk:
+async def desk(whatsapp_registered: None, whatsapp_settings: pytest.MonkeyPatch, linked: Linked) -> Desk:
   """The question list, on for Bolag A AB; the linked person keeps the books of Bolag A AB and Bolag B AB."""
   return await make_desk(linked, whatsapp_settings)
 
