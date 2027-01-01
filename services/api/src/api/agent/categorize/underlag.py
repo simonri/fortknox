@@ -41,8 +41,8 @@ async def gather_underlag(session: AsyncSession, company_id: str, transaction_id
   )
 
   lines = [line for receipt in receipts if (line := _receipt_line(receipt))]
-  lines += [_extraction_line(item["extracted_data"], "Faktura/kvitto (inkorg)") for item in inbox if item["extracted_data"]]
-  lines += [_extraction_line(doc["extracted_data"], "Bifogat underlag") for doc in documents if doc["extracted_data"]]
+  lines += [_extraction_line(item["extracted_data"], "Faktura/kvitto (inkorg)") for item in inbox if item["extracted_data"] is not None]
+  lines += [_extraction_line(doc["extracted_data"], "Bifogat underlag") for doc in documents if doc["extracted_data"] is not None]
   # A surrogate pair cut in half becomes U+FFFD: a lone surrogate cannot be sent to the model.
   cut = js_slice("\n".join(lines), _MAX_UNDERLAG_CHARS).encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
   return js_trim(cut)

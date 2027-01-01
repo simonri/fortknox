@@ -261,8 +261,8 @@ async def select_account(
   elif choice["kind"] == "category":
     category = choice["category"]
     template = get_template_by_id(choice["template"]) if "template" in choice else None
-    account = template.debit_account if template else get_default_account_for_category(choice["category"], entity_type)  # type: ignore[arg-type]
-    treatment = template.vat_treatment if template else get_default_vat_treatment_for_category(choice["category"])
+    account = template["debit_account"] if template else get_default_account_for_category(choice["category"], entity_type)  # type: ignore[arg-type]
+    treatment = template["vat_treatment"] if template else get_default_vat_treatment_for_category(choice["category"])
 
   # A company that is not VAT-registered books no moms line, as the booking seam decides too.
   treatment = vat_treatment_for_registration(treatment, vat_registered)
