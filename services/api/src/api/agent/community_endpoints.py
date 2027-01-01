@@ -13,6 +13,7 @@ All but the first are for the reviewers only (api.agent.skills.reviewers); every
 import re
 from typing import Annotated
 
+import structlog
 from fastapi import Depends, Request
 from pydantic import ConfigDict
 from starlette.responses import JSONResponse, Response
@@ -26,14 +27,13 @@ from api.common.errors import error_response
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import to_js_value
-from api.common.logger import create_logger
 from api.common.route_context import RouteContext, request_user, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, ZString, max_len, min_len, regex, trim
 from api.postgres import DBSession
 from api.public_v1.security_headers import with_public_security_headers
 
-log = create_logger("community.approved")
+log = structlog.get_logger("community.approved")
 
 _SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")
 
