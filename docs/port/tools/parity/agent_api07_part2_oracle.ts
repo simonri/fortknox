@@ -8,15 +8,17 @@ import * as companySettings from "@/lib/operations/company-settings";
 import * as dimensionRetag from "@/lib/operations/dimension-retag";
 import * as dimensionRules from "@/lib/operations/dimension-rules";
 import * as dimensions from "@/lib/operations/dimensions";
-import { RetagLineDimensionsParamsSchema } from "@/lib/pending-operations/schemas/retag-line-dimensions";
 import type { AnyOperation } from "@/lib/operations/types";
+import { RetagLineDimensionsParamsSchema } from "@/lib/pending-operations/schemas/retag-line-dimensions";
 
 const operations = [
   ...Object.values(companySettings),
   ...Object.values(dimensionRetag),
   ...Object.values(dimensionRules),
   ...Object.values(dimensions),
-].filter((value) => typeof value === "object" && "run" in value) as AnyOperation[];
+].filter(
+  (value) => typeof value === "object" && "run" in value,
+) as AnyOperation[];
 
 const operation = (id: string): AnyOperation => {
   const found = operations.find((op) => op.id === id);
