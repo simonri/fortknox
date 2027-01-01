@@ -378,9 +378,10 @@ async def insert_staged_operation(session: AsyncSession, input_: Mapping[str, An
 async def staged_booking_review(session: AsyncSession, company_id: UUID | str, op: Mapping[str, Any]) -> Any:
   """src/lib/pending-operations/staged-booking-review.ts stagedBookingReview: the block a staged supplier invoice from the
   Inkorg matches, any other operation through api.bookkeeping.booking_review_operation_gate.operation_booking_review;
-  answers its OperationBookingReview or None. Stub (PLAN 4.10), needed by bookkeeping.api.13
-  (test_booking_review_supplier_invoices.py)."""
-  raise PortStub("src/lib/pending-operations/staged-booking-review.ts:stagedBookingReview")
+  answers its OperationBookingReview or None."""
+  from api.agent.pending import staged_booking_review as review
+
+  return await review.staged_booking_review(session, company_id, op)
 
 
 async def apply_company_grant(session: AsyncSession, input_: Mapping[str, Any]) -> dict[str, Any]:
@@ -397,21 +398,39 @@ async def commit_pending_operation(
   company_id: UUID | str,
   operation: Mapping[str, Any],
   *,
-  commit_method: str,
-  actor: Mapping[str, Any],
+  commit_method: str | None = None,
+  actor: Mapping[str, Any] | None = None,
   user_email: str | None = None,
   keep_fixable_refusals: bool = False,
   acknowledged_warnings: Sequence[str] | None = None,
   duplicate_review: Mapping[str, str] | None = None,
   attest_decisions: Any = None,
+  grant: Mapping[str, Any] | None = None,
+  approval_door: Any = None,
 ) -> dict[str, Any]:
   """src/lib/pending-operations/commit.ts commitPendingOperation: the executor every approval door ends in. Answers the TS's
   CommitResult: `{status: 'committed' | 'rejected' | 'failed', data?, error?, http_status?, auto_rejected?, code?,
   account_numbers?, operation_status?}`. `keep_fixable_refusals` hands an operation the person can fix back to 'pending';
   `duplicate_review` (`{}`, or `{expected_journal_entry_id}` for a reviewed duplicate) does so for a possible duplicate;
-  `attest_decisions` is a bulk approval's AttestDecisionBatch, flushed by the caller. Stub (PLAN 4.10), needed by
-  platform.tests.07 (grants exit check) and agent.api.01 (the approval routes)."""
-  raise PortStub("src/lib/pending-operations/commit.ts:commitPendingOperation")
+  `attest_decisions` is a bulk approval's AttestDecisionBatch, flushed by the caller; `grant` is the company grant that approves
+  a key's own operation; `approval_door` is the door the decision is logged with."""
+  from api.agent.pending.commit import dispatch
+
+  return await dispatch.commit_pending_operation(
+    session,
+    user_id,
+    company_id,
+    operation,
+    commit_method=commit_method,
+    actor=actor,
+    user_email=user_email,
+    keep_fixable_refusals=keep_fixable_refusals,
+    acknowledged_warnings=acknowledged_warnings,
+    duplicate_review=duplicate_review,
+    attest_decisions=attest_decisions,
+    grant=grant,
+    approval_door=approval_door,
+  )
 
 
 async def run_scheduled_suggestions(session: AsyncSession, log: Any) -> dict[str, Any]:

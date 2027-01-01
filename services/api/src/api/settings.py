@@ -228,6 +228,10 @@ class Settings(BaseSettings):
   POSTHOG_PROJECT_ID: str = ""
   POSTHOG_APP_HOST: str = ""
 
+  # Grants (api.agent.grants): company rules that let an agent book a known counterparty without waiting for a person. Off turns the whole
+  # feature off: nothing is suggested, accepted or applied; revoking and pausing stay possible.
+  GRANT_SUGGESTIONS: bool = False
+
   # Worker
   WORKER_MAX_RETRIES: int = 20
   WORKER_MIN_BACKOFF_MILLISECONDS: int = 2_000

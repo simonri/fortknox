@@ -45,7 +45,6 @@ async def status_of(session: AsyncSession, op: dict[str, Any]) -> str:
 
 
 class TestTheApprovalGate:
-  @pytest.mark.needs_stub("api.agent.service.commit_pending_operation")
   async def test_keeps_a_matched_operation_pending_unless_a_person_approves_it_in_the_app_within_their_limit(
     self, session: AsyncSession, user: User, company: UUID
   ) -> None:

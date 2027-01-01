@@ -189,7 +189,7 @@ CORRECT_DOORS = [
     id="v1 on an API key",
     marks=pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/journal-entries/[id]/correct"),
   ),
-  pytest.param(correct_by_proposal, id="an approved agent proposal", marks=pytest.mark.needs_stub("api.agent.service.commit_pending_operation")),
+  pytest.param(correct_by_proposal, id="an approved agent proposal"),
 ]
 MOVE_DOORS = [
   pytest.param(move_on_the_voucher_page, id="the voucher page"),

@@ -115,7 +115,7 @@ EVERY_DOOR = pytest.mark.parametrize(
       id="privately paid create",
       marks=behind_pin("files", "src/lib/supplier-invoices/create.ts", "the create stores the account the inbox item states"),
     ),
-    pytest.param(mcp_approval, id="MCP approval", marks=pytest.mark.needs_stub("api.agent.service.commit_pending_operation")),
+    pytest.param(mcp_approval, id="MCP approval"),
   ],
 )
 

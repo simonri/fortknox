@@ -3,22 +3,23 @@ documents (accounted#145), what the doors judge before the database does. The ju
 approval are agent's (lib/pending-operations), so their cases wait for its stubs. The database side is
 tests/pg/booking-review-supplier-invoices.pg.test.ts (purchasing)."""
 
+from dataclasses import replace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from api.agent import service as operations
+from api.agent.pending.commit import dispatch
 from api.bookkeeping.booking_review import BOOKING_REVIEW_SOURCES
 from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.bookkeeping.service import BookingReviewLimitError, BookingReviewRequiredError
 from api.models.user import User
+from api.operations.registry import operation_for_pending_type
 from api.tests.bookkeeping.booking_review_rows import clear_rules, insert_rule
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-NEEDS_JUDGE = pytest.mark.needs_stub("api.agent.service.staged_booking_review")
 
 
 async def test_judges_bank_rows_supplier_invoices_inkorg_documents_and_utlagg_nothing_else() -> None:
@@ -75,7 +76,6 @@ REVERSE: dict[str, Any] = {
 }
 
 
-@NEEDS_JUDGE
 class TestStagedBookingReview:
   async def judge(self, session: AsyncSession, user: User, company: UUID, op: dict[str, Any], **criteria: Any) -> int:
     await clear_rules(session, company, user.id)
@@ -140,7 +140,6 @@ class TestStagedBookingReview:
 
 
 class TestAnApprovalTheDatabaseRefusesForABlock:
-  @pytest.mark.needs_stub("api.agent.service.commit_pending_operation")
   @pytest.mark.parametrize(
     ("error", "code"),
     [
@@ -155,14 +154,15 @@ class TestAnApprovalTheDatabaseRefusesForABlock:
       return OperationOutcome(ok=False, code="SI_BOOK_FAILED", error=error)
 
     # vi.mock('@/lib/operations/registry'): the deferred Bokför, whose booking the database refuses for a block.
-    monkeypatch.setattr(operations, "run_operation", refused, raising=False)
+    operation = replace(operation_for_pending_type("book_supplier_invoice"), run=refused)  # type: ignore[type-var]
+    monkeypatch.setattr(dispatch, "operation_for_pending_type", lambda _type: operation)
     op_id = (
       await session.execute(
         text("""
           INSERT INTO pending_operations (company_id, user_id, operation_type, status, title, params, preview_data, actor_type,
                                           actor_label, risk_level)
-          VALUES (:c, :u, 'book_supplier_invoice', 'pending', 'Bokför leverantörsfaktura', '{"supplier_invoice_id": "si-1"}', '{}', 'mcp_oauth',
-                  'Claude', 'high')
+          VALUES (:c, :u, 'book_supplier_invoice', 'pending', 'Bokför leverantörsfaktura', '{"supplier_invoice_id": "3f1c2b7e-4a7d-4f4e-9d59-0b6c1d2e3f40"}', '{}',
+                  'mcp_oauth', 'Claude', 'high')
           RETURNING id
         """),
         {"c": company, "u": user.id},

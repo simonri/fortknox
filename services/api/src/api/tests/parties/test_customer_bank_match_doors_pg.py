@@ -51,7 +51,7 @@ pytestmark = pytest.mark.asyncio
 AMOUNT = 1500
 A_PERSON = CommitActor(type="user")
 V1 = pytest.param("v1", marks=pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice"))
-STAGED = pytest.param("staged", marks=pytest.mark.needs_stub("api.agent.service.commit_pending_operation"))
+STAGED = pytest.param("staged")
 DOORS = pytest.mark.parametrize("door", ["session", V1, STAGED])
 BATCH = behind_pin("db_objects", "function:match_batch_allocate", "the RPC reads the row's anchors, not its pointer alone")
 
@@ -384,7 +384,6 @@ class TestTheWaysOutTheRefusalNames:
     assert await bank_movement(session, s) - start == 0
     assert (await snapshot(session, s, row.tx, invoice))["invoice"]["status"] == "paid"
 
-  @pytest.mark.needs_stub("api.agent.service.commit_pending_operation")
   async def test_own_booking_the_agent_stages_the_undo_approves_it_then_the_match(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID
   ) -> None:

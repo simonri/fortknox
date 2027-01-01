@@ -35,7 +35,7 @@ INPUT = {
   [
     "dashboard",
     pytest.param("v1", marks=pytest.mark.needs_stub("src/app/api/v1/companies/[companyId]/suppliers/route.ts:POST (public_api)")),
-    pytest.param("approval", marks=pytest.mark.needs_stub("api.agent.service.commit_pending_operation")),
+    pytest.param("approval"),
   ],
 )
 async def test_inserts_one_row_from_every_door(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, door: str) -> None:

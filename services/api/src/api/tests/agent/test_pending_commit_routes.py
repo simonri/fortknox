@@ -2,8 +2,7 @@
 create-transaction-currency,create-transaction-disabled-payee,grant-approval,set-document-type}.test.ts and
 bulk-commit/__tests__/route.test.ts.
 
-The executor behind the doors (commit_pending_operation) is agent.api.12's: what a door makes of its answer is tested with a
-stand-in, and the approvals that reach it run when it is ported (needs_stub)."""
+What a door makes of the executor's answer is tested with a stand-in; TestExecutor runs the executor itself."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -19,6 +18,7 @@ from api.agent.pending import bulk_commit_budget
 from api.common.structured_errors import get_error_entry
 from api.models.user import User
 from api.reconciliation import db
+from api.settings import settings
 from api.tests.agent.conftest import Calls, insert_row, pending_operation, scalars, second_company
 from api.tests.fixtures.pg import Seeded, insert_transaction
 from sqlalchemy import text
@@ -30,7 +30,6 @@ URL = "/pending-operations"
 MISSING = "00000000-0000-4000-8000-000000000000"
 NOW = datetime(2026, 11, 29, 10, 0, tzinfo=UTC)
 COMMITTED = {"status": "committed", "data": {"journal_entry_id": "je-1"}, "operation_status": "committed"}
-EXECUTOR = pytest.mark.needs_stub("api.agent.service.commit_pending_operation (agent.api.12)")
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -243,7 +242,6 @@ class TestCommit:
     assert (response.status_code, response.json()["error"]["details"]) == (401, {"operation_status": "pending"})
 
 
-@EXECUTOR
 class TestExecutor:
   """The approvals that reach the executor itself."""
 
@@ -255,9 +253,7 @@ class TestExecutor:
     return (await scalars(session, "SELECT status FROM pending_operations WHERE id = CAST(:id AS uuid)", id=operation_id))[0]
 
   async def account(self, session: AsyncSession, tenant: Seeded, ledger_account: str, **values: Any) -> str:
-    return await insert_row(
-      session, "cash_accounts", company_id=tenant.company_id, user_id=tenant.user_id, ledger_account=ledger_account, name="Bankkonto", **values
-    )
+    return await insert_row(session, "cash_accounts", company_id=tenant.company_id, ledger_account=ledger_account, name="Bankkonto", **values)
 
   def row(self, **over: Any) -> dict[str, Any]:
     staged = {"date": "2026-11-20", "amount": -1250, "description": "Hyra november", "currency": "SEK", "ledger_account": "1930"}
@@ -340,15 +336,41 @@ class TestExecutor:
   async def test_a_grant_is_accepted_as_the_person_and_only_while_grants_are_on(
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    grant = {"params": {"capability": "categorize_transaction", "level": "ask"}, "risk_level": "high"}
-    _, response = await self.approve(client, session, tenant, "create_grant", **grant)
-    assert response.status_code == 200
-    grant_id = response.json()["data"]["grant_id"]
-    assert await scalars(session, "SELECT decided_by::text FROM company_grants WHERE id = CAST(:id AS uuid)", id=grant_id) == [str(tenant.user_id)]
+    pattern = {
+      "direction": "out",
+      "category": "expense_software",
+      "vat_treatment": "standard_25",
+      "reverse_charge_kind": None,
+      "account_number": "5420",
+      "line_accounts": ["1930", "2641", "5420"],
+    }
+    params = {
+      "operation_type": "categorize_transaction",
+      "counterparty_key": "spotify",
+      "counterparty_label": "Spotify AB",
+      "pattern": pattern,
+      "amount_limit_sek": 200,
+      "monthly_limit_sek": None,
+      "credential": {"kind": "any"},
+      "source": "suggestion",
+      "suggestion_key": "create_grant:cp-0123456789abcdef",
+    }
+    calls: list[dict[str, Any]] = []
 
-    monkeypatch.setenv("FORTKNOX_GRANT_SUGGESTIONS", "false")
-    _, response = await self.approve(client, session, tenant, "create_grant", **grant)
-    assert response.status_code == 409
+    # The create_company_grant RPC is agent.api.17's.
+    async def create_company_grant(_session: AsyncSession, **args: Any) -> dict[str, Any]:
+      calls.append(args)
+      return {"ok": True, "grant_id": MISSING, "version": 1, "superseded_grant_id": None, "valid_from": "2026-10-16T10:00:00Z"}
+
+    monkeypatch.setattr(service, "create_company_grant", create_company_grant)
+    monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", True)
+    _, response = await self.approve(client, session, tenant, "create_grant", params=params, risk_level="high")
+    assert (response.status_code, response.json()["data"]["grant_id"], response.json()["data"]["version"]) == (200, MISSING, 1)
+    assert [(call["decided_by"], call["actor_type"]) for call in calls] == [(tenant.user_id, "user")]
+
+    monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", False)
+    _, response = await self.approve(client, session, tenant, "create_grant", params=params, risk_level="high")
+    assert (response.status_code, len(calls)) == (409, 1)
 
   async def document(self, session: AsyncSession, tenant: Seeded, company_id: UUID) -> str:
     return await insert_row(
@@ -357,7 +379,7 @@ class TestExecutor:
       company_id=company_id,
       user_id=tenant.user_id,
       file_name="faktura.pdf",
-      storage_path="faktura.pdf",
+      storage_path=f"documents/{company_id}/faktura.pdf",
       mime_type="application/pdf",
       sha256_hash="0" * 64,
     )

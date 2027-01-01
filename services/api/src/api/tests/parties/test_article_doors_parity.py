@@ -3,7 +3,7 @@
 The dashboard's POST /articles and PATCH /articles/{id} and the approval of an agent's staged create_article /
 update_article share api.articles.commands: the same input must write the same row, and refuse the same way, through
 each. The TS compared the two writes the table mock saw; here each door runs against real Postgres and must store the
-same expected row. The approval door waits for agent's commit_pending_operation (needs_stub).
+same expected row.
 """
 
 import json
@@ -22,8 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-approval = pytest.mark.needs_stub("api.agent.service.commit_pending_operation")
-both_doors = pytest.mark.parametrize("door", ["dashboard", pytest.param("approval", marks=approval)])
+both_doors = pytest.mark.parametrize("door", ["dashboard", "approval"])
 
 # The fields the doors used to store differently: empty texts and a lower-case currency.
 CREATE_INPUT = {"name": "Takarbete ", "price_excl_vat": 850, "unit": "tim", "currency": "sek", "notes": "", "ean": "", "housework_type": "bygg"}

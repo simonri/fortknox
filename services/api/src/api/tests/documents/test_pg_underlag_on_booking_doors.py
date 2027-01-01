@@ -357,7 +357,6 @@ class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
   async def test_the_door(self, client: httpx.AsyncClient, session: AsyncSession, user: User, door: str) -> None:
     await expect_underlag_landed(session, await customer_match(client, session, await make_seed(session, user), door))
 
-  @pytest.mark.needs_stub("api.agent.service.commit_pending_operation")
   async def test_the_approval_of_a_staged_match(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     s = await make_seed(session, user)
     invoice_id = await sent_invoice(client, s)
