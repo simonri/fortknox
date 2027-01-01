@@ -10,7 +10,6 @@ import type { AnyOperation } from "@/lib/operations/types";
 
 const operations = Object.values(employeeSetup) as AnyOperation[];
 
-
 const operation = (id: string): AnyOperation => {
   const found = operations.find((op) => op.id === id);
   if (!found) throw new Error(`no operation ${id}`);
