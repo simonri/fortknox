@@ -92,10 +92,26 @@ class TestCounts:
       "peppol_delivery_failed": 2,
     }
     zero = (
-      "suggestion document_relevance document_unclassified document_field_review agreement_payment_missed arkiv_finding collection_decision "
-      "collection_attention collection_settlements_to_book collected_payments_to_book collection_batch_ready reminder_batch_ready bank_switch "
-      "payments_verification_renewal supplier_payee_change documents_to_sign payment_failed attested_to_pay payments_to_sign"
-    ).split()
+      "suggestion",
+      "document_relevance",
+      "document_unclassified",
+      "document_field_review",
+      "agreement_payment_missed",
+      "arkiv_finding",
+      "collection_decision",
+      "collection_attention",
+      "collection_settlements_to_book",
+      "collected_payments_to_book",
+      "collection_batch_ready",
+      "reminder_batch_ready",
+      "bank_switch",
+      "payments_verification_renewal",
+      "supplier_payee_change",
+      "documents_to_sign",
+      "payment_failed",
+      "attested_to_pay",
+      "payments_to_sign",
+    )
     # Without the 2 suggested matches, which book_transaction counts, and with the overdue invoices as one.
     assert answer == {
       "counts": {**expected, **dict.fromkeys(zero, 0)},
