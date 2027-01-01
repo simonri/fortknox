@@ -44,6 +44,7 @@ from api.operations.skattekonto_file import SKATTEKONTO_FILE_OPERATIONS
 from api.operations.skatteverket_helpers import SKATTEVERKET_HELPER_OPERATIONS
 from api.operations.supplier_invoice_actions import SUPPLIER_INVOICE_ACTION_OPERATIONS
 from api.operations.supplier_payment_batches import SUPPLIER_PAYMENT_BATCH_OPERATIONS
+from api.operations.transactions import TRANSACTION_OPERATIONS
 from api.operations.types import Operation
 
 CORE_OPERATIONS: tuple[Operation, ...] = (
@@ -73,6 +74,7 @@ CORE_OPERATIONS: tuple[Operation, ...] = (
   *DOCUMENT_OPERATIONS,
   *INBOX_ITEM_OPERATIONS,
   *INBOX_MATCH_OPERATIONS,
+  *TRANSACTION_OPERATIONS,
   *IMPORT_OPERATIONS,
   *SKATTEKONTO_FILE_OPERATIONS,
   *JOURNAL_ENTRY_OPERATIONS,

@@ -8,6 +8,7 @@ from uuid import UUID
 
 import pytest
 import structlog
+from api.operations.transactions import TRANSACTIONS_MATCH_BATCH
 from api.tests.banking.conftest import replica
 from api.tests.banking.ingest_world import failing_statement
 from api.tests.banking.match_batch_world import BatchWorld, customer, supplier, world
@@ -40,13 +41,14 @@ def assert_nothing_ran(world: BatchWorld) -> None:
 
 
 class TestTheAgentRefusedAForeignRow:
-  @pytest.mark.needs_stub("src/lib/operations/transactions.ts:transactionsMatchBatch (agent.api.11)")
   async def test_is_told_which_door_takes_it_on_either_ledger(self) -> None:
-    from api.agent import transaction_operations  # type: ignore[attr-defined]
-
-    refusal = transaction_operations.transactions_match_batch.mcp.stage.refusal({"code": "BATCH_FOREIGN_CURRENCY", "details": {"currency": "EUR"}}, {}, [])
-    assert "gnubok_match_transaction_to_invoice" in refusal["message"]
-    assert "matcha betalningen mot fakturan i Fortknox" in refusal["message"]
+    mcp = TRANSACTIONS_MATCH_BATCH.mcp
+    assert mcp is not None
+    assert mcp.stage is not None
+    assert mcp.stage.refusal is not None
+    refusal = str(mcp.stage.refusal({"code": "BATCH_FOREIGN_CURRENCY", "details": {"currency": "EUR"}}, {}, []))
+    assert "gnubok_match_transaction_to_invoice" in refusal
+    assert "matcha betalningen mot fakturan i Fortknox" in refusal
 
 
 @pytest.mark.parametrize("dry_run", [False, True])

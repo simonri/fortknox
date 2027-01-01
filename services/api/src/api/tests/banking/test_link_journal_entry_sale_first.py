@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -26,11 +26,13 @@ from api.invoices.sale_first import (
   plan_sale_before_settlement_by_id,
 )
 from api.models.user import User
+from api.operations.transactions import TRANSACTIONS_LINK_JOURNAL_ENTRY
 from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.ingest_world import failing_statement, statements
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.operations.door import Door
 from api.transactions import link_journal_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,7 +56,6 @@ SALE_ENTRY = {
   "balanced": True,
   "note": "n",
 }
-OPERATION = pytest.mark.needs_stub("src/lib/operations/transactions.ts:transactionsLinkJournalEntry (agent.api.11)")
 
 
 @dataclass
@@ -72,7 +73,8 @@ class Sale:
   def steps(self) -> list[str]:
     return [step for step, _ in self.calls]
 
-  async def link(self, lines: Any = CLEARING, *, total: int = 1000, invoice: bool = True, dry_run: bool = False) -> Any:
+  async def pair(self, lines: Any = CLEARING, *, total: int = 1000, invoice: bool = True) -> dict[str, str]:
+    """The verifikat to link the row to, and the invoice it pays."""
     period = await insert_period(self.session, self.company, self.user.id)
     entry_id, _ = await insert_entry(self.session, self.company, self.user.id, period, lines, entry_date=ON, voucher_number=7)
     params = {"transactionId": str(self.tx_id), "journalEntryId": str(entry_id)}
@@ -81,6 +83,10 @@ class Sale:
       params["invoiceId"] = str(self.invoice_id)
     if self.plan == "required":
       self.plan = SaleFirstPlan(required=True, invoice_id=str(self.invoice_id), entry=SALE_ENTRY, receivable_sek=Decimal(1000))
+    return params
+
+  async def link(self, lines: Any = CLEARING, *, total: int = 1000, invoice: bool = True, dry_run: bool = False) -> Any:
+    params = await self.pair(lines, total=total, invoice=invoice)
     return await link_journal_entry.link_transaction_to_journal_entry(self.session, self.user.id, self.company, params, dry_run=dry_run)
 
   async def assert_nothing_written(self) -> None:
@@ -240,29 +246,31 @@ class TestTheRealRule:
     await sale.assert_nothing_written()
 
 
-def operation() -> Any:
-  from api.agent import transaction_operations  # type: ignore[attr-defined]
-
-  return transaction_operations.transactions_link_journal_entry
-
-
-@OPERATION
 class TestTheOperationsPreview:
-  async def test_the_dry_run_preview_names_the_sale_the_approval_books_first(self, sale: Sale) -> None:
+  async def run(self, sale: Sale, *, dry_run: bool) -> Any:
     sale.plan = "required"
-    await sale.link(dry_run=True)
-    outcome = await operation().run(sale, {"invoice_id": str(sale.invoice_id)}, dry_run=True)
+    pair = await sale.pair()
+    body = {"transaction_id": pair["transactionId"], "journal_entry_id": pair["journalEntryId"], "invoice_id": pair["invoiceId"]}
+    return await Door(sale.session, sale.company, sale.user.id).call(TRANSACTIONS_LINK_JOURNAL_ENTRY, body, dry_run=dry_run)
+
+  async def test_the_dry_run_preview_names_the_sale_the_approval_books_first(self, sale: Sale) -> None:
+    outcome = await self.run(sale, dry_run=True)
     assert (outcome.preview["books_sale_first"], outcome.preview["sale_entry"]) == (True, SALE_ENTRY)
 
   async def test_the_staged_approval_card_carries_the_sale_entry_and_the_next_step_names_it(self) -> None:
-    stage = operation().mcp.stage
+    mcp = TRANSACTIONS_LINK_JOURNAL_ENTRY.mcp
+    assert mcp is not None
+    assert mcp.stage is not None
+    assert mcp.stage.preview is not None
+    assert mcp.stage.extras is not None
     preview = {"invoice_status": "paid", "transaction_date": "2026-05-20", "voucher_date": "2026-05-20", "sale_entry": SALE_ENTRY}
-    card = stage.preview({}, preview)
+    card = mcp.stage.preview({}, preview)
     assert (card["books_sale_first"], card["sale_entry"]) == (True, SALE_ENTRY)
-    assert "sale verifikat is booked first" in stage.extras({}, preview)["next"]["description"]
-    assert "books_sale_first" not in stage.preview({}, {"invoice_status": "paid"})
+    assert "sale verifikat is booked first" in mcp.stage.extras({"invoice_id": "inv-1"}, preview)["next"]["description"]
+    assert "books_sale_first" not in mcp.stage.preview({}, {"invoice_status": "paid"})
 
   async def test_a_committed_link_answers_sale_journal_entry_id(self, sale: Sale) -> None:
-    sale.plan = "required"
-    outcome = await operation().run(sale, {"invoice_id": str(sale.invoice_id)}, dry_run=False)
-    assert (outcome.data["sale_journal_entry_id"], outcome.data["invoice_status"]) == ("je-sale", "paid")
+    sale_entry_id = str(uuid4())
+    sale.booking = SaleFirstBooking(journal_entry_id=sale_entry_id, booked_here=True)
+    outcome = await self.run(sale, dry_run=False)
+    assert (outcome.data["sale_journal_entry_id"], outcome.data["invoice_status"]) == (sale_entry_id, "paid")

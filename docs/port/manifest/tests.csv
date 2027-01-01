@@ -3756,7 +3756,7 @@ src/lib/operations/__tests__/invoice-credit-link.test.ts,test,agent,4,59,todo,
 src/lib/operations/__tests__/journal-entries-cancel-draft.test.ts,test,agent,11,240,done,services/api/src/api/tests/operations/test_journal_entry_operations.py; cases 11/11
 src/lib/operations/__tests__/k3-operations.test.ts,test,agent,4,115,todo,
 src/lib/operations/__tests__/k3-v1-lock-refusal.test.ts,test,agent,3,132,todo,
-src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,agent,9,268,todo,
+src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,agent,9,268,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
 src/lib/operations/__tests__/operation-contract.test.ts,test,agent,10,133,done,"services/api/src/api/tests/operations/test_operation_contract.py; cases 10/10 (needs_stub: the v1 registry, and the tiers, vocabulary and direct-write list parts of two cases)"
 src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,agent,4,76,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 src/lib/operations/__tests__/packages.test.ts,test,agent,9,153,todo,

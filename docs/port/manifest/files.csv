@@ -8859,7 +8859,7 @@ src/lib/operations/__tests__/invoice-credit-link.test.ts,test,api,59,agent,agent
 src/lib/operations/__tests__/journal-entries-cancel-draft.test.ts,test,api,240,agent,agent.api.08,done,services/api/src/api/tests/operations/test_journal_entry_operations.py; cases 11/11
 src/lib/operations/__tests__/k3-operations.test.ts,test,api,115,agent,agent.api.21,todo,
 src/lib/operations/__tests__/k3-v1-lock-refusal.test.ts,test,api,132,agent,agent.api.21,todo,
-src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,api,268,agent,agent.api.11,todo,
+src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,api,268,agent,agent.api.11,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
 src/lib/operations/__tests__/operation-contract.test.ts,test,api,133,agent,agent.api.09,done,"services/api/src/api/tests/operations/test_operation_contract.py; cases 10/10 (needs_stub: the v1 registry, and the tiers, vocabulary and direct-write list parts of two cases)"
 src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,api,76,agent,agent.api.07,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 src/lib/operations/__tests__/packages.test.ts,test,api,153,agent,agent.api.22,todo,
@@ -8970,7 +8970,7 @@ src/lib/operations/supplier-payees.ts,lib,api,98,agent,agent.api.23,todo,
 src/lib/operations/supplier-payment-batches.ts,lib,api,802,agent,agent.api.10,done,services/api/src/api/operations/supplier_payment_batches.py; tests services/api/src/api/tests/operations/test_supplier_payment_batch_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part3.py
 src/lib/operations/suppliers.ts,lib,api,241,agent,agent.api.23,todo,
 src/lib/operations/tax-loss-carryforwards.ts,lib,api,251,agent,agent.api.23,todo,
-src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,todo,
+src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,done,services/api/src/api/operations/transactions.py; parity tests/parity/agent/test_parity_agent_api11_part1.py; runs on real rows in tests/operations/test_transaction_operations.py; its door tests are public_api's v1 routes and the mcp chunks
 src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,done,ported early by agent.api.06: services/api/src/api/operations/types.py
 src/lib/operations/unexplained.ts,lib,api,450,agent,agent.api.23,todo,
 src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,todo,"only v1OutcomeResponse is ported, by agent.api.07: services/api/src/api/operations/v1.py"
