@@ -917,3 +917,20 @@ files,src/lib/pending-operations/__tests__/customer-executor.test.ts,done,"servi
 tests,src/lib/pending-operations/__tests__/customer-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_registers.py; cases 16/16, consolidated on real rows"
 files,src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.test.ts,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_invoices.py; cases 39/39, consolidated on real rows"
 tests,src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.test.ts,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_invoices.py; cases 39/39, consolidated on real rows"
+files,src/lib/pending-operations/__tests__/unattended-limit.test.ts,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
+tests,src/lib/pending-operations/__tests__/unattended-limit.test.ts,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
+files,src/lib/worklist/aggregate.ts,done,"services/api/src/api/agent/worklist/aggregate.py, exported by api.agent.hem_inputs (the counts are api.agent.worklist.categories, part 3 of agent.api.13)"
+files,src/lib/worklist/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
+tests,src/lib/worklist/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
+files,src/lib/worklist/ai-task.ts,done,"apps/web/src/lib/worklist/ai-task.ts (verbatim, ported ahead by reports.web.01); also api: services/api/src/api/agent/worklist/ai_task.py (AI_TASK_ORDER and listAiTasks, for pickFirstThing)"
+files,src/lib/worklist/__tests__/ai-task.test.ts,done,apps/web/src/lib/worklist/ai-task.test.ts; cases 8/8; listAiTasks also in services/api/src/api/tests/agent/test_worklist_aggregate.py
+tests,src/lib/worklist/__tests__/ai-task.test.ts,done,apps/web/src/lib/worklist/ai-task.test.ts; cases 8/8; listAiTasks also in services/api/src/api/tests/agent/test_worklist_aggregate.py
+files,src/lib/worklist/inbox-companions.ts,done,ported early by agent.api.13: services/api/src/api/agent/worklist/inbox_companions.py
+files,src/lib/worklist/__tests__/inbox-companions.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
+tests,src/lib/worklist/__tests__/inbox-companions.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
+files,src/lib/suggestions/list.ts,done,"ported early by agent.api.13: services/api/src/api/agent/suggestions/list.py, exported by api.agent.service (the rows and their operations are one query)"
+files,src/lib/suggestions/__tests__/list.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_open_suggestions.py; cases 3/3 on real rows
+tests,src/lib/suggestions/__tests__/list.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_open_suggestions.py; cases 3/3 on real rows
+stubs,api.agent.hem_inputs.get_worklist_counts,done,services/api/src/api/agent/worklist/aggregate.py
+stubs,api.agent.service.list_open_suggestions,done,services/api/src/api/agent/suggestions/list.py
+stubs,web:apps/web/src/lib/worklist/ai-task.ts,done,kept: the web port of src/lib/worklist/ai-task.ts

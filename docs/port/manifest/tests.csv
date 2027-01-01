@@ -3965,7 +3965,7 @@ src/lib/pending-operations/__tests__/supersede.test.ts,test,agent,4,103,todo,
 src/lib/pending-operations/__tests__/task-state.test.ts,test,agent,7,69,todo,
 src/lib/pending-operations/__tests__/tool-name.test.ts,test,agent,6,67,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 6/6 consolidated
 src/lib/pending-operations/__tests__/transaction-claims.test.ts,test,agent,23,303,todo,
-src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,agent,28,340,todo,
+src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,agent,28,340,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.test.ts,test,agent,5,200,done,services/api/src/api/tests/agent/test_commit_engine_input.py; cases 5/5
 src/lib/pending-operations/__tests__/update-invoice-executor.test.ts,test,agent,13,493,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_invoices.py; cases 13/13, consolidated on real rows"
 src/lib/pending-operations/__tests__/vat-filing-executors.test.ts,test,agent,5,188,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 5/5 consolidated, on real rows"
@@ -4536,7 +4536,7 @@ src/lib/suggestion-log/__tests__/receipts.test.ts,test,agent,27,432,todo,
 src/lib/suggestion-log/__tests__/record.test.ts,test,agent,27,480,todo,
 src/lib/suggestions/__tests__/detectors.test.ts,test,agent,13,190,todo,
 src/lib/suggestions/__tests__/grant-candidate.test.ts,test,agent,13,272,todo,
-src/lib/suggestions/__tests__/list.test.ts,test,agent,3,64,todo,
+src/lib/suggestions/__tests__/list.test.ts,test,agent,3,64,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_open_suggestions.py; cases 3/3 on real rows
 src/lib/suggestions/__tests__/package-switch.test.ts,test,agent,8,121,todo,
 src/lib/suggestions/__tests__/run-and-handler.test.ts,test,agent,11,170,todo,
 src/lib/suggestions/__tests__/stage.test.ts,test,agent,6,95,todo,
@@ -4850,14 +4850,14 @@ src/lib/webshop-orders/__tests__/released-booking.test.ts,test,webshops,4,92,don
 src/lib/webshop-orders/__tests__/service-released.test.ts,test,webshops,6,149,done,"services/api/src/api/tests/webshops/test_order_service.py; cases 6/6 against real Postgres (29 added); the list and read run without their operation wrappers (lib/operations/webshop-orders.ts, agent.api.23)"
 src/lib/webshop-orders/__tests__/stores.test.ts,test,webshops,5,113,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 5/5
 src/lib/webshop-orders/__tests__/unattended-lines.test.ts,test,webshops,9,169,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_unattended.py; cases 9/9
-src/lib/worklist/__tests__/aggregate.test.ts,test,agent,21,373,todo,
-src/lib/worklist/__tests__/ai-task.test.ts,test,agent,8,63,todo,
+src/lib/worklist/__tests__/aggregate.test.ts,test,agent,21,373,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
+src/lib/worklist/__tests__/ai-task.test.ts,test,agent,8,63,done,apps/web/src/lib/worklist/ai-task.test.ts; cases 8/8; listAiTasks also in services/api/src/api/tests/agent/test_worklist_aggregate.py
 src/lib/worklist/__tests__/attest-due.test.ts,test,agent,6,95,todo,
 src/lib/worklist/__tests__/attested-to-pay.test.ts,test,agent,8,165,todo,
 src/lib/worklist/__tests__/categories.test.ts,test,agent,97,1502,todo,
 src/lib/worklist/__tests__/count-failure-log.test.ts,test,agent,5,105,todo,
 src/lib/worklist/__tests__/documents-to-sign.test.ts,test,agent,6,102,todo,
-src/lib/worklist/__tests__/inbox-companions.test.ts,test,agent,1,24,todo,
+src/lib/worklist/__tests__/inbox-companions.test.ts,test,agent,1,24,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
 src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,test,agent,2,108,todo,
 src/lib/worklist/__tests__/invoice-combinations.test.ts,test,agent,9,199,todo,
 src/lib/worklist/__tests__/missing-underlag.test.ts,test,agent,9,90,todo,

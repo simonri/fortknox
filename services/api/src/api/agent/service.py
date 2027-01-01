@@ -27,7 +27,11 @@ from api.agent.risk_tiers import OPERATION_RISK_TIERS as OPERATION_RISK_TIERS
 from api.agent.risk_tiers import PENDING_OPERATION_TYPES as PENDING_OPERATION_TYPES
 from api.agent.risk_tiers import get_risk_level as get_risk_level
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
+from api.agent.suggestions.list import list_open_suggestions as list_open_suggestions
 from api.agent.suggestions.package_choice import set_company_package_choice as set_company_package_choice
+from api.agent.worklist.categories import count_inbox_documents as count_inbox_documents
+from api.agent.worklist.categories import count_reconciliation_due as count_reconciliation_due
+from api.agent.worklist.categories import count_verifikat_missing_document as count_verifikat_missing_document
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.booking_review import grant_counterparty_key as grant_counterparty_key
 from api.bookkeeping.result_account_ranges import is_bas_result_account
@@ -179,19 +183,8 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
-async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
-  """src/lib/worklist/categories.ts countVerifikatMissingDocument: the Att göra row's number of posted verifikat
-  without underlag (verifikat_without_documents' total_count with p_limit 1); a failed read is logged and counts 0.
-  Stub (PLAN 4.10), needed by purchasing.api.01 (GET /receipt-hunt/agent-handoff)."""
-  raise PortStub("src/lib/worklist/categories.ts:countVerifikatMissingDocument")
-
-
 def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:
   raise PortStub("src/lib/worklist/resume.ts:isSalaryRunLate")
-
-
-async def count_reconciliation_due(session: AsyncSession, company_id: UUID | str, now: Any = None) -> int:
-  raise PortStub("src/lib/worklist/categories.ts:countReconciliationDue")
 
 
 # src/lib/suggestions/package-switch.ts SWITCHABLE_PACKAGE_IDS: every package of lib/modules/packages.ts but Bokföring.
@@ -437,12 +430,6 @@ async def run_scheduled_suggestions(session: AsyncSession, log: Any) -> dict[str
   raise PortStub("src/lib/suggestions/sweep.ts:runScheduledSuggestions")
 
 
-async def list_open_suggestions(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
-  """src/lib/suggestions/list.ts listOpenSuggestions: the company's open suggestions (detector, operation_type,
-  title, reason, pending_operation_id). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
-  raise PortStub("src/lib/suggestions/list.ts:listOpenSuggestions")
-
-
 async def run_event_detectors(session: AsyncSession, event: Mapping[str, Any]) -> None:
   """src/lib/suggestions/handler.ts runEventDetectors: run the suggestion detectors subscribed to a bus event
   (`{type, payload}`). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
@@ -503,13 +490,6 @@ async def follow_invoice_with_receipt(
   from api.operations.inbox_companion import follow_invoice_with_receipt as follow
 
   return await follow(companion_context(session, company_id, user_id), invoice_item_id, receipt_item_id)
-
-
-async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
-  """src/lib/worklist/categories.ts countInboxDocuments: the documents waiting in the Att göra inbox row (open
-  invoice_inbox_items with a document, counted per document). Stub (PLAN 4.10) for tenancy.api.06 (the
-  unhandled_documents obligation of api.companies.modules.obligations)."""
-  raise PortStub("src/lib/worklist/categories.ts:countInboxDocuments")
 
 
 # Company grants (migrations 20261017100000-100500): the RPCs src/lib/grants/* and the pending-operations commit call

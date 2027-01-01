@@ -9270,7 +9270,7 @@ src/lib/pending-operations/__tests__/supersede.test.ts,test,api,103,agent,agent.
 src/lib/pending-operations/__tests__/task-state.test.ts,test,api,69,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/tool-name.test.ts,test,api,67,agent,agent.api.13,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 6/6 consolidated
 src/lib/pending-operations/__tests__/transaction-claims.test.ts,test,api,303,agent,agent.api.25,todo,
-src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,api,340,agent,agent.api.13,todo,
+src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,api,340,agent,agent.api.13,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.json,test,api,49,agent,agent.api.11,done,services/api/src/api/tests/agent/fixtures/uncategorize_executor.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.test.ts,test,api,200,agent,agent.api.12,done,services/api/src/api/tests/agent/test_commit_engine_input.py; cases 5/5
 src/lib/pending-operations/__tests__/update-invoice-executor.test.ts,test,api,493,agent,agent.api.13,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_invoices.py; cases 13/13, consolidated on real rows"
@@ -10449,7 +10449,7 @@ src/lib/suggestion-log/receipts.ts,lib,api,726,agent,agent.api.26,todo,
 src/lib/suggestion-log/record.ts,lib,api,303,agent,agent.api.26,todo,
 src/lib/suggestions/__tests__/detectors.test.ts,test,api,190,agent,agent.api.27,todo,
 src/lib/suggestions/__tests__/grant-candidate.test.ts,test,api,272,agent,agent.api.26,todo,
-src/lib/suggestions/__tests__/list.test.ts,test,api,64,agent,agent.api.27,todo,
+src/lib/suggestions/__tests__/list.test.ts,test,api,64,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_open_suggestions.py; cases 3/3 on real rows
 src/lib/suggestions/__tests__/package-switch.test.ts,test,api,121,agent,agent.api.27,todo,
 src/lib/suggestions/__tests__/run-and-handler.test.ts,test,api,170,agent,agent.api.27,todo,
 src/lib/suggestions/__tests__/stage.test.ts,test,api,95,agent,agent.api.27,todo,
@@ -10460,7 +10460,7 @@ src/lib/suggestions/detectors/hide-unused.ts,lib,api,98,agent,agent.api.26,todo,
 src/lib/suggestions/detectors/index.ts,lib,api,22,agent,agent.api.27,todo,
 src/lib/suggestions/detectors/sales-channel-connected.ts,lib,api,50,agent,agent.api.27,todo,
 src/lib/suggestions/handler.ts,lib,api,78,agent,agent.api.27,todo,
-src/lib/suggestions/list.ts,lib,api,99,agent,agent.api.27,todo,
+src/lib/suggestions/list.ts,lib,api,99,agent,agent.api.27,done,"ported early by agent.api.13: services/api/src/api/agent/suggestions/list.py, exported by api.agent.service (the rows and their operations are one query)"
 src/lib/suggestions/package-proposals.ts,lib,api,68,agent,agent.api.27,todo,
 src/lib/suggestions/package-switch.ts,lib,api,170,agent,agent.api.27,todo,
 src/lib/suggestions/run.ts,lib,api,102,agent,agent.api.27,todo,
@@ -11074,14 +11074,14 @@ src/lib/webshop-orders/service.ts,lib,api,598,webshops,webshops.api.08,done,serv
 src/lib/webshop-orders/stores.ts,lib,api,60,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/stores.py
 src/lib/webshop-orders/types.ts,lib,api,87,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/types.py
 src/lib/webshop-orders/unattended-lines.ts,lib,api,198,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/unattended_lines.py
-src/lib/worklist/__tests__/aggregate.test.ts,test,api,373,agent,agent.api.13,todo,
-src/lib/worklist/__tests__/ai-task.test.ts,test,api,63,agent,agent.api.13,todo,
+src/lib/worklist/__tests__/aggregate.test.ts,test,api,373,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
+src/lib/worklist/__tests__/ai-task.test.ts,test,api,63,agent,agent.api.13,done,apps/web/src/lib/worklist/ai-task.test.ts; cases 8/8; listAiTasks also in services/api/src/api/tests/agent/test_worklist_aggregate.py
 src/lib/worklist/__tests__/attest-due.test.ts,test,api,95,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/attested-to-pay.test.ts,test,api,165,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/categories.test.ts,test,api,1502,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/count-failure-log.test.ts,test,api,105,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/documents-to-sign.test.ts,test,api,102,agent,agent.api.13,todo,
-src/lib/worklist/__tests__/inbox-companions.test.ts,test,api,24,agent,agent.api.27,todo,
+src/lib/worklist/__tests__/inbox-companions.test.ts,test,api,24,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
 src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,test,api,108,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/invoice-combinations.test.ts,test,api,199,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/missing-underlag.test.ts,test,api,90,agent,agent.api.13,todo,
@@ -11089,10 +11089,10 @@ src/lib/worklist/__tests__/payments-to-sign.test.ts,test,api,40,agent,agent.api.
 src/lib/worklist/__tests__/payments-verification-due.test.ts,test,api,163,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/resume.test.ts,test,api,283,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/supplier-payee-change.test.ts,test,api,91,agent,agent.api.13,todo,
-src/lib/worklist/aggregate.ts,lib,api,344,agent,agent.api.13,todo,
-src/lib/worklist/ai-task.ts,lib,api,104,agent,agent.api.13,todo,
+src/lib/worklist/aggregate.ts,lib,api,344,agent,agent.api.13,done,"services/api/src/api/agent/worklist/aggregate.py, exported by api.agent.hem_inputs (the counts are api.agent.worklist.categories, part 3 of agent.api.13)"
+src/lib/worklist/ai-task.ts,lib,api,104,agent,agent.api.13,done,"apps/web/src/lib/worklist/ai-task.ts (verbatim, ported ahead by reports.web.01); also api: services/api/src/api/agent/worklist/ai_task.py (AI_TASK_ORDER and listAiTasks, for pickFirstThing)"
 src/lib/worklist/categories.ts,lib,api,1959,agent,agent.api.13,todo,
-src/lib/worklist/inbox-companions.ts,lib,api,16,agent,agent.api.27,todo,
+src/lib/worklist/inbox-companions.ts,lib,api,16,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/agent/worklist/inbox_companions.py
 src/lib/worklist/index.ts,lib,api,3,agent,agent.api.13,todo,
 src/lib/worklist/missing-underlag.ts,lib,api,116,agent,agent.api.13,todo,
 src/lib/worklist/overdue-summary.ts,lib,api,60,agent,agent.api.27,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)

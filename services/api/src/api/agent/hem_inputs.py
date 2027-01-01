@@ -1,5 +1,5 @@
 """What Hem reads from the worklist, the notices and the open questions (agent.api.13/25). Stubs (PLAN 4.10) for
-workspace.web.01/02 (api.workspace.hem), all but the notices; the agent module replaces each with its port.
+workspace.web.01/02 (api.workspace.hem), all but the notices and the counts; the agent module replaces each with its port.
 
 Every read answers the shape of the TS as plain JSON values (keys as in the TS, a numeric as Decimal). The TS started
 them together and shared their promises; one session runs one statement at a time, so a caller passes the answers it
@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.notices.aggregate import get_company_notices as get_company_notices
+from api.agent.worklist.aggregate import get_worklist_counts as get_worklist_counts
 from api.common.port_stub import PortStub
 
 type Row = dict[str, Any]
@@ -22,31 +23,6 @@ _CATEGORIES = "src/lib/worklist/categories.ts"
 
 # src/lib/worklist/categories.ts SUGGESTED_MATCH_SCAN_CAP (value stub, RULINGS 1).
 SUGGESTED_MATCH_SCAN_CAP = 200
-
-
-async def get_worklist_counts(
-  session: AsyncSession,
-  company_id: UUID | str,
-  *,
-  user_id: UUID | None = None,
-  suggested_matches: Sequence[Row] | None = None,
-  expense_payouts_due: Sequence[Row] | None = None,
-  skattekonto_payment_due: Row | None = None,
-  missing_underlag: Row | None = None,
-  bank_switch_due: Sequence[Row] | None = None,
-  payments_verification_due: Row | None = None,
-  supplier_payee_changes_due: Sequence[Row] | None = None,
-  payments_failed_due: Sequence[Row] | None = None,
-  open_suggestions: Sequence[Row] | None = None,
-  documents_to_sign: Sequence[Row] | None = None,
-  attested_to_pay_due: Row | None = None,
-  payments_to_sign_due: Row | None = None,
-) -> Row:
-  """getWorklistCounts: WorklistCounts, the one source of the pending-work numbers. `user_id` counts the per-person rows
-  (documents_to_sign) for that person. The other keywords are the reads Hem
-  already made. A None is ambiguous for the four that may answer None: the port has to tell "not read" from "none due",
-  or read those again."""
-  raise PortStub("src/lib/worklist/aggregate.ts:getWorklistCounts")
 
 
 async def list_suggested_matches(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[Row]:
