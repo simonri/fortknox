@@ -3728,22 +3728,22 @@ src/lib/operations/__tests__/customer-loss-operation.test.ts,test,agent,4,70,tod
 src/lib/operations/__tests__/deadlines.test.ts,test,agent,18,282,todo,
 src/lib/operations/__tests__/exchange-rates.test.ts,test,agent,8,137,todo,
 src/lib/operations/__tests__/imports-bank-undo.test.ts,test,agent,6,113,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,agent,9,135,done,services/api/src/api/tests/operations/test_import_operations.py; cases 9/9
+src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,agent,9,135,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS and SESSION_ROUTE_PARITY assertions of the contract case are needs_stub: agent.api.13, agent.api.10)"
 src/lib/operations/__tests__/inbox-bank-match.test.ts,test,agent,16,212,todo,
 src/lib/operations/__tests__/inbox-book-direct-bank-link.test.ts,test,agent,4,167,todo,
 src/lib/operations/__tests__/inbox-book-direct-busy-retry.test.ts,test,agent,4,154,todo,
 src/lib/operations/__tests__/inbox-book-direct-gate.test.ts,test,agent,3,82,todo,
 src/lib/operations/__tests__/inbox-companion.test.ts,test,agent,26,343,todo,
-src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,documents,5,196,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03); services/api/src/api/tests/documents/test_inbox_convert.py; cases 5/5, needs_stub (see the files row); the EU cases wait for agent.api.20's inbox-convert at the pin"
-src/lib/operations/__tests__/inbox-convert-default-dimensions.test.ts,test,agent,2,51,todo,
-src/lib/operations/__tests__/inbox-convert-document-vat.test.ts,test,agent,5,116,todo,
-src/lib/operations/__tests__/inbox-convert-payee.test.ts,test,agent,4,95,todo,
-src/lib/operations/__tests__/inbox-convert-registers-again.test.ts,test,agent,6,196,todo,
-src/lib/operations/__tests__/inbox-convert-reverse-charge.test.ts,test,agent,9,182,todo,
-src/lib/operations/__tests__/inbox-convert-staged.test.ts,test,agent,16,189,todo,
-src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,test,agent,4,148,todo,
+src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,documents,5,196,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03); services/api/src/api/tests/documents/test_inbox_convert.py; cases 5/5, on the conversion at the pin since agent.api.08"
+src/lib/operations/__tests__/inbox-convert-default-dimensions.test.ts,test,agent,2,51,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 2/2
+src/lib/operations/__tests__/inbox-convert-document-vat.test.ts,test,agent,5,116,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 5/5
+src/lib/operations/__tests__/inbox-convert-payee.test.ts,test,agent,4,95,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 4/4
+src/lib/operations/__tests__/inbox-convert-registers-again.test.ts,test,agent,6,196,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 6/6 (the reversed kreditfaktura and the invoice that still stands in tests/documents/test_pg_credited_underlag_registers_again.py)
+src/lib/operations/__tests__/inbox-convert-reverse-charge.test.ts,test,agent,9,182,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 9/9
+src/lib/operations/__tests__/inbox-convert-staged.test.ts,test,agent,16,189,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 16/16
+src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,test,agent,4,148,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 4/4
 src/lib/operations/__tests__/inbox-items-delete-title.test.ts,test,agent,3,40,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
-src/lib/operations/__tests__/inbox-pair-guard.test.ts,test,agent,7,104,todo,
+src/lib/operations/__tests__/inbox-pair-guard.test.ts,test,agent,7,104,done,ported early by agent.api.08: services/api/src/api/tests/agent/test_inbox_pair_guard.py; cases 7/7
 src/lib/operations/__tests__/inbox-pairings.test.ts,test,agent,5,102,todo,
 src/lib/operations/__tests__/inbox-purchase-category.test.ts,test,agent,8,71,todo,
 src/lib/operations/__tests__/inbox-restore.test.ts,test,agent,22,494,todo,

@@ -8831,22 +8831,22 @@ src/lib/operations/__tests__/customer-loss-operation.test.ts,test,api,70,agent,a
 src/lib/operations/__tests__/deadlines.test.ts,test,api,282,agent,agent.api.19,todo,
 src/lib/operations/__tests__/exchange-rates.test.ts,test,api,137,agent,agent.api.20,todo,
 src/lib/operations/__tests__/imports-bank-undo.test.ts,test,api,113,agent,agent.api.08,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,api,135,agent,agent.api.08,done,services/api/src/api/tests/operations/test_import_operations.py; cases 9/9
+src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,api,135,agent,agent.api.08,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS and SESSION_ROUTE_PARITY assertions of the contract case are needs_stub: agent.api.13, agent.api.10)"
 src/lib/operations/__tests__/inbox-bank-match.test.ts,test,api,212,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-book-direct-bank-link.test.ts,test,api,167,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-book-direct-busy-retry.test.ts,test,api,154,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-book-direct-gate.test.ts,test,api,82,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-companion.test.ts,test,api,343,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,api,196,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03); renamed upstream from src/lib/documents/__tests__/; services/api/src/api/tests/documents/test_inbox_convert.py; cases 5/5, needs_stub (vat default_vat_rate_for_treatment); the two EU cases (#73) also need src/lib/operations/inbox-convert.ts at the pin (agent.api.20: supplierInvoiceBooksOnRegistration, pair guard)"
-src/lib/operations/__tests__/inbox-convert-default-dimensions.test.ts,test,api,51,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-document-vat.test.ts,test,api,116,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-payee.test.ts,test,api,95,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-registers-again.test.ts,test,api,196,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-reverse-charge.test.ts,test,api,182,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-staged.test.ts,test,api,189,agent,agent.api.20,todo,
-src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,test,api,148,agent,agent.api.20,todo,
+src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,api,196,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03); renamed upstream from src/lib/documents/__tests__/; services/api/src/api/tests/documents/test_inbox_convert.py; cases 5/5, on the conversion at the pin since agent.api.08"
+src/lib/operations/__tests__/inbox-convert-default-dimensions.test.ts,test,api,51,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 2/2
+src/lib/operations/__tests__/inbox-convert-document-vat.test.ts,test,api,116,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 5/5
+src/lib/operations/__tests__/inbox-convert-payee.test.ts,test,api,95,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 4/4
+src/lib/operations/__tests__/inbox-convert-registers-again.test.ts,test,api,196,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 6/6 (the reversed kreditfaktura and the invoice that still stands in tests/documents/test_pg_credited_underlag_registers_again.py)
+src/lib/operations/__tests__/inbox-convert-reverse-charge.test.ts,test,api,182,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 9/9
+src/lib/operations/__tests__/inbox-convert-staged.test.ts,test,api,189,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 16/16
+src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,test,api,148,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 4/4
 src/lib/operations/__tests__/inbox-items-delete-title.test.ts,test,api,40,agent,agent.api.08,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
-src/lib/operations/__tests__/inbox-pair-guard.test.ts,test,api,104,agent,agent.api.20,todo,
+src/lib/operations/__tests__/inbox-pair-guard.test.ts,test,api,104,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/tests/agent/test_inbox_pair_guard.py; cases 7/7
 src/lib/operations/__tests__/inbox-pairings.test.ts,test,api,102,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-purchase-category.test.ts,test,api,71,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-restore.test.ts,test,api,494,agent,agent.api.20,todo,
@@ -8923,10 +8923,10 @@ src/lib/operations/imports.ts,lib,api,374,agent,agent.api.08,done,services/api/s
 src/lib/operations/inbox-bank-match.ts,lib,api,191,agent,agent.api.20,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (all four rules bound with peppol_reader; wrapped by agent/service.py; its test file stays agent.api.20)
 src/lib/operations/inbox-book-direct.ts,lib,api,484,agent,agent.api.20,todo,
 src/lib/operations/inbox-companion.ts,lib,api,246,agent,agent.api.20,todo,
-src/lib/operations/inbox-convert.ts,lib,api,928,agent,agent.api.20,todo,
-src/lib/operations/inbox-items.ts,lib,api,667,agent,agent.api.08,done,services/api/src/api/operations/inbox_items.py; tests tests/operations/test_inbox_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py; its convert runs api.documents.inbox_convert until agent.api.20 ports inbox-convert.ts
+src/lib/operations/inbox-convert.ts,lib,api,928,agent,agent.api.20,done,ported early by agent.api.08: services/api/src/api/operations/inbox_convert.py; the priced-item arithmetic in tests/parity/documents (priced_invoice); mcp and commitPendingOperation call staged_conversion when they land
+src/lib/operations/inbox-items.ts,lib,api,667,agent,agent.api.08,done,services/api/src/api/operations/inbox_items.py; tests tests/operations/test_inbox_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py; its convert runs api.operations.inbox_convert
 src/lib/operations/inbox-matches.ts,lib,api,116,agent,agent.api.08,done,services/api/src/api/operations/inbox_matches.py; tests tests/operations/test_inbox_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py
-src/lib/operations/inbox-pair-guard.ts,lib,api,129,agent,agent.api.20,todo,
+src/lib/operations/inbox-pair-guard.ts,lib,api,129,agent,agent.api.20,done,"ported early by agent.api.08: services/api/src/api/agent/inbox_pair_guard.py, reached through api.agent.service.refuse_when_pair_booked"
 src/lib/operations/inbox-pairings.ts,lib,api,146,agent,agent.api.20,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_pairings.py (its test file stays agent.api.20)
 src/lib/operations/inbox-purchase-category.ts,lib,api,138,agent,agent.api.20,todo,
 src/lib/operations/inbox-register-and-settle.ts,lib,api,198,agent,agent.api.20,todo,
@@ -12891,7 +12891,7 @@ src/lib/connect/hosted/ledger.ts,lib,api,203,mcp,mcp.api.05,dropped,deleted upst
 src/lib/connect/hosted/upstream-budget.ts,lib,api,70,mcp,mcp.api.05,dropped,deleted upstream at f55bc8614
 src/lib/connect/hosted/with-connector-auth.ts,lib,api,140,mcp,mcp.api.06,dropped,deleted upstream at f55bc8614
 src/lib/core/bookkeeping/kontantmetod-cutoff-suspension.ts,lib,api,41,bookkeeping,bookkeeping.api.10,dropped,"deleted upstream with the per-invoice carry; nothing left to port. The Fortknox switch in services/api/src/api/bookkeeping/kontantmetod_cutoff.py stays until bookkeeping.delta.28 removes its last reader (year_end_service.py), so the aggregate writer is not offered before bookkeeping.delta.27 replaces it; enforced by the strict behind_pin test_kontantmetod_cutoff.py::test_the_interim_suspension_is_gone; bookkeeping.delta.26"
-src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,done,"deleted upstream, successor src/lib/operations/inbox-convert.ts is agent.api.20 (agent): services/api/src/api/documents/inbox_convert.py (ported early by documents.api.01) kept at b0b481b9d because documents and supplier_invoices still import it; agent.api.20 re-homes it (DECISIONS, FOLLOWUPS documents.delta.02)"
+src/lib/documents/inbox-convert.ts,lib,api,492,documents,documents.api.02,done,deleted upstream; its port is deleted too: the successor src/lib/operations/inbox-convert.ts is services/api/src/api/operations/inbox_convert.py (agent.api.08)
 src/lib/extensions/__tests__/validation.test.ts,test,api,177,integrations_core,integrations_core.api.01,dropped,delta b0b481b9d..f55bc8614: deleted upstream with validation.ts (no successor): services/api/src/api/tests/integrations_core/test_validation.py removed; the V8 date-parser cases move to test_js_date.py (js_date stays for api.invoices)
 src/lib/extensions/validation.ts,lib,api,62,integrations_core,integrations_core.api.01,dropped,"delta b0b481b9d..f55bc8614: deleted upstream (no successor, no caller left): services/api/src/api/integrations/validation.py removed; js_parse_float re-homed to api.common.js_number for its four importers, js_end_of_local_day_ms removed with its only caller"
 src/lib/hooks/use-fetch.ts,lib,web,113,web_shell,web_shell.web.03,dropped,"deleted upstream at f55bc8614 (its one caller, useAgiSubmission, moved to SWR); apps/web/src/lib/hooks/use-fetch.ts removed by web_shell.delta.03 with its hooks-web03 cases, no port branch imports it"
