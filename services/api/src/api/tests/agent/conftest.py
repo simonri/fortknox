@@ -1,25 +1,30 @@
 """Shared fixtures for the agent tests: the `client` fixture's user in a company of their own."""
 
-import json
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
 from types import FunctionType
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 import pytest
 import pytest_asyncio
+from api.agent.pending.commit import dispatch
 from api.ai.config import get_ai_status
 from api.common.route_context import request_user
 from api.models.user import User
 from api.onboarding import service as onboarding
-from api.reconciliation import db
+from api.tests.agent.commit_world import CommitWorld
+from api.tests.agent.rows import insert_row, pending_operation, scalars
 from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_user, set_active_company
+from api.tests.invoicing.conftest import install
+from api.tests.invoicing.owner_fakes import is_sandbox_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed, guard_sandbox
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+__all__ = ["insert_row", "pending_operation", "scalars"]
 
 
 @pytest_asyncio.fixture
@@ -65,46 +70,10 @@ async def colleague(session: AsyncSession, tenant: Seeded) -> UUID:
   return user_id
 
 
-async def insert_row(session: AsyncSession, table: str, **values: Any) -> str:
-  """One row; a dict, or a list of them, is stored as jsonb. Returns its id."""
-  values.setdefault("id", uuid4())
-  jsonb = {k for k, v in values.items() if isinstance(v, dict) or (isinstance(v, list) and v and isinstance(v[0], dict))}
-  slots = ", ".join(f"CAST(:{k} AS jsonb)" if k in jsonb else f":{k}" for k in values)
-  row = await db.one(
-    session, f"INSERT INTO {table} ({', '.join(values)}) VALUES ({slots}) RETURNING id", {k: json.dumps(v) if k in jsonb else v for k, v in values.items()}
-  )
-  assert row is not None
-  return row["id"]
-
-
 async def conversation(session: AsyncSession, tenant: Seeded, **values: Any) -> str:
   return await insert_row(
     session, "agent_conversations", **{"company_id": tenant.company_id, "user_id": tenant.user_id, "intent_id": "general.help", "title": "T", **values}
   )
-
-
-async def pending_operation(session: AsyncSession, tenant: Seeded, conversation_id: str | None, **values: Any) -> str:
-  metadata = {"agent_metadata": {"conversation_id": conversation_id}} if conversation_id else {}
-  return await insert_row(
-    session,
-    "pending_operations",
-    **{
-      "company_id": tenant.company_id,
-      "user_id": tenant.user_id,
-      "operation_type": "categorize_transaction",
-      "title": "Kategorisera: Exempel AB",
-      "risk_level": "low",
-      "params": {},
-      "preview_data": {},
-      "actor_type": "agent_chat",
-      **metadata,
-      **values,
-    },
-  )
-
-
-async def scalars(session: AsyncSession, sql: str, **params: Any) -> list[Any]:
-  return list((await session.execute(text(sql), params)).scalars())
 
 
 @dataclass
@@ -133,3 +102,13 @@ class Calls:
 def ai_status() -> Callable[..., Callable[[], Any]]:
   """get_ai_status answering with the given fields."""
   return lambda **values: lambda: replace(get_ai_status(), **values)
+
+
+@pytest_asyncio.fixture
+async def world(session: AsyncSession, tenant: Seeded, user: User, monkeypatch: pytest.MonkeyPatch) -> CommitWorld:
+  """The tenant's company with its settings, for approvals that run their executor."""
+  install(monkeypatch)
+  fake_if_stubbed(monkeypatch, dispatch, "is_sandbox_company", is_sandbox_company)
+  world = CommitWorld(session, tenant, user)
+  await world.settings(accounting_method="accrual", vat_registered=True)
+  return world
