@@ -8867,7 +8867,7 @@ src/lib/operations/__tests__/payment-orders.test.ts,test,api,581,agent,agent.api
 src/lib/operations/__tests__/preview-token.test.ts,test,api,151,agent,agent.api.22,todo,
 src/lib/operations/__tests__/salary-employee-setup.test.ts,test,api,982,agent,agent.api.09,done,services/api/src/api/tests/operations/test_salary_employee_setup.py; cases 54/54 (on real rows)
 src/lib/operations/__tests__/salary-fora-report.test.ts,test,api,110,agent,agent.api.22,todo,
-src/lib/operations/__tests__/salary-payment-files.test.ts,test,api,118,agent,agent.api.09,todo,
+src/lib/operations/__tests__/salary-payment-files.test.ts,test,api,118,agent,agent.api.09,done,services/api/src/api/tests/operations/test_salary_payment_files.py; cases 5/5 (on real archive rows)
 src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,api,138,agent,agent.api.10,todo,
 src/lib/operations/__tests__/salary-run-structure.test.ts,test,api,818,agent,agent.api.10,todo,
 src/lib/operations/__tests__/session-failure-response.test.ts,test,api,315,agent,agent.api.10,todo,
@@ -8953,8 +8953,8 @@ src/lib/operations/preview-token.ts,lib,api,158,agent,agent.api.22,todo,
 src/lib/operations/registry.ts,lib,api,652,agent,agent.api.09,done,services/api/src/api/operations/registry.py: every operation ported so far; agent.api.09 to .23 each add theirs (tests/parity/agent/test_parity_agent_api09_part2.py fails for one that is defined and not listed)
 src/lib/operations/salary-employee-setup.ts,lib,api,1114,agent,agent.api.09,done,services/api/src/api/operations/salary_employee_setup.py; tests tests/operations/test_salary_employee_setup.py and parity tests/parity/agent/test_parity_agent_api09_part2.py
 src/lib/operations/salary-fora-report.ts,lib,api,129,agent,agent.api.22,todo,
-src/lib/operations/salary-payment-files.ts,lib,api,134,agent,agent.api.09,todo,
-src/lib/operations/salary-run-lifecycle.ts,lib,api,378,agent,agent.api.09,todo,
+src/lib/operations/salary-payment-files.ts,lib,api,134,agent,agent.api.09,done,services/api/src/api/operations/salary_payment_files.py; tests tests/operations/test_salary_payment_files.py and parity tests/parity/agent/test_parity_agent_api09_part3.py
+src/lib/operations/salary-run-lifecycle.ts,lib,api,378,agent,agent.api.09,done,services/api/src/api/operations/salary_run_lifecycle.py; tests tests/operations/test_salary_run_lifecycle_operations.py and parity tests/parity/agent/test_parity_agent_api09_part3.py; the price of a Kivra payslip is left out of the prose (RULINGS 17)
 src/lib/operations/salary-run-structure.ts,lib,api,947,agent,agent.api.10,todo,
 src/lib/operations/salary-vacation-liability.ts,lib,api,79,agent,agent.api.22,todo,
 src/lib/operations/session-route-parity.ts,lib,api,1214,agent,agent.api.10,todo,

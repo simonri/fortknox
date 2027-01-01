@@ -3764,7 +3764,7 @@ src/lib/operations/__tests__/payment-orders.test.ts,test,agent,29,581,todo,
 src/lib/operations/__tests__/preview-token.test.ts,test,agent,15,151,todo,
 src/lib/operations/__tests__/salary-employee-setup.test.ts,test,agent,54,982,done,services/api/src/api/tests/operations/test_salary_employee_setup.py; cases 54/54 (on real rows)
 src/lib/operations/__tests__/salary-fora-report.test.ts,test,agent,4,110,todo,
-src/lib/operations/__tests__/salary-payment-files.test.ts,test,agent,5,118,todo,
+src/lib/operations/__tests__/salary-payment-files.test.ts,test,agent,5,118,done,services/api/src/api/tests/operations/test_salary_payment_files.py; cases 5/5 (on real archive rows)
 src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,agent,1,138,todo,
 src/lib/operations/__tests__/salary-run-structure.test.ts,test,agent,39,818,todo,
 src/lib/operations/__tests__/session-failure-response.test.ts,test,agent,12,315,todo,

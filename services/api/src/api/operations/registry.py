@@ -37,6 +37,8 @@ from api.operations.journal_entries import JOURNAL_ENTRY_OPERATIONS
 from api.operations.opening_balances import OPENING_BALANCE_OPERATIONS
 from api.operations.peppol import PEPPOL_OPERATIONS
 from api.operations.salary_employee_setup import EMPLOYEE_SETUP_OPERATIONS
+from api.operations.salary_payment_files import SALARY_PAYMENT_FILE_OPERATIONS
+from api.operations.salary_run_lifecycle import SALARY_RUN_LIFECYCLE_OPERATIONS
 from api.operations.types import Operation
 
 CORE_OPERATIONS: tuple[Operation, ...] = (
@@ -49,6 +51,9 @@ CORE_OPERATIONS: tuple[Operation, ...] = (
   *CASH_ACCOUNT_OPERATIONS,
   *FISCAL_PERIOD_OPERATIONS,
   *OPENING_BALANCE_OPERATIONS,
+  *SALARY_RUN_LIFECYCLE_OPERATIONS,
+  # MCP only, metadata only: no door builds or hands over a file.
+  *SALARY_PAYMENT_FILE_OPERATIONS,
   # MCP only: the v1 doors are the hand-written employee routes.
   *EMPLOYEE_SETUP_OPERATIONS,
   *INVOICE_BOOKING_OPERATIONS,
