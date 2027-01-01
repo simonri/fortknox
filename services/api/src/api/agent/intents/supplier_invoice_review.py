@@ -5,7 +5,9 @@ from the supplier's earlier invoices.
 An amount is never printed without its currency, and one whose currency is unknown, or other than the invoice's, never stands
 among the facts the agent is told not to ask about: that is how 1 200 EUR gets attested as 1 200 SEK."""
 
+import math
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any, Final
 
 from api.agent.composer.client import EFFORT_DEEP, OPUS_MODEL
@@ -13,6 +15,7 @@ from api.agent.intents.prompt_parts import known, opening, section, sv
 from api.agent.intents.shared_rules import AGENT_GROUND_RULES
 from api.agent.intents.types import AgentIntent, CaptureContext, PromptTemplateInput, declarative
 from api.common.js_error import UNDEFINED, js_str
+from api.common.js_json import js_to_number
 from api.common.zod import js_trim
 from api.currency.currency_utils import sek_of_foreign
 from api.money import Number
@@ -43,7 +46,10 @@ def _currency(value: Any) -> str | None:
 
 
 def _money(amount: Any, currency: Any) -> str:
-  if amount is None:
+  """An extraction can hold an amount as text: what JavaScript reads as no number is unknown, never printed as an amount."""
+  if isinstance(amount, str):
+    amount = js_to_number(amount)
+  if not isinstance(amount, int | float | Decimal) or not math.isfinite(amount):
     return "?"
   return f"{sv(amount)} {_currency(currency) or '(valuta okänd)'}"
 

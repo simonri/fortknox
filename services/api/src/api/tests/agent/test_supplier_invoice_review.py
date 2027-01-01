@@ -123,6 +123,15 @@ class TestCurrency:
     for words in ("EJ BEKRÄFTADE BELOPP", "VALUTAKONFLIKT", "registrerad i EUR men underlaget anger USD", f"- Total (PDF): {sv(1200)} USD"):
       assert words in out
 
+  def test_an_extracted_amount_that_is_no_number_is_unknown(self) -> None:
+    given = captured(**EUR)
+    given["inbox_extraction"]["totals"] = {"total": "12,50", "vatAmount": "1250.5"}
+    given["inbox_extraction"]["vatBreakdown"] = [{"rate": 25, "amount": {}}]
+    facts = known_facts(prompt(supplier_invoice_review, given))
+    assert "- Total (PDF): ?\n" in facts
+    assert f"- Moms (PDF): {sv(1250.5)} EUR" in facts
+    assert "- Momsuppdelning: 25%: ?" in facts
+
   def test_renders_a_sek_invoice_plain(self) -> None:
     out = render(currency="SEK", with_rows=True)
     assert amount_line(out) == f"- Belopp: {sv(1200)} SEK (moms {sv(240)} SEK)"
