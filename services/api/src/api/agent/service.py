@@ -17,6 +17,7 @@ from api.agent.categorize.read import assistant_suggestion_from_read as assistan
 from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
 from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
+from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
 from api.common.dates import today_iso_stockholm
@@ -259,12 +260,6 @@ async def require_company_admin(session: AsyncSession, user_id: UUID, company_id
   if result.ok and result.role in COMPANY_ADMIN_ROLES:
     return None
   return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=message_sv, details={"required_roles": list(COMPANY_ADMIN_ROLES)})
-
-
-def is_agents_page_enabled(company_id: str | None) -> bool:
-  """src/lib/agent-skills/flag.ts isAgentsPageEnabled: the /agents page rollout. AGENTS_PAGE_COMPANY_IDS unset is on
-  everywhere but production, '*' is on for every company, else a comma-separated allowlist (no company: off)."""
-  raise PortStub("src/lib/agent-skills/flag.ts:isAgentsPageEnabled")
 
 
 def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:

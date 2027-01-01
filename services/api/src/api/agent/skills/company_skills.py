@@ -179,6 +179,14 @@ def creator_json(row: CompanySkillRow, creators: Mapping[str, Creator] | None) -
   return {"createdBy": {"name": creator.name, "deleted": creator.deleted} if creator else None}
 
 
+async def resolve_own_skill(session: AsyncSession, company_id: UUID | str, slug: str) -> Skill | None:
+  """An own item of the company or its firm by its slug (`own/<id>`); None for any other slug."""
+  if not slug.startswith("own/"):
+    return None
+  row = next((row for row in await load_company_skill_rows(session, company_id) if f"own/{row['id']}" == slug), None)
+  return own_skill(row) if row else None
+
+
 def own_skill(row: CompanySkillRow, creators: Mapping[str, Creator] | None = None) -> Skill | None:
   """The row as a skill an AI may load; None for an installed pack and for a draft no person has added."""
   if row["atom_id"] or row["draft"] or not row["name"] or not row["body"]:

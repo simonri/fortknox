@@ -13,7 +13,7 @@ from api.agent.context.remembered_facts import RememberedFact, load_remembered_f
 from api.agent.skills.agents import AGENTS, CONNECTION_SETTINGS, OWN_AGENT_KNOWLEDGE, AgentConnection, CheckableConnection, is_agent_id, is_checkable
 from api.agent.skills.areas import AREAS, Area, areas_of
 from api.agent.skills.atoms import to_summary
-from api.agent.skills.company_skills import load_company_skill_rows, own_skill
+from api.agent.skills.company_skills import load_company_skill_rows, own_skill, resolve_own_skill
 from api.agent.skills.registry import REGISTRY_SKILLS, RegistrySkillId, registry_skill_slug
 from api.agent.skills.types import Skill
 from api.agent.skills.workflows import AiClient, kvittojakten_skills, workflow_skills
@@ -490,10 +490,7 @@ def _inlined_sections(rows: Iterable[dict[str, Any]], budget: _Budget) -> tuple[
 async def _agent_workflow(session: AsyncSession, company_id: UUID, id_: str, client: AiClient) -> Skill | None:
   if is_agent_id(id_):
     return _workflow_for(id_, client)
-  if not id_.startswith("own/"):
-    return None
-  row = next((row for row in await load_company_skill_rows(session, company_id) if f"own/{row['id']}" == id_), None)
-  return own_skill(row) if row else None
+  return await resolve_own_skill(session, company_id, id_)
 
 
 async def load_agent_bundle(session: AsyncSession, company_id: UUID, id_: str, client: AiClient = "claude") -> AgentBundle | None:

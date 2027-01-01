@@ -274,7 +274,8 @@ class TestDashboardContext:
     assert {k: v for k, v in gate.items() if k.endswith("Enabled") and k not in ("dimensionsEnabled", "salesOrdersEnabled", "quotesEnabled")} == {
       "arkivEnabled": False,
       "arkivBrainEnabled": False,
-      "agentsEnabled": False,
+      # The Agenter page is on outside hosted production.
+      "agentsEnabled": True,
       "inkorgV2Enabled": False,
       "bookingScreenEnabled": False,
       "autogiroEnabled": False,

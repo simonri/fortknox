@@ -412,3 +412,14 @@ stubs,api.agent.skills.community_review.approve_pending_item,done,services/api/s
 stubs,api.agent.skills.community_sync.sync_community_from_repo,done,services/api/src/api/agent/skills/community_sync.py
 stubs,api.agent.skills.community_notify.notify_published_authors,done,services/api/src/api/agent/skills/community_notify.py
 stubs,api.agent.skills.community_notify.notify_reviewers_of_submission,done,services/api/src/api/agent/skills/community_notify.py
+files,src/lib/agent-skills/company-skills.ts,done,services/api/src/api/agent/skills/company_skills.py
+files,src/lib/agent-skills/creator-chat.ts,done,services/api/src/api/agent/skills/creator_chat.py
+files,src/lib/agent-skills/flag.ts,done,"services/api/src/api/agent/skills/flag.py (isAgentsPageEnabled); also web: apps/web/src/lib/agent-skills/flag.ts (isOwnItemSegment, isAgentItemPageEnabled: only the pages at /skills/[id] read them)"
+files,src/lib/agent-skills/__tests__/company-skills.test.ts,done,services/api/src/api/tests/agent/test_company_skills.py; cases 5/5
+tests,src/lib/agent-skills/__tests__/company-skills.test.ts,done,services/api/src/api/tests/agent/test_company_skills.py; cases 5/5
+files,src/lib/agent-skills/__tests__/flag.test.ts,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
+tests,src/lib/agent-skills/__tests__/flag.test.ts,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
+files,src/lib/agent-skills/__tests__/instruction-labels.test.ts,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
+tests,src/lib/agent-skills/__tests__/instruction-labels.test.ts,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
+stubs,api.agent.service.is_agents_page_enabled,done,services/api/src/api/agent/skills/flag.py
+chunks,agent.api.02,done,

@@ -2005,10 +2005,10 @@ src/lib/agent-skills/__tests__/community-repo.test.ts,test,agent,9,70,done,servi
 src/lib/agent-skills/__tests__/community-review.test.ts,test,agent,6,83,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
 src/lib/agent-skills/__tests__/community-sync.test.ts,test,agent,10,151,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
 src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,agent,1,17,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
-src/lib/agent-skills/__tests__/company-skills.test.ts,test,agent,5,48,todo,
-src/lib/agent-skills/__tests__/flag.test.ts,test,agent,10,99,todo,
+src/lib/agent-skills/__tests__/company-skills.test.ts,test,agent,5,48,done,services/api/src/api/tests/agent/test_company_skills.py; cases 5/5
+src/lib/agent-skills/__tests__/flag.test.ts,test,agent,10,99,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
 src/lib/agent-skills/__tests__/front-matter.test.ts,test,agent,12,99,todo,
-src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,agent,4,52,todo,
+src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,agent,4,52,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
 src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,agent,22,270,todo,
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,agent,16,137,todo,
 src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,agent,15,129,todo,

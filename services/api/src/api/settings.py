@@ -572,6 +572,7 @@ class Settings(BaseSettings):
 
   # Rollout switches (api.common.switches), read at call time as Accounted read process.env (same names, FORTKNOX_
   # prefix). Per-company lists: unset or empty is nobody, `*` every company, else comma-separated company ids:
+  #   AGENTS_PAGE_COMPANY_IDS (the Agenter page; unset is everyone outside hosted production, api.agent.skills.flag)
   #   AGENT_PICTURE_COMPANY_IDS, BOOKING_PRECEDENT_COMPANY_IDS, BOOKING_SCREEN_COMPANY_IDS, COMPANY_QUESTIONS_COMPANY_IDS
   #   BOLAGET_COMPANY_IDS (also opens commitments, the stock count and the loss carryforward; there `1`/`true` mean all)
   #   BOLAGET_REGISTERS_COMPANY_IDS (the Bolaget registers alone)
@@ -592,6 +593,7 @@ class Settings(BaseSettings):
   # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
   # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
   # SIGNING_SEAL_TSA_URLS (comma-separated http(s) timestamp authorities); all three or none.
+  AGENTS_PAGE_COMPANY_IDS: str = ""
   AGENT_PICTURE_COMPANY_IDS: str = ""
   BOOKING_PRECEDENT_COMPANY_IDS: str = ""
   COMPANY_QUESTIONS_COMPANY_IDS: str = ""

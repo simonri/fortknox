@@ -5194,10 +5194,10 @@ src/lib/agent-skills/__tests__/community-repo.test.ts,test,api,70,agent,agent.ap
 src/lib/agent-skills/__tests__/community-review.test.ts,test,api,83,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
 src/lib/agent-skills/__tests__/community-sync.test.ts,test,api,151,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
 src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,api,17,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
-src/lib/agent-skills/__tests__/company-skills.test.ts,test,api,48,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/flag.test.ts,test,api,99,agent,agent.api.02,todo,
+src/lib/agent-skills/__tests__/company-skills.test.ts,test,api,48,agent,agent.api.02,done,services/api/src/api/tests/agent/test_company_skills.py; cases 5/5
+src/lib/agent-skills/__tests__/flag.test.ts,test,api,99,agent,agent.api.02,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
 src/lib/agent-skills/__tests__/front-matter.test.ts,test,api,99,agent,agent.api.16,todo,
-src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,api,52,agent,agent.api.02,todo,
+src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,api,52,agent,agent.api.02,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
 src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,api,270,agent,agent.api.03,todo,
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,api,137,agent,agent.api.16,todo,
 src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,api,129,agent,agent.api.03,todo,
@@ -5225,9 +5225,9 @@ src/lib/agent-skills/community-repo.ts,lib,api,196,agent,agent.api.02,done,servi
 src/lib/agent-skills/community-review.ts,lib,api,190,agent,agent.api.02,done,services/api/src/api/agent/skills/community_review.py
 src/lib/agent-skills/community-sync.ts,lib,api,155,agent,agent.api.02,done,services/api/src/api/agent/skills/community_sync.py
 src/lib/agent-skills/community.ts,lib,api,112,agent,agent.api.02,done,ported early by agent.api.01: services/api/src/api/agent/skills/community.py
-src/lib/agent-skills/company-skills.ts,lib,api,61,agent,agent.api.02,todo,
-src/lib/agent-skills/creator-chat.ts,lib,api,27,agent,agent.api.02,todo,
-src/lib/agent-skills/flag.ts,lib,api,47,agent,agent.api.02,todo,
+src/lib/agent-skills/company-skills.ts,lib,api,61,agent,agent.api.02,done,services/api/src/api/agent/skills/company_skills.py
+src/lib/agent-skills/creator-chat.ts,lib,api,27,agent,agent.api.02,done,services/api/src/api/agent/skills/creator_chat.py
+src/lib/agent-skills/flag.ts,lib,api,47,agent,agent.api.02,done,"services/api/src/api/agent/skills/flag.py (isAgentsPageEnabled); also web: apps/web/src/lib/agent-skills/flag.ts (isOwnItemSegment, isAgentItemPageEnabled: only the pages at /skills/[id] read them)"
 src/lib/agent-skills/front-matter.ts,lib,api,38,agent,agent.api.16,todo,
 src/lib/agent-skills/knowledge-choices.ts,lib,api,152,agent,agent.api.03,todo,
 src/lib/agent-skills/knowledge-list.ts,lib,api,93,agent,agent.api.16,todo,chosenKnowledge and isActiveKnowledge ported early by agent.api.02: services/api/src/api/agent/skills/knowledge_list.py
