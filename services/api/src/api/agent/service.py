@@ -13,8 +13,12 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
+from api.agent.categorize.read import assistant_suggestion_from_read as assistant_suggestion_from_read
+from api.agent.categorize.read import load_reads as load_reads
+from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
+from api.common.dates import today_iso_stockholm
 from api.common.invariants.zod import AccountNumberSchema as AccountNumber
 from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
@@ -85,17 +89,108 @@ async def recover_stuck_committing_operations(
   raise PortStub("src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations")
 
 
+async def _count_request(session: AsyncSession, user_id: UUID | str, kind: str, key: str) -> int:
+  counted = await session.execute(
+    text("""
+      INSERT INTO agent_rate_counters (user_id, window_kind, window_key, count) VALUES (CAST(:user_id AS uuid), :kind, :key, 1)
+      ON CONFLICT (user_id, window_kind, window_key) DO UPDATE SET count = agent_rate_counters.count + 1, updated_at = now()
+      RETURNING count
+    """),
+    {"user_id": str(user_id), "kind": kind, "key": key},
+  )
+  return int(counted.scalar_one())
+
+
+async def _uncount_request(session: AsyncSession, user_id: UUID | str, kind: str, key: str) -> None:
+  await session.execute(
+    text("UPDATE agent_rate_counters SET count = count - 1 WHERE user_id = CAST(:user_id AS uuid) AND window_kind = :kind AND window_key = :key"),
+    {"user_id": str(user_id), "kind": kind, "key": key},
+  )
+
+
 async def check_and_increment_agent_quota(session: AsyncSession, user_id: UUID | str, minute_max: int, day_max: int) -> dict[str, Any]:
   """The `check_and_increment_agent_quota` RPC (db_objects: agent, python_service): atomic per-user minute and day
-  quota in agent_rate_counters, answering `{ok}` or `{ok: false, scope, retry_after_sec}`."""
-  raise PortStub("function:check_and_increment_agent_quota")
+  quota in agent_rate_counters, answering `{ok}` or `{ok: false, scope, retry_after_sec}`.
+
+  It commits on its own, as the RPC did: the count stands when the request fails, and no counter row stays locked through
+  the model call that follows. Its caller guard (a signed-in caller spends only their own quota) has no counterpart: every
+  route passes its own signed-in user."""
+  from api.supplier_invoices.inbox_common import own_sessions
+
+  now = datetime.now(UTC)
+  minute, day = now.strftime("%Y-%m-%dT%H:%M"), today_iso_stockholm(now)
+  async with own_sessions(session)() as own, own.begin():
+    # 1) Minute window: burst guard.
+    if await _count_request(own, user_id, "minute", minute) > minute_max:
+      await _uncount_request(own, user_id, "minute", minute)
+      return {"ok": False, "scope": "minute", "retry_after_sec": 60}
+    # 2) Day window: slow-drip backstop, only checked once minute passes.
+    if await _count_request(own, user_id, "day", day) > day_max:
+      # Both counters are rolled back: the request did not go through.
+      await _uncount_request(own, user_id, "day", day)
+      await _uncount_request(own, user_id, "minute", minute)
+      return {"ok": False, "scope": "day", "retry_after_sec": 3600}
+  return {"ok": True}
+
+
+_COMMUNITY_ITEM_STATS = text("""
+    WITH items AS (
+      SELECT a.id, a.trigger_signals FROM agent_atom_registry a
+      WHERE a.tier = 'community' AND a.is_active AND a.mcp_exposed AND a.parent_atom_id IS NULL
+    ),
+    listing AS (
+      SELECT DISTINCT ON (cs.published_atom_id)
+        cs.published_atom_id AS atom_id, cs.kind, cs.author_handle,
+        EXISTS (
+          SELECT 1 FROM teams t
+          WHERE t.kind = 'byra' AND t.id = COALESCE(cs.team_id, (SELECT c.team_id FROM companies c WHERE c.id = cs.company_id))
+        ) AS verified
+      FROM company_skills cs JOIN items i ON i.id = cs.published_atom_id
+      WHERE cs.share_status = 'published'
+      ORDER BY cs.published_atom_id, cs.reviewed_at DESC NULLS LAST, cs.id
+    ),
+    effective AS (
+      SELECT i.id,
+        COALESCE(l.kind, i.trigger_signals->>'kind', 'workflow') AS kind,
+        COALESCE(l.author_handle, i.trigger_signals->>'author') AS author,
+        COALESCE(l.verified, false) AS verified,
+        COALESCE(ARRAY(SELECT jsonb_array_elements_text(
+          CASE WHEN jsonb_typeof(i.trigger_signals->'industries') = 'array' THEN i.trigger_signals->'industries' ELSE CAST('[]' AS jsonb) END
+        )), CAST('{}' AS text[])) AS industries
+      FROM items i LEFT JOIN listing l ON l.atom_id = i.id
+    ),
+    authors AS (
+      SELECT e.author, count(*) AS shared FROM effective e WHERE e.author IS NOT NULL GROUP BY e.author
+    ),
+    upvotes AS (
+      SELECT f.atom_id, (count(*) FILTER (WHERE f.vote)) AS votes
+      FROM community_feedback f JOIN items i ON i.id = f.atom_id
+      GROUP BY f.atom_id
+    ),
+    loads AS (
+      SELECT e.data->>'slug' AS atom_id, (count(DISTINCT e.company_id)) AS companies
+      FROM event_log e
+      WHERE e.event_type = 'mcp.skill_loaded' AND e.created_at > now() - interval '180 days'
+        AND e.data->>'slug' LIKE 'community/%'
+      GROUP BY 1
+    )
+    SELECT e.id AS atom_id, e.kind, e.author,
+      COALESCE(au.shared, 0) AS author_shared, e.verified AS author_verified,
+      COALESCE(an.votes, 0) AS votes, COALESCE(lo.companies, 0) AS used_by,
+      e.industries
+    FROM effective e
+    LEFT JOIN authors au ON au.author = e.author
+    LEFT JOIN upvotes an ON an.atom_id = e.id
+    LEFT JOIN loads lo ON lo.atom_id = e.id
+    ORDER BY e.id
+""")
 
 
 async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   """The `community_item_stats()` RPC (db_objects: agent, python_service): one row per live, top-level community atom
   (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
-  submission's kind and author win over the atom's trigger_signals."""
-  raise PortStub("function:community_item_stats")
+  submission's kind and author win over the atom's trigger_signals. Counts across all companies, never whose they are."""
+  return [dict(row) for row in (await session.execute(_COMMUNITY_ITEM_STATS)).mappings()]
 
 
 # src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
@@ -169,31 +264,6 @@ def is_agents_page_enabled(company_id: str | None) -> bool:
   """src/lib/agent-skills/flag.ts isAgentsPageEnabled: the /agents page rollout. AGENTS_PAGE_COMPANY_IDS unset is on
   everywhere but production, '*' is on for every company, else a comma-separated allowlist (no company: off)."""
   raise PortStub("src/lib/agent-skills/flag.ts:isAgentsPageEnabled")
-
-
-# src/lib/agent/categorize/read.ts (and read-shape.ts): the assistant's stored reads (transaction_assistant_reads), as
-# AssistantRead dicts {transaction_id, underlag_key, has_underlag, account, category, vat_treatment, reverse_charge,
-# confidence, model_confidence, agreement, from_candidate, reasoning, candidates, model, updated_at?}. Stubs (PLAN 4.10)
-# for banking.api.02 (propose.ts proposeForTransactions, POST /transactions/suggest-categories).
-
-
-async def load_reads(session: AsyncSession, company_id: Any, transaction_ids: list[str]) -> dict[str, dict[str, Any]]:
-  """loadReads: the stored reads of these transactions, keyed by transaction id (confidence as a number, candidates
-  [] when null); an empty dict for no ids."""
-  raise PortStub("src/lib/agent/categorize/read.ts:loadReads")
-
-
-def read_is_fresh(read: dict[str, Any], tx: dict[str, Any]) -> bool:
-  """readIsFresh (read-shape.ts): a read is fresh while the transaction's document_id is the one it was made with
-  (`(read.underlag_key ?? null) === (tx.document_id ?? null)`)."""
-  raise PortStub("src/lib/agent/categorize/read-shape.ts:readIsFresh")
-
-
-def assistant_suggestion_from_read(read: dict[str, Any], tx: dict[str, Any], entity_type: str | None = None) -> dict[str, Any] | None:
-  """assistantSuggestionFromRead: the read as a row BookingProposal (source 'assistant'): its account with its name,
-  booked as one account with an explicit VAT, the reasoning's first sentence as the description; None when the read
-  found no account."""
-  raise PortStub("src/lib/agent/categorize/read.ts:assistantSuggestionFromRead")
 
 
 def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:

@@ -5,9 +5,12 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+
+log = structlog.get_logger("ai-clients")
 
 type HemGateDecision = Literal["render", "onboarding", "byra"]
 
@@ -56,6 +59,19 @@ async def read_ai_connection(session: AsyncSession, user_id: UUID | str) -> AiCo
   MCP key, whatever company it is bound to) and which of Claude, ChatGPT and Grok it is when known. Raises on a failed
   read: guessing "not connected" would re-open the connect step for a connected user."""
   raise PortStub("src/lib/onboarding/ai-clients.server.ts:readAiConnection")
+
+
+async def load_ai_connection(session: AsyncSession, user_id: UUID | str) -> AiConnection:
+  """src/lib/onboarding/ai-clients.server.ts loadAiConnection: the connection where the readout only decorates a page or a
+  button. A failed read answers no connection rather than raising, and is logged."""
+  try:
+    async with session.begin_nested():
+      return await read_ai_connection(session, user_id)
+  except PortStub:
+    raise
+  except Exception as error:
+    log.warning("connected AI clients read failed, answering none", userId=str(user_id), error=repr(error))
+    return {"connected": False, "clients": []}
 
 
 async def read_first_task_client(session: AsyncSession, user_id: UUID | str, connection: AiConnection) -> str | None:

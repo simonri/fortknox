@@ -57,7 +57,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
-  _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),
   _route("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", "peppol", "peppol.outbound_status"),
   _route("/api/community/sync/cron", "23 * * * *", "agent", "agent.community_sync"),
   _route("/api/bank/open-payments/switch-reminders/cron", "30 6 * * *", "banking", "transactions.open_payments_switch_reminders"),

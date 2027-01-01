@@ -619,6 +619,12 @@ class Settings(BaseSettings):
   ASSISTANT_CHAT_ENABLED: str = ""
   ASSISTANT_CHAT_COMPANY_IDS: str = ""
   ASSISTANT_CHAT_UNTIL: str = ""
+  # The cron that reads unbooked transactions ahead of time; ASSISTANT_READS_MODE=off stops it.
+  ASSISTANT_READS_MODE: str = ""
+  ASSISTANT_READS_PER_RUN: int = 25
+  ASSISTANT_READS_PER_COMPANY: int = 8
+  ASSISTANT_READS_WINDOW_DAYS: int = 45
+  ASSISTANT_READS_SAMPLES: int = 2
   SIGNING_SEAL_P12_BASE64: str = ""
   SIGNING_SEAL_P12_PASSWORD: str = ""
   SIGNING_SEAL_TSA_URLS: str = ""

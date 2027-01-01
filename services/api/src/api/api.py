@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from api.accounts.endpoints import router as accounts_router
+from api.agent.endpoints import router as agent_router
 from api.api_keys.endpoints import router as api_keys_router
 from api.arkiv.endpoints import router as arkiv_router
 from api.articles.endpoints import router as articles_router
@@ -180,3 +181,4 @@ router.include_router(reports_router)
 router.include_router(kpi_router)
 router.include_router(corporate_router)
 router.include_router(signing_router)
+router.include_router(agent_router)

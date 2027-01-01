@@ -1,6 +1,6 @@
 """What POST /support/ask reads from the support assistant (src/lib/agent/support/*, agent.api.16) and from the question
-box's conversation store and failures (src/lib/agent/ask/{persist,errors}.ts, agent.api.04). Stubs (PLAN 4.10) for
-workspace.api.02 (api.workspace.support_ask); the agent module replaces each with its port. The rollout switch is
+box's conversation store and failures (api.agent.ask.persist, api.agent.ask.errors). The support assistant's own are stubs
+(PLAN 4.10) for workspace.api.02 (api.workspace.support_ask); the agent module replaces each with its port. The rollout switch is
 api.agent.rollouts.is_support_assistant_enabled.
 
 Values, the exception and the result shapes are the TS's (RULINGS 1, pinned by tests/workspace/test_support_ask_route.py).
@@ -13,6 +13,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent.ask.errors import EmptyModelAnswerError as EmptyModelAnswerError
+from api.agent.ask.errors import empty_answer_message as empty_answer_message
+from api.agent.ask.errors import is_ai_provider_unavailable as is_ai_provider_unavailable
+from api.agent.ask.errors import provider_unavailable_message as provider_unavailable_message
+from api.agent.ask.persist import load_chat_history as load_chat_history
+from api.agent.ask.persist import persist_assistant_turn as persist_assistant_turn
+from api.agent.ask.persist import persist_user_turn as persist_user_turn
 from api.ai.types import AiChatTurn, AiProgressEvent
 from api.common.port_stub import PortStub
 
@@ -52,23 +59,6 @@ async def resolve_support_conversation(
   """resolveSupportConversation: the conversation named, when it is this user's support conversation in this company, or a
   new one. None is the TS's `{ ok: false, reason: 'not_found' }`."""
   raise PortStub("src/lib/agent/support/conversation.ts:resolveSupportConversation")
-
-
-# ── lib/agent/ask/persist.ts ──────────────────────────────────────────────────────────────────────────────────────
-
-
-async def load_chat_history(session: AsyncSession, conversation_id: str) -> list[AiChatTurn]:
-  """loadChatHistory: the earlier turns, oldest first, clamped."""
-  raise PortStub("src/lib/agent/ask/persist.ts:loadChatHistory")
-
-
-async def persist_user_turn(session: AsyncSession, conversation_id: str, question: str) -> None:
-  raise PortStub("src/lib/agent/ask/persist.ts:persistUserTurn")
-
-
-async def persist_assistant_turn(session: AsyncSession, conversation_id: str, answer: str) -> None:
-  """persistAssistantTurn: stores the answer and rolls the conversation row forward."""
-  raise PortStub("src/lib/agent/ask/persist.ts:persistAssistantTurn")
 
 
 # ── lib/agent/support/service.ts ──────────────────────────────────────────────────────────────────────────────────
@@ -119,31 +109,3 @@ def load_page_text_index() -> Any | None:
 def match_route(index: Any, route: str) -> str | None:
   """matchRoute: the route pattern ('/invoices/[id]') of a path, or None for a page outside the index."""
   raise PortStub("src/lib/agent/support/page-texts.ts:matchRoute")
-
-
-# ── lib/agent/ask/errors.ts ───────────────────────────────────────────────────────────────────────────────────────
-
-
-class EmptyModelAnswerError(Exception):
-  """The model returned no visible text, even after the tool loop's final answer turn. `truncated`: the last turn hit
-  max_tokens, so the question needed more than one answer holds."""
-
-  def __init__(self, model: str, *, truncated: bool = False) -> None:
-    super().__init__(f"Model {model} returned an empty answer")
-    self.code = "empty_model_answer"
-    self.truncated = truncated
-
-
-def empty_answer_message(err: EmptyModelAnswerError, locale: SupportLocale | None = None) -> str:
-  """emptyAnswerMessage: what the user is told when no answer came back at all."""
-  raise PortStub("src/lib/agent/ask/errors.ts:emptyAnswerMessage")
-
-
-def provider_unavailable_message(locale: SupportLocale | None = None) -> str:
-  """providerUnavailableMessage: what the user is told when the AI provider itself failed."""
-  raise PortStub("src/lib/agent/ask/errors.ts:providerUnavailableMessage")
-
-
-def is_ai_provider_unavailable(err: BaseException) -> bool:
-  """isAiProviderUnavailable: a 429, a 5xx or no connection at all, after the SDK's own retries."""
-  raise PortStub("src/lib/agent/ask/errors.ts:isAiProviderUnavailable")
