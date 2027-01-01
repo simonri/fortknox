@@ -226,6 +226,23 @@ async def profile_summary(session: AsyncSession, company_id: UUID) -> str | None
   return (await session.execute(text("SELECT profile_summary FROM agent_profiles WHERE company_id = :c"), {"c": company_id})).scalar_one_or_none()
 
 
+async def atom_index(session: AsyncSession) -> list[dict[str, Any]]:
+  """{id, title, description} of the active skills; their references are not listed."""
+  return await db.rows(session, "SELECT id, title, description FROM agent_atom_registry WHERE is_active AND parent_atom_id IS NULL ORDER BY id")
+
+
+async def atom_bodies(session: AsyncSession, ids: list[str]) -> dict[str, str]:
+  """The texts of the active atoms among `ids` that have one."""
+  found = await db.rows(session, "SELECT id, body FROM agent_atom_registry WHERE id = ANY(:ids) AND is_active AND body <> ''", {"ids": ids})
+  return {row["id"]: row["body"] for row in found}
+
+
+async def company_atoms(session: AsyncSession, company_id: UUID) -> tuple[list[str], list[str]]:
+  """The vertical and the modifier atoms chosen for the company."""
+  found = await db.one(session, "SELECT vertical_atoms, modifier_atoms FROM agent_profiles WHERE company_id = :c", {"c": company_id})
+  return (found["vertical_atoms"], found["modifier_atoms"]) if found else ([], [])
+
+
 async def turn_names(session: AsyncSession, company_id: UUID, user_id: UUID) -> tuple[str, str | None]:
   """The company's name and the user's first name, for the system prompt."""
   row = (

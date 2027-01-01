@@ -29,7 +29,8 @@ api.agent.context.agent_picture.load_agent_activity,agent,agent.api.01,"src/lib/
 api.public_v1.service.get_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:getOperation (GET /api/v1/operations/{id}),todo,
 api.public_v1.service.fail_abandoned_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:failAbandonedOperation (GET /api/v1/operations/{id}),todo,
 api.agent.ask.ui_map.build_ui_grounding,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:buildUiGrounding (agent.api.16; behaving stub: '', the TS's answer when no map could be built)",todo,
-api.agent.chat.system_prompt.build_system_prompt,agent,agent.api.04,src/lib/agent/chat/system-prompt.ts:buildSystemPrompt (the chat turn of POST /agent/invoke; agent.api.04 part 3),todo,
+api.agent.chat.system_prompt.build_system_prompt,agent,agent.api.04,src/lib/agent/chat/system-prompt.ts:buildSystemPrompt (the chat turn of POST /agent/invoke; agent.api.04 part 3),done,services/api/src/api/agent/chat/system_prompt.py
+api.agent.ask.ui_map.ui_label_glossary,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:uiLabelGlossary (agent.api.16; behaving stub: no glossary, so an English chat names pages and buttons in Swedish)",todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe

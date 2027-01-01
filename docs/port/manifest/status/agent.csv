@@ -334,7 +334,7 @@ stubs,web:apps/web/src/lib/agent-context/ledger-context.ts ExplicitRule,done,app
 stubs,web:apps/web/src/lib/agent-context/atom-labels.ts atomLabel,done,apps/web/src/lib/agent-context/atom-labels.ts
 stubs,web:apps/web/src/lib/agent-context/agent-competence.ts types,done,apps/web/src/lib/agent-context/agent-competence.ts
 stubs,web:apps/web/src/lib/agent-panel/geometry.ts navWidthFromParts,done,apps/web/src/lib/agent-panel/geometry.ts
-files,src/lib/agent/chat/system-prompt.ts,todo,flattenMemoryContent ported early by agent.api.02: services/api/src/api/agent/chat/system_prompt.py
+files,src/lib/agent/chat/system-prompt.ts,done,services/api/src/api/agent/chat/system_prompt.py (the English label glossary comes from the stub api.agent.ask.ui_map until agent.api.16); parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (150 identity blocks; 200 skill blocks; 400 memories)
 files,src/lib/agent-skills/agent-bundle.ts,done,services/api/src/api/agent/skills/agent_bundle.py
 files,src/lib/agent-skills/agents.ts,done,services/api/src/api/agent/skills/agents.py
 files,src/lib/agent-skills/analyses.ts,done,services/api/src/api/agent/skills/workflows/__init__.py and workflows/analyses/*.md
@@ -475,7 +475,7 @@ stubs,api.agent.categorize.gather.gather_candidates,done,services/api/src/api/ag
 stubs,api.agent.service.candidate_from_proposal,done,services/api/src/api/agent/categorize/candidates.py
 files,src/lib/agent/categorize/select-account.ts,done,services/api/src/api/agent/categorize/select_account.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (400 seeded selections with prompt and schema)
 files,src/lib/agent/categorize/underlag.ts,done,services/api/src/api/agent/categorize/underlag.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (300 seeded)
-files,src/lib/agent/chat/run-turn.ts,done,services/api/src/api/agent/chat/run_turn.py (the system prompt is the stub build_system_prompt until part 3)
+files,src/lib/agent/chat/run-turn.ts,done,services/api/src/api/agent/chat/run_turn.py
 files,src/lib/agent/chat/read-only-tools.ts,done,ported early by agent.api.04: services/api/src/api/agent/chat/read_only_tools.py
 files,src/lib/agent/composer/client.ts,done,"ported early by agent.api.04: services/api/src/api/agent/composer/client.py (OpenRouter's /messages, with the SDK's stream assembly and retries)"
 files,src/lib/pending-operations/agent-reason.ts,done,ported early by agent.api.04: services/api/src/api/agent/agent_reason.py
@@ -509,3 +509,9 @@ stubs,api.agent.categorize.select_account.select_account,done,services/api/src/a
 stubs,api.agent.categorize.gather.gather_underlag,done,services/api/src/api/agent/categorize/underlag.py
 stubs,api.agent.chat.run_turn.run_chat_turn,done,services/api/src/api/agent/chat/run_turn.py
 stubs,api.agent.agent_reason.is_missing_column_error,done,services/api/src/api/agent/agent_reason.py
+files,src/lib/agent/chat/__tests__/system-prompt.test.ts,done,services/api/src/api/tests/agent/test_system_prompt.py TestTheUiItNamesExists to TestAnswerLanguage; cases 12/12
+tests,src/lib/agent/chat/__tests__/system-prompt.test.ts,done,services/api/src/api/tests/agent/test_system_prompt.py TestTheUiItNamesExists to TestAnswerLanguage; cases 12/12
+files,src/lib/agent/chat/__tests__/memory-flattening.test.ts,done,services/api/src/api/tests/agent/test_system_prompt.py TestFlattenMemoryContent; cases 11/11
+tests,src/lib/agent/chat/__tests__/memory-flattening.test.ts,done,services/api/src/api/tests/agent/test_system_prompt.py TestFlattenMemoryContent; cases 11/11
+stubs,api.agent.chat.system_prompt.build_system_prompt,done,services/api/src/api/agent/chat/system_prompt.py
+chunks,agent.api.04,done,all rows closed
