@@ -66,6 +66,8 @@ class TestUpdate:
     asset = await created(world)
     for changes in (None, {}, {"acquisition_cost": "x"}):
       assert (await world.approve("update_asset", {"asset_id": asset, "changes": changes})).refusal == (400, None, "rejected")
+    empty = await world.approve("update_asset", {"asset_id": asset, "changes": {}})
+    assert empty.result["error"] == "changes must contain at least one field"
     assert (await world.approve("update_asset", {"changes": {"name": "x"}})).refusal == (400, None, "rejected")
 
   async def test_a_depreciated_assets_cost_is_locked(self, world: CommitWorld) -> None:

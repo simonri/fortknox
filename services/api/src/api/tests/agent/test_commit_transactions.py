@@ -5,11 +5,13 @@ executors.test.ts, and of what uncategorize-executor.engine-input.test.ts holds 
 
 from datetime import date
 from typing import Any
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
 from api.agent.pending.commit import transactions
 from api.agent.pending.reject import reject_pending_operations
+from api.common.db import DBContext, set_session_context
 from api.common.structured_errors import get_error_entry
 from api.reconciliation import db
 from api.tests.agent.commit_world import CommitWorld
@@ -94,6 +96,7 @@ class TestIgnore:
     booked = await world.transaction(-50)
     await world.chart("1930", "5420")
     await world.done("categorize_transaction", {"transaction_id": booked, "category": "expense_software"})
+    assert (await world.approve("ignore_transaction", {"transaction_id": "nej", "ignored": True})).refusal == (400, None, "rejected")
     assert (await world.approve("ignore_transaction", {"transaction_id": booked, "ignored": True})).refusal == (409, "TX_IGNORE_ALREADY_BOOKED", "rejected")
 
   async def test_ignores_the_pinned_rows_still_open(self, world: CommitWorld) -> None:
@@ -382,3 +385,114 @@ class TestPurchaseCategory:
     row = await world.read(operation)
     assert (row["status"], row["rejection_category"]) == ("rejected", "wrong_category")
     assert "purchaseCategory" not in (await world.row("invoice_inbox_items", item))["extracted_data"]
+
+
+class TestDuplicateGuard:
+  """A bank row whose movement a verifikat already books (commit-duplicate-guard.test.ts)."""
+
+  async def pair(self, world: CommitWorld) -> tuple[dict[str, Any], str]:
+    await world.chart("1930", "2641", "5420")
+    entry = await world.voucher(("5420", 500, 0), ("1930", 0, 500), day="2026-06-01", description="Programvara")
+    row = await world.transaction(-500, date(2026, 6, 1), description="Programvara")
+    return {"transaction_id": row, "category": "expense_software", "vat_treatment": "exempt"}, entry
+
+  async def dismissals(self, world: CommitWorld) -> int:
+    return await world.count("processing_history", "event_type = 'BankTransactionDuplicateDismissed'")
+
+  async def test_the_proposal_is_consumed_unless_the_app_answers_duplicates_itself(self, world: CommitWorld) -> None:
+    params, entry = await self.pair(world)
+    approved = await world.approve("categorize_transaction", params)
+    assert (approved.result["http_status"], approved.row["status"], await world.count("journal_entries")) == (409, "rejected", 1)
+    asked = await world.approve("categorize_transaction", params, duplicate_review={})
+    assert (asked.row["status"], entry in str(asked.result)) == ("pending", True)
+    other = await world.approve("categorize_transaction", params, duplicate_review={"expected_journal_entry_id": str(uuid4())})
+    assert (other.row["status"], await world.count("journal_entries")) == ("pending", 1)
+
+  async def test_booked_over_the_candidate_the_person_looked_at(self, world: CommitWorld) -> None:
+    params, entry = await self.pair(world)
+    before = await self.dismissals(world)
+    await world.done("categorize_transaction", params, duplicate_review={"expected_journal_entry_id": entry})
+    assert (await world.count("journal_entries"), await self.dismissals(world) > before) == (2, True)
+
+  async def test_a_staged_override_books_and_is_recorded_only_over_a_duplicate(self, world: CommitWorld) -> None:
+    params, _ = await self.pair(world)
+    before = await self.dismissals(world)
+    await world.done("categorize_transaction", {**params, "allow_duplicate": True})
+    recorded = await self.dismissals(world)
+    lone = await world.transaction(-77, date(2026, 3, 3), description="Ensam")
+    await world.done("categorize_transaction", {**params, "transaction_id": lone, "allow_duplicate": True})
+    assert (recorded > before, await self.dismissals(world)) == (True, recorded)
+
+
+class TestLinkToVerifikat:
+  """link_transaction_journal_entry, a registered operation (link-transaction-journal-entry.test.ts)."""
+
+  async def test_anchors_the_row_and_books_nothing(self, world: CommitWorld) -> None:
+    entry = await world.voucher(("5410", 100, 0), ("1930", 0, 100))
+    row = await world.transaction(-100)
+    # The old shape carried invoice_id: null.
+    data = await world.done("link_transaction_journal_entry", {"transaction_id": row, "journal_entry_id": entry, "invoice_id": None})
+    assert (str(data["journal_entry_id"]), data["invoice_id"], await world.count("journal_entries")) == (entry, None, 1)
+    assert str((await world.row("transactions", row))["journal_entry_id"]) == entry
+
+  async def test_settles_the_invoice_against_the_same_verifikat(self, world: CommitWorld) -> None:
+    invoice = await world.invoice(remaining_amount=1250)
+    entry = await world.voucher(("1930", 1250, 0), ("1510", 0, 1250))
+    row = await world.transaction(1250)
+    data = await world.done("link_transaction_journal_entry", {"transaction_id": row, "journal_entry_id": entry, "invoice_id": invoice})
+    assert (data["invoice_status"], float(data["remaining_amount"])) == ("paid", 0)
+    assert (await world.row("invoices", invoice))["status"] == "paid"
+
+  async def test_refuses_a_linked_row_an_unknown_one_and_a_credit_note(self, world: CommitWorld) -> None:
+    entry = await world.voucher(("1930", 1250, 0), ("1510", 0, 1250))
+    row = await world.transaction(1250)
+    credit = await world.invoice(-1250, credited_invoice_id=await world.invoice(invoice_number="F-1"), invoice_number="K-1", remaining_amount=-1250)
+    params = {"transaction_id": row, "journal_entry_id": entry}
+    assert (await world.approve("link_transaction_journal_entry", {**params, "invoice_id": credit})).row["status"] == "rejected"
+    assert (await world.row("transactions", row))["journal_entry_id"] is None
+    assert (await world.approve("link_transaction_journal_entry", {**params, "transaction_id": str(uuid4())})).result["http_status"] == 404
+    assert (await world.approve("link_transaction_journal_entry", {"journal_entry_id": entry})).refusal[0::2] == (400, "rejected")
+    await world.done("link_transaction_journal_entry", params)
+    rival = await world.voucher(("1930", 1250, 0), ("1510", 0, 1250))
+    again = await world.approve("link_transaction_journal_entry", {**params, "journal_entry_id": rival})
+    assert (again.row["status"], str((await world.row("transactions", row))["journal_entry_id"])) == ("rejected", entry)
+
+
+class TestMatchBatch:
+  """match_batch_allocate, a registered operation (match-batch-allocate.test.ts)."""
+
+  async def batch(self, world: CommitWorld, **params: Any) -> dict[str, Any]:
+    await set_session_context(world.session, DBContext(user_id=world.tenant.user_id, company_id=world.tenant.company_id, actor_type="user"))
+    await world.chart("1510", "1930", "2611", "3001")
+    invoices = []
+    for number in ("F-1", "F-2"):
+      entry = await world.voucher(("1510", 1250, 0), ("3001", 0, 1000), ("2611", 0, 250))
+      invoices.append(await world.invoice(invoice_number=number, journal_entry_id=entry, remaining_amount=1250))
+    row = await world.transaction(2000, date(2026, 6, 10))
+    allocations = [{"kind": "customer_invoice", "invoice_id": invoice, "amount": amount} for invoice, amount in zip(invoices, (1250, 750), strict=True)]
+    return {"transaction_id": row, "allocations": allocations, **params}
+
+  async def test_settles_each_invoice_by_its_share(self, world: CommitWorld) -> None:
+    params = await self.batch(world)
+    await world.done("match_batch_allocate", params)
+    statuses = [(await world.row("invoices", allocation["invoice_id"]))["status"] for allocation in params["allocations"]]
+    assert statuses == ["paid", "partially_paid"]
+    assert (await world.approve("match_batch_allocate", params)).row["status"] == "rejected"
+
+  async def test_vouchers_that_already_add_up_to_the_row_stop_it(self, world: CommitWorld) -> None:
+    params = await self.batch(world)
+    for amount in (1200, 800):
+      await world.voucher(("1930", amount, 0), ("3001", 0, amount), day="2026-06-10")
+    before = await world.count("journal_entries")
+    approved = await world.approve("match_batch_allocate", params)
+    assert approved.refusal == (409, "BATCH_TX_POSSIBLE_DUPLICATE", "rejected")
+    stale = await world.approve("match_batch_allocate", {**params, "force": True, "expected_journal_entry_ids": [str(uuid4())]})
+    assert (stale.row["status"], await world.count("journal_entries")) == ("rejected", before)
+
+  async def test_refuses_unbooked_invoices_under_kontantmetoden(self, world: CommitWorld) -> None:
+    params = await self.batch(world)
+    await world.settings(accounting_method="cash")
+    for allocation in params["allocations"]:
+      await world.execute("UPDATE invoices SET journal_entry_id = NULL WHERE id = CAST(:id AS uuid)", id=allocation["invoice_id"])
+    approved = await world.approve("match_batch_allocate", params)
+    assert (approved.row["status"], bool(approved.result["code"])) == ("rejected", True)

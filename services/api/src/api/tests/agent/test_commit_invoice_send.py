@@ -51,7 +51,7 @@ async def untouched(world: CommitWorld, invoice: str) -> bool:
 
 
 class TestSend:
-  async def test_numbers_books_and_then_emails(self, world: CommitWorld, email_service: FakeEmailService) -> None:
+  async def test_numbers_books_and_then_emails(self, world: CommitWorld, email_service: FakeEmailService, render_spy: RenderSpy) -> None:
     invoice = await draft(world)
     data = await world.done("send_invoice", {"invoice_id": invoice})
     row = await world.row("invoices", invoice)
@@ -62,6 +62,8 @@ class TestSend:
     assert data
     (delivery,) = await deliveries(world, invoice)
     assert delivery["status"] in ("sent", "accepted")
+    # The customer's PDF carries no UTKAST stamp.
+    assert render_spy.last.invoice["status"] == "sent"
     again = await world.approve("send_invoice", {"invoice_id": invoice})
     assert (again.refusal, len(email_service.sent)) == ((409, None, "rejected"), 1)
 
@@ -161,8 +163,10 @@ class TestPaymentLink:
 
   async def test_a_failed_link_never_stops_the_send(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch, email_service: FakeEmailService) -> None:
     plain = await self.send(world, monkeypatch, {})
+    email_service.result = SendEmailResult(success=True, message_id="msg-2", provider="resend")
     failed = await self.send(world, monkeypatch, {"failure": "provider_error"})
-    assert ("warning" in str(plain), "warning" in str(failed), len(email_service.sent)) == (False, True, 2)
+    assert ("warning" in plain, len(email_service.sent)) == (False, 2)
+    assert failed["warning"] == "Betalningslänken kunde inte skapas. Fakturan skickades utan betalningslänk."
 
   async def test_the_link_follows_into_the_email_and_the_pdf(
     self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch, email_service: FakeEmailService, render_spy: RenderSpy

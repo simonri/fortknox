@@ -30,11 +30,12 @@ async def run(world: CommitWorld) -> UUID:
 
 
 class TestCreateRun:
+  MONTH = ("2026-08-01", "2026-08-31")
   PARAMS = {"period_year": 2026, "period_month": 8, "payment_date": "2026-08-25"}
 
   async def test_in_the_series_the_approver_saw(self, world: CommitWorld, employee: UUID) -> None:
     data = await world.done("create_salary_run", {**self.PARAMS, "voucher_series": "L"})
-    assert (data["employee_count"], data["period"], bool(data["deviation_period_start"])) == (1, "2026-08", True)
+    assert (data["employee_count"], data["period"], data["deviation_period_start"], data["deviation_period_end"]) == (1, "2026-08", *self.MONTH)
     assert (await world.row("salary_runs", data["salary_run_id"]))["voucher_series"] == "L"
 
   async def test_an_older_operation_gets_the_companys_series(self, world: CommitWorld) -> None:

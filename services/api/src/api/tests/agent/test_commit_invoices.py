@@ -71,6 +71,7 @@ class TestCreateInvoice:
 
   async def test_keeps_the_staged_rate_and_mirrors_the_total_in_kronor(self, world: CommitWorld) -> None:
     invoice, (item,) = await self.create(world)
+    assert float(invoice["paid_amount"]) == 0
     assert (invoice["status"], invoice["invoice_number"], float(invoice["total"]), float(invoice["total_sek"])) == ("draft", None, 1250, 1250)
     assert (float(item["vat_rate"]), invoice["qr_mode"], invoice["default_dimensions"], item["dimensions"]) == (25, None, {}, {})
 
@@ -164,6 +165,7 @@ class TestUpdateInvoice:
     change = {"changes": {"notes": "x"}}
     assert (await world.approve("update_invoice", {"invoice_id": await world.invoice(), **change})).refusal == (409, None, "rejected")
     assert (await world.approve("update_invoice", {"invoice_id": MISSING, **change})).refusal == (404, None, "rejected")
+    assert (await world.approve("update_invoice", {"invoice_id": "nej", **change})).refusal == (400, None, "rejected")
     foreign = {"items": [{**LINE, "article_id": MISSING}]}
     approved = await world.approve("update_invoice", {"invoice_id": await self.draft(world), "changes": foreign})
     assert (approved.refusal, approved.result["error"]) == ((400, None, "rejected"), f"Artikel {MISSING} finns inte i företaget")
