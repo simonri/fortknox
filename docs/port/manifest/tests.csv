@@ -3765,8 +3765,8 @@ src/lib/operations/__tests__/preview-token.test.ts,test,agent,15,151,todo,
 src/lib/operations/__tests__/salary-employee-setup.test.ts,test,agent,54,982,done,services/api/src/api/tests/operations/test_salary_employee_setup.py; cases 54/54 (on real rows)
 src/lib/operations/__tests__/salary-fora-report.test.ts,test,agent,4,110,todo,
 src/lib/operations/__tests__/salary-payment-files.test.ts,test,agent,5,118,done,services/api/src/api/tests/operations/test_salary_payment_files.py; cases 5/5 (on real archive rows)
-src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,agent,1,138,todo,
-src/lib/operations/__tests__/salary-run-structure.test.ts,test,agent,39,818,todo,
+src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,agent,1,138,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
+src/lib/operations/__tests__/salary-run-structure.test.ts,test,agent,39,818,done,services/api/src/api/tests/operations/test_salary_run_structure.py; cases 39/39 (on real rows; the comparison with the v1 endpoints is needs_stub: public_api listEndpoints)
 src/lib/operations/__tests__/session-failure-response.test.ts,test,agent,12,315,todo,
 src/lib/operations/__tests__/session-route-parity.test.ts,test,agent,8,199,todo,
 src/lib/operations/__tests__/stage-filed-vat-note.test.ts,test,agent,3,114,todo,

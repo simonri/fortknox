@@ -692,3 +692,10 @@ files,src/lib/operations/salary-run-lifecycle.ts,done,services/api/src/api/opera
 stubs,agent:src/lib/operations/salary-payment-files.ts operations,done,services/api/src/api/operations/salary_payment_files.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 stubs,agent:src/lib/operations/salary-run-lifecycle.ts operations,done,services/api/src/api/operations/salary_run_lifecycle.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 chunks,agent.api.09,done,all rows closed
+files,src/lib/operations/salary-run-structure.ts,done,services/api/src/api/operations/salary_run_structure.py; tests tests/operations/test_salary_run_structure.py and parity tests/parity/agent/test_parity_agent_api10_part1.py
+files,src/lib/operations/__tests__/salary-run-structure.test.ts,done,services/api/src/api/tests/operations/test_salary_run_structure.py; cases 39/39 (on real rows; the comparison with the v1 endpoints is needs_stub: public_api listEndpoints)
+tests,src/lib/operations/__tests__/salary-run-structure.test.ts,done,services/api/src/api/tests/operations/test_salary_run_structure.py; cases 39/39 (on real rows; the comparison with the v1 endpoints is needs_stub: public_api listEndpoints)
+files,src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
+tests,src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
+files,src/lib/pending-operations/errors.ts,done,ported early by agent.api.10: services/api/src/api/agent/pending/errors.py
+stubs,agent:src/lib/operations/salary-run-structure.ts operations,done,services/api/src/api/operations/salary_run_structure.py (the tools themselves come with mcp.api.02's operation-tools.ts)

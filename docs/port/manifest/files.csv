@@ -8868,8 +8868,8 @@ src/lib/operations/__tests__/preview-token.test.ts,test,api,151,agent,agent.api.
 src/lib/operations/__tests__/salary-employee-setup.test.ts,test,api,982,agent,agent.api.09,done,services/api/src/api/tests/operations/test_salary_employee_setup.py; cases 54/54 (on real rows)
 src/lib/operations/__tests__/salary-fora-report.test.ts,test,api,110,agent,agent.api.22,todo,
 src/lib/operations/__tests__/salary-payment-files.test.ts,test,api,118,agent,agent.api.09,done,services/api/src/api/tests/operations/test_salary_payment_files.py; cases 5/5 (on real archive rows)
-src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,api,138,agent,agent.api.10,todo,
-src/lib/operations/__tests__/salary-run-structure.test.ts,test,api,818,agent,agent.api.10,todo,
+src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,api,138,agent,agent.api.10,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
+src/lib/operations/__tests__/salary-run-structure.test.ts,test,api,818,agent,agent.api.10,done,services/api/src/api/tests/operations/test_salary_run_structure.py; cases 39/39 (on real rows; the comparison with the v1 endpoints is needs_stub: public_api listEndpoints)
 src/lib/operations/__tests__/session-failure-response.test.ts,test,api,315,agent,agent.api.10,todo,
 src/lib/operations/__tests__/session-route-parity.test.ts,test,api,199,agent,agent.api.10,todo,
 src/lib/operations/__tests__/stage-filed-vat-note.test.ts,test,api,114,agent,agent.api.23,todo,
@@ -8955,7 +8955,7 @@ src/lib/operations/salary-employee-setup.ts,lib,api,1114,agent,agent.api.09,done
 src/lib/operations/salary-fora-report.ts,lib,api,129,agent,agent.api.22,todo,
 src/lib/operations/salary-payment-files.ts,lib,api,134,agent,agent.api.09,done,services/api/src/api/operations/salary_payment_files.py; tests tests/operations/test_salary_payment_files.py and parity tests/parity/agent/test_parity_agent_api09_part3.py
 src/lib/operations/salary-run-lifecycle.ts,lib,api,378,agent,agent.api.09,done,services/api/src/api/operations/salary_run_lifecycle.py; tests tests/operations/test_salary_run_lifecycle_operations.py and parity tests/parity/agent/test_parity_agent_api09_part3.py; the price of a Kivra payslip is left out of the prose (RULINGS 17)
-src/lib/operations/salary-run-structure.ts,lib,api,947,agent,agent.api.10,todo,
+src/lib/operations/salary-run-structure.ts,lib,api,947,agent,agent.api.10,done,services/api/src/api/operations/salary_run_structure.py; tests tests/operations/test_salary_run_structure.py and parity tests/parity/agent/test_parity_agent_api10_part1.py
 src/lib/operations/salary-vacation-liability.ts,lib,api,79,agent,agent.api.22,todo,
 src/lib/operations/session-route-parity.ts,lib,api,1214,agent,agent.api.10,todo,
 src/lib/operations/session.ts,lib,api,48,agent,agent.api.10,todo,
@@ -9292,7 +9292,7 @@ src/lib/pending-operations/commit-scope.ts,lib,api,44,agent,agent.api.24,todo,
 src/lib/pending-operations/commit.ts,lib,api,7566,agent,agent.api.12,todo,
 src/lib/pending-operations/daily-batch-staging.ts,lib,api,68,agent,agent.api.24,todo,
 src/lib/pending-operations/daily-batches.ts,lib,api,30,agent,agent.api.24,todo,
-src/lib/pending-operations/errors.ts,lib,api,31,agent,agent.api.13,todo,
+src/lib/pending-operations/errors.ts,lib,api,31,agent,agent.api.13,done,ported early by agent.api.10: services/api/src/api/agent/pending/errors.py
 src/lib/pending-operations/filed-vat-note.ts,lib,api,990,agent,agent.api.24,todo,
 src/lib/pending-operations/fixable-refusals.ts,lib,api,94,agent,agent.api.24,todo,
 src/lib/pending-operations/handled-elsewhere.ts,lib,api,14,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/handled_elsewhere.py
