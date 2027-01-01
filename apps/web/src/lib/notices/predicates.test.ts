@@ -118,10 +118,13 @@ describe("the wording in both locales", () => {
     "bank_uncovered_stopped_one",
     "bank_uncovered_stopped_one_unnamed",
     "bank_uncovered_stopped_many",
-  ] as const)("%s says past the deadline that the connection has ended", (key) => {
-    expect(sv.notices[key]).toContain("upphört");
-    expect(en.notices[key]).toContain("ended");
-  });
+  ] as const)(
+    "%s says past the deadline that the connection has ended",
+    (key) => {
+      expect(sv.notices[key]).toContain("upphört");
+      expect(en.notices[key]).toContain("ended");
+    },
+  );
   it("says so on the Att göra row too", () => {
     expect(sv.dashboard.row_bank_switch_stopped).toContain("har upphört");
     expect(en.dashboard.row_bank_switch_stopped).toContain("has ended");
