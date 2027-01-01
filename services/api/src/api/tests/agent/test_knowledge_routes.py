@@ -1,7 +1,6 @@
 """What the company's agents know (agent.api.01): ports of src/app/api/agent/knowledge, agents, agents/knowledge,
 agents/community/feedback and ai/connections __tests__/route.test.ts, and tests of GET /agent/skills, which has none in the
-TS. The builders the routes call are agent.api.02-03's and are faked as the TS mocked them; the knowledge
-options' own rules (the legal form, own knowledge) are in tests marked with those stubs."""
+TS. The builders the routes call are faked as the TS mocked them, except where a test is about them."""
 
 from typing import Any
 from uuid import UUID, uuid4
@@ -242,7 +241,6 @@ class TestAgentsKnowledge:
     assert (await self.patch(client, action="remove", agent_id="bookkeep", atom_id=f"own/{skill}")).status_code == 200
     assert await self.rows(session) == []
 
-  @pytest.mark.needs_stub("api.agent.skills.knowledge_choices.load_knowledge_options")
   async def test_refuses_an_aktiebolag_only_pack_for_an_enskild_firma(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
     await session.execute(text("UPDATE companies SET entity_type = 'enskild_firma' WHERE id = :c"), {"c": tenant.company_id})
     if not await scalars(session, "SELECT id FROM agent_atom_registry WHERE id = 'modifier/holding-ab'"):
@@ -251,7 +249,6 @@ class TestAgentsKnowledge:
     assert (await self.patch(client, action="add", agent_id="bookkeep", atom_id="modifier/holding-ab")).status_code == 404
     assert await self.rows(session) == []
 
-  @pytest.mark.needs_stub("api.agent.skills.knowledge_choices.load_knowledge_options")
   async def test_lists_the_companys_own_knowledge_last(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
     skill = await self.own_rules(session, tenant)
     last = (await client.get(self.URL)).json()["data"][-1]

@@ -65,7 +65,7 @@ src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,done,"se
 src/app/api/agent/memory/__tests__/route.test.ts,test,agent,24,465,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
 src/app/api/agents/__tests__/route.test.ts,test,agent,3,43,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
 src/app/api/agents/community/feedback/__tests__/route.test.ts,test,agent,5,61,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
-src/app/api/agents/knowledge/__tests__/route.test.ts,test,agent,9,111,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+src/app/api/agents/knowledge/__tests__/route.test.ts,test,agent,9,111,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9
 src/app/api/ai/connections/__tests__/route.test.ts,test,agent,4,34,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
 src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,arkiv,2,57,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
 src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,arkiv,3,157,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
@@ -2009,14 +2009,14 @@ src/lib/agent-skills/__tests__/company-skills.test.ts,test,agent,5,48,done,servi
 src/lib/agent-skills/__tests__/flag.test.ts,test,agent,10,99,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
 src/lib/agent-skills/__tests__/front-matter.test.ts,test,agent,12,99,todo,
 src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,agent,4,52,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
-src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,agent,22,270,todo,
+src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,agent,22,270,done,services/api/src/api/tests/agent/test_knowledge_choices.py; cases 22/22 (generalFolders reads the options of tier horizontal: groupKnowledge is agent.api.16's)
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,agent,16,137,todo,
-src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,agent,15,129,todo,
-src/lib/agent-skills/__tests__/provenance.test.ts,test,agent,2,23,todo,
+src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,agent,15,129,done,"services/api/src/api/tests/agent/test_own_skill_body.py (the build and the copy, 6 cases) and apps/web/src/lib/agent-skills/own-skill-body.test.ts; cases 15/15"
+src/lib/agent-skills/__tests__/provenance.test.ts,test,agent,2,23,done,services/api/src/api/tests/agent/test_skill_provenance.py; cases 2/2
 src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,test,agent,4,37,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestReconcileMonthSkill; cases 4/4
 src/lib/agent-skills/__tests__/registry.test.ts,test,agent,6,34,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestRegistry; cases 6/6
-src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,agent,4,46,todo,
-src/lib/agent-skills/__tests__/routine.test.ts,test,agent,16,142,todo,
+src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,agent,4,46,done,apps/web/src/lib/agent-skills/retrieved-skills.test.ts; cases 4/4
+src/lib/agent-skills/__tests__/routine.test.ts,test,agent,16,142,done,apps/web/src/lib/agent-skills/routine.test.ts; cases 16/16
 src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,agent,4,36,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
 src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
 src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,agent,3,52,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 3/3

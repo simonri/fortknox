@@ -129,8 +129,8 @@ files,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/
 tests,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
 files,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
 tests,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
-files,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
-tests,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+files,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9"
+tests,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9"
 files,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
 tests,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
 files,src/app/api/ai/connections/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
@@ -423,3 +423,21 @@ files,src/lib/agent-skills/__tests__/instruction-labels.test.ts,done,apps/web/sr
 tests,src/lib/agent-skills/__tests__/instruction-labels.test.ts,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
 stubs,api.agent.service.is_agents_page_enabled,done,services/api/src/api/agent/skills/flag.py
 chunks,agent.api.02,done,
+files,src/lib/agent-skills/knowledge-choices.ts,done,services/api/src/api/agent/skills/knowledge_choices.py
+files,src/lib/agent-skills/own-skill-body.ts,done,"services/api/src/api/agent/skills/own_skill_body.py (buildOwnSkill, buildOwnText, OWN_SKILL_COPY: the AI's save over MCP); also web: apps/web/src/lib/agent-skills/own-skill-body.ts (ownSkillSteps, editedFlowBody, ownItemText: only the pages read them)"
+files,src/lib/agent-skills/provenance.ts,done,services/api/src/api/agent/skills/provenance.py
+files,src/lib/agent-skills/retrieved-skills.ts,done,"apps/web/src/lib/agent-skills/retrieved-skills.ts (only the pending page reads it), with the skill list of registry.ts in apps/web/src/lib/agent-skills/registry.ts"
+files,src/lib/agent-skills/routine.ts,done,apps/web/src/lib/agent-skills/routine.ts (only the Skills pages read it)
+files,src/lib/agent-skills/__tests__/knowledge-choices.test.ts,done,services/api/src/api/tests/agent/test_knowledge_choices.py; cases 22/22 (generalFolders reads the options of tier horizontal: groupKnowledge is agent.api.16's)
+tests,src/lib/agent-skills/__tests__/knowledge-choices.test.ts,done,services/api/src/api/tests/agent/test_knowledge_choices.py; cases 22/22 (generalFolders reads the options of tier horizontal: groupKnowledge is agent.api.16's)
+files,src/lib/agent-skills/__tests__/own-skill-body.test.ts,done,"services/api/src/api/tests/agent/test_own_skill_body.py (the build and the copy, 6 cases) and apps/web/src/lib/agent-skills/own-skill-body.test.ts; cases 15/15"
+tests,src/lib/agent-skills/__tests__/own-skill-body.test.ts,done,"services/api/src/api/tests/agent/test_own_skill_body.py (the build and the copy, 6 cases) and apps/web/src/lib/agent-skills/own-skill-body.test.ts; cases 15/15"
+files,src/lib/agent-skills/__tests__/provenance.test.ts,done,services/api/src/api/tests/agent/test_skill_provenance.py; cases 2/2
+tests,src/lib/agent-skills/__tests__/provenance.test.ts,done,services/api/src/api/tests/agent/test_skill_provenance.py; cases 2/2
+files,src/lib/agent-skills/__tests__/retrieved-skills.test.ts,done,apps/web/src/lib/agent-skills/retrieved-skills.test.ts; cases 4/4
+tests,src/lib/agent-skills/__tests__/retrieved-skills.test.ts,done,apps/web/src/lib/agent-skills/retrieved-skills.test.ts; cases 4/4
+files,src/lib/agent-skills/__tests__/routine.test.ts,done,apps/web/src/lib/agent-skills/routine.test.ts; cases 16/16
+tests,src/lib/agent-skills/__tests__/routine.test.ts,done,apps/web/src/lib/agent-skills/routine.test.ts; cases 16/16
+stubs,api.agent.skills.knowledge_choices.load_knowledge_options,done,services/api/src/api/agent/skills/knowledge_choices.py
+stubs,api.agent.skills.knowledge_choices.agent_defaults,done,services/api/src/api/agent/skills/knowledge_choices.py
+stubs,agent:src/lib/agent-skills writers,done,"services/api/src/api/agent/skills/{company_skills,knowledge_choices}.py and the routes' require_write; services/api/src/api/tests/agent/test_skills_routes.py, test_knowledge_routes.py (a viewer changes nothing)"
