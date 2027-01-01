@@ -10,7 +10,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.agent.context import agent_competence, ledger_context, ledger_deep
-from api.agent.skills import knowledge_choices, overview
+from api.agent.skills import agent_bundle, knowledge_choices
 from api.onboarding import hem_inputs
 from api.tests.agent.conftest import Calls, leave_company, scalars, set_role
 from api.tests.fixtures.pg import Seeded
@@ -132,7 +132,7 @@ class TestAgents:
   @pytest.fixture
   def load(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
     load = Calls(self.OVERVIEW)
-    monkeypatch.setattr(overview, "load_agents_overview", load)
+    monkeypatch.setattr(agent_bundle, "load_agents_overview", load)
     return load
 
   @pytest.mark.parametrize("params", [{"client": "gemini"}, {"other": "1"}])

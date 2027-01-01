@@ -3,6 +3,8 @@
  * SKILL.md and read back, and the one-argument text helpers. Recorded by record_agent_api02.py.
  */
 
+import { AGENTS } from "@/lib/agent-skills/agents";
+import { toSummary } from "@/lib/agent-skills/atoms";
 import {
   communitySlug,
   detectConnections,
@@ -12,8 +14,6 @@ import {
   publicBody,
   toCommunitySkillMd,
 } from "@/lib/agent-skills/community-repo";
-import { AGENTS } from "@/lib/agent-skills/agents";
-import { toSummary } from "@/lib/agent-skills/atoms";
 import { workflowSkills } from "@/lib/agent-skills/workflows";
 import { kvittojaktenSkills } from "@/lib/agent-skills/workflows/kvittojakten";
 

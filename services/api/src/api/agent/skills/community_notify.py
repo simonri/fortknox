@@ -55,27 +55,25 @@ async def _page_is_live(page_url: str) -> bool:
 async def _claim(session: AsyncSession, submission_id: str) -> bool:
   """Takes the row before its mail is sent, and commits: at most one mail per publication, whichever run gets there first, also
   when this one is cut off after sending."""
-  async with session.begin_nested():
-    claimed = await db.one(
-      session,
-      """
-      UPDATE company_skills SET published_notified_at = now()
-       WHERE id = CAST(:id AS uuid) AND share_status = 'published' AND published_notified_at IS NULL RETURNING id
-      """,
-      {"id": submission_id},
-    )
+  claimed = await db.one(
+    session,
+    """
+    UPDATE company_skills SET published_notified_at = now()
+     WHERE id = CAST(:id AS uuid) AND share_status = 'published' AND published_notified_at IS NULL RETURNING id
+    """,
+    {"id": submission_id},
+  )
   await session.commit()
   return claimed is not None
 
 
 async def _release(session: AsyncSession, submission_id: str) -> None:
   """The next run tries again."""
-  async with session.begin_nested():
-    await db.execute(
-      session,
-      "UPDATE company_skills SET published_notified_at = NULL WHERE id = CAST(:id AS uuid) AND share_status = 'published'",
-      {"id": submission_id},
-    )
+  await db.execute(
+    session,
+    "UPDATE company_skills SET published_notified_at = NULL WHERE id = CAST(:id AS uuid) AND share_status = 'published'",
+    {"id": submission_id},
+  )
   await session.commit()
 
 
@@ -100,7 +98,8 @@ async def _send_published(session: AsyncSession, email: EmailService, row: dict[
 async def notify_published_authors(session: AsyncSession) -> PublishedNotifyResult:
   """Tells each author whose item was published, once per publication, and only when its page answers: the website refreshes its
   approved list hourly, so a mail sent at approval would link to a page that is not there yet. The claim is released when the
-  send fails or raises: one left standing would mean the author is never told. Runs after the hourly sync."""
+  send fails or raises: one left standing would mean the author is never told. Runs after the hourly sync, in a session of its
+  own: it commits each claim."""
   result: PublishedNotifyResult = {"notified": [], "waiting": [], "failed": []}
   email = get_email_service()
   if not email.is_configured():
@@ -128,6 +127,8 @@ async def notify_published_authors(session: AsyncSession) -> PublishedNotifyResu
       if sent is not False:
         continue
     except Exception as error:
+      # The claim is committed; what failed after it may have left the transaction unusable.
+      await session.rollback()
       log.warning("Publish notification failed", submission=row["id"], error=str(error))
     result["failed"].append(row["id"])
     if claimed:

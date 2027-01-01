@@ -1169,6 +1169,8 @@ def received_type(value: Any) -> str:
 def _received(value: Any) -> str:
   if value is None:
     return "null"
+  if value is UNDEFINED:
+    return "undefined"
   if isinstance(value, bool):
     return "boolean"
   if isinstance(value, int | float):

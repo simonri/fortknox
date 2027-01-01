@@ -186,8 +186,8 @@ def parse_community_skill_md(slug: str, text: str) -> ParsedCommunitySkill:
   if not match:
     raise BrokenCommunitySkill("missing frontmatter")
   try:
-    # An empty document has no value at all in js-yaml.
-    raw = yaml.load(match[1], Loader=_CoreLoader) if yaml.compose(match[1], Loader=_CoreLoader) else UNDEFINED
+    # An empty text has no value at all in js-yaml.
+    raw = yaml.load(match[1], Loader=_CoreLoader) if match[1] else UNDEFINED
   except (yaml.YAMLError, ValueError, TypeError) as error:
     raise BrokenCommunitySkill("frontmatter is not valid YAML") from error
   parsed = safe_parse(_Frontmatter, raw)
