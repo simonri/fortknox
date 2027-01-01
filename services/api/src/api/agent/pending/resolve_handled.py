@@ -4,7 +4,7 @@ src/lib/pending-operations/resolve-handled.ts).
 A staged categorize_transaction, bulk_book_transactions or ignore_transaction waits for an approval. Meanwhile the person
 books the same row by hand, and the proposal stays in the queue, approvable but dead: the commit refuses a booked row. This
 reads the operations a list is about to show and closes those the database says can never commit
-(transactions.is_booked), as 'superseded': nobody judged the proposal, and nothing was booked by it.
+(is_transaction_booked, the one answer every booking door uses), as 'superseded': nobody judged the proposal, and nothing was booked by it.
 
 Only a booked row counts. A possible duplicate is a person's call and is never closed here; a row that is missing, ignored or
 unreadable leaves its proposal alone too. Runs where the queue is read, not where rows are booked: there are many booking
@@ -48,7 +48,9 @@ async def _close_handled(session: AsyncSession, company_id: UUID, operations: Se
   booked = {
     row["id"]
     for row in await db.rows(
-      session, "SELECT id FROM transactions WHERE company_id = :c AND is_booked AND id = ANY (CAST(:ids AS uuid[]))", {"c": company_id, "ids": wanted}
+      session,
+      "SELECT id FROM transactions WHERE company_id = :c AND public.is_transaction_booked(id) AND id = ANY (CAST(:ids AS uuid[]))",
+      {"c": company_id, "ids": wanted},
     )
   }
   handled = [id_ for id_, rows in needs.items() if any(row in booked for row in rows)]
