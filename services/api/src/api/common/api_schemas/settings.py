@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, ConfigDict
+from pydantic import AfterValidator, ConfigDict, Field
 
 from api.cash_accounts.card_ledger import CARD_LEDGER_PATTERN, CARD_LEDGER_RANGE_TEXT
 from api.cash_accounts.nordea import NORDEA_AGREEMENT_ID_PATTERN, NORDEA_SIGNER_ID_PATTERN
@@ -519,28 +519,55 @@ class UpdateSettingsSchema(ZodModel):
   ] = OMIT
   ore_rounding: ZBool = OMIT
   invoice_show_ocr: ZBool = OMIT
-  # true: the OCR reference carries Bankgirot's length digit before the check digit.
-  invoice_ocr_length_digit: ZBool = OMIT
+  invoice_ocr_length_digit: Annotated[
+    ZBool,
+    Field(
+      description="true: the OCR reference on invoices carries Bankgirot's length digit before the check digit (invoice 1042 is paid as 104265, "
+      + "not 10421). For a bankgiro whose OCR control at the bank checks the reference's length; such a bankgiro refuses a reference "
+      + "without it. Default false."
+    ),
+  ] = OMIT
   invoice_show_bankgiro: ZBool = OMIT
   invoice_show_plusgiro: ZBool = OMIT
   invoice_show_swish: ZBool = OMIT
-  # Superseded by invoice_qr_mode: accepted for compatibility, no longer changes the PDF.
-  invoice_show_payment_qr: ZBool = OMIT
-  invoice_qr_mode: InvoiceQrModeSchema = OMIT
+  invoice_show_payment_qr: Annotated[ZBool, Field(description="Superseded by invoice_qr_mode: accepted for compatibility, no longer changes the PDF.")] = OMIT
+  invoice_qr_mode: Annotated[
+    InvoiceQrModeSchema,
+    Field(
+      description="Payment QR code on the invoice PDF: auto (Swish to private customers when usable, else bank app, else Swish, else the "
+      + "payment link), bank_app, swish, payment_link or none. An explicit mode that cannot be printed prints no QR."
+    ),
+  ] = OMIT
   invoice_show_logo: ZBool = OMIT
   # An article number column on the invoice PDF and the seller's item identifier in the e-invoice (crm#1084).
   invoice_show_article_number: ZBool = OMIT
-  # Superseded by the fixed invoice layout: accepted for compatibility.
-  invoice_show_company_name: ZBool = OMIT
-  invoice_company_name_position: Literal["header", "footer"] = OMIT
+  invoice_show_company_name: Annotated[
+    ZBool,
+    Field(description="Superseded by the fixed invoice layout, which always prints the company name in Från and the footer: " + "accepted for compatibility."),
+  ] = OMIT
+  invoice_company_name_position: Annotated[
+    Literal["header", "footer"], Field(description="Superseded by the fixed invoice layout: accepted for compatibility, no longer changes the PDF.")
+  ] = OMIT
   invoice_late_fee_text: ZString | None = None
   invoice_credit_terms_text: ZString | None = None
   # The English texts of the two above (crm#1735), printed to customers whose language is en.
-  invoice_late_fee_text_en: ZString | None = None
-  invoice_credit_terms_text_en: ZString | None = None
+  invoice_late_fee_text_en: Annotated[
+    ZString | None,
+    Field(description="English invoice_late_fee_text, printed on invoices to customers whose language is en. Null or empty prints the Swedish text."),
+  ] = None
+  invoice_credit_terms_text_en: Annotated[
+    ZString | None,
+    Field(description="English invoice_credit_terms_text, printed on invoices to customers whose language is en. " + "Null or empty prints the Swedish text."),
+  ] = None
   invoice_payment_links_enabled: ZBool = OMIT
   # The ways invoices go out, in the order the editor tries them: a non-empty list of distinct ways; null clears.
-  invoice_send_order: Annotated[list[SendOrderWay], min_len(1), refine_check(_distinct, "Each way may appear once.")] | None = None
+  invoice_send_order: Annotated[
+    Annotated[list[SendOrderWay], min_len(1), refine_check(_distinct, "Each way may appear once.")] | None,
+    Field(
+      description="The order invoices are sent in: peppol, kivra, billo, email, each at most once. The invoice editor picks the first way in the "
+      + "list that the invoice can use. Null clears the order."
+    ),
+  ] = None
   invoice_email_texts: InvoiceEmailTextsSchema | None = None
   invoice_email_cc_addresses: InvoiceEmailAddressList | None = None
   invoice_email_bcc_addresses: InvoiceEmailAddressList | None = None

@@ -42,7 +42,7 @@ from api.operations.types import (
   OperationMcpBinding,
   OperationOutcome,
   OperationStage,
-  StageTitle,
+  fixed_title,
 )
 
 type _Uuid = Annotated[ZString, uuid()]
@@ -228,10 +228,6 @@ async def _change_ledgers(ctx: OperationContext, input_: Fields, *, dry_run: boo
 # ── What a staged call says ──────────────────────────────────────────────────────────────────────────────────
 
 
-def _fixed_title(title: str) -> StageTitle:
-  return lambda _input, _preview=None: title
-
-
 def _create_title(input_: Fields, _preview: Fields | None = None) -> str:
   return f"{'Nytt företagskort' if input_.get('kind') == 'card' else 'Nytt bankkonto'}: {input_['name']}"
 
@@ -375,7 +371,7 @@ CASH_ACCOUNTS_UPDATE = Operation(
       "verifikationsserie bankkonto",
       "stäng av bankkonto",
     ),
-    stage=OperationStage(pending_type="update_cash_account", title=_fixed_title("Ändra bankkonto")),
+    stage=OperationStage(pending_type="update_cash_account", title=fixed_title("Ändra bankkonto")),
   ),
   run=_update,
 )
@@ -416,7 +412,7 @@ CASH_ACCOUNTS_SET_PRIMARY = Operation(
       "gör primärt",
       "byt huvudbankkonto",
     ),
-    stage=OperationStage(pending_type="set_primary_cash_account", title=_fixed_title("Byt primärt bankkonto")),
+    stage=OperationStage(pending_type="set_primary_cash_account", title=fixed_title("Byt primärt bankkonto")),
   ),
   run=_set_primary,
 )

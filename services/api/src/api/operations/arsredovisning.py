@@ -60,7 +60,7 @@ from api.operations.types import (
   OperationMcpBinding,
   OperationOutcome,
   OperationStage,
-  StageTitle,
+  fixed_title,
 )
 
 _BASE = "/api/v1/companies/:companyId/fiscal-periods/:id/arsredovisning"
@@ -373,10 +373,6 @@ async def _validate_ixbrl(ctx: OperationContext, input_: Fields, *, dry_run: boo
 # ── What a staged call says ──────────────────────────────────────────────────────────────────────────────────
 
 
-def _fixed_title(title: str) -> StageTitle:
-  return lambda _input, _preview=None: title
-
-
 def _create_version_title(input_: Fields, _preview: Fields | None = None) -> str:
   return "Lås årsredovisningen för underskrift" if input_["action"] == "finalize" else "Spara en version av årsredovisningen"
 
@@ -463,7 +459,7 @@ ARSREDOVISNING_UPDATE_NARRATIVE = Operation(
       "ställda säkerheter",
       "eventualförpliktelser",
     ),
-    stage=OperationStage(pending_type="update_arsredovisning_narrative", title=_fixed_title("Ändra årsredovisningens texter")),
+    stage=OperationStage(pending_type="update_arsredovisning_narrative", title=fixed_title("Ändra årsredovisningens texter")),
   ),
   run=_update_narrative,
 )
@@ -514,7 +510,7 @@ ARSREDOVISNING_UPDATE_COMPLIANCE = Operation(
       "revisionsberättelse",
       "moderföretag",
     ),
-    stage=OperationStage(pending_type="update_arsredovisning_compliance", title=_fixed_title("Ändra årsredovisningens kontrollfrågor")),
+    stage=OperationStage(pending_type="update_arsredovisning_compliance", title=fixed_title("Ändra årsredovisningens kontrollfrågor")),
   ),
   run=_update_compliance,
 )
@@ -788,7 +784,7 @@ ARSREDOVISNING_REQUEST_SIGNATURES = Operation(
       "skicka årsredovisning för underskrift",
     ),
     stage=OperationStage(
-      pending_type="request_arsredovisning_signatures", title=_fixed_title("Skicka årsredovisningen till styrelsen för underskrift med BankID")
+      pending_type="request_arsredovisning_signatures", title=fixed_title("Skicka årsredovisningen till styrelsen för underskrift med BankID")
     ),
   ),
   run=_request_signatures,

@@ -8,21 +8,23 @@ so every door names them. The webhook payload carries the door, never the person
 
 The queued mock becomes a company_settings row in the test database; the filing record (vat's list_vat_filings) is
 faked as Accounted mocked it, and the bus is subscribed to as the TS did. Gates:
-- The lock operation (src/lib/operations/company-settings.ts, agent.api.07) and the webhook fan-out (events) are not
-  ported yet (needs_stub).
+- The webhook fan-out (events) is not ported yet (needs_stub).
 - The catalogue case is behind_pin on public-events.ts until events.delta.02 closes it; the event's payload type is
   registered by the same chunk (api.events.types), so until then the service has nothing to emit to.
 """
 
 from datetime import date
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import structlog
+from api.common.logger import create_logger
 from api.companies import settings_service
 from api.events.bus import event_bus
 from api.models.user import User
+from api.operations.company_settings import SETTINGS_UPDATE_BOOKKEEPING_LOCK
+from api.operations.types import OperationContext
 from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company
 from api.vat import service as vat_service
@@ -31,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_operation = pytest.mark.needs_stub("src/lib/operations/company-settings.ts:settingsUpdateBookkeepingLock (agent.api.07)")
 needs_fan_out = pytest.mark.needs_stub("src/lib/webhooks/handler.ts:fanOutEvent (events.delta.02)")
 CATALOGUE_AT_PIN = behind_pin("files", "src/lib/webhooks/public-events.ts", "period.lock_date_changed in the public catalogue (events.delta.02)")
 
@@ -228,20 +229,32 @@ class TestWhenItFires:
 
 
 class TestViaNamesTheDoor:
-  @needs_operation
-  async def test_is_api_for_a_direct_v1_call(self) -> None:
-    """settingsUpdateBookkeepingLock.run without a pendingOperationId emits via 'api'."""
-    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
+  async def run_lock_operation(
+    self, session: AsyncSession, user: User, body: dict[str, Any], *, before: str | None = None, pending_operation_id: UUID | None = None, dry_run: bool = False
+  ) -> Any:
+    """The v1 and MCP lock operation, as a direct call or as an approved staged change."""
+    company_id = await stored_company(session, user, before)
+    ctx = OperationContext(session=session, company_id=company_id, user_id=user.id, log=create_logger("test"), pending_operation_id=pending_operation_id)
+    return await SETTINGS_UPDATE_BOOKKEEPING_LOCK.run(ctx, body, dry_run=dry_run)
 
-  @needs_operation
-  async def test_is_approval_when_a_staged_change_is_approved(self) -> None:
-    """settingsUpdateBookkeepingLock.run with a pendingOperationId emits via 'approval'."""
-    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
+  async def test_is_api_for_a_direct_v1_call(self, session: AsyncSession, user: User, world: World) -> None:
+    assert (await self.run_lock_operation(session, user, {"bookkeeping_locked_through": "2026-07-31"})).ok is True
+    assert [e["via"] for e in world.emitted] == ["api"]
 
-  @needs_operation
-  async def test_keeps_the_dry_run_of_an_acknowledged_move_naming_the_reopened_periods_and_emits_nothing(self) -> None:
-    """The operation's dry run with acknowledge_filed_vat_periods previews reopened_filed_vat_periods ['2026-Q2']."""
-    pytest.fail("port with agent.api.07's settingsUpdateBookkeepingLock (src/lib/operations/company-settings.ts)")
+  async def test_is_approval_when_a_staged_change_is_approved(self, session: AsyncSession, user: User, world: World) -> None:
+    outcome = await self.run_lock_operation(session, user, {"bookkeeping_locked_through": "2026-07-31"}, pending_operation_id=uuid4())
+    assert outcome.ok is True
+    assert [e["via"] for e in world.emitted] == ["approval"]
+
+  async def test_keeps_the_dry_run_of_an_acknowledged_move_naming_the_reopened_periods_and_emits_nothing(
+    self, session: AsyncSession, user: User, world: World
+  ) -> None:
+    world.filings = [FILED_Q2]
+    body = {"bookkeeping_locked_through": "2026-04-30", "acknowledge_filed_vat_periods": True}
+    outcome = await self.run_lock_operation(session, user, body, before="2026-06-30", dry_run=True)
+    assert outcome.ok and outcome.dry_run
+    assert "2026-Q2" in outcome.preview["reopened_filed_vat_periods"]
+    assert world.emitted == []
 
   async def test_is_what_the_settings_page_passes(self, session: AsyncSession, user: User, world: World) -> None:
     await save(session, user, None, {"bookkeeping_locked_through": "2026-09-30"}, via="app")

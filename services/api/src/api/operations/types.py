@@ -30,6 +30,10 @@ type OperationRisk = Literal["low", "medium", "high"]
 type Fields = dict[str, Any]
 
 
+class NoInput(ZodModel):
+  """The input of an operation that takes none (z.object({}))."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OperationContext(LedgerOperationContext):
   """Who is acting and for which company. Every door builds one."""
@@ -92,6 +96,11 @@ class OperationStageExtras(TypedDict, total=False):
 
 class StageTitle(Protocol):
   def __call__(self, input_: Fields, preview: Fields | None = None, /) -> str: ...
+
+
+def fixed_title(title: str) -> StageTitle:
+  """The title of a staged call that reads the same whatever it changes."""
+  return lambda _input, _preview=None: title
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -5154,7 +5154,7 @@ src/lib/agent-context/__tests__/context-window.test.ts,test,api,174,agent,agent.
 src/lib/agent-context/__tests__/ledger-context.test.ts,test,api,692,agent,agent.api.02,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
 src/lib/agent-context/__tests__/profile-line.test.ts,test,api,159,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
-src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
+src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,todo,
@@ -6844,7 +6844,7 @@ src/lib/company/__tests__/pending-invites.test.ts,test,api,440,tenancy,tenancy.a
 src/lib/company/__tests__/post-login-landing.test.ts,test,api,42,tenancy,tenancy.delta.06,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case runs since tenancy.delta.07)
 src/lib/company/__tests__/registered-office.test.ts,test,api,194,tenancy,tenancy.api.03,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,api,47,tenancy,tenancy.api.06,done,apps/web/src/lib/company/registry-registrations.test.ts; cases 7/7
-src/lib/company/__tests__/settings-lock-date-event.test.ts,test,api,370,tenancy,tenancy.delta.07,done,"new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02; the emit cases need events.delta.02's payload type; needs_stub on tax's deadline helpers and the webhook fan-out); the 3 cases of the lock operation (src/lib/operations/company-settings.ts, agent.api.07, not ported) are placeholders that fail once their needs_stub mark goes"
+src/lib/company/__tests__/settings-lock-date-event.test.ts,test,api,370,tenancy,tenancy.delta.07,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 22/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02; the emit cases need events.delta.02's payload type; needs_stub on tax's deadline helpers and the webhook fan-out); the 3 lock-operation cases closed by agent.api.07
 src/lib/company/__tests__/settings-names.test.ts,test,api,61,tenancy,tenancy.api.06,done,services/api/src/api/tests/tenancy/test_settings_names.py; cases 4/4 (ported early by tenancy.api.05)
 src/lib/company/__tests__/settings-writer.test.ts,test,api,115,tenancy,tenancy.api.06,done,"services/api/src/api/tests/tenancy/test_settings_writer.py against real Postgres; cases 6/6 (the hand-writer ratchet scans services/api/src/api with Fortknox's own list, docs/port/DECISIONS.md)"
 src/lib/company/__tests__/snapshot-bank.test.ts,test,api,111,tenancy,tenancy.api.04,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
@@ -8823,7 +8823,7 @@ src/lib/operations/__tests__/collections-booking-operations.test.ts,test,api,441
 src/lib/operations/__tests__/collections-operations-run.test.ts,test,api,177,agent,agent.api.19,todo,
 src/lib/operations/__tests__/collections-operations.test.ts,test,api,195,agent,agent.api.19,todo,
 src/lib/operations/__tests__/commitments-operations.test.ts,test,api,87,agent,agent.api.19,todo,
-src/lib/operations/__tests__/company-settings.test.ts,test,api,202,agent,agent.api.07,todo,
+src/lib/operations/__tests__/company-settings.test.ts,test,api,202,agent,agent.api.07,done,services/api/src/api/tests/operations/test_company_settings_operations.py; cases 16/16
 src/lib/operations/__tests__/corporate-meetings.test.ts,test,api,75,agent,agent.api.19,todo,
 src/lib/operations/__tests__/counterparty-setoff-operation.test.ts,test,api,97,agent,agent.api.19,todo,
 src/lib/operations/__tests__/counterparty-templates.test.ts,test,api,266,agent,agent.api.19,todo,
@@ -8900,7 +8900,7 @@ src/lib/operations/collections-booking.ts,lib,api,541,agent,agent.api.19,todo,
 src/lib/operations/collections.ts,lib,api,565,agent,agent.api.19,todo,
 src/lib/operations/commitments.ts,lib,api,609,agent,agent.api.19,todo,
 src/lib/operations/company-lookup.ts,lib,api,152,agent,agent.api.19,todo,
-src/lib/operations/company-settings.ts,lib,api,676,agent,agent.api.07,todo,
+src/lib/operations/company-settings.ts,lib,api,676,agent,agent.api.07,done,services/api/src/api/operations/company_settings.py (toSettingsResource is to_settings_resource); parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/corporate-meetings.ts,lib,api,511,agent,agent.api.19,todo,
 src/lib/operations/counterparty-setoff.ts,lib,api,275,agent,agent.api.19,todo,
 src/lib/operations/counterparty-templates.ts,lib,api,266,agent,agent.api.19,todo,
@@ -8908,9 +8908,9 @@ src/lib/operations/customer-loss.ts,lib,api,154,agent,agent.api.19,todo,
 src/lib/operations/customers.ts,lib,api,161,agent,agent.api.19,todo,
 src/lib/operations/deadlines.ts,lib,api,240,agent,agent.api.19,todo,
 src/lib/operations/deposit-specification.ts,lib,api,122,agent,agent.api.20,todo,
-src/lib/operations/dimension-retag.ts,lib,api,195,agent,agent.api.07,todo,
-src/lib/operations/dimension-rules.ts,lib,api,209,agent,agent.api.07,todo,
-src/lib/operations/dimensions.ts,lib,api,247,agent,agent.api.07,todo,
+src/lib/operations/dimension-retag.ts,lib,api,195,agent,agent.api.07,done,services/api/src/api/operations/dimension_retag.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+src/lib/operations/dimension-rules.ts,lib,api,209,agent,agent.api.07,done,services/api/src/api/operations/dimension_rules.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+src/lib/operations/dimensions.ts,lib,api,247,agent,agent.api.07,done,services/api/src/api/operations/dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/document-search.ts,lib,api,144,agent,agent.api.20,todo,
 src/lib/operations/documents.ts,lib,api,761,agent,agent.api.07,todo,
 src/lib/operations/errors.ts,lib,api,36,agent,agent.api.07,todo,
@@ -9307,13 +9307,13 @@ src/lib/pending-operations/reject.ts,lib,api,174,agent,agent.api.24,done,ported 
 src/lib/pending-operations/rejection-categories.ts,lib,api,22,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending_operation_limits.py
 src/lib/pending-operations/resolve-handled.ts,lib,api,145,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/resolve_handled.py
 src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,api,104,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,api,104,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
 src/lib/pending-operations/schemas/arkiv-propose-fact.ts,lib,api,26,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/company-settings.ts,lib,api,107,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/company-settings.ts,lib,api,107,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
 src/lib/pending-operations/schemas/dimension-value.ts,lib,api,71,agent,agent.api.13,todo,
 src/lib/pending-operations/schemas/ignore-transaction.ts,lib,api,46,agent,agent.api.13,todo,
 src/lib/pending-operations/schemas/recurring-schedule.ts,lib,api,41,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/retag-line-dimensions.ts,lib,api,86,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/retag-line-dimensions.ts,lib,api,86,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/retag_line_dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py
 src/lib/pending-operations/schemas/sales-order.ts,lib,api,35,agent,agent.api.13,todo,
 src/lib/pending-operations/schemas/update-invoice.ts,lib,api,54,agent,agent.api.13,todo,
 src/lib/pending-operations/shared-acknowledgment.ts,lib,api,174,agent,agent.api.24,todo,

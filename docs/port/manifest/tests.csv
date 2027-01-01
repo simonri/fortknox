@@ -1986,7 +1986,7 @@ src/lib/agent-context/__tests__/context-window.test.ts,test,agent,19,174,todo,
 src/lib/agent-context/__tests__/ledger-context.test.ts,test,agent,34,692,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
 src/lib/agent-context/__tests__/profile-line.test.ts,test,agent,12,159,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
-src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
+src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,todo,
@@ -2799,7 +2799,7 @@ src/lib/company/__tests__/pending-invites.test.ts,test,tenancy,35,440,done,delta
 src/lib/company/__tests__/post-login-landing.test.ts,test,tenancy,3,42,done,new at f55bc8614; apps/web/src/lib/company/post-login-landing.test.ts; cases 3/3 (the start-page case runs since tenancy.delta.07)
 src/lib/company/__tests__/registered-office.test.ts,test,tenancy,15,194,done,"delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/tenancy/test_registered_office.py; cases 15/15; fillRegisteredOfficeFromRegistry ported early (registered-office.ts row, tenancy.delta.07)"
 src/lib/company/__tests__/registry-registrations.test.ts,test,tenancy,7,47,done,apps/web/src/lib/company/registry-registrations.test.ts; cases 7/7
-src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 19/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02); the 3 lock-operation cases (agent.api.07) are placeholders
+src/lib/company/__tests__/settings-lock-date-event.test.ts,test,tenancy,22,370,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_settings_lock_date_event.py; cases 22/22 (settings-service.ts behind_pin removed by tenancy.delta.07; the catalogue behind_pin on public-events.ts for events.delta.02); the 3 lock-operation cases closed by agent.api.07
 src/lib/company/__tests__/settings-names.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_names.py; cases 4/4 (ported early by tenancy.api.05)
 src/lib/company/__tests__/settings-writer.test.ts,test,tenancy,6,115,done,"services/api/src/api/tests/tenancy/test_settings_writer.py against real Postgres; cases 6/6 (the hand-writer ratchet scans services/api/src/api with Fortknox's own list, docs/port/DECISIONS.md)"
 src/lib/company/__tests__/snapshot-bank.test.ts,test,tenancy,13,111,done,services/api/src/api/tests/tenancy/test_company_helpers.py; cases 13/13
@@ -3720,7 +3720,7 @@ src/lib/operations/__tests__/collections-booking-operations.test.ts,test,agent,1
 src/lib/operations/__tests__/collections-operations-run.test.ts,test,agent,9,177,todo,
 src/lib/operations/__tests__/collections-operations.test.ts,test,agent,7,195,todo,
 src/lib/operations/__tests__/commitments-operations.test.ts,test,agent,5,87,todo,
-src/lib/operations/__tests__/company-settings.test.ts,test,agent,16,202,todo,
+src/lib/operations/__tests__/company-settings.test.ts,test,agent,16,202,done,services/api/src/api/tests/operations/test_company_settings_operations.py; cases 16/16
 src/lib/operations/__tests__/corporate-meetings.test.ts,test,agent,5,75,todo,
 src/lib/operations/__tests__/counterparty-setoff-operation.test.ts,test,agent,6,97,todo,
 src/lib/operations/__tests__/counterparty-templates.test.ts,test,agent,11,266,todo,
@@ -3972,7 +3972,7 @@ src/lib/pending-operations/__tests__/vat-filing-executors.test.ts,test,agent,5,1
 src/lib/pending-operations/__tests__/view-select.test.ts,test,agent,5,93,todo,
 src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,agent,56,1965,todo,
 src/lib/pending-operations/__tests__/withdraw.test.ts,test,agent,12,188,todo,
-src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,agent,12,104,todo,
+src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,agent,12,104,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
 src/lib/permissions/__tests__/decide.test.ts,test,tenancy,6,126,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
 src/lib/permissions/__tests__/doors.test.ts,test,tenancy,20,281,done,"services/api/src/api/tests/tenancy/test_permission_doors.py; cases 20/20 (13 needs_stub on the route parity table, operations, pending types, risk tiers and v1 registry; 3 split with their table half running)"
 src/lib/permissions/__tests__/mandate.test.ts,test,tenancy,2,100,done,services/api/src/api/tests/tenancy/test_permission_mandate.py; cases 2/2 (the ten derivations parametrized)

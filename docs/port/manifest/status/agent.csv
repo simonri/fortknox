@@ -319,8 +319,8 @@ files,src/lib/agent-context/__tests__/chat-clarifications.test.ts,done,services/
 tests,src/lib/agent-context/__tests__/chat-clarifications.test.ts,done,services/api/src/api/tests/agent/test_chat_clarifications.py; cases 8/8
 files,src/lib/agent-context/__tests__/ledger-context.test.ts,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
 tests,src/lib/agent-context/__tests__/ledger-context.test.ts,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
-files,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
-tests,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
+files,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
+tests,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
 files,src/lib/agent-panel/__tests__/geometry.test.ts,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 tests,src/lib/agent-panel/__tests__/geometry.test.ts,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 files,src/lib/agent-panel/__tests__/session-restore.test.ts,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
@@ -584,3 +584,19 @@ files,src/lib/operations/signing-requests.ts,todo,"only SigningRequestCreatedOut
 stubs,agent:src/lib/operations/arsredovisning.ts operations,done,services/api/src/api/operations/arsredovisning.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 stubs,agent:src/lib/operations/cash-accounts.ts operations,done,services/api/src/api/operations/cash_accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 stubs,agent:src/lib/operations/cash-accounts.ts reports operations,done,services/api/src/api/operations/cash_accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+files,src/lib/operations/company-settings.ts,done,services/api/src/api/operations/company_settings.py (toSettingsResource is to_settings_resource); parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+mcp_tools,gnubok_update_bookkeeping_lock,todo,"the operation is defined (services/api/src/api/operations/company_settings.py, agent.api.07); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+stubs,agent:src/lib/operations/company-settings.ts operations,done,services/api/src/api/operations/company_settings.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+files,src/lib/operations/dimension-retag.ts,done,services/api/src/api/operations/dimension_retag.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+stubs,agent:src/lib/operations/dimension-retag.ts operations,done,services/api/src/api/operations/dimension_retag.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+files,src/lib/operations/dimension-rules.ts,done,services/api/src/api/operations/dimension_rules.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+stubs,agent:src/lib/operations/dimension-rules.ts operations,done,services/api/src/api/operations/dimension_rules.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+files,src/lib/operations/dimensions.ts,done,services/api/src/api/operations/dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
+stubs,agent:src/lib/operations/dimensions.ts operations,done,services/api/src/api/operations/dimensions.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,api.operations.company_settings.settings_update_tax_profile,done,services/api/src/api/operations/company_settings.py SETTINGS_UPDATE_TAX_PROFILE
+files,src/lib/operations/__tests__/company-settings.test.ts,done,services/api/src/api/tests/operations/test_company_settings_operations.py; cases 16/16
+tests,src/lib/operations/__tests__/company-settings.test.ts,done,services/api/src/api/tests/operations/test_company_settings_operations.py; cases 16/16
+files,src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
+tests,src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
+files,src/lib/pending-operations/schemas/company-settings.ts,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
+files,src/lib/pending-operations/schemas/retag-line-dimensions.ts,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/retag_line_dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py

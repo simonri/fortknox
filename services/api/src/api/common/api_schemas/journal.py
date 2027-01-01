@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
 from api.bookkeeping.voucher_line_vat_code import VOUCHER_LINE_VAT_RATES, VoucherLineVatKind
 from api.bookkeeping.voucher_plausibility import VOUCHER_WARNING_CODES, VoucherWarningCode
@@ -308,19 +308,21 @@ class CreateDimensionSchema(ZodModel):
   parent_sie_dim_no: Annotated[ZCoerceInt, gte(1), lte(9999)] | None = None
 
 
-type AccountDimensionRuleTypeSchema = DimensionRuleType  # z.enum(DIMENSION_RULE_TYPES)
+# z.enum(DIMENSION_RULE_TYPES)
+type AccountDimensionRuleTypeSchema = DimensionRuleType
+_RULE_TYPE = "required: no posting on the account without a value; default: pre-filled when a line has none; fixed: always applied."
 
 
 class ListDimensionRulesQuerySchema(ZodModel):
-  account_number: AccountNumber = OMIT
+  account_number: Annotated[AccountNumber, Field(description="Only the rules of this account.")] = OMIT
 
 
 class CreateAccountDimensionRuleSchema(ZodModel):
   account_number: AccountNumber
-  dimension_id: Uuid
-  rule_type: AccountDimensionRuleTypeSchema
-  value_id: Uuid = OMIT
-  is_active: ZBool = OMIT
+  dimension_id: Annotated[Uuid, Field(description="The dimension row id (dimension_id from the dimension list), not its sie_dim_no.")]
+  rule_type: Annotated[AccountDimensionRuleTypeSchema, Field(description=_RULE_TYPE)]
+  value_id: Annotated[Uuid, Field(description="default/fixed: the dimension value to apply (dimension_value_id). Omit for required.")] = OMIT
+  is_active: Annotated[ZBool, Field(description="false saves the rule paused. Default true.")] = OMIT
 
   @zod_refine
   def _refine(self) -> "CreateAccountDimensionRuleSchema":
@@ -334,9 +336,9 @@ class CreateAccountDimensionRuleSchema(ZodModel):
 
 
 class UpdateAccountDimensionRuleSchema(ZodModel):
-  rule_type: AccountDimensionRuleTypeSchema = OMIT
-  value_id: Uuid | None = None
-  is_active: ZBool = OMIT
+  rule_type: Annotated[AccountDimensionRuleTypeSchema, Field(description=_RULE_TYPE)] = OMIT
+  value_id: Annotated[Uuid | None, Field(description="The value to apply; null clears it (required rules carry none).")] = None
+  is_active: Annotated[ZBool, Field(description="false pauses the rule without losing it.")] = OMIT
 
 
 class RetagLineDimensionsSchema(ZodModel):
