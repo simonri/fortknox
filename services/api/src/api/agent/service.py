@@ -17,6 +17,8 @@ from api.agent.categorize.candidates import candidate_from_proposal as candidate
 from api.agent.categorize.read import assistant_suggestion_from_read as assistant_suggestion_from_read
 from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
+from api.agent.composer.tic_fetch import TicSnapshotResult as TicSnapshotResult
+from api.agent.composer.tic_fetch import ensure_tic_snapshot as ensure_tic_snapshot
 from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
@@ -49,38 +51,6 @@ class ExpensePayoutDue(TypedDict):
   claim_ids: list[str]  # the registered claims behind the total, in expense_date order
   total_sek: float
   oldest_expense_date: str  # ISO date of the oldest unpaid claim
-
-
-@dataclass(frozen=True, slots=True)
-class TicSnapshotResult:
-  """src/lib/agent/composer/tic-fetch.ts TicSnapshotResult: the company's TIC snapshot and where it came from."""
-
-  snapshot: dict[str, Any] | None
-  source: Literal["cached", "fetched", "fallback"]
-  # Why a fallback has no fresh profile: TIC has no company under the number ('not_found'), or it could not be asked
-  # ('unavailable': TIC off, budget spent, timeout, upstream error, no org number).
-  reason: Literal["not_found", "unavailable"] | None = None
-
-
-async def ensure_tic_snapshot(
-  session: AsyncSession,
-  user_id: UUID | str,
-  company_id: UUID | str,
-  *,
-  upgrade_v1: bool = False,
-  timeout_ms: int = 5_000,
-  purpose: str | None = None,
-  require_keys: Sequence[str] = (),
-) -> TicSnapshotResult:
-  """src/lib/agent/composer/tic-fetch.ts ensureTicSnapshot: the cached companies.tic_snapshot while fresher than 7
-  days (and not a v1 shape when upgrade_v1, and holding every key of require_keys), else a live TIC /profile fetch
-  persisted on the company ('fetched'), else 'fallback' with whatever was cached. Accounted's cookieHeader/origin self-fetch parameters have no counterpart: the
-  agent module calls the TIC service directly. Accounted passed the caller's RLS-scoped client, which the port must
-  replace with predicates on user_id: the companies read finds the row only when user_id is a member of the company
-  (caller_is_company_member; otherwise 'fallback' with no cache and no fetch), and the tic_snapshot persist matches
-  only when user_id is owner/admin (the companies_update policy, user_is_company_admin), so a plain member still gets
-  the fetched snapshot back but writes nothing."""
-  raise PortStub("src/lib/agent/composer/tic-fetch.ts:ensureTicSnapshot")
 
 
 async def recover_stuck_committing_operations(
@@ -275,11 +245,6 @@ def get_risk_level(operation_type: str) -> str:
   carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
   attach_document_to_transaction)."""
   raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
-
-
-async def vat_review_capture(args: Mapping[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
-  """The vatReview agent intent's capture: the VAT period under review (the Swedish year's when none is named)."""
-  raise PortStub("src/lib/agent/intents/vat-review.ts:vatReview.capture")
 
 
 def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:

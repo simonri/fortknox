@@ -35,15 +35,11 @@ class Fetch:
     return self.result
 
 
-@pytest_asyncio.fixture
-async def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
-  """The fake TIC fetch, only while ensure_tic_snapshot is still the agent module's stub (fake_while_stubbed for a
-  coroutine): once agent ports it, these cases need their own TIC fake there."""
+@pytest.fixture
+def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
+  """The fake TIC fetch, which api.agent owns and tests (tests/agent/test_tic_fetch.py)."""
   fake = Fetch(agent.TicSnapshotResult(snapshot={"name": "Acme AB", "statuses": []}, source="fetched"))
-  try:
-    await agent.ensure_tic_snapshot(None, None, None)  # type: ignore[arg-type]
-  except PortStub:
-    monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
+  monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
   return fake
 
 

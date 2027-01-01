@@ -11,7 +11,7 @@ import pytest
 from api.agent.ask import ui_map
 from api.agent.chat.system_prompt import PromptFacts, VatStatus, build_identity_block, build_system_prompt, flatten_memory_content
 from api.agent.fiscal_years import FiscalYearInventoryRow
-from api.agent.intents.registry import AgentIntent, IntentAtoms
+from api.agent.intents.types import AgentIntent, IntentAtoms
 from api.agent.reply_language import reply_language_rule
 from api.tests.agent.conftest import insert_row, second_company
 from api.tests.fixtures.pg import Seeded

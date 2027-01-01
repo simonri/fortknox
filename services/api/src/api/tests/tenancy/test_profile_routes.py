@@ -31,14 +31,11 @@ class Fetch:
     return agent.TicSnapshotResult(snapshot={"name": "Acme AB"}, source="fetched")
 
 
-@pytest_asyncio.fixture
-async def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
-  """The fake TIC fetch while ensure_tic_snapshot is the agent module's stub."""
+@pytest.fixture
+def fetched(monkeypatch: pytest.MonkeyPatch) -> Fetch:
+  """The fake TIC fetch, which api.agent owns and tests (tests/agent/test_tic_fetch.py)."""
   fake = Fetch()
-  try:
-    await agent.ensure_tic_snapshot(None, None, None)  # type: ignore[arg-type]
-  except PortStub:
-    monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
+  monkeypatch.setattr(agent, "ensure_tic_snapshot", fake)
   return fake
 
 

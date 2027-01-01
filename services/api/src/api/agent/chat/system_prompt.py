@@ -14,7 +14,7 @@ from api.agent import repository
 from api.agent.ask import ui_map
 from api.agent.ask.errors import Locale
 from api.agent.fiscal_years import FISCAL_YEAR_RULE, FiscalYearInventoryRow, render_fiscal_year_inventory
-from api.agent.intents.registry import AgentIntent
+from api.agent.intents.types import AgentIntent
 from api.agent.reply_language import reply_language_rule
 from api.common.js_error import js_slice
 from api.common.js_regex import js_re

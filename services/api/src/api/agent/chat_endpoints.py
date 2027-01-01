@@ -24,7 +24,7 @@ from api.agent.ask.service import AskRequest, AskResult
 from api.agent.chat import run_turn
 from api.agent.chat.run_turn import ChatTurn
 from api.agent.intents import registry
-from api.agent.intents.registry import AgentIntent, CaptureContext, PromptTemplateInput
+from api.agent.intents.types import AgentIntent, CaptureContext, PromptTemplateInput
 from api.agent.router import router
 from api.ai import get_ai_status
 from api.ai.types import AiChatTurn

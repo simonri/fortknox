@@ -31,7 +31,8 @@ from api.agent.chat.run_turn import (
 from api.agent.chat.system_prompt import PromptBlocks, PromptFacts
 from api.agent.composer import client as claude
 from api.agent.composer.client import MAX_TOKENS_DEEP, MAX_TOKENS_STANDARD
-from api.agent.intents.registry import AgentIntent, IntentAtoms, get_intent
+from api.agent.intents.registry import get_intent
+from api.agent.intents.types import AgentIntent, IntentAtoms
 from api.agent.tools.registry import AgentToolRegistry
 from api.agent.tools.types import AgentTool
 from api.ai.errors import AiRequestError
@@ -523,7 +524,6 @@ class TestExtendedThinking:
     assert set(world.requests[0]) == {"model", "max_tokens", "system", "messages"}
     assert world.requests[0]["max_tokens"] == MAX_TOKENS_STANDARD
 
-  @pytest.mark.needs_stub("api.agent.intents.registry.get_intent")
   async def test_gives_the_year_end_step_room_to_think(self, world: World) -> None:
     step = get_intent("bokslut.step")
     assert step is not None

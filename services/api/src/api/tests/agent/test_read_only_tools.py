@@ -20,7 +20,6 @@ def test_drops_the_bridges_and_fails_closed_on_an_unknown_tool(name: str) -> Non
   assert not is_read_only_tool(name)
 
 
-@pytest.mark.needs_stub("api.agent.intents.registry.get_intent")
 def test_leaves_the_categorization_intent_with_reads_only() -> None:
   intent = get_intent("transaction.categorization")
   assert intent is not None

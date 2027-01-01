@@ -14,7 +14,7 @@ from api.agent.categorize import underlag
 from api.agent.categorize.select_account import select_account
 from api.agent.chat import system_prompt
 from api.agent.chat.system_prompt import PromptFacts, build_identity_block, flatten_memory_content
-from api.agent.intents.registry import AgentIntent, IntentAtoms
+from api.agent.intents.types import AgentIntent, IntentAtoms
 from api.ai.types import AiUsage, GenerateStructuredRequest, GenerateStructuredResult
 from api.common.js_json import js_stringify
 from api.money import from_double

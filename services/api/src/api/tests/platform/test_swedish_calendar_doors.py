@@ -150,12 +150,12 @@ class TestThisYear:
     issues = [] if parsed.success else [issue.path[0] if issue.path else None for issue in parsed.error.issues]
     assert "cutover_date" not in issues
 
-  @pytest.mark.needs_stub("api.agent.service.vat_review_capture")
   async def test_the_vat_review_of_no_period_names_is_of_the_swedish_year(self) -> None:
-    from api.agent.service import vat_review_capture
+    from api.agent.intents.types import CaptureContext
+    from api.agent.intents.vat_review import vat_review
 
     session = RecordingSession()
-    captured = await vat_review_capture({}, {"session": session, "company_id": COMPANY_ID})
+    captured = await vat_review.capture({}, CaptureContext(session, uuid4(), UUID(COMPANY_ID)))  # type: ignore[arg-type]
     assert captured["period"]["year"] == 2027
 
   def test_a_ten_digit_redovisare_born_in_the_two_digit_year_we_are_in_is_this_century(self) -> None:

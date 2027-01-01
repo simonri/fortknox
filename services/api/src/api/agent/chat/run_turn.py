@@ -23,7 +23,7 @@ from api.agent.chat.read_only_tools import is_read_only_tool
 from api.agent.chat.system_prompt import PromptBlocks, PromptFacts
 from api.agent.composer import client as claude
 from api.agent.fiscal_years import load_fiscal_year_inventory
-from api.agent.intents.registry import AgentIntent
+from api.agent.intents.types import AgentIntent
 from api.agent.tools.registry import agent_tool_registry
 from api.agent.tools.types import AgentActorContext, AgentTool, is_staged_operation
 from api.common.format import swedish_today

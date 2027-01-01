@@ -15,7 +15,7 @@ from api.agent import chat_endpoints
 from api.agent.chat import run_turn
 from api.agent.chat.run_turn import ChatTurn
 from api.agent.intents import registry
-from api.agent.intents.registry import AgentIntent, IntentAtoms, PromptTemplateInput
+from api.agent.intents.types import AgentIntent, IntentAtoms, PromptTemplateInput
 from api.rate_limit.agent import AgentLimitResult
 from api.settings import settings
 from api.tests.agent.conftest import Calls, colleague, conversation, insert_row, second_company, set_role
