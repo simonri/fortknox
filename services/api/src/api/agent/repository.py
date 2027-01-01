@@ -2,13 +2,15 @@
 whatever the active company is (a person opens their own threads in any company they belong to), so these statements are
 plain SQL that name the user or the company themselves."""
 
+import json
 from typing import Any, Final
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import func, insert, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.context.remembered_facts import GIVEN_FACTS, NOT_REPLACED_FACTS, RELEVANCE_SCORE
+from api.models.agent import AgentMessage
 from api.reconciliation import db
 
 _CONVERSATION: Final = "id, intent_id, context_ref, title, pinned, archived, last_message_at"
@@ -132,6 +134,60 @@ async def ranked_memory(session: AsyncSession, company_id: UUID, cap: int) -> li
     {"company_id": company_id, "cap": cap},
   )
   return [{"content": row["content"], "kind": row["kind"]} for row in rows]
+
+
+async def turn_memory(session: AsyncSession, company_id: UUID, cap: int) -> list[dict[str, str]]:
+  """{id, content, kind} of the facts in a turn's system prompt: the pinned first, then the most relevant."""
+  return await db.rows(
+    session,
+    """
+    SELECT id, content, kind FROM agent_memory WHERE company_id = :company_id AND is_active
+     ORDER BY is_pinned DESC, relevance_score DESC, last_accessed_at DESC NULLS LAST LIMIT :cap
+    """,
+    {"company_id": company_id, "cap": cap},
+  )
+
+
+async def touch_memory(session: AsyncSession, company_id: UUID, memory_ids: list[str]) -> None:
+  """Marks the facts a turn was given as just used: what ranks them next time."""
+  await session.execute(
+    text("UPDATE agent_memory SET last_accessed_at = clock_timestamp() WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[]))"),
+    {"c": company_id, "ids": memory_ids},
+  )
+
+
+async def vat_status(session: AsyncSession, company_id: UUID) -> dict[str, Any] | None:
+  found = await db.one(session, "SELECT vat_registered, vat_number FROM company_settings WHERE company_id = :c", {"c": company_id})
+  return {"vat_registered": bool(found["vat_registered"]), "vat_number": found["vat_number"]} if found else None
+
+
+async def newest_messages(session: AsyncSession, conversation_id: str, cap: int) -> list[dict[str, Any]]:
+  """{role, content}, newest first. The id makes the cutoff among rows of one instant the same on every read."""
+  return await db.rows(
+    session,
+    "SELECT role, content FROM agent_messages WHERE conversation_id = CAST(:id AS uuid) ORDER BY created_at DESC, id DESC LIMIT :cap",
+    {"id": conversation_id, "cap": cap},
+  )
+
+
+async def insert_message(session: AsyncSession, conversation_id: str, role: str, content: list[dict[str, Any]], *, hidden: bool) -> None:
+  await session.execute(
+    insert(AgentMessage).values(conversation_id=UUID(conversation_id), role=role, content=content, hidden=hidden, created_at=func.clock_timestamp())
+  )
+
+
+async def roll_conversation_forward(session: AsyncSession, conversation_id: str, preview: str | None) -> None:
+  await session.execute(
+    text("UPDATE agent_conversations SET last_message_at = clock_timestamp(), last_message_preview = :preview WHERE id = CAST(:id AS uuid)"),
+    {"id": conversation_id, "preview": preview},
+  )
+
+
+async def stamp_operation(session: AsyncSession, company_id: UUID, operation_id: str, metadata: dict[str, Any]) -> None:
+  await session.execute(
+    text("UPDATE pending_operations SET agent_metadata = CAST(:metadata AS jsonb) WHERE id = CAST(:id AS uuid) AND company_id = :c"),
+    {"id": operation_id, "c": company_id, "metadata": json.dumps(metadata)},
+  )
 
 
 async def insert_memory(session: AsyncSession, values: dict[str, Any]) -> dict[str, Any]:
