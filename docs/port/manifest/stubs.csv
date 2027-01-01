@@ -1,4 +1,16 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
+api.agent.ask.service.answer_assistant_question,agent,agent.api.01,src/lib/agent/ask/ask-service.ts:answerAssistantQuestion (POST /agent/ask; agent.api.04),todo,
+api.agent.chat.run_turn.run_chat_turn,agent,agent.api.01,src/lib/agent/chat/run-turn.ts:runChatTurn (POST /agent/invoke; agent.api.04; isProviderOverload and friendlyModelError are ported),todo,
+api.agent.intents.registry.get_intent,agent,agent.api.01,src/lib/agent/intents/registry.ts:getIntent (POST /agent/invoke; agent.api.05),todo,
+api.agent.context.knowledge.build_ledger_context,agent,agent.api.01,src/lib/agent-context/ledger-context.ts:buildLedgerContext (GET /agent/knowledge),todo,
+api.agent.context.knowledge.build_deep_entities,agent,agent.api.01,src/lib/agent-context/ledger-deep.ts:buildDeepEntities (GET /agent/knowledge),todo,
+api.agent.context.knowledge.build_agent_competence,agent,agent.api.01,src/lib/agent-context/agent-competence.ts:buildAgentCompetence (GET /agent/knowledge),todo,
+api.agent.skills.overview.load_agents_overview,agent,agent.api.01,src/lib/agent-skills/agent-bundle.ts:loadAgentsOverview (GET /agents),todo,
+api.agent.skills.knowledge_choices.load_knowledge_options,agent,agent.api.01,"src/lib/agent-skills/knowledge-choices.ts:loadKnowledgeOptions (GET, PATCH /agents/knowledge; agent.api.03)",todo,
+api.agent.skills.knowledge_choices.agent_defaults,agent,agent.api.01,src/lib/agent-skills/knowledge-choices.ts:agentDefaults (PATCH /agents/knowledge; agent.api.03),todo,
+api.agent.categorize.select_account.select_account,agent,agent.api.01,src/lib/agent/categorize/select-account.ts:selectAccount (agent.api.04),todo,
+api.agent.categorize.gather.gather_underlag,agent,agent.api.01,src/lib/agent/categorize/underlag.ts:gatherUnderlag (agent.api.04),todo,
+api.agent.categorize.gather.gather_candidates,agent,agent.api.01,src/lib/agent/categorize/candidates.ts:gatherCandidates (agent.api.04),todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
@@ -184,9 +196,9 @@ api.invoices.service.build_batch_allocation_preview,invoicing,banking.api.02,src
 api.invoices.service.clear_settled_batch_allocation_suggestions,invoicing,banking.api.02,src/lib/invoices/clear-settled-batch-allocations.ts:clearSettledBatchAllocationSuggestions (match-batch.ts),done,ported: services/api/src/api/invoices/clear_settled.py (service delegates)
 api.reconciliation.service.match_batch_allocate,reconciliation,banking.api.02,"function:match_batch_allocate (RPC, db_objects python_service; match-batch.ts)",done,ported: services/api/src/api/reconciliation/match_batch_allocate.py (re-exported from api.reconciliation.service; user_id keyword for the service-role path); ledger's and bookkeeping's needs_stub cases pass with the bank-booking fakes (run locally) and are left for wave 7 to unskip
 api.tax.service.suggest_category,tax,banking.api.02,src/lib/tax/expense-warnings.ts:suggestCategory (category-suggestions.ts getSuggestedCategories),done,services/api/src/api/tax/expense_warnings.py
-api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories),todo,
-api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts),todo,
-api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts),todo,
+api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories),done,services/api/src/api/agent/categorize/read.py
+api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts),done,services/api/src/api/agent/categorize/read_shape.py
+api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts),done,services/api/src/api/agent/categorize/read.py
 api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts),done,"banking.delta.15: moved to api.transactions.propose, where propose.ts has it at f55bc8614"
 api.mcp.service.disconnect_bank_connection,mcp,banking.api.03,"function:disconnect_bank_connection (RPC, db_objects mcp python_service; retireBankConnection's atomic disconnect)",todo,
 api.mcp.service.CONNECTOR_COMPANY_HEADER,mcp,banking.api.03,"src/lib/connect/instance/upstreams.ts:CONNECTOR_COMPANY_HEADER (value stub, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)",todo,
@@ -830,7 +842,7 @@ api.notifications.digital_mailboxes.receive.sync_connection,channels,channels.ap
 api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,channels.api.05,src/lib/digital-mailboxes/sweep.ts:sweepDigitalMailboxes (ported by channels.api.06),done,ported by channels.api.06
 api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06),done,ported by channels.api.05
 api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06),done,ported by channels.api.06
-api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion,todo,
+api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion,done,services/api/src/api/agent/questions/rows.py
 api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross,todo,
 api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson,todo,
 api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson,todo,
@@ -1241,7 +1253,7 @@ api.worker.cron_placeholders.migration_providers_arcim_cleanup,import_export,eve
 api.worker.cron_placeholders.bookkeeping_accruals_post_due,bookkeeping,events.api.01,src/app/api/bookkeeping/accruals/post-due/cron/route.ts:GET,done,replaced by actor bookkeeping.accruals_post_due (services/api/src/api/bookkeeping/jobs.py)
 api.worker.cron_placeholders.expenses_receipt_hunt,purchasing,events.api.01,src/app/api/receipt-hunt/cron/route.ts:GET,done,ported: services/api/src/api/expenses/jobs.py expenses_receipt_hunt
 api.worker.cron_placeholders.peppol_inbound,peppol,events.api.01,src/app/api/peppol/inbound/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.agent_categorize,agent,events.api.01,src/app/api/agent/categorize/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.agent_categorize,agent,events.api.01,src/app/api/agent/categorize/cron/route.ts:GET,done,services/api/src/api/agent/jobs.py
 api.worker.cron_placeholders.peppol_outbound_status,peppol,events.api.01,src/app/api/peppol/outbound/status/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.parties_resolver,parties,events.api.01,src/app/api/parties/resolver/cron/route.ts:GET,done,closed by parties.api.01: actor parties.resolver in services/api/src/api/parties/jobs.py; placeholder row deleted
 api.worker.cron_placeholders.documents_read,documents,events.api.01,src/app/api/documents/read/cron/route.ts:GET,done,documents.api.01: the real actor documents.read in services/api/src/api/documents/jobs.py
@@ -1972,7 +1984,7 @@ api.invoices.service.describe_missing_invoice_payment_account,invoicing,platform
 api.payment_files.service.luhn_validate,purchasing,platform.api.06,src/lib/bankgiro/luhn.ts:luhnValidate,done,ported: services/api/src/api/payment_files/luhn.py luhn_validate
 api.companies.service.uses_personnummer_as_org_number,tenancy,platform.api.06,src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber,done,ported: services/api/src/api/companies/entity_type.py
 api.webhooks.service.validate_webhook_url,events,platform.api.06,src/lib/webhooks/url-guard.ts:validateWebhookUrl,done,ported early by events.api.01: services/api/src/api/webhooks/service.py
-api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"function:check_and_increment_agent_quota (RPC, db_objects python_service)",todo,
+api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"function:check_and_increment_agent_quota (RPC, db_objects python_service)",done,services/api/src/api/agent/service.py
 api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only),done,ported: services/api/src/api/migration_providers/provider_retry.py (stub removed)
 api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub),done,ported: services/api/src/api/migration_providers/rate_limiter.py (stub removed)
 api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub),done,ported: services/api/src/api/migration_providers/fortnox_client.py (stub removed)
@@ -1980,7 +1992,7 @@ api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/
 api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only),done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only),done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only),done,ported by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/rules.py
-api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)",todo,
+api.agent.service.community_item_stats,agent,platform.knowledge.01,"function:community_item_stats (RPC, db_objects python_service; tests only)",done,services/api/src/api/agent/service.py
 api.onboarding.service.claim_sandbox_seed,onboarding,platform.knowledge.01,"function:claim_sandbox_seed (RPC, db_objects python_service; tests only)",todo,
 api.onboarding.service.finish_sandbox_seed,onboarding,platform.knowledge.01,"function:finish_sandbox_seed (RPC, db_objects python_service; tests only)",todo,
 api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/bas-reference.ts:getBASReference,done,ported: services/api/src/api/accounts/bas_reference.py (re-exported by api.accounts.service)
@@ -3198,21 +3210,21 @@ api.onboarding.hem_inputs.is_hem_first_thing_enabled,onboarding,workspace.web.01
 web:apps/web/src/components/onboarding/NewUserChecklist.tsx,onboarding,workspace.web.01,"src/components/onboarding/NewUserChecklist.tsx:default (onboarding.web.01; renders nothing, typed props; Kom igång on Hem)",todo,
 web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,workspace,workspace.web.01,src/app/(dashboard)/hem-first-thing-section.tsx:HemFirstThingSection (workspace.web.02; renders the usual Hem),done,implemented by workspace.web.02
 web:legal page cases waiting on workspace.web.02,workspace,workspace.web.01,"apps/web/src/routes/-legal-disclosures.test.ts otherPagesIt: 4 halves reading routes/terms.tsx, routes/subprocessors.tsx and LegalAcceptanceGate (PROMPT_ENABLED); closing workspace.web.02 in the ledger un-skips them",done,-legal-disclosures.test.ts runs them unconditionally
-test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,agent,workspace.web.01,src/app/api/agent/categorize/outcome/route.ts (agent.api.01): remove the needs_stub marker of test_the_pooling_switch_stops_the_calibration_statistics,todo,
+test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,agent,workspace.web.01,src/app/api/agent/categorize/outcome/route.ts (agent.api.01): remove the needs_stub marker of test_the_pooling_switch_stops_the_calibration_statistics,done,marker removed
 test:services/api/src/api/tests/workspace/test_legal_disclosures.py backtest,agent,workspace.web.01,scripts/backtest-categorize.ts (agent.script.01): remove the needs_stub marker of test_evaluation_runs_never_default_to_live_customer_books,todo,
 api.agent.support_inputs.SUPPORT_DAY_LIMIT_MESSAGE,agent,workspace.api.02,"src/lib/agent/support/rate-limit.ts:SUPPORT_DAY_LIMIT_MESSAGE (value stub, RULINGS 1)",todo,
 api.agent.support_inputs.check_support_rate_limit,agent,workspace.api.02,src/lib/agent/support/rate-limit.ts:checkSupportRateLimit (POST /support/ask),todo,
 api.agent.support_inputs.resolve_support_conversation,agent,workspace.api.02,src/lib/agent/support/conversation.ts:resolveSupportConversation (POST /support/ask; None is not_found),todo,
-api.agent.support_inputs.load_chat_history,agent,workspace.api.02,src/lib/agent/ask/persist.ts:loadChatHistory (POST /support/ask),todo,
-api.agent.support_inputs.persist_user_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistUserTurn (POST /support/ask),todo,
-api.agent.support_inputs.persist_assistant_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistAssistantTurn (POST /support/ask),todo,
+api.agent.support_inputs.load_chat_history,agent,workspace.api.02,src/lib/agent/ask/persist.ts:loadChatHistory (POST /support/ask),done,services/api/src/api/agent/ask/persist.py
+api.agent.support_inputs.persist_user_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistUserTurn (POST /support/ask),done,services/api/src/api/agent/ask/persist.py
+api.agent.support_inputs.persist_assistant_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistAssistantTurn (POST /support/ask),done,services/api/src/api/agent/ask/persist.py
 api.agent.support_inputs.answer_support_question,agent,workspace.api.02,"src/lib/agent/support/service.ts:answerSupportQuestion with SupportAskRequest, SupportAskResult and HandoffOffer (POST /support/ask)",todo,
 api.agent.support_inputs.load_page_text_index,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:loadPageTextIndex (the hand-off record of POST /support/ask),todo,
 api.agent.support_inputs.match_route,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:matchRoute (the hand-off record of POST /support/ask),todo,
-api.agent.support_inputs.EmptyModelAnswerError,agent,workspace.api.02,"src/lib/agent/ask/errors.ts:EmptyModelAnswerError (class, RULINGS 1)",todo,
-api.agent.support_inputs.empty_answer_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:emptyAnswerMessage (POST /support/ask),todo,
-api.agent.support_inputs.provider_unavailable_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:providerUnavailableMessage (POST /support/ask),todo,
-api.agent.support_inputs.is_ai_provider_unavailable,agent,workspace.api.02,src/lib/agent/ask/errors.ts:isAiProviderUnavailable (POST /support/ask),todo,
+api.agent.support_inputs.EmptyModelAnswerError,agent,workspace.api.02,"src/lib/agent/ask/errors.ts:EmptyModelAnswerError (class, RULINGS 1)",done,services/api/src/api/agent/ask/errors.py
+api.agent.support_inputs.empty_answer_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:emptyAnswerMessage (POST /support/ask),done,services/api/src/api/agent/ask/errors.py
+api.agent.support_inputs.provider_unavailable_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:providerUnavailableMessage (POST /support/ask),done,services/api/src/api/agent/ask/errors.py
+api.agent.support_inputs.is_ai_provider_unavailable,agent,workspace.api.02,src/lib/agent/ask/errors.ts:isAiProviderUnavailable (POST /support/ask),done,services/api/src/api/agent/ask/errors.py
 api.onboarding.hem_inputs.hem_first_thing_created_from,onboarding,workspace.web.02,src/lib/onboarding/first-thing-rollout.ts:hemFirstThingCreatedFrom (HEM_FIRST_THING_FROM; GET /hem/first-thing),todo,
 api.onboarding.hem_inputs.is_new_company,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:isNewCompany,todo,
 api.onboarding.hem_inputs.created_on_or_after,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:createdOnOrAfter,todo,

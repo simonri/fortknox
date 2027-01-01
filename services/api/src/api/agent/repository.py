@@ -8,14 +8,13 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent.context.remembered_facts import GIVEN_FACTS, NOT_REPLACED_FACTS
+from api.agent.context.remembered_facts import GIVEN_FACTS, NOT_REPLACED_FACTS, RELEVANCE_SCORE
 from api.reconciliation import db
 
 _CONVERSATION: Final = "id, intent_id, context_ref, title, pinned, archived, last_message_at"
 
-MEMORY_COLUMNS: Final = (
-  "id, kind, content, source, source_ref, relevance_score, is_pinned, is_active, last_accessed_at, created_at, updated_at, created_by_user_id, client"
-)
+_MEMORY: Final = f"id, kind, content, source, source_ref, {RELEVANCE_SCORE}, is_pinned, is_active, last_accessed_at, created_at, updated_at"
+_MEMORY_WITH_WRITER: Final = f"{_MEMORY}, created_by_user_id, client"
 
 
 async def member_role(session: AsyncSession, company_id: UUID | str, user_id: UUID) -> str | None:
@@ -111,7 +110,7 @@ async def list_memory(session: AsyncSession, company_id: UUID, *, include_dismis
   return await db.rows(
     session,
     f"""
-    SELECT {MEMORY_COLUMNS} FROM agent_memory WHERE {" AND ".join(where)}
+    SELECT {_MEMORY_WITH_WRITER} FROM agent_memory WHERE {" AND ".join(where)}
      ORDER BY is_active DESC, is_pinned DESC, relevance_score DESC, last_accessed_at DESC NULLS LAST, created_at DESC LIMIT :limit
     """,
     params,
@@ -135,7 +134,7 @@ async def insert_memory(session: AsyncSession, values: dict[str, Any]) -> dict[s
   """`values`: company_id, kind, content, source, source_ref, relevance_score and created_by_user_id."""
   columns = ", ".join(values)
   row = await db.one(
-    session, f"INSERT INTO agent_memory ({columns}, is_active) VALUES ({', '.join(f':{c}' for c in values)}, true) RETURNING {MEMORY_COLUMNS}", values
+    session, f"INSERT INTO agent_memory ({columns}, is_active) VALUES ({', '.join(f':{c}' for c in values)}, true) RETURNING {_MEMORY_WITH_WRITER}", values
   )
   if row is None:
     raise RuntimeError("agent_memory returned no row")
@@ -153,11 +152,11 @@ async def update_memory(
   """The memory with the given values changed (None keeps one), or None when it is not there."""
   return await db.one(
     session,
-    """
+    f"""
     UPDATE agent_memory
        SET content = COALESCE(:content, content), is_pinned = COALESCE(:is_pinned, is_pinned), is_active = COALESCE(:is_active, is_active)
      WHERE id = CAST(:id AS uuid) AND company_id = CAST(:company_id AS uuid)
-    RETURNING id, kind, content, source, source_ref, relevance_score, is_pinned, is_active, last_accessed_at, created_at, updated_at
+    RETURNING {_MEMORY}
     """,
     {"id": memory_id, "company_id": company_id, "content": content, "is_pinned": is_pinned, "is_active": is_active},
   )

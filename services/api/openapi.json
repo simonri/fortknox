@@ -36938,6 +36938,527 @@
           }
         }
       }
+    },
+    "/agent/ask": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Ask the assistant one question",
+        "operationId": "ask",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/invoke": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "One streamed turn of the assistant chat",
+        "operationId": "invoke",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/categorize": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "The assistant's booking proposal for one transaction",
+        "operationId": "categorize",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/categorize/outcome": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Log whether the assistant's account was the one booked",
+        "description": "Telemetry only. The row that lands is anonymous: no company, no amount, no free text. The company is resolved for the\nmembership, sandbox and pooling checks alone.",
+        "operationId": "categorize_outcome",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/agent/conversations": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "List the caller's assistant conversations",
+        "operationId": "list_conversations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/conversations/{id}": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "One assistant conversation with its messages",
+        "operationId": "get_conversation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Pin, archive or rename an assistant conversation",
+        "operationId": "update_conversation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/conversations/{id}/reject-pending": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Reject the proposals a conversation left unanswered",
+        "operationId": "reject_pending",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/feedback": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Vote on one assistant answer",
+        "description": "Emits the same agent.feedback event as the gnubok_feedback MCP tool, so votes land where feedback is already read.",
+        "operationId": "create_feedback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/memory": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "What the assistant remembers about the company",
+        "description": "A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.",
+        "operationId": "list_memory",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Save something for the assistant to remember",
+        "operationId": "create_memory",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/memory/{id}": {
+      "patch": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Edit, pin or hide something the assistant remembers",
+        "operationId": "update_memory",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/skills": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "The assistant's domain knowledge",
+        "description": "Horizontal atoms are regulatory and always active; a vertical or modifier atom is active when the composer chose it for\nthe company, and is shown dormant otherwise. Bodies are left out of the list.",
+        "operationId": "list_skills",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/knowledge": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "What the agent knows about the company",
+        "description": "Derived per request from live bookings and never cached, so a fixed profile cannot go stale.",
+        "operationId": "get_knowledge",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agents": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "The company's agents",
+        "operationId": "list_agents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agents/knowledge": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "What the company can give its agents to know",
+        "operationId": "list_knowledge_options",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Change what an agent knows",
+        "operationId": "update_knowledge",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agents/community/feedback": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Upvote a community item",
+        "description": "`vote` false takes the vote back. Open to every member, viewers included: it changes nothing in the company's books.",
+        "operationId": "community_feedback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/ai/connections": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "The person's connected AI clients",
+        "description": "`data` is the verified clients work can be handed to. `agentConnected` also counts a live key that names no client.",
+        "operationId": "list_ai_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

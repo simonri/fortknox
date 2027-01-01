@@ -1,0 +1,13 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.ask.service.answer_assistant_question,agent,agent.api.01,src/lib/agent/ask/ask-service.ts:answerAssistantQuestion (POST /agent/ask; agent.api.04)
+api.agent.chat.run_turn.run_chat_turn,agent,agent.api.01,src/lib/agent/chat/run-turn.ts:runChatTurn (POST /agent/invoke; agent.api.04; isProviderOverload and friendlyModelError are ported)
+api.agent.intents.registry.get_intent,agent,agent.api.01,src/lib/agent/intents/registry.ts:getIntent (POST /agent/invoke; agent.api.05)
+api.agent.context.knowledge.build_ledger_context,agent,agent.api.01,src/lib/agent-context/ledger-context.ts:buildLedgerContext (GET /agent/knowledge)
+api.agent.context.knowledge.build_deep_entities,agent,agent.api.01,src/lib/agent-context/ledger-deep.ts:buildDeepEntities (GET /agent/knowledge)
+api.agent.context.knowledge.build_agent_competence,agent,agent.api.01,src/lib/agent-context/agent-competence.ts:buildAgentCompetence (GET /agent/knowledge)
+api.agent.skills.overview.load_agents_overview,agent,agent.api.01,src/lib/agent-skills/agent-bundle.ts:loadAgentsOverview (GET /agents)
+api.agent.skills.knowledge_choices.load_knowledge_options,agent,agent.api.01,"src/lib/agent-skills/knowledge-choices.ts:loadKnowledgeOptions (GET, PATCH /agents/knowledge; agent.api.03)"
+api.agent.skills.knowledge_choices.agent_defaults,agent,agent.api.01,src/lib/agent-skills/knowledge-choices.ts:agentDefaults (PATCH /agents/knowledge; agent.api.03)
+api.agent.categorize.select_account.select_account,agent,agent.api.01,src/lib/agent/categorize/select-account.ts:selectAccount (agent.api.04)
+api.agent.categorize.gather.gather_underlag,agent,agent.api.01,src/lib/agent/categorize/underlag.ts:gatherUnderlag (agent.api.04)
+api.agent.categorize.gather.gather_candidates,agent,agent.api.01,src/lib/agent/categorize/candidates.ts:gatherCandidates (agent.api.04)

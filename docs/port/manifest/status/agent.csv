@@ -64,3 +64,127 @@ files,src/lib/pending-operations/schemas/voucher-note.ts,dropped,deleted upstrea
 files,src/lib/worklist/__tests__/visible-total.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/worklist/__tests__/visible-total.test.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/worklist/visible-total.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/agent/ask/route.ts,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/ask)
+routes,src/app/api/agent/ask/route.ts,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/ask)
+files,src/app/api/agent/invoke/route.ts,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/invoke)
+routes,src/app/api/agent/invoke/route.ts,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/invoke)
+files,src/app/api/agent/categorize/route.ts,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize)
+routes,src/app/api/agent/categorize/route.ts,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize)
+files,src/app/api/agent/categorize/outcome/route.ts,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize/outcome)
+routes,src/app/api/agent/categorize/outcome/route.ts,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize/outcome)
+files,src/app/api/agent/conversations/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (GET /agent/conversations)
+routes,src/app/api/agent/conversations/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (GET /agent/conversations)
+files,src/app/api/agent/conversations/[id]/route.ts,done,"services/api/src/api/agent/conversations_endpoints.py (GET, PATCH /agent/conversations/{id})"
+routes,src/app/api/agent/conversations/[id]/route.ts,done,"services/api/src/api/agent/conversations_endpoints.py (GET, PATCH /agent/conversations/{id})"
+files,src/app/api/agent/conversations/[id]/reject-pending/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/conversations/{id}/reject-pending)
+routes,src/app/api/agent/conversations/[id]/reject-pending/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/conversations/{id}/reject-pending)
+files,src/app/api/agent/feedback/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/feedback)
+routes,src/app/api/agent/feedback/route.ts,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/feedback)
+files,src/app/api/agent/memory/route.ts,done,"services/api/src/api/agent/memory_endpoints.py (GET, POST /agent/memory)"
+routes,src/app/api/agent/memory/route.ts,done,"services/api/src/api/agent/memory_endpoints.py (GET, POST /agent/memory)"
+files,src/app/api/agent/memory/[id]/route.ts,done,services/api/src/api/agent/memory_endpoints.py (PATCH /agent/memory/{id})
+routes,src/app/api/agent/memory/[id]/route.ts,done,services/api/src/api/agent/memory_endpoints.py (PATCH /agent/memory/{id})
+files,src/app/api/agent/skills/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/skills); no TS test: tests/agent/test_knowledge_routes.py TestSkills
+routes,src/app/api/agent/skills/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/skills); no TS test: tests/agent/test_knowledge_routes.py TestSkills
+files,src/app/api/agent/knowledge/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/knowledge)
+routes,src/app/api/agent/knowledge/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/knowledge)
+files,src/app/api/agents/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agents)
+routes,src/app/api/agents/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agents)
+files,src/app/api/agents/knowledge/route.ts,done,"services/api/src/api/agent/knowledge_endpoints.py (GET, PATCH /agents/knowledge)"
+routes,src/app/api/agents/knowledge/route.ts,done,"services/api/src/api/agent/knowledge_endpoints.py (GET, PATCH /agents/knowledge)"
+files,src/app/api/agents/community/feedback/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (POST /agents/community/feedback)
+routes,src/app/api/agents/community/feedback/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (POST /agents/community/feedback)
+files,src/app/api/ai/connections/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /ai/connections)
+routes,src/app/api/ai/connections/route.ts,done,services/api/src/api/agent/knowledge_endpoints.py (GET /ai/connections)
+files,src/app/api/agent/categorize/cron/route.ts,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
+routes,src/app/api/agent/categorize/cron/route.ts,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
+crons,/api/agent/categorize/cron,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
+files,src/app/api/agent/__tests__/conversations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
+tests,src/app/api/agent/__tests__/conversations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
+files,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+tests,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+files,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+tests,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+files,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
+tests,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
+files,src/app/api/agent/__tests__/feedback.test.ts,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
+tests,src/app/api/agent/__tests__/feedback.test.ts,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
+files,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+tests,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+files,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
+tests,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
+files,src/app/api/agent/memory/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
+tests,src/app/api/agent/memory/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
+files,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+tests,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+files,src/app/api/agent/ask/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
+tests,src/app/api/agent/ask/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
+files,src/app/api/agent/categorize/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
+tests,src/app/api/agent/categorize/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
+files,src/app/api/agent/categorize/outcome/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
+tests,src/app/api/agent/categorize/outcome/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
+files,src/app/api/agent/categorize/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCron; cases 3/4 (an actor has no caller to authorize)
+tests,src/app/api/agent/categorize/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCron; cases 3/4 (an actor has no caller to authorize)
+files,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
+tests,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
+files,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
+tests,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
+files,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+tests,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+files,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
+tests,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
+files,src/app/api/ai/connections/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
+tests,src/app/api/ai/connections/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
+files,src/lib/agent/ask/errors.ts,done,ported early by agent.api.01: services/api/src/api/agent/ask/errors.py (the questions of test_ask_route.py and tests/workspace/test_support_ask_route.py)
+files,src/lib/agent/ask/persist.ts,done,ported early by agent.api.01: services/api/src/api/agent/ask/persist.py
+files,src/lib/agent/categorize/read.ts,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read.py
+files,src/lib/agent/categorize/read-shape.ts,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read_shape.py
+files,src/lib/agent/pending/reject-conversation-pending.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject_conversation.py
+files,src/lib/agent-context/remembered-facts.ts,done,ported early by agent.api.01: services/api/src/api/agent/context/remembered_facts.py
+files,src/lib/agent-skills/community.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/community.py
+files,src/lib/questions/rows.ts,done,ported early by agent.api.01: services/api/src/api/agent/questions/rows.py
+files,src/lib/questions/answer-fact.ts,done,ported early by agent.api.01: services/api/src/api/agent/questions/answer_fact.py
+files,src/lib/questions/fact-questions.ts,done,ported early by agent.api.01: services/api/src/api/agent/questions/fact_questions.py
+files,src/lib/pending-operations/operation-number-read.ts,replaced,ported early by agent.api.01: the read without operation_number has no counterpart: the migration always has the column
+files,src/lib/agent/ask/__tests__/persist.test.ts,done,services/api/src/api/tests/agent/test_ask_persist.py; cases 18/18
+tests,src/lib/agent/ask/__tests__/persist.test.ts,done,services/api/src/api/tests/agent/test_ask_persist.py; cases 18/18
+files,src/lib/agent/categorize/__tests__/read.test.ts,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
+tests,src/lib/agent/categorize/__tests__/read.test.ts,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
+files,src/lib/agent/categorize/__tests__/plan-reads.test.ts,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
+tests,src/lib/agent/categorize/__tests__/plan-reads.test.ts,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
+files,src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,done,services/api/src/api/tests/agent/test_ask_persist.py TestRejectPendingForConversation; cases 2/2
+tests,src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,done,services/api/src/api/tests/agent/test_ask_persist.py TestRejectPendingForConversation; cases 2/2
+files,src/lib/agent-context/__tests__/remembered-facts.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
+tests,src/lib/agent-context/__tests__/remembered-facts.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
+files,src/lib/questions/__tests__/answer-fact.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnswerFact; cases 8/8 (that app-answer.ts re-exports the wording is left to its port)
+tests,src/lib/questions/__tests__/answer-fact.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnswerFact; cases 8/8 (that app-answer.ts re-exports the wording is left to its port)
+files,src/lib/questions/__tests__/fact-questions.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnsweredQuestionsOfFacts; cases 9/9 (rows nobody asked for are excluded by the SQL itself)
+tests,src/lib/questions/__tests__/fact-questions.test.ts,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnsweredQuestionsOfFacts; cases 9/9 (rows nobody asked for are excluded by the SQL itself)
+db_objects,function:check_and_increment_agent_quota,done,services/api/src/api/agent/service.py check_and_increment_agent_quota; services/api/src/api/tests/agent/test_ask_persist.py TestAgentQuota
+stubs,api.agent.service.check_and_increment_agent_quota,done,services/api/src/api/agent/service.py
+db_objects,function:community_item_stats,done,services/api/src/api/agent/service.py community_item_stats; services/api/src/api/tests/integrity/test_pg_community_feedback.py and test_pg_community_publishing.py
+stubs,api.agent.service.community_item_stats,done,services/api/src/api/agent/service.py
+db_objects,policy:agent_conversations.agent_conversations_select,done,services/api/src/api/tests/agent/test_conversations.py and test_invoke_route.py (own conversations of a member's company only)
+db_objects,policy:agent_conversations.agent_conversations_insert,done,services/api/src/api/tests/agent/test_conversations.py and test_invoke_route.py (own conversations of a member's company only)
+db_objects,policy:agent_conversations.agent_conversations_update,done,services/api/src/api/tests/agent/test_conversations.py and test_invoke_route.py (own conversations of a member's company only)
+db_objects,policy:agent_messages.agent_messages_select,done,services/api/src/api/tests/agent/test_conversations.py and test_ask_route.py (through the own conversation)
+db_objects,policy:agent_messages.agent_messages_insert,done,services/api/src/api/tests/agent/test_conversations.py and test_ask_route.py (through the own conversation)
+db_objects,policy:agent_memory.agent_memory_select,done,"services/api/src/api/tests/agent/test_memory_routes.py (members read, writers write)"
+db_objects,policy:agent_memory.agent_memory_insert,done,"services/api/src/api/tests/agent/test_memory_routes.py (members read, writers write)"
+db_objects,policy:agent_memory.agent_memory_update,done,"services/api/src/api/tests/agent/test_memory_routes.py (members read, writers write)"
+db_objects,policy:community_feedback.community_feedback_insert,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback (the caller's own vote)
+db_objects,policy:community_feedback.community_feedback_update,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback (the caller's own vote)
+db_objects,policy:categorize_calibration_samples.categorize_calibration_samples_insert,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome
+stubs,api.agent.service.load_reads,done,services/api/src/api/agent/categorize/read.py
+stubs,api.agent.service.assistant_suggestion_from_read,done,services/api/src/api/agent/categorize/read.py
+stubs,api.agent.service.read_is_fresh,done,services/api/src/api/agent/categorize/read_shape.py
+stubs,api.agent.support_inputs.load_chat_history,done,services/api/src/api/agent/ask/persist.py
+stubs,api.agent.support_inputs.persist_user_turn,done,services/api/src/api/agent/ask/persist.py
+stubs,api.agent.support_inputs.persist_assistant_turn,done,services/api/src/api/agent/ask/persist.py
+stubs,api.agent.support_inputs.EmptyModelAnswerError,done,services/api/src/api/agent/ask/errors.py
+stubs,api.agent.support_inputs.empty_answer_message,done,services/api/src/api/agent/ask/errors.py
+stubs,api.agent.support_inputs.provider_unavailable_message,done,services/api/src/api/agent/ask/errors.py
+stubs,api.agent.support_inputs.is_ai_provider_unavailable,done,services/api/src/api/agent/ask/errors.py
+stubs,api.agent.questions.rows.read_question,done,services/api/src/api/agent/questions/rows.py
+stubs,api.worker.cron_placeholders.agent_categorize,done,services/api/src/api/agent/jobs.py
+stubs,test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,done,marker removed

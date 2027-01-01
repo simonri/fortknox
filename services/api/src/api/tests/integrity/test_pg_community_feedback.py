@@ -7,8 +7,8 @@ authenticated`. Here:
 - kept: the kind CHECK, the vote/take-back/vote-again updates, one row per person and item, votes only on live
   community items and staying on their item (guard_community_feedback), the viewer's and the other company's own
   votes, and the audit row;
-- needs_stub: the community_item_stats() assertions (votes, kind, author data, live items only), a python_service
-  (api.agent.service.community_item_stats), in a test of their own over the same scenario;
+- kept, in a test of their own over the same scenario: the community_item_stats() assertions (votes, kind, author data,
+  live items only), a python_service (api.agent.service.community_item_stats);
 - strict xfail, expected value kept: the frozen kind of a submitted item. freeze_company_skill_kind refuses it only for
   `current_user = 'authenticated'`, a role Fortknox does not have (FOLLOWUPS);
 - dropped (RLS and grants, PLAN 4.1 step 4; the community_feedback_* policy rows): a vote cast for someone else, a
@@ -132,7 +132,6 @@ async def test_votes_stay_on_live_community_items_one_per_person(session: AsyncS
   assert await scalar(session, "SELECT count(*) FROM audit_log WHERE table_name = 'community_feedback' AND record_id = :id", id=row_id) > 0
 
 
-@pytest.mark.needs_stub("api.agent.service.community_item_stats")
 async def test_stats_count_votes_across_tenants_for_live_items_only(session: AsyncSession) -> None:
   await _scenario(session)
   rows = {row["atom_id"]: row for row in await community_item_stats(session)}

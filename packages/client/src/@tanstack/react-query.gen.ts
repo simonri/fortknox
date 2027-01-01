@@ -57,6 +57,7 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  ask,
   askSupport,
   attachDepositSpecification,
   attachDocument,
@@ -117,6 +118,8 @@ import {
   cancelPaymentBatch,
   cancelSigningLink,
   cancelSigningRequest,
+  categorize,
+  categorizeOutcome,
   categorizeTransaction,
   changeEmail,
   changeLedgers,
@@ -137,6 +140,7 @@ import {
   collectionsTerms,
   commitJournalEntry,
   commitK3Transition,
+  communityFeedback,
   companyProfile,
   completeDeadline,
   completeShareRegisterSetup,
@@ -180,6 +184,7 @@ import {
   createEmployee,
   createExpenseClaim,
   createFeed,
+  createFeedback,
   createFinanceLease,
   createFiscalPeriod,
   createGroupLink,
@@ -191,6 +196,7 @@ import {
   createLine,
   createLinks,
   createMeeting,
+  createMemory,
   createNotice,
   createOrder,
   createOrderInvoice,
@@ -374,6 +380,7 @@ import {
   getConnectInvitePage,
   getConnection,
   getContractRevenue,
+  getConversation,
   getCounterparts,
   getCreditNoteBookedOre,
   getCurrentCompany,
@@ -444,6 +451,7 @@ import {
   getK3Transition,
   getKassaflodesanalys,
   getKassaflodesanalysPdf,
+  getKnowledge,
   getKpi,
   getKpiPreferences,
   getKu20File,
@@ -563,6 +571,7 @@ import {
   invoiceReferences,
   invoicesById,
   invoicesForPaste,
+  invoke,
   issueSigningLink,
   journalEntryChain,
   kivraWebhook,
@@ -579,7 +588,9 @@ import {
   listAccountingFrameworks,
   listAccounts,
   listAccruals,
+  listAgents,
   listAgreements,
+  listAiConnections,
   listApiKeys,
   listArchiveDocuments,
   listArticles,
@@ -600,6 +611,7 @@ import {
   listCheckReviews,
   listCompanies,
   listConnections,
+  listConversations,
   listCounterpartyTemplates,
   listCurrencies,
   listCustomers,
@@ -629,12 +641,14 @@ import {
   listInvoices,
   listInvoiceVoucherCandidates,
   listJournalEntries,
+  listKnowledgeOptions,
   listLedgerDividends,
   listLedgerSuggestions,
   listLinkBanks,
   listLinkVoucherCandidates,
   listMeetings,
   listMembers,
+  listMemory,
   listNotices,
   listNotMomsredovisning,
   listOpeningBalanceVouchers,
@@ -664,6 +678,7 @@ import {
   listSigningLinks,
   listSigningRequests,
   listSignoffs,
+  listSkills,
   listStockCounts,
   listSupplierInvoices,
   listSuppliers,
@@ -821,6 +836,7 @@ import {
   registeredOfficeFromRegister,
   registerPeppol,
   registryLookup,
+  rejectPending,
   rejectSupplierInvoice,
   remindBankSwitch,
   remindSigner,
@@ -1012,6 +1028,7 @@ import {
   updateCollectionsSettings,
   updateComponent,
   updateContract,
+  updateConversation,
   updateCustomer,
   updateDataSharing,
   updateDeadline,
@@ -1029,11 +1046,13 @@ import {
   updateJournalEntry,
   updateJournalEntryNotes,
   updateK3Transition,
+  updateKnowledge,
   updateKpiPreferences,
   updateLine,
   updateMe,
   updateMeeting,
   updateMemberRole,
+  updateMemory,
   updateNotice,
   updateOrder,
   updateOwnerLoan,
@@ -1159,6 +1178,7 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AskData,
   AskSupportData,
   AttachDepositSpecificationData,
   AttachDocumentData,
@@ -1254,6 +1274,9 @@ import type {
   CancelSigningLinkError,
   CancelSigningRequestData,
   CancelSigningRequestError,
+  CategorizeData,
+  CategorizeOutcomeData,
+  CategorizeOutcomeResponse,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -1283,6 +1306,7 @@ import type {
   CommitJournalEntryData,
   CommitJournalEntryError,
   CommitK3TransitionData,
+  CommunityFeedbackData,
   CompanyProfileData,
   CompleteDeadlineData,
   CompleteDeadlineError,
@@ -1336,6 +1360,7 @@ import type {
   CreateDividendData,
   CreateEmployeeData,
   CreateExpenseClaimData,
+  CreateFeedbackData,
   CreateFeedData,
   CreateFinanceLeaseData,
   CreateFiscalPeriodData,
@@ -1351,6 +1376,7 @@ import type {
   CreateLinksData,
   CreateLinksError,
   CreateMeetingData,
+  CreateMemoryData,
   CreateNoticeData,
   CreateOrderData,
   CreateOrderInvoiceData,
@@ -1635,6 +1661,8 @@ import type {
   GetConnectionData,
   GetConnectionError,
   GetContractRevenueData,
+  GetConversationData,
+  GetConversationError,
   GetCounterpartsData,
   GetCreditNoteBookedOreData,
   GetCreditNoteBookedOreError,
@@ -1737,6 +1765,7 @@ import type {
   GetK3TransitionData,
   GetKassaflodesanalysData,
   GetKassaflodesanalysPdfData,
+  GetKnowledgeData,
   GetKpiData,
   GetKpiPreferencesData,
   GetKu20FileData,
@@ -1910,6 +1939,7 @@ import type {
   InvoiceReferencesData,
   InvoicesByIdData,
   InvoicesForPasteData,
+  InvokeData,
   IssueSigningLinkData,
   JournalEntryChainData,
   JournalEntryChainError,
@@ -1935,7 +1965,9 @@ import type {
   ListAccountingFrameworksData,
   ListAccountsData,
   ListAccrualsData,
+  ListAgentsData,
   ListAgreementsData,
+  ListAiConnectionsData,
   ListApiKeysData,
   ListArchiveDocumentsData,
   ListArticlesData,
@@ -1958,6 +1990,7 @@ import type {
   ListCheckReviewsData,
   ListCompaniesData,
   ListConnectionsData,
+  ListConversationsData,
   ListCounterpartyTemplatesData,
   ListCurrenciesData,
   ListCustomersData,
@@ -1995,6 +2028,7 @@ import type {
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesError,
   ListJournalEntriesData,
+  ListKnowledgeOptionsData,
   ListLedgerDividendsData,
   ListLedgerSuggestionsData,
   ListLinkBanksData,
@@ -2003,6 +2037,7 @@ import type {
   ListLinkVoucherCandidatesError,
   ListMeetingsData,
   ListMembersData,
+  ListMemoryData,
   ListNoticesData,
   ListNotMomsredovisningData,
   ListOpeningBalanceVouchersData,
@@ -2035,6 +2070,7 @@ import type {
   ListSigningRequestsData,
   ListSignoffsData,
   ListSignoffsError,
+  ListSkillsData,
   ListStockCountsData,
   ListSupplierInvoicesData,
   ListSuppliersData,
@@ -2254,6 +2290,8 @@ import type {
   RegisteredOfficeFromRegisterData,
   RegisterPeppolData,
   RegistryLookupData,
+  RejectPendingData,
+  RejectPendingError,
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceError,
   RemindBankSwitchData,
@@ -2563,6 +2601,8 @@ import type {
   UpdateComponentError,
   UpdateContractData,
   UpdateContractError,
+  UpdateConversationData,
+  UpdateConversationError,
   UpdateCustomerData,
   UpdateCustomerError,
   UpdateDataSharingData,
@@ -2594,6 +2634,7 @@ import type {
   UpdateJournalEntryNotesData,
   UpdateJournalEntryNotesError,
   UpdateK3TransitionData,
+  UpdateKnowledgeData,
   UpdateKpiPreferencesData,
   UpdateLineData,
   UpdateLineError,
@@ -2603,6 +2644,8 @@ import type {
   UpdateMeetingError,
   UpdateMemberRoleData,
   UpdateMemberRoleError,
+  UpdateMemoryData,
+  UpdateMemoryError,
   UpdateMeResponse,
   UpdateNoticeData,
   UpdateNoticeError,
@@ -32966,3 +33009,502 @@ export const verifySignedCopyMutation = (
   };
   return mutationOptions;
 };
+
+/**
+ * Ask the assistant one question
+ */
+export const askMutation = (
+  options?: Partial<Options<AskData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AskData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AskData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await ask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * One streamed turn of the assistant chat
+ */
+export const invokeMutation = (
+  options?: Partial<Options<InvokeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InvokeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvokeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoke({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The assistant's booking proposal for one transaction
+ */
+export const categorizeMutation = (
+  options?: Partial<Options<CategorizeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CategorizeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CategorizeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await categorize({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Log whether the assistant's account was the one booked
+ *
+ * Telemetry only. The row that lands is anonymous: no company, no amount, no free text. The company is resolved for the
+ * membership, sandbox and pooling checks alone.
+ */
+export const categorizeOutcomeMutation = (
+  options?: Partial<Options<CategorizeOutcomeData>>,
+): UseMutationOptions<
+  CategorizeOutcomeResponse,
+  DefaultError,
+  Options<CategorizeOutcomeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CategorizeOutcomeResponse,
+    DefaultError,
+    Options<CategorizeOutcomeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await categorizeOutcome({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listConversationsQueryKey = (
+  options?: Options<ListConversationsData>,
+) => createQueryKey("listConversations", options);
+
+/**
+ * List the caller's assistant conversations
+ */
+export const listConversationsOptions = (
+  options?: Options<ListConversationsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listConversationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listConversations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listConversationsQueryKey(options),
+  });
+
+export const getConversationQueryKey = (
+  options: Options<GetConversationData>,
+) => createQueryKey("getConversation", options);
+
+/**
+ * One assistant conversation with its messages
+ */
+export const getConversationOptions = (options: Options<GetConversationData>) =>
+  queryOptions<
+    unknown,
+    GetConversationError,
+    unknown,
+    ReturnType<typeof getConversationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getConversation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getConversationQueryKey(options),
+  });
+
+/**
+ * Pin, archive or rename an assistant conversation
+ */
+export const updateConversationMutation = (
+  options?: Partial<Options<UpdateConversationData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateConversationError,
+  Options<UpdateConversationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateConversationError,
+    Options<UpdateConversationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateConversation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reject the proposals a conversation left unanswered
+ */
+export const rejectPendingMutation = (
+  options?: Partial<Options<RejectPendingData>>,
+): UseMutationOptions<
+  unknown,
+  RejectPendingError,
+  Options<RejectPendingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RejectPendingError,
+    Options<RejectPendingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rejectPending({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Vote on one assistant answer
+ *
+ * Emits the same agent.feedback event as the gnubok_feedback MCP tool, so votes land where feedback is already read.
+ */
+export const createFeedbackMutation = (
+  options?: Partial<Options<CreateFeedbackData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateFeedbackData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateFeedbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createFeedback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMemoryQueryKey = (options?: Options<ListMemoryData>) =>
+  createQueryKey("listMemory", options);
+
+/**
+ * What the assistant remembers about the company
+ *
+ * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
+ */
+export const listMemoryOptions = (options?: Options<ListMemoryData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listMemoryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMemory({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMemoryQueryKey(options),
+  });
+
+/**
+ * Save something for the assistant to remember
+ */
+export const createMemoryMutation = (
+  options?: Partial<Options<CreateMemoryData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateMemoryData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateMemoryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createMemory({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Edit, pin or hide something the assistant remembers
+ */
+export const updateMemoryMutation = (
+  options?: Partial<Options<UpdateMemoryData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateMemoryError,
+  Options<UpdateMemoryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateMemoryError,
+    Options<UpdateMemoryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMemory({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSkillsQueryKey = (options?: Options<ListSkillsData>) =>
+  createQueryKey("listSkills", options);
+
+/**
+ * The assistant's domain knowledge
+ *
+ * Horizontal atoms are regulatory and always active; a vertical or modifier atom is active when the composer chose it for
+ * the company, and is shown dormant otherwise. Bodies are left out of the list.
+ */
+export const listSkillsOptions = (options?: Options<ListSkillsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSkillsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSkills({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSkillsQueryKey(options),
+  });
+
+export const getKnowledgeQueryKey = (options?: Options<GetKnowledgeData>) =>
+  createQueryKey("getKnowledge", options);
+
+/**
+ * What the agent knows about the company
+ *
+ * Derived per request from live bookings and never cached, so a fixed profile cannot go stale.
+ */
+export const getKnowledgeOptions = (options?: Options<GetKnowledgeData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getKnowledgeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKnowledge({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKnowledgeQueryKey(options),
+  });
+
+export const listAgentsQueryKey = (options?: Options<ListAgentsData>) =>
+  createQueryKey("listAgents", options);
+
+/**
+ * The company's agents
+ */
+export const listAgentsOptions = (options?: Options<ListAgentsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAgentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAgents({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAgentsQueryKey(options),
+  });
+
+export const listKnowledgeOptionsQueryKey = (
+  options?: Options<ListKnowledgeOptionsData>,
+) => createQueryKey("listKnowledgeOptions", options);
+
+/**
+ * What the company can give its agents to know
+ */
+export const listKnowledgeOptionsOptions = (
+  options?: Options<ListKnowledgeOptionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listKnowledgeOptionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listKnowledgeOptions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listKnowledgeOptionsQueryKey(options),
+  });
+
+/**
+ * Change what an agent knows
+ */
+export const updateKnowledgeMutation = (
+  options?: Partial<Options<UpdateKnowledgeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UpdateKnowledgeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateKnowledgeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateKnowledge({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Upvote a community item
+ *
+ * `vote` false takes the vote back. Open to every member, viewers included: it changes nothing in the company's books.
+ */
+export const communityFeedbackMutation = (
+  options?: Partial<Options<CommunityFeedbackData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CommunityFeedbackData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CommunityFeedbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await communityFeedback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listAiConnectionsQueryKey = (
+  options?: Options<ListAiConnectionsData>,
+) => createQueryKey("listAiConnections", options);
+
+/**
+ * The person's connected AI clients
+ *
+ * `data` is the verified clients work can be handed to. `agentConnected` also counts a live key that names no client.
+ */
+export const listAiConnectionsOptions = (
+  options?: Options<ListAiConnectionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAiConnectionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAiConnections({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAiConnectionsQueryKey(options),
+  });

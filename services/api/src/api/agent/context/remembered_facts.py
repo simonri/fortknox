@@ -27,6 +27,9 @@ NOT_REPLACED_FACTS: Final = "superseded_by IS NULL"
 # The facts an agent is given: the ones that are not hidden and that no later fact has replaced.
 GIVEN_FACTS: Final = f"is_active AND {NOT_REPLACED_FACTS}"
 
+# The column is a real: read through its text it is the 0.8 that was saved, as PostgREST printed it, not 0.800000011920929.
+RELEVANCE_SCORE: Final = "CAST(CAST(relevance_score AS text) AS double precision) AS relevance_score"
+
 # Upper bound on rows read, far above any company today.
 _ROW_BOUND: Final = 500
 
@@ -59,7 +62,7 @@ async def load_remembered_facts(session: AsyncSession, company_id: UUID | str) -
       rows = await db.rows(
         session,
         f"""
-        SELECT id, kind, content, relevance_score, created_at, created_by_user_id, origin, client
+        SELECT id, kind, content, {RELEVANCE_SCORE}, created_at, created_by_user_id, origin, client
           FROM agent_memory WHERE company_id = CAST(:company_id AS uuid) AND {GIVEN_FACTS}
          ORDER BY created_at DESC NULLS LAST LIMIT {_ROW_BOUND}
         """,

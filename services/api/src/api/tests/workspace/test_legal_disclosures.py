@@ -183,7 +183,6 @@ class TestDataChoicesMatchTheCode:
     assert "då sparas ingen statistik från företagets bokningar" in PRIVACY
     assert "om inte Kunden har slagit på Bidra med innehåll i Tjänsten" in DPA
 
-  @pytest.mark.needs_stub("src/app/api/agent/categorize/outcome/route.ts (agent.api.01)")
   def test_the_pooling_switch_stops_the_calibration_statistics(self) -> None:
     writers = [p.read_text() for p in (API / "agent").rglob("*.py") if "CategorizeCalibrationSample" in p.read_text()]
     assert writers

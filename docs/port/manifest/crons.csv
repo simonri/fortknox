@@ -46,7 +46,7 @@ path,schedule,module,source,status,notes
 /api/peppol/inbound/cron,*/10 * * * *,peppol,vercel,todo,
 /api/digital-mailboxes/cron,3-59/10 * * * *,channels,vercel,replaced,"actor notifications.digital_mailboxes, 3-59/10 * * * * UTC (services/api/src/api/notifications/jobs.py); ported by channels.api.05"
 /api/billing/usage/cron,0 6 1 * *,billing,vercel,dropped,"Fortknox is free, no usage metering (RULINGS 17); placeholder actor removed"
-/api/agent/categorize/cron,*/10 * * * *,agent,vercel,todo,
+/api/agent/categorize/cron,*/10 * * * *,agent,vercel,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
 /api/peppol/outbound/status/cron,"5,20,35,50 * * * *",peppol,vercel,todo,
 /api/peppol/daily-report/cron,0 5 * * *,peppol,vercel,todo,"placeholder actor peppol.daily_report, 0 5 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.peppol_daily_report); the peppol owner replaces it; added by events.delta.03 at f55bc8614"
 /api/payments/orders/status/cron,*/15 * * * *,banking,vercel,replaced,"actor transactions.payment_orders_status, */15 * * * * UTC (services/api/src/api/transactions/jobs.py); closed by banking.api.17"

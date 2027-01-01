@@ -286,41 +286,41 @@ src/app/api/account/email/__tests__/route.test.ts,test,api,425,auth,auth.api.01,
 src/app/api/account/email/route.ts,route,api,190,auth,auth.api.01,done,"services/api/src/api/users/account_email.py POST /account/email (the pending change held on users and confirmed through POST /auth/callback, api.auth.email_change_request; channels' claim_email_change_request stub as the best-effort gate)"
 src/app/api/account/password/__tests__/route.test.ts,test,api,698,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +412/-18; services/api/src/api/tests/auth/test_account_routes.py; cases 25/28 (the three magic-link minting cases have no counterpart: the API cannot mint an Auth0 browser session, so sessionKept is the request's session still live at the provider; GoTrue's logout scope others is the provider's session revocation; +1 for the Auth0 sessions adapter)"
 src/app/api/account/password/route.ts,route,api,306,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py set_password, POST /account/password (user_has_password; every other session revoked at the identity provider, three attempts 150/500 ms apart, PASSWORD_CHANGED_REVOCATION_UNCONFIRMED otherwise; DECISIONS auth.delta.01)"
-src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,todo,
-src/app/api/agent/__tests__/feedback.test.ts,test,api,184,agent,agent.api.01,todo,
-src/app/api/agent/__tests__/invoke.test.ts,test,api,482,agent,agent.api.01,todo,
-src/app/api/agent/__tests__/memory.test.ts,test,api,158,agent,agent.api.01,todo,
-src/app/api/agent/ask/__tests__/route.test.ts,test,api,410,agent,agent.api.01,todo,
-src/app/api/agent/ask/route.ts,route,api,234,agent,agent.api.01,todo,
-src/app/api/agent/categorize/__tests__/route.test.ts,test,api,162,agent,agent.api.01,todo,
-src/app/api/agent/categorize/cron/__tests__/route.test.ts,test,api,84,agent,agent.api.01,todo,
-src/app/api/agent/categorize/cron/route.ts,route,api,62,agent,agent.api.01,todo,
-src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,api,139,agent,agent.api.01,todo,
-src/app/api/agent/categorize/outcome/route.ts,route,api,95,agent,agent.api.01,todo,
-src/app/api/agent/categorize/route.ts,route,api,137,agent,agent.api.01,todo,
-src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,api,85,agent,agent.api.01,todo,
-src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,api,61,agent,agent.api.01,todo,
-src/app/api/agent/conversations/[id]/reject-pending/route.ts,route,api,50,agent,agent.api.01,todo,
-src/app/api/agent/conversations/[id]/route.ts,route,api,177,agent,agent.api.01,todo,
-src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,api,121,agent,agent.api.01,todo,
-src/app/api/agent/conversations/route.ts,route,api,71,agent,agent.api.01,todo,
-src/app/api/agent/feedback/route.ts,route,api,101,agent,agent.api.01,todo,
-src/app/api/agent/invoke/route.ts,route,api,371,agent,agent.api.01,todo,
-src/app/api/agent/knowledge/__tests__/route.test.ts,test,api,88,agent,agent.api.01,todo,
-src/app/api/agent/knowledge/route.ts,route,api,30,agent,agent.api.01,todo,
-src/app/api/agent/memory/[id]/route.ts,route,api,94,agent,agent.api.01,todo,
-src/app/api/agent/memory/__tests__/given-facts.test.ts,test,api,128,agent,agent.api.01,todo,
-src/app/api/agent/memory/__tests__/route.test.ts,test,api,465,agent,agent.api.01,todo,
-src/app/api/agent/memory/route.ts,route,api,161,agent,agent.api.01,todo,
-src/app/api/agent/skills/route.ts,route,api,107,agent,agent.api.01,todo,
-src/app/api/agents/__tests__/route.test.ts,test,api,43,agent,agent.api.01,todo,
-src/app/api/agents/community/feedback/__tests__/route.test.ts,test,api,61,agent,agent.api.01,todo,
-src/app/api/agents/community/feedback/route.ts,route,api,17,agent,agent.api.01,todo,
-src/app/api/agents/knowledge/__tests__/route.test.ts,test,api,111,agent,agent.api.01,todo,
-src/app/api/agents/knowledge/route.ts,route,api,33,agent,agent.api.01,todo,
-src/app/api/agents/route.ts,route,api,18,agent,agent.api.01,todo,
-src/app/api/ai/connections/__tests__/route.test.ts,test,api,34,agent,agent.api.01,todo,
-src/app/api/ai/connections/route.ts,route,api,20,agent,agent.api.01,todo,
+src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
+src/app/api/agent/__tests__/feedback.test.ts,test,api,184,agent,agent.api.01,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
+src/app/api/agent/__tests__/invoke.test.ts,test,api,482,agent,agent.api.01,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+src/app/api/agent/__tests__/memory.test.ts,test,api,158,agent,agent.api.01,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
+src/app/api/agent/ask/__tests__/route.test.ts,test,api,410,agent,agent.api.01,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
+src/app/api/agent/ask/route.ts,route,api,234,agent,agent.api.01,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/ask)
+src/app/api/agent/categorize/__tests__/route.test.ts,test,api,162,agent,agent.api.01,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
+src/app/api/agent/categorize/cron/__tests__/route.test.ts,test,api,84,agent,agent.api.01,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCron; cases 3/4 (an actor has no caller to authorize)
+src/app/api/agent/categorize/cron/route.ts,route,api,62,agent,agent.api.01,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
+src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,api,139,agent,agent.api.01,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
+src/app/api/agent/categorize/outcome/route.ts,route,api,95,agent,agent.api.01,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize/outcome)
+src/app/api/agent/categorize/route.ts,route,api,137,agent,agent.api.01,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize)
+src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,api,85,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,api,61,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
+src/app/api/agent/conversations/[id]/reject-pending/route.ts,route,api,50,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/conversations/{id}/reject-pending)
+src/app/api/agent/conversations/[id]/route.ts,route,api,177,agent,agent.api.01,done,"services/api/src/api/agent/conversations_endpoints.py (GET, PATCH /agent/conversations/{id})"
+src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,api,121,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+src/app/api/agent/conversations/route.ts,route,api,71,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (GET /agent/conversations)
+src/app/api/agent/feedback/route.ts,route,api,101,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/feedback)
+src/app/api/agent/invoke/route.ts,route,api,371,agent,agent.api.01,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/invoke)
+src/app/api/agent/knowledge/__tests__/route.test.ts,test,api,88,agent,agent.api.01,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
+src/app/api/agent/knowledge/route.ts,route,api,30,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/knowledge)
+src/app/api/agent/memory/[id]/route.ts,route,api,94,agent,agent.api.01,done,services/api/src/api/agent/memory_endpoints.py (PATCH /agent/memory/{id})
+src/app/api/agent/memory/__tests__/given-facts.test.ts,test,api,128,agent,agent.api.01,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+src/app/api/agent/memory/__tests__/route.test.ts,test,api,465,agent,agent.api.01,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
+src/app/api/agent/memory/route.ts,route,api,161,agent,agent.api.01,done,"services/api/src/api/agent/memory_endpoints.py (GET, POST /agent/memory)"
+src/app/api/agent/skills/route.ts,route,api,107,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/skills); no TS test: tests/agent/test_knowledge_routes.py TestSkills
+src/app/api/agents/__tests__/route.test.ts,test,api,43,agent,agent.api.01,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
+src/app/api/agents/community/feedback/__tests__/route.test.ts,test,api,61,agent,agent.api.01,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
+src/app/api/agents/community/feedback/route.ts,route,api,17,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (POST /agents/community/feedback)
+src/app/api/agents/knowledge/__tests__/route.test.ts,test,api,111,agent,agent.api.01,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+src/app/api/agents/knowledge/route.ts,route,api,33,agent,agent.api.01,done,"services/api/src/api/agent/knowledge_endpoints.py (GET, PATCH /agents/knowledge)"
+src/app/api/agents/route.ts,route,api,18,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agents)
+src/app/api/ai/connections/__tests__/route.test.ts,test,api,34,agent,agent.api.01,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
+src/app/api/ai/connections/route.ts,route,api,20,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /ai/connections)
 src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,api,57,arkiv,arkiv.api.01,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
 src/app/api/arkiv/agreements/[id]/route.ts,route,api,259,arkiv,arkiv.api.01,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
 src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,api,157,arkiv,arkiv.api.01,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
@@ -5052,27 +5052,27 @@ src/lib/agent/__tests__/fiscal-years.test.ts,test,api,67,agent,agent.api.05,todo
 src/lib/agent/__tests__/reply-language.test.ts,test,api,34,agent,agent.api.16,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,api,271,agent,agent.api.04,todo,
 src/lib/agent/ask/__tests__/ledger-tools.test.ts,test,api,89,agent,agent.api.04,todo,
-src/lib/agent/ask/__tests__/persist.test.ts,test,api,288,agent,agent.api.04,todo,
+src/lib/agent/ask/__tests__/persist.test.ts,test,api,288,agent,agent.api.04,done,services/api/src/api/tests/agent/test_ask_persist.py; cases 18/18
 src/lib/agent/ask/__tests__/snapshot.test.ts,test,api,203,agent,agent.api.04,todo,
 src/lib/agent/ask/__tests__/ui-fixture.ts,test,api,59,agent,agent.api.16,todo,
 src/lib/agent/ask/__tests__/ui-map.test.ts,test,api,390,agent,agent.api.16,todo,
 src/lib/agent/ask/ask-service.ts,lib,api,225,agent,agent.api.04,todo,
-src/lib/agent/ask/errors.ts,lib,api,80,agent,agent.api.04,todo,
+src/lib/agent/ask/errors.ts,lib,api,80,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/ask/errors.py (the questions of test_ask_route.py and tests/workspace/test_support_ask_route.py)
 src/lib/agent/ask/ledger-tools.ts,lib,api,89,agent,agent.api.04,todo,
-src/lib/agent/ask/persist.ts,lib,api,238,agent,agent.api.04,todo,
+src/lib/agent/ask/persist.ts,lib,api,238,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/ask/persist.py
 src/lib/agent/ask/snapshot.ts,lib,api,137,agent,agent.api.04,todo,
 src/lib/agent/ask/ui-map.ts,lib,api,468,agent,agent.api.16,todo,
 src/lib/agent/categorize/__tests__/calibration.test.ts,test,api,104,agent,agent.api.04,todo,
 src/lib/agent/categorize/__tests__/candidates.test.ts,test,api,84,agent,agent.api.04,todo,
-src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,api,54,agent,agent.api.04,todo,
-src/lib/agent/categorize/__tests__/read.test.ts,test,api,226,agent,agent.api.04,todo,
+src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,api,54,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
+src/lib/agent/categorize/__tests__/read.test.ts,test,api,226,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
 src/lib/agent/categorize/__tests__/select-account.test.ts,test,api,376,agent,agent.api.04,todo,
 src/lib/agent/categorize/__tests__/underlag.test.ts,test,api,95,agent,agent.api.04,todo,
 src/lib/agent/categorize/bank-reads.ts,lib,api,14,agent,agent.api.16,todo,
 src/lib/agent/categorize/calibration.ts,lib,api,175,agent,agent.api.04,todo,
 src/lib/agent/categorize/candidates.ts,lib,api,63,agent,agent.api.04,todo,
-src/lib/agent/categorize/read-shape.ts,lib,api,59,agent,agent.api.04,todo,
-src/lib/agent/categorize/read.ts,lib,api,274,agent,agent.api.04,todo,
+src/lib/agent/categorize/read-shape.ts,lib,api,59,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read_shape.py
+src/lib/agent/categorize/read.ts,lib,api,274,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read.py
 src/lib/agent/categorize/select-account.ts,lib,api,502,agent,agent.api.04,todo,
 src/lib/agent/categorize/underlag.ts,lib,api,122,agent,agent.api.04,todo,
 src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,api,39,agent,agent.api.04,todo,
@@ -5122,8 +5122,8 @@ src/lib/agent/intents/transaction-categorization.ts,lib,api,488,agent,agent.api.
 src/lib/agent/intents/types.ts,lib,api,70,agent,agent.api.06,todo,
 src/lib/agent/intents/vat-review.ts,lib,api,132,agent,agent.api.06,todo,
 src/lib/agent/intents/verifikation-draft.ts,lib,api,325,agent,agent.api.06,todo,
-src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,test,api,49,agent,agent.api.06,todo,
-src/lib/agent/pending/reject-conversation-pending.ts,lib,api,33,agent,agent.api.06,todo,
+src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,test,api,49,agent,agent.api.06,done,services/api/src/api/tests/agent/test_ask_persist.py TestRejectPendingForConversation; cases 2/2
+src/lib/agent/pending/reject-conversation-pending.ts,lib,api,33,agent,agent.api.06,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject_conversation.py
 src/lib/agent/reply-language.ts,lib,api,21,agent,agent.api.16,todo,
 src/lib/agent/support/__tests__/app-tools.test.ts,test,api,134,agent,agent.api.16,todo,
 src/lib/agent/support/__tests__/bank-switch.test.ts,test,api,92,agent,agent.api.16,todo,
@@ -5153,7 +5153,7 @@ src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,api,105,agent,a
 src/lib/agent-context/__tests__/context-window.test.ts,test,api,174,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/ledger-context.test.ts,test,api,692,agent,agent.api.02,todo,
 src/lib/agent-context/__tests__/profile-line.test.ts,test,api,159,agent,agent.api.15,todo,
-src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,todo,
+src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,todo,
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
@@ -5171,7 +5171,7 @@ src/lib/agent-context/context-window.ts,lib,api,437,agent,agent.api.15,todo,
 src/lib/agent-context/ledger-context.ts,lib,api,506,agent,agent.api.02,todo,
 src/lib/agent-context/ledger-deep.ts,lib,api,70,agent,agent.api.02,todo,
 src/lib/agent-context/profile-line.ts,lib,api,71,agent,agent.api.15,todo,
-src/lib/agent-context/remembered-facts.ts,lib,api,147,agent,agent.api.16,todo,
+src/lib/agent-context/remembered-facts.ts,lib,api,147,agent,agent.api.16,done,ported early by agent.api.01: services/api/src/api/agent/context/remembered_facts.py
 src/lib/agent-context/underlag-candidates.ts,lib,api,307,agent,agent.api.02,todo,
 src/lib/agent-context/vat-labels.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,todo,
@@ -5224,7 +5224,7 @@ src/lib/agent-skills/community-repo-name.ts,lib,api,6,agent,agent.api.16,todo,
 src/lib/agent-skills/community-repo.ts,lib,api,196,agent,agent.api.02,todo,
 src/lib/agent-skills/community-review.ts,lib,api,190,agent,agent.api.02,todo,
 src/lib/agent-skills/community-sync.ts,lib,api,155,agent,agent.api.02,todo,
-src/lib/agent-skills/community.ts,lib,api,112,agent,agent.api.02,todo,
+src/lib/agent-skills/community.ts,lib,api,112,agent,agent.api.02,done,ported early by agent.api.01: services/api/src/api/agent/skills/community.py
 src/lib/agent-skills/company-skills.ts,lib,api,61,agent,agent.api.02,todo,
 src/lib/agent-skills/creator-chat.ts,lib,api,27,agent,agent.api.02,todo,
 src/lib/agent-skills/flag.ts,lib,api,47,agent,agent.api.02,todo,
@@ -9297,7 +9297,7 @@ src/lib/pending-operations/filed-vat-note.ts,lib,api,990,agent,agent.api.24,todo
 src/lib/pending-operations/fixable-refusals.ts,lib,api,94,agent,agent.api.24,todo,
 src/lib/pending-operations/handled-elsewhere.ts,lib,api,14,agent,agent.api.24,todo,
 src/lib/pending-operations/identical-proposal.ts,lib,api,120,agent,agent.api.24,todo,
-src/lib/pending-operations/operation-number-read.ts,lib,api,20,agent,agent.api.24,todo,
+src/lib/pending-operations/operation-number-read.ts,lib,api,20,agent,agent.api.24,replaced,ported early by agent.api.01: the read without operation_number has no counterpart: the migration always has the column
 src/lib/pending-operations/operation-number.ts,lib,api,25,agent,agent.api.24,todo,
 src/lib/pending-operations/period-lock.ts,lib,api,142,agent,agent.api.24,todo,
 src/lib/pending-operations/record-app-approval.ts,lib,api,62,agent,agent.api.24,todo,
@@ -9533,32 +9533,32 @@ src/lib/providers/wint/sie-builder.ts,lib,api,375,import_export,import_export.ap
 src/lib/providers/with-provider-call.ts,lib,api,310,import_export,import_export.api.16,done,"services/api/src/api/migration_providers/provider_errors.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/year-selection.ts,lib,api,76,import_export,import_export.api.21,done,apps/web/src/lib/providers/year-selection.ts (web only; its importers are the Import workspace and onboarding's ProviderStep; copied by integrations_core.delta.02)
 src/lib/questions/__tests__/amounts.test.ts,test,api,104,agent,agent.api.25,todo,
-src/lib/questions/__tests__/answer-fact.test.ts,test,api,55,agent,agent.api.25,todo,
+src/lib/questions/__tests__/answer-fact.test.ts,test,api,55,agent,agent.api.25,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnswerFact; cases 8/8 (that app-answer.ts re-exports the wording is left to its port)
 src/lib/questions/__tests__/answer.test.ts,test,api,405,agent,agent.api.25,todo,
 src/lib/questions/__tests__/app-answer.test.ts,test,api,849,agent,agent.api.25,todo,
 src/lib/questions/__tests__/events.test.ts,test,api,160,agent,agent.api.25,todo,
 src/lib/questions/__tests__/evidence-lines-many-records.test.ts,test,api,103,agent,agent.api.25,todo,
 src/lib/questions/__tests__/evidence-lines.test.ts,test,api,126,agent,agent.api.25,todo,
 src/lib/questions/__tests__/evidence.test.ts,test,api,123,agent,agent.api.25,todo,
-src/lib/questions/__tests__/fact-questions.test.ts,test,api,130,agent,agent.api.25,todo,
+src/lib/questions/__tests__/fact-questions.test.ts,test,api,130,agent,agent.api.25,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnsweredQuestionsOfFacts; cases 9/9 (rows nobody asked for are excluded by the SQL itself)
 src/lib/questions/__tests__/file.test.ts,test,api,318,agent,agent.api.25,todo,
 src/lib/questions/__tests__/list.test.ts,test,api,337,agent,agent.api.25,todo,
 src/lib/questions/__tests__/operations-many-questions.test.ts,test,api,94,agent,agent.api.25,todo,
 src/lib/questions/__tests__/operations.test.ts,test,api,578,agent,agent.api.25,todo,
 src/lib/questions/__tests__/reply-reader.test.ts,test,api,427,agent,agent.api.25,todo,
 src/lib/questions/amounts.ts,lib,api,118,agent,agent.api.25,todo,
-src/lib/questions/answer-fact.ts,lib,api,34,agent,agent.api.25,todo,
+src/lib/questions/answer-fact.ts,lib,api,34,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/answer_fact.py
 src/lib/questions/answer.ts,lib,api,219,agent,agent.api.25,todo,
 src/lib/questions/app-answer.ts,lib,api,490,agent,agent.api.25,todo,
 src/lib/questions/events.ts,lib,api,44,agent,agent.api.25,todo,
 src/lib/questions/evidence-lines.ts,lib,api,326,agent,agent.api.25,todo,
 src/lib/questions/evidence.ts,lib,api,328,agent,agent.api.25,todo,
-src/lib/questions/fact-questions.ts,lib,api,69,agent,agent.api.25,todo,
+src/lib/questions/fact-questions.ts,lib,api,69,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/fact_questions.py
 src/lib/questions/file.ts,lib,api,223,agent,agent.api.25,todo,
 src/lib/questions/list.ts,lib,api,160,agent,agent.api.25,todo,
 src/lib/questions/operations.ts,lib,api,344,agent,agent.api.25,todo,
 src/lib/questions/reply-reader.ts,lib,api,207,agent,agent.api.25,todo,
-src/lib/questions/rows.ts,lib,api,111,agent,agent.api.25,todo,
+src/lib/questions/rows.ts,lib,api,111,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/rows.py
 src/lib/questions/types.ts,lib,api,98,agent,agent.api.25,todo,
 src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters

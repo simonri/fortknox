@@ -141,6 +141,8 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AskData,
+  AskResponses,
   AskSupportData,
   AskSupportResponses,
   AttachDepositSpecificationData,
@@ -296,6 +298,10 @@ import type {
   CancelSigningRequestData,
   CancelSigningRequestErrors,
   CancelSigningRequestResponses,
+  CategorizeData,
+  CategorizeOutcomeData,
+  CategorizeOutcomeResponses,
+  CategorizeResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -345,6 +351,8 @@ import type {
   CommitJournalEntryResponses,
   CommitK3TransitionData,
   CommitK3TransitionResponses,
+  CommunityFeedbackData,
+  CommunityFeedbackResponses,
   CompanyProfileData,
   CompanyProfileResponses,
   CompleteDeadlineData,
@@ -440,6 +448,8 @@ import type {
   CreateEmployeeResponses,
   CreateExpenseClaimData,
   CreateExpenseClaimResponses,
+  CreateFeedbackData,
+  CreateFeedbackResponses,
   CreateFeedData,
   CreateFeedResponses,
   CreateFinanceLeaseData,
@@ -467,6 +477,8 @@ import type {
   CreateLinksResponses,
   CreateMeetingData,
   CreateMeetingResponses,
+  CreateMemoryData,
+  CreateMemoryResponses,
   CreateNoticeData,
   CreateNoticeResponses,
   CreateOrderData,
@@ -934,6 +946,9 @@ import type {
   GetConnectionResponses,
   GetContractRevenueData,
   GetContractRevenueResponses,
+  GetConversationData,
+  GetConversationErrors,
+  GetConversationResponses,
   GetCounterpartsData,
   GetCounterpartsResponses,
   GetCreditNoteBookedOreData,
@@ -1106,6 +1121,8 @@ import type {
   GetKassaflodesanalysPdfData,
   GetKassaflodesanalysPdfResponses,
   GetKassaflodesanalysResponses,
+  GetKnowledgeData,
+  GetKnowledgeResponses,
   GetKpiData,
   GetKpiPreferencesData,
   GetKpiPreferencesResponses,
@@ -1395,6 +1412,8 @@ import type {
   InvoicesByIdResponses,
   InvoicesForPasteData,
   InvoicesForPasteResponses,
+  InvokeData,
+  InvokeResponses,
   IssueSigningLinkData,
   IssueSigningLinkResponses,
   JournalEntryChainData,
@@ -1436,8 +1455,12 @@ import type {
   ListAccountsResponses,
   ListAccrualsData,
   ListAccrualsResponses,
+  ListAgentsData,
+  ListAgentsResponses,
   ListAgreementsData,
   ListAgreementsResponses,
+  ListAiConnectionsData,
+  ListAiConnectionsResponses,
   ListApiKeysData,
   ListApiKeysResponses,
   ListArchiveDocumentsData,
@@ -1480,6 +1503,8 @@ import type {
   ListCompaniesResponses,
   ListConnectionsData,
   ListConnectionsResponses,
+  ListConversationsData,
+  ListConversationsResponses,
   ListCounterpartyTemplatesData,
   ListCounterpartyTemplatesResponses,
   ListCurrenciesData,
@@ -1546,6 +1571,8 @@ import type {
   ListInvoiceVoucherCandidatesResponses,
   ListJournalEntriesData,
   ListJournalEntriesResponses,
+  ListKnowledgeOptionsData,
+  ListKnowledgeOptionsResponses,
   ListLedgerDividendsData,
   ListLedgerDividendsResponses,
   ListLedgerSuggestionsData,
@@ -1560,6 +1587,8 @@ import type {
   ListMeetingsResponses,
   ListMembersData,
   ListMembersResponses,
+  ListMemoryData,
+  ListMemoryResponses,
   ListNoticesData,
   ListNoticesResponses,
   ListNotMomsredovisningData,
@@ -1621,6 +1650,8 @@ import type {
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
+  ListSkillsData,
+  ListSkillsResponses,
   ListStockCountsData,
   ListStockCountsResponses,
   ListSupplierInvoicesData,
@@ -1996,6 +2027,9 @@ import type {
   RegisterPeppolResponses,
   RegistryLookupData,
   RegistryLookupResponses,
+  RejectPendingData,
+  RejectPendingErrors,
+  RejectPendingResponses,
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceErrors,
   RejectSupplierInvoiceResponses,
@@ -2496,6 +2530,9 @@ import type {
   UpdateContractData,
   UpdateContractErrors,
   UpdateContractResponses,
+  UpdateConversationData,
+  UpdateConversationErrors,
+  UpdateConversationResponses,
   UpdateCustomerData,
   UpdateCustomerErrors,
   UpdateCustomerResponses,
@@ -2544,6 +2581,8 @@ import type {
   UpdateJournalEntryResponses,
   UpdateK3TransitionData,
   UpdateK3TransitionResponses,
+  UpdateKnowledgeData,
+  UpdateKnowledgeResponses,
   UpdateKpiPreferencesData,
   UpdateKpiPreferencesResponses,
   UpdateLineData,
@@ -2557,6 +2596,9 @@ import type {
   UpdateMemberRoleData,
   UpdateMemberRoleErrors,
   UpdateMemberRoleResponses,
+  UpdateMemoryData,
+  UpdateMemoryErrors,
+  UpdateMemoryResponses,
   UpdateMeResponses,
   UpdateNoticeData,
   UpdateNoticeErrors,
@@ -22691,3 +22733,299 @@ export const verifySignedCopy = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/verifiera", ...options });
+
+/**
+ * Ask the assistant one question
+ */
+export const ask = <ThrowOnError extends boolean = false>(
+  options?: Options<AskData, ThrowOnError>,
+): RequestResult<AskResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<AskResponses, unknown, ThrowOnError>({
+    url: "/agent/ask",
+    ...options,
+  });
+
+/**
+ * One streamed turn of the assistant chat
+ */
+export const invoke = <ThrowOnError extends boolean = false>(
+  options?: Options<InvokeData, ThrowOnError>,
+): RequestResult<InvokeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<InvokeResponses, unknown, ThrowOnError>({
+    url: "/agent/invoke",
+    ...options,
+  });
+
+/**
+ * The assistant's booking proposal for one transaction
+ */
+export const categorize = <ThrowOnError extends boolean = false>(
+  options?: Options<CategorizeData, ThrowOnError>,
+): RequestResult<CategorizeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CategorizeResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/categorize",
+    ...options,
+  });
+
+/**
+ * Log whether the assistant's account was the one booked
+ *
+ * Telemetry only. The row that lands is anonymous: no company, no amount, no free text. The company is resolved for the
+ * membership, sandbox and pooling checks alone.
+ */
+export const categorizeOutcome = <ThrowOnError extends boolean = false>(
+  options?: Options<CategorizeOutcomeData, ThrowOnError>,
+): RequestResult<CategorizeOutcomeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CategorizeOutcomeResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/agent/categorize/outcome", ...options });
+
+/**
+ * List the caller's assistant conversations
+ */
+export const listConversations = <ThrowOnError extends boolean = false>(
+  options?: Options<ListConversationsData, ThrowOnError>,
+): RequestResult<ListConversationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListConversationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/conversations",
+    ...options,
+  });
+
+/**
+ * One assistant conversation with its messages
+ */
+export const getConversation = <ThrowOnError extends boolean = false>(
+  options: Options<GetConversationData, ThrowOnError>,
+): RequestResult<
+  GetConversationResponses,
+  GetConversationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetConversationResponses,
+    GetConversationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/conversations/{id}",
+    ...options,
+  });
+
+/**
+ * Pin, archive or rename an assistant conversation
+ */
+export const updateConversation = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateConversationData, ThrowOnError>,
+): RequestResult<
+  UpdateConversationResponses,
+  UpdateConversationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateConversationResponses,
+    UpdateConversationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/conversations/{id}",
+    ...options,
+  });
+
+/**
+ * Reject the proposals a conversation left unanswered
+ */
+export const rejectPending = <ThrowOnError extends boolean = false>(
+  options: Options<RejectPendingData, ThrowOnError>,
+): RequestResult<RejectPendingResponses, RejectPendingErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RejectPendingResponses,
+    RejectPendingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/conversations/{id}/reject-pending",
+    ...options,
+  });
+
+/**
+ * Vote on one assistant answer
+ *
+ * Emits the same agent.feedback event as the gnubok_feedback MCP tool, so votes land where feedback is already read.
+ */
+export const createFeedback = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateFeedbackData, ThrowOnError>,
+): RequestResult<CreateFeedbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateFeedbackResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/feedback",
+    ...options,
+  });
+
+/**
+ * What the assistant remembers about the company
+ *
+ * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
+ */
+export const listMemory = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMemoryData, ThrowOnError>,
+): RequestResult<ListMemoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListMemoryResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory",
+    ...options,
+  });
+
+/**
+ * Save something for the assistant to remember
+ */
+export const createMemory = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateMemoryData, ThrowOnError>,
+): RequestResult<CreateMemoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateMemoryResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory",
+    ...options,
+  });
+
+/**
+ * Edit, pin or hide something the assistant remembers
+ */
+export const updateMemory = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMemoryData, ThrowOnError>,
+): RequestResult<UpdateMemoryResponses, UpdateMemoryErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateMemoryResponses,
+    UpdateMemoryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory/{id}",
+    ...options,
+  });
+
+/**
+ * The assistant's domain knowledge
+ *
+ * Horizontal atoms are regulatory and always active; a vertical or modifier atom is active when the composer chose it for
+ * the company, and is shown dormant otherwise. Bodies are left out of the list.
+ */
+export const listSkills = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSkillsData, ThrowOnError>,
+): RequestResult<ListSkillsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListSkillsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/skills",
+    ...options,
+  });
+
+/**
+ * What the agent knows about the company
+ *
+ * Derived per request from live bookings and never cached, so a fixed profile cannot go stale.
+ */
+export const getKnowledge = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKnowledgeData, ThrowOnError>,
+): RequestResult<GetKnowledgeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetKnowledgeResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/agent/knowledge",
+      ...options,
+    },
+  );
+
+/**
+ * The company's agents
+ */
+export const listAgents = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAgentsData, ThrowOnError>,
+): RequestResult<ListAgentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListAgentsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agents",
+    ...options,
+  });
+
+/**
+ * What the company can give its agents to know
+ */
+export const listKnowledgeOptions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListKnowledgeOptionsData, ThrowOnError>,
+): RequestResult<ListKnowledgeOptionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListKnowledgeOptionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agents/knowledge",
+    ...options,
+  });
+
+/**
+ * Change what an agent knows
+ */
+export const updateKnowledge = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateKnowledgeData, ThrowOnError>,
+): RequestResult<UpdateKnowledgeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateKnowledgeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agents/knowledge",
+    ...options,
+  });
+
+/**
+ * Upvote a community item
+ *
+ * `vote` false takes the vote back. Open to every member, viewers included: it changes nothing in the company's books.
+ */
+export const communityFeedback = <ThrowOnError extends boolean = false>(
+  options?: Options<CommunityFeedbackData, ThrowOnError>,
+): RequestResult<CommunityFeedbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CommunityFeedbackResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agents/community/feedback",
+    ...options,
+  });
+
+/**
+ * The person's connected AI clients
+ *
+ * `data` is the verified clients work can be handed to. `agentConnected` also counts a live key that names no client.
+ */
+export const listAiConnections = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAiConnectionsData, ThrowOnError>,
+): RequestResult<ListAiConnectionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListAiConnectionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/ai/connections",
+    ...options,
+  });

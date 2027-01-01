@@ -5,7 +5,7 @@ community_item_stats() of GitHub-only and published items.
 Here:
 
 - kept: the author shares, Accounted sends it back (private, with the note), the author edits and shares again;
-- needs_stub: the community_item_stats() rows of a GitHub-only atom and of a published submission (a python_service,
+- kept: the community_item_stats() rows of a GitHub-only atom and of a published submission (a python_service,
   api.agent.service.community_item_stats);
 - strict xfail, expected values kept: the author inserting or writing a review note, approving their own text and
   clearing the note. guard_company_skill_change refuses them only for `current_user = 'authenticated'`, a role
@@ -61,7 +61,6 @@ async def test_share_send_back_edit_and_share_again(session: AsyncSession) -> No
   assert tuple(row) == ("submitted", "# Kassalikviditet utan kundnamn", "Ta bort kundnamnet")
 
 
-@pytest.mark.needs_stub("api.agent.service.community_item_stats")
 async def test_stats_of_github_only_and_published_items(session: AsyncSession) -> None:
   owner, company_a, own_id = await _sent_back(session)
   async with as_user(session, owner, company_a):

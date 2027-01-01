@@ -23009,3 +23009,330 @@ export type VerifySignedCopyResponses = {
    */
   200: unknown;
 };
+
+export type AskData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/ask";
+};
+
+export type AskResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InvokeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/invoke";
+};
+
+export type InvokeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CategorizeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/categorize";
+};
+
+export type CategorizeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CategorizeOutcomeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/categorize/outcome";
+};
+
+export type CategorizeOutcomeResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type CategorizeOutcomeResponse =
+  CategorizeOutcomeResponses[keyof CategorizeOutcomeResponses];
+
+export type ListConversationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/conversations";
+};
+
+export type ListConversationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetConversationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/agent/conversations/{id}";
+};
+
+export type GetConversationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetConversationError =
+  GetConversationErrors[keyof GetConversationErrors];
+
+export type GetConversationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateConversationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/agent/conversations/{id}";
+};
+
+export type UpdateConversationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateConversationError =
+  UpdateConversationErrors[keyof UpdateConversationErrors];
+
+export type UpdateConversationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RejectPendingData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/agent/conversations/{id}/reject-pending";
+};
+
+export type RejectPendingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RejectPendingError = RejectPendingErrors[keyof RejectPendingErrors];
+
+export type RejectPendingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateFeedbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/feedback";
+};
+
+export type CreateFeedbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListMemoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/memory";
+};
+
+export type ListMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateMemoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/memory";
+};
+
+export type CreateMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateMemoryData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/agent/memory/{id}";
+};
+
+export type UpdateMemoryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMemoryError = UpdateMemoryErrors[keyof UpdateMemoryErrors];
+
+export type UpdateMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSkillsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/skills";
+};
+
+export type ListSkillsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKnowledgeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/knowledge";
+};
+
+export type GetKnowledgeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListAgentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agents";
+};
+
+export type ListAgentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListKnowledgeOptionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agents/knowledge";
+};
+
+export type ListKnowledgeOptionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateKnowledgeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agents/knowledge";
+};
+
+export type UpdateKnowledgeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CommunityFeedbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agents/community/feedback";
+};
+
+export type CommunityFeedbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListAiConnectionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/ai/connections";
+};
+
+export type ListAiConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

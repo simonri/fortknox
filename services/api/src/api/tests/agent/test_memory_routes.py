@@ -60,16 +60,16 @@ class TestList:
     assert (await client.get(URL)).status_code == 400
 
   async def test_returns_rows_for_the_active_company(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
-    id = await memory(session, tenant, source="composer", relevance_score=0.5)
+    row_id = await memory(session, tenant, source="composer", relevance_score=0.8)
     await memory(session, tenant, company_id=await second_company(session, tenant))
     [row] = await listed(client)
     assert {k: v for k, v in row.items() if not k.endswith("_at")} == {
-      "id": id,
+      "id": row_id,
       "kind": "fact",
       "content": "Räkenskapsår jan-dec",
       "source": "composer",
       "source_ref": None,
-      "relevance_score": 0.5,
+      "relevance_score": 0.8,
       "is_pinned": False,
       "is_active": True,
       "created_by_user_id": None,
@@ -219,19 +219,19 @@ class TestAnsweredQuestion:
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.setattr(settings, "COMPANY_QUESTIONS_COMPANY_IDS", "*")
-    id = await memory(session, tenant)
-    assert await self.answers(client) == {id: None}
-    await self.question(session, tenant, id, answer_option="annual")
+    row_id = await memory(session, tenant)
+    assert await self.answers(client) == {row_id: None}
+    await self.question(session, tenant, row_id, answer_option="annual")
     monkeypatch.setattr(fact_questions, "_ANSWERED", text("SELECT :company_id, :fact_ids FROM no_such_table"))
-    assert await self.answers(client) == {id: None}
+    assert await self.answers(client) == {row_id: None}
 
   async def test_reads_no_question_for_a_company_the_list_is_not_switched_on_for(
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.setattr(settings, "COMPANY_QUESTIONS_COMPANY_IDS", str(uuid4()))
-    id = await memory(session, tenant)
-    await self.question(session, tenant, id, answer_option="annual")
-    assert await self.answers(client) == {id: None}
+    row_id = await memory(session, tenant)
+    await self.question(session, tenant, row_id, answer_option="annual")
+    assert await self.answers(client) == {row_id: None}
 
 
 class TestCreate:
@@ -277,24 +277,24 @@ class TestUpdate:
     assert (await client.patch(f"{URL}/{uuid4()}", json=body)).status_code == 400
 
   async def test_blocks_viewers(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
-    id = await memory(session, tenant)
+    row_id = await memory(session, tenant)
     await set_role(session, tenant, "viewer")
-    assert_read_only(await client.patch(f"{URL}/{id}", json={"is_pinned": True}))
+    assert_read_only(await client.patch(f"{URL}/{row_id}", json={"is_pinned": True}))
 
   async def test_404_when_it_is_missing_or_the_user_has_no_membership_in_its_company(
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded
   ) -> None:
     elsewhere = await memory(session, tenant, company_id=await second_company(session, tenant, role=None))
-    for id in (str(uuid4()), "mem-1", elsewhere):
-      response = await client.patch(f"{URL}/{id}", json={"is_pinned": True})
+    for row_id in (str(uuid4()), "mem-1", elsewhere):
+      response = await client.patch(f"{URL}/{row_id}", json={"is_pinned": True})
       assert response.status_code == 404
       assert response.json() == {"error": {"code": "MEMORY_NOT_FOUND", "message": "Minnet hittades inte.", "message_en": "Memory not found."}}
     assert await scalars(session, "SELECT is_pinned FROM agent_memory") == [False]
 
   async def test_pins_edits_and_dismisses_a_row(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
-    id = await memory(session, tenant)
-    data = (await client.patch(f"{URL}/{id}", json={"is_pinned": True})).json()["data"]
-    assert (data["id"], data["is_pinned"], data["is_active"], data["content"]) == (id, True, True, "Räkenskapsår jan-dec")
+    row_id = await memory(session, tenant)
+    data = (await client.patch(f"{URL}/{row_id}", json={"is_pinned": True})).json()["data"]
+    assert (data["id"], data["is_pinned"], data["is_active"], data["content"]) == (row_id, True, True, "Räkenskapsår jan-dec")
     assert "created_by_user_id" not in data and "client" not in data
-    data = (await client.patch(f"{URL}/{id}", json={"is_active": False, "content": "Nytt"})).json()["data"]
+    data = (await client.patch(f"{URL}/{row_id}", json={"is_active": False, "content": "Nytt"})).json()["data"]
     assert (data["is_pinned"], data["is_active"], data["content"]) == (True, False, "Nytt")

@@ -49,24 +49,24 @@ src/app/api/account/deleted-companies/[id]/archive/__tests__/route.test.ts,test,
 src/app/api/account/deleted-companies/__tests__/route.test.ts,test,auth,3,63,done,services/api/src/api/tests/auth/test_deleted_companies_routes.py; cases 3/3
 src/app/api/account/email/__tests__/route.test.ts,test,auth,17,425,done,services/api/src/api/tests/auth/test_account_email_route.py; cases 17/17 (updateUser as the DB-held change and its two mails; the claim RPCs as recorders)
 src/app/api/account/password/__tests__/route.test.ts,test,auth,28,698,done,delta b0b481b9d..f55bc8614: +412/-18; services/api/src/api/tests/auth/test_account_routes.py; cases 25/28 (the three magic-link minting cases have no counterpart)
-src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,todo,
-src/app/api/agent/__tests__/feedback.test.ts,test,agent,8,184,todo,
-src/app/api/agent/__tests__/invoke.test.ts,test,agent,23,482,todo,
-src/app/api/agent/__tests__/memory.test.ts,test,agent,9,158,todo,
-src/app/api/agent/ask/__tests__/route.test.ts,test,agent,29,410,todo,
-src/app/api/agent/categorize/__tests__/route.test.ts,test,agent,13,162,todo,
-src/app/api/agent/categorize/cron/__tests__/route.test.ts,test,agent,4,84,todo,
-src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,agent,10,139,todo,
-src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,agent,5,85,todo,
-src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,agent,4,61,todo,
-src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,agent,4,121,todo,
-src/app/api/agent/knowledge/__tests__/route.test.ts,test,agent,3,88,todo,
-src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,todo,
-src/app/api/agent/memory/__tests__/route.test.ts,test,agent,24,465,todo,
-src/app/api/agents/__tests__/route.test.ts,test,agent,3,43,todo,
-src/app/api/agents/community/feedback/__tests__/route.test.ts,test,agent,5,61,todo,
-src/app/api/agents/knowledge/__tests__/route.test.ts,test,agent,9,111,todo,
-src/app/api/ai/connections/__tests__/route.test.ts,test,agent,4,34,todo,
+src/app/api/agent/__tests__/conversations.test.ts,test,agent,7,176,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
+src/app/api/agent/__tests__/feedback.test.ts,test,agent,8,184,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
+src/app/api/agent/__tests__/invoke.test.ts,test,agent,23,482,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+src/app/api/agent/__tests__/memory.test.ts,test,agent,9,158,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
+src/app/api/agent/ask/__tests__/route.test.ts,test,agent,29,410,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
+src/app/api/agent/categorize/__tests__/route.test.ts,test,agent,13,162,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
+src/app/api/agent/categorize/cron/__tests__/route.test.ts,test,agent,4,84,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCron; cases 3/4 (an actor has no caller to authorize)
+src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,agent,10,139,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
+src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,agent,5,85,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,agent,4,61,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
+src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,agent,4,121,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+src/app/api/agent/knowledge/__tests__/route.test.ts,test,agent,3,88,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
+src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+src/app/api/agent/memory/__tests__/route.test.ts,test,agent,24,465,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
+src/app/api/agents/__tests__/route.test.ts,test,agent,3,43,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
+src/app/api/agents/community/feedback/__tests__/route.test.ts,test,agent,5,61,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
+src/app/api/agents/knowledge/__tests__/route.test.ts,test,agent,9,111,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9 (the aktiebolag-only pack and the list of own knowledge are needs_stub on load_knowledge_options, agent.api.03)"
+src/app/api/ai/connections/__tests__/route.test.ts,test,agent,4,34,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
 src/app/api/arkiv/agreements/[id]/__tests__/route.test.ts,test,arkiv,2,57,done,cases 2/2: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestAgreement)
 src/app/api/arkiv/agreements/__tests__/route-many-agreements.test.ts,test,arkiv,3,157,done,"cases 3/3: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestManyAgreements): ids are bound arrays, so there is no gateway URL to slice for; 500 agreements answer in full and a failed read of any table is a 500"
 src/app/api/arkiv/agreements/__tests__/route.test.ts,test,arkiv,4,89,done,cases 4/4: services/api/src/api/tests/arkiv/test_agreements_routes.py (TestList)
@@ -1932,14 +1932,14 @@ src/lib/agent/__tests__/fiscal-years.test.ts,test,agent,4,67,todo,
 src/lib/agent/__tests__/reply-language.test.ts,test,agent,3,34,todo,
 src/lib/agent/ask/__tests__/ask-service.test.ts,test,agent,18,271,todo,
 src/lib/agent/ask/__tests__/ledger-tools.test.ts,test,agent,6,89,todo,
-src/lib/agent/ask/__tests__/persist.test.ts,test,agent,18,288,todo,
+src/lib/agent/ask/__tests__/persist.test.ts,test,agent,18,288,done,services/api/src/api/tests/agent/test_ask_persist.py; cases 18/18
 src/lib/agent/ask/__tests__/snapshot.test.ts,test,agent,13,203,todo,
 src/lib/agent/ask/__tests__/ui-fixture.ts,test,agent,0,59,todo,
 src/lib/agent/ask/__tests__/ui-map.test.ts,test,agent,30,390,todo,
 src/lib/agent/categorize/__tests__/calibration.test.ts,test,agent,12,104,todo,
 src/lib/agent/categorize/__tests__/candidates.test.ts,test,agent,6,84,todo,
-src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,agent,3,54,todo,
-src/lib/agent/categorize/__tests__/read.test.ts,test,agent,20,226,todo,
+src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,agent,3,54,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
+src/lib/agent/categorize/__tests__/read.test.ts,test,agent,20,226,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
 src/lib/agent/categorize/__tests__/select-account.test.ts,test,agent,34,376,todo,
 src/lib/agent/categorize/__tests__/underlag.test.ts,test,agent,5,95,todo,
 src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,agent,7,39,todo,
@@ -1967,7 +1967,7 @@ src/lib/agent/intents/__tests__/supplier-invoice-review.test.ts,test,agent,10,34
 src/lib/agent/intents/__tests__/transaction-categorization-candidates.test.ts,test,agent,6,188,todo,
 src/lib/agent/intents/__tests__/transaction-categorization.test.ts,test,agent,24,366,todo,
 src/lib/agent/intents/__tests__/verifikation-draft.test.ts,test,agent,20,360,todo,
-src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,test,agent,2,49,todo,
+src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,test,agent,2,49,done,services/api/src/api/tests/agent/test_ask_persist.py TestRejectPendingForConversation; cases 2/2
 src/lib/agent/support/__tests__/app-tools.test.ts,test,agent,11,134,todo,
 src/lib/agent/support/__tests__/bank-switch.test.ts,test,agent,8,92,todo,
 src/lib/agent/support/__tests__/conversation.test.ts,test,agent,8,98,todo,
@@ -1985,7 +1985,7 @@ src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,agent,8,105,tod
 src/lib/agent-context/__tests__/context-window.test.ts,test,agent,19,174,todo,
 src/lib/agent-context/__tests__/ledger-context.test.ts,test,agent,34,692,todo,
 src/lib/agent-context/__tests__/profile-line.test.ts,test,agent,12,159,todo,
-src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,todo,
+src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,todo,
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,todo,
@@ -4082,14 +4082,14 @@ src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,16,221,done,s
 src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one test; the text itself is asserted whole)
 src/lib/questions/__tests__/amounts.test.ts,test,agent,14,104,todo,
-src/lib/questions/__tests__/answer-fact.test.ts,test,agent,8,55,todo,
+src/lib/questions/__tests__/answer-fact.test.ts,test,agent,8,55,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnswerFact; cases 8/8 (that app-answer.ts re-exports the wording is left to its port)
 src/lib/questions/__tests__/answer.test.ts,test,agent,25,405,todo,
 src/lib/questions/__tests__/app-answer.test.ts,test,agent,44,849,todo,
 src/lib/questions/__tests__/events.test.ts,test,agent,7,160,todo,
 src/lib/questions/__tests__/evidence-lines-many-records.test.ts,test,agent,1,103,todo,
 src/lib/questions/__tests__/evidence-lines.test.ts,test,agent,5,126,todo,
 src/lib/questions/__tests__/evidence.test.ts,test,agent,5,123,todo,
-src/lib/questions/__tests__/fact-questions.test.ts,test,agent,9,130,todo,
+src/lib/questions/__tests__/fact-questions.test.ts,test,agent,9,130,done,services/api/src/api/tests/agent/test_remembered_facts.py TestAnsweredQuestionsOfFacts; cases 9/9 (rows nobody asked for are excluded by the SQL itself)
 src/lib/questions/__tests__/file.test.ts,test,agent,15,318,todo,
 src/lib/questions/__tests__/list.test.ts,test,agent,20,337,todo,
 src/lib/questions/__tests__/operations-many-questions.test.ts,test,agent,1,94,todo,

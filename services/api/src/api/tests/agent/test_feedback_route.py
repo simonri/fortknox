@@ -44,9 +44,9 @@ async def test_400_for_an_invalid_vote(client: httpx.AsyncClient, emitted: Calls
 
 
 async def test_403_for_a_viewer(client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, emitted: Calls) -> None:
-  id = await conversation(session, tenant)
+  row_id = await conversation(session, tenant)
   await set_role(session, tenant, "viewer")
-  assert (await client.post(URL, json=vote(id))).status_code == 403
+  assert (await client.post(URL, json=vote(row_id))).status_code == 403
   assert emitted.seen == []
 
 
@@ -55,27 +55,27 @@ async def test_404_on_another_users_another_companys_and_a_missing_conversation(
 ) -> None:
   theirs = await conversation(session, tenant, user_id=await colleague(session, tenant))
   elsewhere = await conversation(session, tenant, company_id=await second_company(session, tenant))
-  for id in (theirs, elsewhere, str(uuid4())):
-    response = await client.post(URL, json=vote(id))
+  for row_id in (theirs, elsewhere, str(uuid4())):
+    response = await client.post(URL, json=vote(row_id))
     assert (response.status_code, response.json()["error"]["code"]) == (404, "CONVERSATION_NOT_FOUND")
   assert emitted.seen == []
 
 
 async def test_emits_agent_feedback_with_actor_type_user(client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, emitted: Calls) -> None:
-  id = await conversation(session, tenant, intent_id="vat.review")
-  response = await client.post(URL, json=vote(id, sentiment="positive", message_index=4))
+  row_id = await conversation(session, tenant, intent_id="vat.review")
+  response = await client.post(URL, json=vote(row_id, sentiment="positive", message_index=4))
   assert (response.status_code, response.json()) == (200, {"data": {"recorded": True}})
   [((event,), _)] = emitted.seen
   assert event.type == "agent.feedback"
   payload = event.payload
   assert (payload.sentiment, payload.actor_type, payload.actor_id) == ("positive", "user", str(tenant.user_id))
-  assert (payload.company_id, payload.session_id) == (str(tenant.company_id), id)
+  assert (payload.company_id, payload.session_id) == (str(tenant.company_id), row_id)
   assert payload.context == "Chattbetyg på svar i vat.review. (svar #4)"
 
 
 async def test_never_carries_user_free_text_into_the_telemetry_log(client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, emitted: Calls) -> None:
-  id = await conversation(session, tenant)
-  assert (await client.post(URL, json=vote(id, comment="Anna Andersson 19850101-1234 fick fel konto"))).status_code == 200
+  row_id = await conversation(session, tenant)
+  assert (await client.post(URL, json=vote(row_id, comment="Anna Andersson 19850101-1234 fick fel konto"))).status_code == 200
   [((event,), _)] = emitted.seen
   assert event.payload.context == "Chattbetyg på svar i general.help."
   logged = json.dumps(event.payload.model_dump(mode="json"), ensure_ascii=False)

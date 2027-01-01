@@ -3,6 +3,7 @@
 import json
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
+from types import FunctionType
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -108,7 +109,8 @@ async def scalars(session: AsyncSession, sql: str, **params: Any) -> list[Any]:
 
 @dataclass
 class Calls:
-  """A stand-in for a function: records the arguments of each call, and answers `result` or raises it."""
+  """A stand-in for a function: records the arguments of each call, and answers `result` (calling it when it is a function) or
+  raises it."""
 
   result: Any = None
   seen: list[tuple[tuple[Any, ...], dict[str, Any]]] = field(default_factory=list)
@@ -117,7 +119,7 @@ class Calls:
     self.seen.append((args, kwargs))
     if isinstance(self.result, Exception):
       raise self.result
-    return self.result(*args, **kwargs) if callable(self.result) else self.result
+    return self.result(*args, **kwargs) if isinstance(self.result, FunctionType) else self.result
 
   async def __call__(self, *args: Any, **kwargs: Any) -> Any:
     answer = self._answer(*args, **kwargs)

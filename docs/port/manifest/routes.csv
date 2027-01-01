@@ -9,23 +9,23 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/account/deleted-companies,GET,src/app/api/account/deleted-companies/route.ts,auth,,custom,,33,done,services/api/src/api/users/deleted_companies.py GET /account/deleted-companies (tenancy stub)
 /api/account/email,POST,src/app/api/account/email/route.ts,auth,,custom,,190,done,services/api/src/api/users/account_email.py POST /account/email
 /api/account/password,POST,src/app/api/account/password/route.ts,auth,,custom,,306,done,delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py POST /account/password
-/api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,,234,todo,
-/api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,,62,todo,
-/api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,95,todo,
-/api/agent/categorize,POST,src/app/api/agent/categorize/route.ts,agent,,route_context,,137,todo,
-/api/agent/conversations/[id]/reject-pending,POST,src/app/api/agent/conversations/[id]/reject-pending/route.ts,agent,,route_context,,50,todo,
-/api/agent/conversations/[id],GET PATCH,src/app/api/agent/conversations/[id]/route.ts,agent,,route_context,,177,todo,
-/api/agent/conversations,GET,src/app/api/agent/conversations/route.ts,agent,,route_context,,71,todo,
-/api/agent/feedback,POST,src/app/api/agent/feedback/route.ts,agent,,route_context,yes,101,todo,
-/api/agent/invoke,POST,src/app/api/agent/invoke/route.ts,agent,,custom,,371,todo,
-/api/agent/knowledge,GET,src/app/api/agent/knowledge/route.ts,agent,,route_context,,30,todo,
-/api/agent/memory/[id],PATCH,src/app/api/agent/memory/[id]/route.ts,agent,,route_context,,94,todo,
-/api/agent/memory,GET POST,src/app/api/agent/memory/route.ts,agent,,route_context,,161,todo,
-/api/agent/skills,GET,src/app/api/agent/skills/route.ts,agent,,route_context,,107,todo,
-/api/agents/community/feedback,POST,src/app/api/agents/community/feedback/route.ts,agent,,route_context,,17,todo,
-/api/agents/knowledge,GET PATCH,src/app/api/agents/knowledge/route.ts,agent,,route_context,,33,todo,
-/api/agents,GET,src/app/api/agents/route.ts,agent,,route_context,,18,todo,
-/api/ai/connections,GET,src/app/api/ai/connections/route.ts,agent,,route_context,,20,todo,
+/api/agent/ask,POST,src/app/api/agent/ask/route.ts,agent,,custom,,234,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/ask)
+/api/agent/categorize/cron,GET,src/app/api/agent/categorize/cron/route.ts,agent,,custom,,62,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
+/api/agent/categorize/outcome,POST,src/app/api/agent/categorize/outcome/route.ts,agent,,custom,,95,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize/outcome)
+/api/agent/categorize,POST,src/app/api/agent/categorize/route.ts,agent,,route_context,,137,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize)
+/api/agent/conversations/[id]/reject-pending,POST,src/app/api/agent/conversations/[id]/reject-pending/route.ts,agent,,route_context,,50,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/conversations/{id}/reject-pending)
+/api/agent/conversations/[id],GET PATCH,src/app/api/agent/conversations/[id]/route.ts,agent,,route_context,,177,done,"services/api/src/api/agent/conversations_endpoints.py (GET, PATCH /agent/conversations/{id})"
+/api/agent/conversations,GET,src/app/api/agent/conversations/route.ts,agent,,route_context,,71,done,services/api/src/api/agent/conversations_endpoints.py (GET /agent/conversations)
+/api/agent/feedback,POST,src/app/api/agent/feedback/route.ts,agent,,route_context,yes,101,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/feedback)
+/api/agent/invoke,POST,src/app/api/agent/invoke/route.ts,agent,,custom,,371,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/invoke)
+/api/agent/knowledge,GET,src/app/api/agent/knowledge/route.ts,agent,,route_context,,30,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/knowledge)
+/api/agent/memory/[id],PATCH,src/app/api/agent/memory/[id]/route.ts,agent,,route_context,,94,done,services/api/src/api/agent/memory_endpoints.py (PATCH /agent/memory/{id})
+/api/agent/memory,GET POST,src/app/api/agent/memory/route.ts,agent,,route_context,,161,done,"services/api/src/api/agent/memory_endpoints.py (GET, POST /agent/memory)"
+/api/agent/skills,GET,src/app/api/agent/skills/route.ts,agent,,route_context,,107,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/skills); no TS test: tests/agent/test_knowledge_routes.py TestSkills
+/api/agents/community/feedback,POST,src/app/api/agents/community/feedback/route.ts,agent,,route_context,,17,done,services/api/src/api/agent/knowledge_endpoints.py (POST /agents/community/feedback)
+/api/agents/knowledge,GET PATCH,src/app/api/agents/knowledge/route.ts,agent,,route_context,,33,done,"services/api/src/api/agent/knowledge_endpoints.py (GET, PATCH /agents/knowledge)"
+/api/agents,GET,src/app/api/agents/route.ts,agent,,route_context,,18,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agents)
+/api/ai/connections,GET,src/app/api/ai/connections/route.ts,agent,,route_context,,20,done,services/api/src/api/agent/knowledge_endpoints.py (GET /ai/connections)
 /api/arkiv/agreements/[id],GET,src/app/api/arkiv/agreements/[id]/route.ts,arkiv,,route_context,,259,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements/{id})
 /api/arkiv/agreements,GET,src/app/api/arkiv/agreements/route.ts,arkiv,,route_context,,159,done,services/api/src/api/arkiv/endpoints.py (GET /arkiv/agreements)
 /api/arkiv/derive/cron,GET,src/app/api/arkiv/derive/cron/route.ts,arkiv,,custom,,172,replaced,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
