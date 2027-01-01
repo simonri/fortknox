@@ -19,12 +19,16 @@ from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
 from api.agent.composer.tic_fetch import TicSnapshotResult as TicSnapshotResult
 from api.agent.composer.tic_fetch import ensure_tic_snapshot as ensure_tic_snapshot
+from api.agent.grants.decisions import create_company_grant as create_company_grant
+from api.agent.grants.decisions import revoke_company_grant as revoke_company_grant
 from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
 from api.agent.risk_tiers import OPERATION_RISK_TIERS as OPERATION_RISK_TIERS
 from api.agent.risk_tiers import PENDING_OPERATION_TYPES as PENDING_OPERATION_TYPES
 from api.agent.risk_tiers import get_risk_level as get_risk_level
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
+from api.agent.suggestions.package_choice import set_company_package_choice as set_company_package_choice
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
+from api.bookkeeping.booking_review import grant_counterparty_key as grant_counterparty_key
 from api.bookkeeping.result_account_ranges import is_bas_result_account
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.zod import AccountNumberSchema as AccountNumber
@@ -361,11 +365,12 @@ async def restore_inbox_item(ctx: Any, inbox_item_id: UUID | str, *, dry_run: bo
 
 
 async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id: str, user_id: str, supplier_invoice_id: str) -> list[dict[str, Any]]:
-  """src/lib/operations/inbox-companion.ts followReceiptsOfSupplierInvoice (ctx = {supabase, companyId, userId, log}):
-  move each receipt kept as the settled supplier invoice's companion onto the payment's verifikat. Answers the
-  PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
-  inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
-  raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+  """followReceiptsOfSupplierInvoice (api.operations.inbox_companion): the receipts kept with a settled supplier invoice follow onto the
+  payment's verifikat, one PairedReceiptFollow (`{status, code?, ...}`) per inbox item."""
+  from api.operations.inbox_companion import companion_context
+  from api.operations.inbox_companion import follow_receipts_of_supplier_invoice as follow
+
+  return await follow(companion_context(session, company_id, user_id), supplier_invoice_id)
 
 
 async def insert_staged_operation(session: AsyncSession, input_: Mapping[str, Any], log: Any = None) -> dict[str, Any]:
@@ -500,11 +505,12 @@ async def register_and_settle_inbox_item(ctx: Any, inbox_item_id: str, body: Any
 async def follow_invoice_with_receipt(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, invoice_item_id: str, receipt_item_id: str
 ) -> dict[str, Any]:
-  """src/lib/operations/inbox-companion.ts followInvoiceWithReceipt, behind POST /api/inkorg/items/{id}/companion:
-  the receipt follows its booked invoice onto the same verifikat. Answers the operation outcome (`{ok: true, data:
-  {status: completed | waiting | already_done, ...}}` or a refusal). Stub (PLAN 4.10), needed by platform.tests.08
-  (inbox item open doors)."""
-  raise PortStub("src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt")
+  """followInvoiceWithReceipt (api.operations.inbox_companion): the receipt follows its booked invoice onto the same verifikat. Answers
+  `{ok: true, data: {status: completed | waiting | already_done, ...}}` or a refusal."""
+  from api.operations.inbox_companion import companion_context
+  from api.operations.inbox_companion import follow_invoice_with_receipt as follow
+
+  return await follow(companion_context(session, company_id, user_id), invoice_item_id, receipt_item_id)
 
 
 async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
@@ -517,48 +523,6 @@ async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -
 # Company grants (migrations 20261017100000-100500): the RPCs src/lib/grants/* and the pending-operations commit call
 # (agent.api.12/15/17). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_grants.py). Each answers
 # the RPC's jsonb result as a dict; the RPCs that read auth.uid() read the session's user (app.user_id).
-
-
-async def create_company_grant(
-  session: AsyncSession,
-  company_id: UUID,
-  decided_by: UUID,
-  actor_type: str | None,
-  actor_label: str | None,
-  pending_operation_id: UUID | None,
-  operation_type: str,
-  counterparty_key: str,
-  counterparty_label: str,
-  direction: str,
-  category: str,
-  vat_treatment: str | None,
-  reverse_charge_kind: str | None,
-  account_number: str,
-  line_accounts: Sequence[str],
-  amount_limit_sek: Any,
-  monthly_limit_sek: Any,
-  credential_scope: str,
-  credential_id: UUID | None,
-  evidence: Mapping[str, Any],
-  supplier_id: UUID | None = None,
-  item_lines: Sequence[str] | None = None,
-) -> dict[str, Any]:
-  """The `create_company_grant(...)` RPC: a new grant version for the counterparty (superseding the live one), with
-  its audit rows; `{ok: true, grant_id, version, superseded_grant_id}` or `{ok: false, code[, field]}`."""
-  raise PortStub("function:create_company_grant")
-
-
-async def revoke_company_grant(
-  session: AsyncSession,
-  company_id: UUID,
-  grant_id: UUID,
-  decided_by: UUID,
-  actor_type: str | None = None,
-  actor_label: str | None = None,
-  pending_operation_id: UUID | None = None,
-) -> dict[str, Any]:
-  """The `revoke_company_grant(...)` RPC: `{ok, unchanged, revoked_reason, postings_count, postings}`."""
-  raise PortStub("function:revoke_company_grant")
 
 
 async def claim_company_grant(session: AsyncSession, pending_operation_id: UUID, api_key_id: UUID) -> dict[str, Any]:
@@ -600,29 +564,8 @@ async def company_grant_candidate(session: AsyncSession, company_id: UUID, trans
   raise PortStub("function:company_grant_candidate")
 
 
-def grant_counterparty_key(merchant_name: str | None, original_description: str | None, description: str | None) -> str:
-  """The SQL `grant_counterparty_key(...)` helper the grant RPCs carry: the counterparty identity of a bank line."""
-  raise PortStub("function:grant_counterparty_key")
-
-
 # Package choices (migration 20261016200400): the RPCs src/lib/operations/packages.ts and src/lib/suggestions/* call
 # (agent.api.22/26/27). Stubs (PLAN 4.10) for tenancy.tests.02 (tests/integrity/test_pg_company_package_choices.py).
-
-
-async def set_company_package_choice(
-  session: AsyncSession,
-  company_id: UUID,
-  package_id: str,
-  enabled: bool,
-  source: str,
-  decided_by: UUID,
-  actor_type: str | None = None,
-  actor_label: str | None = None,
-  pending_operation_id: UUID | None = None,
-) -> dict[str, Any]:
-  """The `set_company_package_choice(...)` RPC: writes the company_capability_config row `package:<id>` and its audit
-  row; `{ok, unchanged, enabled, previous_enabled, capability_config_id}` or `{ok: false, code}`."""
-  raise PortStub("function:set_company_package_choice")
 
 
 async def package_usage(session: AsyncSession, company_id: UUID, since: Any) -> list[dict[str, Any]]:

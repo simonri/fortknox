@@ -10,7 +10,8 @@ pending with no use recorded.
   stage_company_suggestion stages it.
 - run (tenancy gate): the members-read policies on company_grants, company_grant_uses and company_grant_settings are
   the CompanyScoped hook (api.companies.scoping.company_scope).
-- needs_stub: everything driven through the grant RPCs. They are python_service and every caller is agent's
+- run: the create and revoke writes (api.agent.grants.decisions).
+- needs_stub: everything driven through the other grant RPCs. They are python_service and every caller is agent's
   (src/lib/grants/*, the pending-operations commit, the grant-candidate detector), so the cases run against the stubs
   in api.agent.service (DECISIONS tenancy.tests.02). The counterparty-identity case keeps its grant_counterparty_key
   half; its grant_names_counterparty half compared the SQL copy with namesCounterparty(), and Fortknox has the one
@@ -50,9 +51,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-GRANT_RPCS = pytest.mark.needs_stub("api.agent.service.create_company_grant")
 CLAIM = pytest.mark.needs_stub("api.agent.service.claim_company_grant")
-REVOKE = pytest.mark.needs_stub("api.agent.service.revoke_company_grant")
 
 SPOTIFY_LINES: list[dict[str, Any]] = [
   {"account_number": "6540", "debit_amount": Decimal("95.2"), "credit_amount": 0, "description": ""},
@@ -299,7 +298,6 @@ class TestTablesAndImmutability:
     assert (seen, uses, settings) == ([], [], [])
 
   @pytest.mark.needs_stub("api.agent.service.list_company_grant_postings")
-  @GRANT_RPCS
   async def test_an_outsider_lists_no_postings_of_the_company(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     assert matches(await create_grant(session, w), {"ok": True, "version": 1})
@@ -333,7 +331,6 @@ class TestTablesAndImmutability:
     assert await scalar(session, "SELECT count(*) FROM company_grants WHERE company_id = :c", c=company_id) == 0
 
 
-@GRANT_RPCS
 class TestCreateAndRevoke:
   async def test_refuses_a_member_who_is_not_owner_or_admin(self, session: AsyncSession) -> None:
     w = await seed_world(session)
@@ -386,7 +383,6 @@ class TestCreateAndRevoke:
     assert all(a.actor_type == "user" and a.actor_label == "anna@example.se" for a in audit)
 
   @CLAIM
-  @REVOKE
   @pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
   async def test_revokes_once_answers_the_postings_the_grant_let_through_and_a_second_revoke_changes_nothing(self, session: AsyncSession) -> None:
     w = await seed_world(session)
@@ -409,7 +405,6 @@ class TestCreateAndRevoke:
     assert matches(late, {"matched": False, "reason": "no_grant"})
 
 
-@GRANT_RPCS
 @CLAIM
 class TestClaimExactMatchOnly:
   async def test_matches_an_exact_staging_records_a_claimed_use_and_leaves_the_operation_for_the_commit(self, session: AsyncSession) -> None:
@@ -460,7 +455,6 @@ class TestClaimExactMatchOnly:
     await create_grant(session, w, limit=500)
     await expect_refused(session, await stage_categorize(session, w, await insert_tx(session, w)), w.api_key_id, "above_unattended_limit")
 
-  @REVOKE
   async def test_a_revoked_grant_stops_applying(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     grant = await create_grant(session, w)
@@ -596,7 +590,6 @@ class TestClaimExactMatchOnly:
     assert await claim(session, uuid4(), w.api_key_id) == {"matched": False, "reason": "operation_not_found"}
 
 
-@GRANT_RPCS
 @CLAIM
 @pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
 class TestAfterTheCommit:
@@ -635,7 +628,6 @@ class TestAfterTheCommit:
 
 
 class TestCounterpartyIdentity:
-  @pytest.mark.needs_stub("api.agent.service.grant_counterparty_key")
   async def test_keys_stay_stable(self) -> None:
     for key in ["spotify", "telia sverige", "ica maxi"]:
       assert grant_counterparty_key(key, None, None) == key
@@ -647,7 +639,6 @@ class TestCounterpartyIdentity:
     ) == ("spotify", "", "", "spotify")
 
 
-@GRANT_RPCS
 @pytest.mark.needs_stub("api.agent.service.company_grant_candidate")
 class TestCompanyGrantCandidate:
   async def approved_booking(self, session: AsyncSession, w: World, *, account: str = "6540", amount: int = 119, on: date = date(2026, 5, 1)) -> UUID:

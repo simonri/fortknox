@@ -199,7 +199,8 @@ async def _attachments(sending: _Sending) -> tuple[Sequence[Any], ExecutorResult
 
 async def commit_send_invoice(approval: Approval) -> ExecutorResult:
   """Email a draft invoice. Every check runs before an F-number is taken, and the invoice is issued and booked before the email leaves."""
-  invoice_id, channel = approval.params.get("invoice_id"), approval.params.get("channel") or "email"
+  invoice_id, staged = approval.params.get("invoice_id"), approval.params.get("channel")
+  channel = "email" if staged is None else staged
   if channel in ("kivra", "billo"):
     return await _send_to_mailbox(approval, str(invoice_id), channel)
   if channel != "email":

@@ -93,7 +93,7 @@ async def commit_registered_operation(operation: Operation, approval: Approval) 
     return {"data": outcome.preview}
   data = outcome.data
   # The warnings the write answers at approval are kept beside its data, unless that is no object or carries warnings of its own.
-  if not outcome.warnings or not isinstance(data, dict) or not data or "warnings" in data:
+  if not outcome.warnings or not isinstance(data, dict) or "warnings" in data:
     return {"data": data}
   return {"data": {**data, "warnings": outcome.warnings}}
 
@@ -193,7 +193,7 @@ async def _foreign_articles(approval: Approval, items: list[dict[str, Any]]) -> 
 
 
 async def commit_create_recurring_schedule(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(CreateRecurringScheduleParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(CreateRecurringScheduleParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   given = zod_output(parsed)
@@ -275,7 +275,7 @@ def _run_date_change(existing: dict[str, Any], changes: dict[str, Any]) -> dict[
 
 
 async def commit_update_recurring_schedule(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(UpdateRecurringScheduleParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(UpdateRecurringScheduleParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   given = zod_output(parsed)
@@ -401,7 +401,7 @@ def sales_order_failure(failure: ServiceResult) -> ExecutorResult:
 
 
 async def commit_create_sales_order(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(CreateSalesOrderParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(CreateSalesOrderParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   result = await create_sales_order(approval.session, company_id=approval.company_id, user_id=approval.user_id, input_=zod_output(parsed))
@@ -412,7 +412,7 @@ async def commit_create_sales_order(approval: Approval) -> ExecutorResult:
 
 
 async def commit_transition_sales_order(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(TransitionSalesOrderParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(TransitionSalesOrderParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   # The service re-reads the order, so one that moved between staging and approval answers SALES_ORDER_INVALID_STATE.
@@ -424,7 +424,7 @@ async def commit_transition_sales_order(approval: Approval) -> ExecutorResult:
 
 
 async def commit_register_sales_order_delivery(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(RegisterSalesOrderDeliveryParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(RegisterSalesOrderDeliveryParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   input_ = zod_output(parsed)
@@ -445,7 +445,7 @@ async def commit_register_sales_order_delivery(approval: Approval) -> ExecutorRe
 async def commit_create_invoice_from_sales_order(approval: Approval) -> ExecutorResult:
   """The service re-picks the lines against the CURRENT invoiced quantities, so a line invoiced elsewhere since staging is refused instead of
   billed twice."""
-  parsed, refused = parse_staged(CreateInvoiceFromSalesOrderParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(CreateInvoiceFromSalesOrderParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   session, input_ = approval.session, zod_output(parsed)
@@ -489,7 +489,7 @@ async def emit_invoice_created(approval: Approval, invoice: dict[str, Any]) -> N
 async def commit_create_dimension_value(approval: Approval) -> ExecutorResult:
   """A dimension value (SIE #OBJEKT). A code that is already there is a success (already_existed), so a raced or repeated approval never fails on
   it. Agents may propose new VALUES, never new dimensions: only the system's own (1 and 6) are seeded."""
-  parsed, refused = parse_staged(CreateDimensionValueParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(CreateDimensionValueParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   session, number = approval.session, int(parsed.sie_dim_no)
@@ -560,7 +560,7 @@ async def commit_create_dimension_value(approval: Approval) -> ExecutorResult:
 async def commit_retag_line_dimensions(approval: Approval) -> ExecutorResult:
   """Retag posted lines, each on its own: one refused line never undoes the ones already retagged, and only when every line fails does the
   operation fail. A partial result is said as one (crm#1908), and failed_by_reason counts every refusal past the 20 echoed."""
-  parsed, refused = parse_staged(RetagLineDimensionsParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(RetagLineDimensionsParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   outcome = await retag_lines(_context(approval, "retag_line_dimensions"), parsed.line_ids, parsed.dimensions, parsed.mode, parsed.reason)

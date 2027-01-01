@@ -114,7 +114,7 @@ async def _ignore_skattekonto_row(approval: Approval, row_id: str, ignored: bool
 
 
 async def commit_ignore_transaction(approval: Approval) -> ExecutorResult:
-  parsed, refused = parse_staged(IgnoreTransactionParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(IgnoreTransactionParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   if parsed.skattekonto_transaction_id:

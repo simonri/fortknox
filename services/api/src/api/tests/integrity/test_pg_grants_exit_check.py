@@ -25,8 +25,14 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.accounts.chart_seed import seed_chart_of_accounts
-from api.agent.service import commit_pending_operation, list_open_suggestions, load_grant_review, run_event_detectors, stage_grant_revocation
-from api.companies.service import create_company_grant
+from api.agent.service import (
+  commit_pending_operation,
+  create_company_grant,
+  list_open_suggestions,
+  load_grant_review,
+  run_event_detectors,
+  stage_grant_revocation,
+)
 from api.mcp.service import apply_grant_door, execute_gnubok_tool
 from api.reports.service import generate_behandlingshistorik
 from api.settings import settings

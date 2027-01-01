@@ -51,7 +51,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 TOOLS = "api.mcp.service.execute_gnubok_tool"
-COMPANION = "api.agent.service.follow_invoice_with_receipt"
+BOOK_DIRECT = "api.agent.service.book_inbox_item_directly"
 
 READING: dict[str, Any] = {
   "documentKind": "receipt",
@@ -340,8 +340,8 @@ async def listed(session: AsyncSession, p: Purchase, item_id: UUID) -> dict[str,
   return next(item for item in await inkorg_items(session, p.seeded) if item["id"] == str(item_id))
 
 
-@pytest.mark.needs_stub(COMPANION)
 class TestAHalfAVerifikatHoldsAndTheOtherHalfOfItsPurchase:
+  @pytest.mark.needs_stub(BOOK_DIRECT)
   async def test_the_screen_names_the_verifikat_the_action_lands_there_and_no_door_books_the_purchase_again(self, session: AsyncSession) -> None:
     p = await purchase(session, "invoice")
 
@@ -379,6 +379,7 @@ class TestAHalfAVerifikatHoldsAndTheOtherHalfOfItsPurchase:
     assert await document_on(session, p.invoice_document) == str(p.entry)
     assert await stamp_of(session, p.invoice) == str(p.entry)
 
+  @pytest.mark.needs_stub(BOOK_DIRECT)
   async def test_a_third_document_of_the_mail_that_a_verifikat_holds_is_no_candidate(self, session: AsyncSession) -> None:
     # The pair stands at the door as on the screen.
     p = await purchase(session, "third")

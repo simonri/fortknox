@@ -32,6 +32,7 @@ from api.operations.fiscal_periods import FISCAL_PERIOD_OPERATIONS
 from api.operations.imports import IMPORT_OPERATIONS
 from api.operations.inbox_items import INBOX_ITEM_OPERATIONS
 from api.operations.inbox_matches import INBOX_MATCH_OPERATIONS
+from api.operations.inbox_purchase_category import INBOX_ITEMS_SET_PURCHASE_CATEGORY
 from api.operations.invoice_booking import INVOICE_BOOKING_OPERATIONS
 from api.operations.journal_entries import JOURNAL_ENTRY_OPERATIONS
 from api.operations.opening_balances import OPENING_BALANCE_OPERATIONS
@@ -76,6 +77,7 @@ CORE_OPERATIONS: tuple[Operation, ...] = (
   *DOCUMENT_OPERATIONS,
   *INBOX_ITEM_OPERATIONS,
   *INBOX_MATCH_OPERATIONS,
+  INBOX_ITEMS_SET_PURCHASE_CATEGORY,
   *TRANSACTION_OPERATIONS,
   *IMPORT_OPERATIONS,
   *SKATTEKONTO_FILE_OPERATIONS,

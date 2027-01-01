@@ -4,9 +4,8 @@ approver and credential, refuses a member who is not an owner or admin, switches
 in it (it winds down: 20261016230000), writes the audit_log row behandlingshistorik reads, and writes nothing for a
 choice equal to the stored one. package_usage answers every switchable package in one call.
 
-- needs_stub (7 cases): the RPCs are python_service and their callers are agent's (src/lib/operations/packages.ts,
-  src/lib/suggestions/*), so the cases run against the stubs api.agent.service.set_company_package_choice,
-  package_usage and package_open_obligations (DECISIONS tenancy.tests.02).
+- needs_stub (1 case): package_usage and package_open_obligations are python_service whose callers are agent's
+  (src/lib/suggestions/*), so the case runs against their stubs in api.agent.service (DECISIONS tenancy.tests.02).
 - dropped (1 case): "is the service role's alone" asserted that the authenticated role lacks EXECUTE on both
   functions. Fortknox has no client database role and no SQL function to grant (PLAN 4.1 step 4, DECISIONS
   platform.tests.01); the Python services are reached only through agent's server-side callers.
@@ -37,17 +36,19 @@ async def set_choice(
   actor_label: str | None = None,
   pending_operation_id: UUID | None = None,
 ) -> dict[str, Any]:
-  return await set_company_package_choice(
-    session,
-    company_id,
-    package_id,
-    enabled,
-    source,
-    decided_by,
-    actor_type=actor_type,
-    actor_label=actor_label,
-    pending_operation_id=pending_operation_id,
-  )
+  # Each decision in a (sub)transaction of its own, which audit_rows orders by.
+  async with session.begin_nested():
+    return await set_company_package_choice(
+      session,
+      company_id,
+      package_id,
+      enabled,
+      source,
+      decided_by,
+      actor_type=actor_type,
+      actor_label=actor_label,
+      pending_operation_id=pending_operation_id,
+    )
 
 
 async def choice_row(session: AsyncSession, company_id: UUID, package_id: str) -> dict[str, Any] | None:
@@ -83,7 +84,6 @@ async def seeded(session: AsyncSession) -> Seeded:
   return await seed_company(session)
 
 
-@pytest.mark.needs_stub("api.agent.service.set_company_package_choice")
 class TestSetCompanyPackageChoice:
   async def test_switches_a_package_on_for_an_owner_and_records_who_decided_with_an_audit_row(self, session: AsyncSession, seeded: Seeded) -> None:
     op_id = uuid4()

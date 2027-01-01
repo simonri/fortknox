@@ -9,7 +9,7 @@ use recorded. Then the completion against the registration verifikat, the review
 
 - run: the shape CHECKs on company_grants (kept DDL; the rule inserted directly, as the constraint sees any writer) and
   the accounts a line may use (api.parties.supplier_grant_candidate).
-- needs_stub: everything driven through the grant RPCs, whose only callers are agent's (as in test_pg_company_grants.py).
+- needs_stub: everything driven through the grant RPCs but create and revoke, whose only callers are agent's (as in test_pg_company_grants.py).
 - elsewhere: the three company_supplier_grant_candidate cases of the last block run in
   tests/parties/test_supplier_grant_candidate_pg.py, with the port of the function.
 - not ported: 'is for the service role only' (EXECUTE grants to database roles, PLAN 4.1 step 4). The slice 1 overload of
@@ -56,9 +56,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 OPERATION = "create_supplier_invoice_from_inbox"
-CREATE = pytest.mark.needs_stub("api.agent.service.create_company_grant")
 CLAIM = pytest.mark.needs_stub("api.agent.service.claim_company_grant")
-REVOKE = pytest.mark.needs_stub("api.agent.service.revoke_company_grant")
 COMPLETE = pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
 LIST = pytest.mark.needs_stub("api.agent.service.list_company_grant_postings")
 
@@ -339,7 +337,6 @@ class TestTheShapeOfASupplierRule:
     # The unchanged row is accepted: what failed above was the one column.
     await session.execute(text(insert), valid)
 
-  @CREATE
   async def test_accepts_the_new_type_and_writes_the_rule_in_its_shape(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     assert matches(await create_supplier_grant(session, w), {"ok": True, "version": 1})
@@ -374,7 +371,6 @@ class TestTheShapeOfASupplierRule:
     assert [a for a in (*allowed, *not_allowed) if grant_item_account_allowed(a)] == allowed
 
 
-@CREATE
 class TestTheDecision:
   async def test_accepts_a_supplier_rule_only_as_the_person_in_the_app(self, session: AsyncSession) -> None:
     # An owner's key, the OAuth connector, the in-app assistant, a service account and no actor are refused.
@@ -419,7 +415,6 @@ class TestTheDecision:
 
   @CLAIM
   @COMPLETE
-  @REVOKE
   async def test_creates_version_1_with_an_audit_row_a_second_decision_supersedes_it_and_a_revocation_answers_its_postings(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     first = await create_supplier_grant(session, w, limit=1000)
@@ -471,7 +466,6 @@ FILED_Q2 = {
 }
 
 
-@CREATE
 @CLAIM
 class TestClaimASupplierInvoiceFromTheInboxExactMatchOnly:
   async def test_matches_an_exact_staging_records_a_claimed_use_on_the_inbox_item_and_leaves_the_operation_for_the_commit(self, session: AsyncSession) -> None:
@@ -680,7 +674,6 @@ class TestClaimASupplierInvoiceFromTheInboxExactMatchOnly:
     await release_company_grant_use(session, first["use_id"], "commit_refused")
     assert (await claim(session, await stage_invoice(session, w, on="2026-06-25"), w.api_key_id))["matched"] is True
 
-  @REVOKE
   async def test_a_revoked_rule_stops_applying(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     grant = await create_supplier_grant(session, w)
@@ -772,7 +765,6 @@ class TestClaimASupplierInvoiceFromTheInboxExactMatchOnly:
     await expect_refused(session, await stage_invoice(session, w), w.api_key_id, "no_grant_for_counterparty")
 
 
-@CREATE
 @CLAIM
 class TestAfterTheCommitTheRegistrationVerifikatAndTheReviewList:
   @COMPLETE

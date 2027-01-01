@@ -29,7 +29,7 @@ def _by_service_account() -> bool:
 
 async def commit_revoke_service_account(approval: Approval) -> ExecutorResult:
   """Revoke one of the company's service accounts, and with it every key it has. A service account's own key never manages service accounts."""
-  params, refused = parse_staged(RevokeServiceAccountParamsSchema, approval.params, code=None)
+  params, refused = parse_staged(RevokeServiceAccountParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   if _by_service_account():
@@ -60,7 +60,7 @@ async def commit_revoke_service_account(approval: Approval) -> ExecutorResult:
 async def _switch_package(approval: Approval, enabled: bool) -> ExecutorResult:
   """The company's choice to show or hide a package such as Lön. A service account's own key never decides it: the approval goes back for a
   person to give."""
-  params, refused = parse_staged(PackageSwitchParamsSchema, approval.params, code=None)
+  params, refused = parse_staged(PackageSwitchParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   if _by_service_account():
@@ -98,7 +98,7 @@ async def commit_create_grant(approval: Approval) -> ExecutorResult:
   actor = get_actor()
   if actor is None or actor.type != "user":
     return registry_refusal("GRANT_NEEDS_PERSON", status=403)
-  params, refused = parse_staged(CreateGrantParamsSchema, approval.params, code=None)
+  params, refused = parse_staged(CreateGrantParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   result = await create_grant_from_operation(
@@ -114,7 +114,7 @@ async def commit_create_grant(approval: Approval) -> ExecutorResult:
 
 async def commit_revoke_grant(approval: Approval) -> ExecutorResult:
   """Open to any approver who may approve, since it only takes authority away; answers the postings the grant let through."""
-  params, refused = parse_staged(RevokeGrantParamsSchema, approval.params, code=None)
+  params, refused = parse_staged(RevokeGrantParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   result = await revoke_grant_from_operation(

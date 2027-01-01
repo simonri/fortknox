@@ -367,7 +367,7 @@ async def commit_update_invoice(approval: Approval) -> ExecutorResult:
   """Rewrite a DRAFT invoice in place: header fields, or all of its lines. Staging is no lock, so the draft is checked again here and the update
   carries a status guard: a concurrent send becomes a 0-row update. Totals and VAT are the shared builder's; a header-only edit feeds the
   stored lines back through it, so a new invoice date recomputes the SEK values."""
-  parsed, refused = parse_staged(UpdateInvoiceParamsSchema, approval.params, code=None)
+  parsed, refused = parse_staged(UpdateInvoiceParamsSchema, approval.params, code=None, root="")
   if refused:
     return refused
   session, company_id = approval.session, approval.company_id

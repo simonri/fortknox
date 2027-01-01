@@ -167,21 +167,22 @@ async def load_booking_context(session: AsyncSession, company_id: UUID) -> Booki
   return BookingContext(method.accounting_method, await resolve_company_entity_type(session, company_id, hint))
 
 
-def first_issue_refusal(error: Any, *, code: str | None = "VALIDATION_ERROR") -> ExecutorResult:
-  """`Invalid <path>: <message>` of a schema's first issue."""
+def first_issue_refusal(error: Any, *, code: str | None = "VALIDATION_ERROR", root: str = "params") -> ExecutorResult:
+  """`Invalid <path>: <message>` of a schema's first issue. `root` names an issue with no path (an unknown key, a cross-field rule): "params"
+  where the TS has `join('.') || 'params'`, "" where it has `join('.') ?? 'params'`, which never falls back on an empty path."""
   issue = error.issues[0] if error and error.issues else None
-  path = ".".join(str(part) for part in issue.path) if issue and issue.path else ""
-  result: ExecutorResult = {"error": f"Invalid {path or 'params'}: {issue.message if issue else 'validation failed'}", "status": 400}
+  path = (".".join(str(part) for part in issue.path) or root) if issue else "params"
+  result: ExecutorResult = {"error": f"Invalid {path}: {issue.message if issue else 'validation failed'}", "status": 400}
   if code:
     result["errorCode"] = code
   return result
 
 
-def parse_staged(schema: Any, params: Any, *, code: str | None = "VALIDATION_ERROR") -> tuple[Any, ExecutorResult | None]:
+def parse_staged(schema: Any, params: Any, *, code: str | None = "VALIDATION_ERROR", root: str = "params") -> tuple[Any, ExecutorResult | None]:
   """The staged params through `schema` again at the commit boundary: a tampered row must not reach the books with fields the staging tool
-  never accepted. The parsed value, or the refusal naming the first issue."""
+  never accepted. The parsed value, or the refusal naming the first issue (first_issue_refusal)."""
   parsed = safe_parse(schema, params)
-  return (parsed.data, None) if parsed.success else (None, first_issue_refusal(parsed.error, code=code))
+  return (parsed.data, None) if parsed.success else (None, first_issue_refusal(parsed.error, code=code, root=root))
 
 
 def string_list(value: Any) -> list[str]:

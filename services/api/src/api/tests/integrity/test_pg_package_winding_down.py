@@ -9,18 +9,18 @@ the obligation probes, src/lib/modules/obligations.ts).
 
 The TS ran supabase-js over a PostgREST shim (postgrest-over-pg.ts) and asserted the shim answered every request; the
 Python doors read the database through the session, so that afterEach check has no counterpart. Tenancy's ports are
-in (api.companies.modules: capabilities, obligations, packages, package_gate); the two cases that switch a package wait
-for set_company_package_choice (api.companies.package_choice), still a stub (needs_stub).
+in (api.companies.modules: capabilities, obligations, packages, package_gate) and agent's
+set_company_package_choice.
 """
 
 from uuid import UUID, uuid4
 
 import pytest
+from api.agent.service import set_company_package_choice
 from api.companies.module_capabilities import load_open_obligations
 from api.companies.modules.capabilities import load_company_capabilities
 from api.companies.modules.package_gate import package_start_refusal
 from api.companies.modules.packages import PACKAGES
-from api.companies.package_choice import set_company_package_choice
 from api.companies.scoping import company_scope
 from api.tests.fixtures.pg import seed_company
 from sqlalchemy import text
@@ -40,7 +40,6 @@ async def package(session: AsyncSession, company_id: UUID, package_id: str) -> d
 
 
 class TestWindingDown:
-  @pytest.mark.needs_stub("api.companies.package_choice.set_company_package_choice")
   async def test_switches_lon_off_with_a_salary_run_still_open_winding_down_until_the_run_is_gone_then_off(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     run_id = uuid4()
@@ -84,7 +83,6 @@ class TestWindingDown:
 
 
 class TestThePackageStartGate:
-  @pytest.mark.needs_stub("api.companies.package_choice.set_company_package_choice")
   async def test_reads_the_switch_with_no_member_session_and_as_a_member(self, session: AsyncSession) -> None:
     s = await seed_company(session)
 

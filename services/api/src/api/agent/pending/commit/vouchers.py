@@ -47,6 +47,7 @@ from api.documents.inbox_item_claim import ClaimOptions, claim_inbox_item_or_rev
 from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, link_document_copy_to_voucher, link_document_to_voucher
 from api.documents.link_holder import DocumentAlreadyLinkedError, document_held_elsewhere_reason_sv, is_document_immutability_refusal
 from api.money import from_double, to_double
+from api.operations.inbox_companion import companion_context, follow_paired_receipt
 from api.reconciliation import db
 from api.reconciliation.voucher_bank_link import link_open_bank_rows_to_corrected_voucher, link_open_bank_rows_to_voucher
 from api.sie.import_jobs import SIEJobDatabaseError, SIEJobValidationError
@@ -747,7 +748,9 @@ async def _post_voucher(
     )
   if item_id and document_id:
     await _attach_document(approval, document_id, entry_id)
-  # followPairedReceipt (src/lib/operations/inbox-companion.ts) goes here with agent.api.20.
+  # The receipt that came with the invoice as one purchase follows onto this verifikat, so it never asks to be booked again. Best effort.
+  if item_id:
+    await follow_paired_receipt(companion_context(session, company_id, user_id), item_id)
 
   # Last, once the claim is won: a verifikat reversed for a lost claim never takes a bank row.
   bank = (

@@ -1,10 +1,10 @@
 """Port of tests/pg/package-open-obligations-rot-rut.pg.test.ts: a ROT/RUT begäran whose payout is not booked yet keeps
 Kundfakturor open (5 cases, 5 ported).
 
-package_open_obligations, package_usage and set_company_package_choice are python_service RPCs still stubbed in their
-owner modules. The first two cases therefore ask both the obligation probe, which runs today, and the stub (needs_stub);
-the second case's package_usage half is a needs_stub test of its own, and the cases that switch
-Kundfakturor off run over the stored choice today and over the RPC once it is in (needs_stub).
+package_open_obligations and package_usage are python_service RPCs still stubbed in their owner module. The first two cases
+therefore ask both the obligation probe, which runs today, and the stub (needs_stub); the second case's package_usage half
+is a needs_stub test of its own. The cases that switch Kundfakturor off run over the stored choice and over
+set_company_package_choice.
 The TS's PostgREST shim check has no counterpart: the reads go through the session.
 """
 
@@ -12,12 +12,11 @@ from collections.abc import Awaitable, Callable
 from uuid import UUID, uuid4
 
 import pytest
-from api.agent.service import package_open_obligations, package_usage
+from api.agent.service import package_open_obligations, package_usage, set_company_package_choice
 from api.companies.modules.capabilities import load_company_capabilities
 from api.companies.modules.obligations import probe_package_obligations
 from api.companies.modules.packages import PackageId
 from api.companies.modules.packages_off import read_packages_off
-from api.companies.package_choice import set_company_package_choice
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, scalar, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,7 +88,7 @@ def read_open(request: pytest.FixtureRequest) -> ReadOpen:
 @pytest.fixture(
   params=[
     pytest.param(_switch_stored, id="stored"),
-    pytest.param(_switch_rpc, id="rpc", marks=pytest.mark.needs_stub("api.companies.package_choice.set_company_package_choice")),
+    pytest.param(_switch_rpc, id="rpc"),
   ]
 )
 def switch_off(request: pytest.FixtureRequest) -> SwitchOff:

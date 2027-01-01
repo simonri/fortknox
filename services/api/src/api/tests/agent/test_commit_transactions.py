@@ -325,7 +325,6 @@ class TestBulkBook:
     assert await world.count("journal_entries") == 1
 
 
-@pytest.mark.needs_stub("operation:set_inbox_purchase_category")
 class TestPurchaseCategory:
   CODE = "expense.telecom.mobile"
   READING = {"supplier": {"name": "Telia Company AB"}, "lineItems": []}
