@@ -559,3 +559,22 @@ stubs,api.agent.intents.registry.get_intent,done,services/api/src/api/agent/inte
 stubs,api.agent.service.ensure_tic_snapshot,done,services/api/src/api/agent/composer/tic_fetch.py
 stubs,api.agent.service.vat_review_capture,done,services/api/src/api/agent/intents/vat_review.py vat_review.capture
 chunks,agent.api.05,done,all rows closed; twelve rows of agent.api.06 ported early
+files,src/lib/ai-handoff/tasks.ts,done,services/api/src/api/agent/accounting_tasks.py; parity tests/parity/agent/test_parity_agent_api06.py
+files,src/lib/notices/aggregate.ts,done,services/api/src/api/agent/notices/aggregate.py (GET /hem/notices through api.agent.hem_inputs)
+files,src/lib/notices/categories.ts,done,services/api/src/api/agent/notices/categories.py
+files,src/lib/notices/index.ts,done,services/api/src/api/agent/notices/__init__.py (no re-exports)
+files,src/lib/notices/predicates.ts,done,services/api/src/api/agent/notices/predicates.py; also web: apps/web/src/lib/notices/predicates.ts (whole; skvConnectionState and skvAuthErrorNeedsReconnect only there)
+files,src/lib/notices/types.ts,done,services/api/src/api/agent/notices/types.py; also web: apps/web/src/lib/notices/types.ts (whole)
+files,src/lib/operations/access.ts,done,services/api/src/api/operations/access.py
+files,src/lib/operations/accounts.ts,done,services/api/src/api/operations/accounts.py; parity tests/parity/agent/test_parity_agent_api06.py
+files,src/lib/operations/types.ts,done,ported early by agent.api.06: services/api/src/api/operations/types.py
+files,src/lib/notices/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_notices.py TestGetCompanyNotices and TestStaleDismissals
+tests,src/lib/notices/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_notices.py TestGetCompanyNotices and TestStaleDismissals; cases 13/13
+files,src/lib/notices/__tests__/categories.test.ts,done,services/api/src/api/tests/agent/test_notices.py; also web: apps/web/src/lib/notices/predicates.test.ts
+tests,src/lib/notices/__tests__/categories.test.ts,done,services/api/src/api/tests/agent/test_notices.py; also web: apps/web/src/lib/notices/predicates.test.ts; cases 71/71
+stubs,api.agent.service.require_company_admin,done,services/api/src/api/operations/access.py
+stubs,api.agent.service.COMPANY_ADMIN_ROLES,done,services/api/src/api/operations/access.py
+stubs,api.agent.hem_inputs.get_company_notices,done,services/api/src/api/agent/notices/aggregate.py
+stubs,web:apps/web/src/lib/notices/types.ts,done,apps/web/src/lib/notices/types.ts is the whole file at the pin
+stubs,agent:src/lib/operations/accounts.ts operations,done,services/api/src/api/operations/accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+chunks,agent.api.06,done,all rows closed

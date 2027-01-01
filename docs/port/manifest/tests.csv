@@ -3670,8 +3670,8 @@ src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46
 src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
 src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,apps/web/src/lib/navigation/rollouts-off.test.ts (every case runs since reports.web.01 ported nav-v3); cases 8/8
 src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
-src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
-src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,
+src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,done,services/api/src/api/tests/agent/test_notices.py TestGetCompanyNotices and TestStaleDismissals; cases 13/13
+src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,done,services/api/src/api/tests/agent/test_notices.py; also web: apps/web/src/lib/notices/predicates.test.ts; cases 71/71
 src/lib/notifications/__tests__/member-email.test.ts,test,channels,7,192,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
 src/lib/observability/__tests__/is-client-disconnect.test.ts,test,platform,7,55,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
 src/lib/observability/__tests__/redact.test.ts,test,platform,27,252,done,delta b0b481b9d..f55bc8614: +151/-2; services/api/src/api/tests/platform/test_observability.py; cases 27/27; a Python stack exists once raised: the errors are raised and caught first

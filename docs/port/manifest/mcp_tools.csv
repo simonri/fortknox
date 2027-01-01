@@ -209,9 +209,9 @@ gnubok_vat_declaration_submit,src/extensions/general/mcp-server/server.ts,vat,,t
 gnubok_vat_declaration_validate,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
 gnubok_vat_review_widget,src/extensions/general/mcp-server/server.ts,vat,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts vat tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) (RULINGS 14)"
 gnubok_year_end_readiness,src/extensions/general/mcp-server/server.ts,closing,,todo,
-gnubok_activate_accounts,src/lib/operations/accounts.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/accounts.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.06) over the chart of accounts (ledger's, ported) (RULINGS 14)"
+gnubok_activate_accounts,src/lib/operations/accounts.ts,vat,,todo,"the operation is defined (services/api/src/api/operations/accounts.py, agent.api.06); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_create_account,src/lib/operations/accounts.ts,agent,,todo,
-gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,"blocked by open stub agent:src/lib/operations/accounts.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.06) over the chart of accounts (ledger's, ported) (RULINGS 14)"
+gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,"the operation is defined (services/api/src/api/operations/accounts.py, agent.api.06); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_delete_account,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_set_oss_account_countries,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_update_account,src/lib/operations/accounts.ts,agent,,todo,

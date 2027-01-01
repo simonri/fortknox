@@ -30,13 +30,11 @@ from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 from api.money import round_ore_double, to_double
+from api.operations.access import COMPANY_ADMIN_ROLES as COMPANY_ADMIN_ROLES
+from api.operations.access import require_company_admin as require_company_admin
 from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 
 log = structlog.get_logger("agent")
-
-# src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
-# (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
-COMPANY_ADMIN_ROLES: tuple[str, ...] = ("owner", "admin")
 
 
 class ExpensePayoutDue(TypedDict):
@@ -217,20 +215,6 @@ def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_f
     message_en=message_en if message_sv and message_en else None,
     remediation=field("remediation") or None,
   )
-
-
-async def require_company_admin(session: AsyncSession, user_id: UUID, company_id: UUID, message_sv: str) -> Any | None:
-  """src/lib/operations/access.ts requireCompanyAdmin: None when the caller is owner/admin of the company (the
-  getCompanyRole membership read), else the failure OperationOutcome (ok False, code FORBIDDEN, message_sv, details
-  {required_roles: ['owner', 'admin']}), the shape the ports' callers read. Ported ahead by tenancy.delta.02 (stubs/tenancy.csv) for writeCompanySettings,
-  which the logo and invoice-font routes write through."""
-  from api.auth.service import get_company_role
-  from api.invoices.service import OperationOutcome
-
-  result = await get_company_role(session, user_id, company_id=company_id)
-  if result.ok and result.role in COMPANY_ADMIN_ROLES:
-    return None
-  return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=message_sv, details={"required_roles": list(COMPANY_ADMIN_ROLES)})
 
 
 async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:

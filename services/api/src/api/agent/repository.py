@@ -3,6 +3,7 @@ whatever the active company is (a person opens their own threads in any company 
 plain SQL that name the user or the company themselves."""
 
 import json
+from collections.abc import Sequence
 from typing import Any, Final
 from uuid import UUID
 
@@ -305,6 +306,21 @@ async def dismiss_notice(session: AsyncSession, company_id: UUID, user_id: UUID,
       ON CONFLICT (company_id, user_id, notice_id) DO UPDATE SET dismissed_at = excluded.dismissed_at
     """),
     {"company_id": company_id, "user_id": user_id, "notice_id": notice_id},
+  )
+
+
+async def dismissed_notice_ids(session: AsyncSession, company_id: UUID, user_id: UUID) -> set[str]:
+  """The notice ids this user has dismissed in this company."""
+  rows = await session.execute(
+    text("SELECT notice_id FROM notice_dismissals WHERE company_id = :company_id AND user_id = :user_id"), {"company_id": company_id, "user_id": user_id}
+  )
+  return set(rows.scalars())
+
+
+async def delete_notice_dismissals(session: AsyncSession, company_id: UUID, user_id: UUID, notice_ids: Sequence[str]) -> None:
+  await session.execute(
+    text("DELETE FROM notice_dismissals WHERE company_id = :company_id AND user_id = :user_id AND notice_id = ANY(:notice_ids)"),
+    {"company_id": company_id, "user_id": user_id, "notice_ids": list(notice_ids)},
   )
 
 

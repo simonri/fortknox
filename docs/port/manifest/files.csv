@@ -5276,7 +5276,7 @@ src/lib/ai/rasterize-pdf.ts,lib,api,94,platform,platform.api.01,done,delta b0b48
 src/lib/ai/services/anthropic-family.ts,lib,api,411,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; services/api/src/api/ai/service.py ChatCompletionsService on OpenRouter: effort (verbosity), cache_prompt marks, on_progress streaming, truncated/stop_reason/forced_final, the told final answer turn, strict tools, signals (DECISIONS 2026-12-02)"
 src/lib/ai/services/openai-compatible.ts,lib,api,267,platform,platform.api.01,done,delta b0b481b9d..f55bc8614; services/api/src/api/ai/service.py ChatCompletionsService over httpx: signals on every call; the lazy SDK import has no counterpart
 src/lib/ai/types.ts,lib,api,283,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; services/api/src/api/ai/types.py (AiEffort, AiProgressEvent, signal/effort/cache_prompt/on_progress, truncated/stop_reason/forced_final, strict, ai_switched_off)"
-src/lib/ai-handoff/tasks.ts,lib,api,26,agent,agent.api.06,todo,
+src/lib/ai-handoff/tasks.ts,lib,api,26,agent,agent.api.06,done,services/api/src/api/agent/accounting_tasks.py; parity tests/parity/agent/test_parity_agent_api06.py
 src/lib/analytics/__tests__/boundary-error.test.ts,test,api,147,platform,platform.api.09,done,apps/web/src/lib/analytics/boundary-error.test.ts (against the client.ts port); cases 8/8
 src/lib/analytics/__tests__/delete-person.test.ts,test,api,43,platform,platform.api.09,done,services/api/src/api/tests/platform/test_delete_person.py; cases 3/3
 src/lib/analytics/__tests__/early-errors.test.ts,test,api,137,platform,platform.api.09,done,apps/web/src/lib/analytics/early-errors.test.ts; cases 8/8; ported early by platform.delta.01
@@ -8729,13 +8729,13 @@ src/lib/navigation/nav-rollouts.ts,lib,api,64,web_shell,web_shell.api.02,done,"p
 src/lib/navigation/palette-aliases.ts,lib,api,62,web_shell,web_shell.api.02,done,ported early by web_shell.delta.01: apps/web/src/lib/navigation/palette-aliases.ts
 src/lib/navigation/restored-render.ts,lib,api,37,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/restored-render.ts (verbatim; its consumer RefreshWhenRestored is web_shell.web.06)
 src/lib/navigation/settings-sections.ts,lib,api,140,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/settings-sections.ts (verbatim; tenancy's useSettingsNavItems still keeps its own copy until its delta row, FOLLOWUPS; the assistant's UI map, agent.api.16, ports its server reading)"
-src/lib/notices/__tests__/aggregate.test.ts,test,api,229,agent,agent.api.06,todo,
-src/lib/notices/__tests__/categories.test.ts,test,api,774,agent,agent.api.06,todo,
-src/lib/notices/aggregate.ts,lib,api,149,agent,agent.api.06,todo,
-src/lib/notices/categories.ts,lib,api,608,agent,agent.api.06,todo,
-src/lib/notices/index.ts,lib,api,3,agent,agent.api.06,todo,
-src/lib/notices/predicates.ts,lib,api,92,agent,agent.api.06,todo,
-src/lib/notices/types.ts,lib,api,182,agent,agent.api.06,todo,
+src/lib/notices/__tests__/aggregate.test.ts,test,api,229,agent,agent.api.06,done,services/api/src/api/tests/agent/test_notices.py TestGetCompanyNotices and TestStaleDismissals
+src/lib/notices/__tests__/categories.test.ts,test,api,774,agent,agent.api.06,done,services/api/src/api/tests/agent/test_notices.py; also web: apps/web/src/lib/notices/predicates.test.ts
+src/lib/notices/aggregate.ts,lib,api,149,agent,agent.api.06,done,services/api/src/api/agent/notices/aggregate.py (GET /hem/notices through api.agent.hem_inputs)
+src/lib/notices/categories.ts,lib,api,608,agent,agent.api.06,done,services/api/src/api/agent/notices/categories.py
+src/lib/notices/index.ts,lib,api,3,agent,agent.api.06,done,services/api/src/api/agent/notices/__init__.py (no re-exports)
+src/lib/notices/predicates.ts,lib,api,92,agent,agent.api.06,done,services/api/src/api/agent/notices/predicates.py; also web: apps/web/src/lib/notices/predicates.ts (whole; skvConnectionState and skvAuthErrorNeedsReconnect only there)
+src/lib/notices/types.ts,lib,api,182,agent,agent.api.06,done,services/api/src/api/agent/notices/types.py; also web: apps/web/src/lib/notices/types.ts (whole)
 src/lib/notifications/__tests__/member-email.test.ts,test,api,192,channels,channels.api.04,done,services/api/src/api/tests/channels/test_notifications_member_email.py; cases 7/7
 src/lib/notifications/member-email.ts,lib,api,148,channels,channels.api.04,done,services/api/src/api/notifications/service.py with repository.py
 src/lib/observability/__tests__/is-client-disconnect.test.ts,test,api,55,platform,platform.api.06,done,services/api/src/api/tests/platform/test_observability.py; cases 7/7
@@ -8882,8 +8882,8 @@ src/lib/operations/__tests__/vat-check-reviews.test.ts,test,api,105,agent,agent.
 src/lib/operations/__tests__/vat-momsredovisning-marks.test.ts,test,api,125,agent,agent.api.23,todo,
 src/lib/operations/__tests__/webshop-orders-bank-row.test.ts,test,api,236,agent,agent.api.23,todo,
 src/lib/operations/__tests__/webshop-orders.test.ts,test,api,270,agent,agent.api.23,todo,
-src/lib/operations/access.ts,lib,api,49,agent,agent.api.06,todo,
-src/lib/operations/accounts.ts,lib,api,433,agent,agent.api.06,todo,
+src/lib/operations/access.ts,lib,api,49,agent,agent.api.06,done,services/api/src/api/operations/access.py
+src/lib/operations/accounts.ts,lib,api,433,agent,agent.api.06,done,services/api/src/api/operations/accounts.py; parity tests/parity/agent/test_parity_agent_api06.py
 src/lib/operations/accrual-schedules.ts,lib,api,320,agent,agent.api.17,todo,
 src/lib/operations/agi-filings.ts,lib,api,163,agent,agent.api.17,todo,
 src/lib/operations/arsredovisning.ts,lib,api,804,agent,agent.api.07,todo,
@@ -8971,7 +8971,7 @@ src/lib/operations/supplier-payment-batches.ts,lib,api,802,agent,agent.api.10,to
 src/lib/operations/suppliers.ts,lib,api,241,agent,agent.api.23,todo,
 src/lib/operations/tax-loss-carryforwards.ts,lib,api,251,agent,agent.api.23,todo,
 src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,todo,
-src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,todo,
+src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,done,ported early by agent.api.06: services/api/src/api/operations/types.py
 src/lib/operations/unexplained.ts,lib,api,450,agent,agent.api.23,todo,
 src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,todo,
 src/lib/operations/vat-check-reviews.ts,lib,api,133,agent,agent.api.23,todo,

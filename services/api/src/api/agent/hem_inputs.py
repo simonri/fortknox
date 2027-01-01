@@ -1,5 +1,5 @@
-"""What Hem reads from the worklist, the notices and the open questions (agent.api.06/13/25). Stubs (PLAN 4.10) for
-workspace.web.01/02 (api.workspace.hem); the agent module replaces each with its port.
+"""What Hem reads from the worklist, the notices and the open questions (agent.api.13/25). Stubs (PLAN 4.10) for
+workspace.web.01/02 (api.workspace.hem), all but the notices; the agent module replaces each with its port.
 
 Every read answers the shape of the TS as plain JSON values (keys as in the TS, a numeric as Decimal). The TS started
 them together and shared their promises; one session runs one statement at a time, so a caller passes the answers it
@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent.notices.aggregate import get_company_notices as get_company_notices
 from api.common.port_stub import PortStub
 
 type Row = dict[str, Any]
@@ -122,9 +123,3 @@ async def list_app_questions(session: AsyncSession, company_id: UUID | str) -> l
 async def has_answer_since(session: AsyncSession, company_id: UUID | str, since: datetime) -> bool:
   """hasAnswerSince: False where the question list is not switched on, and on a failed read."""
   raise PortStub("src/lib/questions/app-answer.ts:hasAnswerSince")
-
-
-async def get_company_notices(session: AsyncSession, company_id: UUID | str, *, user_id: UUID | str, now: datetime) -> list[Row]:
-  """getCompanyNotices: the Notice rows in priority order, less what the user dismissed. The reap of stale dismissals
-  ran after the response (deferReap); where it runs here is the port's to decide."""
-  raise PortStub("src/lib/notices/aggregate.ts:getCompanyNotices")
