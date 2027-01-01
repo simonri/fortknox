@@ -31,7 +31,7 @@ from api.invoices.email_recipients import (
   resolve_invoice_email_recipients,
   resolve_invoice_reply_to,
 )
-from api.invoices.invoice_attachments import InvoiceAttachmentRefusal, link_invoice_attachments, load_invoice_email_attachments
+from api.invoices.invoice_attachments import link_invoice_attachments, load_invoice_email_attachments
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.invoice_deliveries import reserve_invoice_delivery, send_tracked_invoice_email
 from api.invoices.invoice_sent_event import emit_invoice_sent
@@ -191,8 +191,8 @@ async def _attachments(sending: _Sending) -> tuple[Sequence[Any], ExecutorResult
   ids = [id_ for id_ in requested if isinstance(id_, str)] if isinstance(requested, list) else []
   if ids:
     linked = await link_invoice_attachments(session, company_id, sending.invoice_id, ids)
-    if isinstance(linked, InvoiceAttachmentRefusal):
-      return [], registry_refusal(linked.code)
+    if isinstance(linked, str):
+      return [], registry_refusal(linked)
   loaded = await load_invoice_email_attachments(session, company_id, sending.invoice_id)
   return ([], registry_refusal(loaded)) if isinstance(loaded, str) else (loaded, None)
 

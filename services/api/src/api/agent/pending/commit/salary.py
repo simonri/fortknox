@@ -83,8 +83,8 @@ async def commit_create_salary_run(approval: Approval) -> ExecutorResult:
       "salary_run_id": created.run["id"],
       "employee_count": created.employee_count,
       "period": f"{int(year)}-{int(month):02d}",
-      "deviation_period_start": window["start"],
-      "deviation_period_end": window["end"],
+      "deviation_period_start": window.start,
+      "deviation_period_end": window.end,
     }
   }
 
