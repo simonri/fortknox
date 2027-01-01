@@ -30,10 +30,10 @@ from api.documents import repository
 from api.documents import service as documents_service
 from api.documents.document_actions import cursor_row, keyset_before
 from api.documents.inbox_bank_match import read_inbox_bank_match
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, WHERE_INBOX_ITEM_OPEN, is_open_inbox_item, removal_can_be_put_back, with_document_hold
 from api.documents.inbox_kind import InboxDocumentKind
 from api.documents.intake_sources import intake_source_for_inbox_item
+from api.documents.operation_context import OperationContext
 from api.documents.person_corrections import correction_paths, with_person_fields
 from api.public_v1 import service as public_v1
 from api.supplier_invoices.inbox_purchase_category import resolve_inbox_purchase_categories

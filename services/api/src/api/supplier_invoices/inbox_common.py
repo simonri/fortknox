@@ -21,7 +21,7 @@ from api.common.db.context import DBContext, current_db_context
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
 from api.common.zod import ZodValidationError
-from api.documents.inbox_convert import OperationContext
+from api.documents.operation_context import OperationContext
 from api.integrations.types import ExtensionContext
 from api.rate_limit import inbox as inbox_rate_limit
 from api.rate_limit.inbox import InboxLimitResult

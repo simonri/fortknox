@@ -40,7 +40,8 @@ from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
-from api.documents import inbox_convert
+from api.documents.operation_context import OperationContext as DocumentsContext
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.settings import settings
 from api.supplier_invoices.book_service import book_supplier_invoice
 from api.supplier_invoices.create import CreateSupplierInvoiceResult, create_supplier_invoice
@@ -61,11 +62,6 @@ USER = CommitActor(type="user")
 STAGED = "agent_proposed_user_approved"
 LIVE = ("draft", "posted", "reversed")
 log = structlog.get_logger()
-
-# api.documents.inbox_convert is still the previous pin's port, which stamps no link basis on the underlag it files or on
-# its business event. agent.api.20's port of src/lib/operations/inbox-convert.ts does (FOLLOWUPS): empty this set then,
-# and the fixture and the flows' events below hold as Accounted recorded them.
-UNSTAMPED_BY_CONVERT: set[str] = {"inkorg-1005.pdf", "inkorg-1006.pdf"}
 
 type EventTable = Literal["business_events", "business_event_entries"]
 EVENT_TABLES: tuple[EventTable, ...] = ("business_events", "business_event_entries")
@@ -244,12 +240,12 @@ async def set_deferred(seed: Seed, deferred: bool) -> None:
   )
 
 
-async def convert(seed: Seed, item_id: str, body: dict[str, Any]) -> inbox_convert.ConvertOutcome:
-  ctx = inbox_convert.OperationContext(seed.session, seed.company_id, seed.user_id, log)
-  return await inbox_convert.convert_inbox_item_to_supplier_invoice(ctx, item_id, CreateSupplierInvoiceSchema.model_validate(body))
+async def convert(seed: Seed, item_id: str, body: dict[str, Any]) -> OperationOutcome:
+  ctx = DocumentsContext(seed.session, seed.company_id, seed.user_id, log)
+  return await convert_inbox_item_to_supplier_invoice(ctx, item_id, CreateSupplierInvoiceSchema.model_validate(body))
 
 
-def done(outcome: OperationOutcome | inbox_convert.ConvertOutcome) -> Any:
+def done(outcome: OperationOutcome) -> Any:
   assert outcome.ok, outcome
   assert not outcome.dry_run
   return outcome.data
@@ -471,16 +467,7 @@ FLOWS = [
 
 
 def fixture() -> dict[str, Any]:
-  recorded = json.loads(FIXTURE.read_text(encoding="utf-8"))
-  for document in recorded["register"]["documents"]:
-    if document["file_name"] in UNSTAMPED_BY_CONVERT:
-      document["link_basis"] = None
-  return recorded
-
-
-def recorded_event(flow: Flow, expected: ExpectedEvent) -> ExpectedEvent:
-  """The event as shadow mode records it today: the conversion's names neither its link basis nor the inbox item."""
-  return replace(expected, link_basis=None, inbox=None) if flow.run in (_converted, _staged_conversion) and UNSTAMPED_BY_CONVERT else expected
+  return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 async def dump_entries(session: AsyncSession, company_id: UUID, entry_ids: list[str]) -> list[dict[str, Any]]:
@@ -629,8 +616,8 @@ async def commit_pending_operation(
     items = [{key: line[key] for key in ("description", "quantity", "unit_price", "account_number", "vat_rate")} for line in params["items"]]
     header = ("supplier_id", "supplier_invoice_number", "invoice_date", "due_date", "currency", "vat_treatment")
     body = CreateSupplierInvoiceSchema.model_validate({**{key: params[key] for key in header}, "items": items})
-    ctx = inbox_convert.OperationContext(session, company_id, user_id, log)
-    data = done(await inbox_convert.convert_inbox_item_to_supplier_invoice(ctx, params["inbox_item_id"], body))
+    ctx = DocumentsContext(session, company_id, user_id, log)
+    data = done(await convert_inbox_item_to_supplier_invoice(ctx, params["inbox_item_id"], body))
     return {"supplier_invoice_id": data["invoice"]["id"], "inbox_item_id": params["inbox_item_id"]}
 
   return {"status": "committed", "data": await commit_scope.run_in_operation_commit(str(operation["id"]), execute)}
@@ -682,7 +669,7 @@ def posting_events(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
   return lambda mode: monkeypatch.setattr(settings, "POSTING_EVENTS", mode)
 
 
-def refused(result: CreateSupplierInvoiceResult | OperationOutcome | inbox_convert.ConvertOutcome) -> str | None:
+def refused(result: CreateSupplierInvoiceResult | OperationOutcome) -> str | None:
   assert not result.ok, result
   return result.code
 
@@ -723,7 +710,7 @@ class TestPostingParitySupplierInvoices:
     for flow, posted, written in zip(FLOWS, shadow.posted, shadow.entries, strict=True):
       # Every verifikat the flow wrote belongs to one of its events.
       assert sorted(source for _, source in written) == sorted(expected.entry for expected in flow.events), flow.name
-      for expected in (recorded_event(flow, expected) for expected in flow.events):
+      for expected in flow.events:
         label = f"{flow.name}: {expected.kind}"
         [wanted] = [entry_id for entry_id, source in written if source == expected.entry]
         [owner] = {link["id"] for link in links if link["journal_entry_id"] == wanted}
@@ -769,7 +756,7 @@ class TestPostingParitySupplierInvoices:
         else:
           assert operation_id is None, label
     # The staged create, the staged inbox conversion and the staged credit.
-    assert len(operations) == (2 if UNSTAMPED_BY_CONVERT else 3)
+    assert len(operations) == 3
 
   async def test_shadow_posts_through_a_failed_event_or_link_write_and_strict_stops_before_a_voucher_number_is_drawn(
     self, db: AsyncSession, posting_events: Callable[[str], None]

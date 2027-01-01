@@ -47,7 +47,7 @@ from api.companies.entity_type import resolve_company_entity_type
 from api.companies.modules.capabilities import CompanyCapabilities, load_company_capabilities
 from api.documents import expectations, expectations_read, inbox_item_actions, inbox_page, inkorg_startable, portal_service, repository
 from api.documents.endpoints import router
-from api.documents.inbox_convert import OperationContext
+from api.documents.operation_context import OperationContext
 from api.parties import vendor_logos
 from api.transactions import purchases_without_underlag
 

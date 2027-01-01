@@ -52,7 +52,6 @@ CEILINGS: dict[str, int] = {
   "web/components/settings/sections/BookkeepingSettingsContent.tsx": 5,
   "api/companies/accounting_method_change.py": 1,
   # Ported at the previous pin; require_accounting_method replaces each with its owner's delta chunk.
-  "api/documents/inbox_convert.py": 1,
   "api/invoices/settle_invoice_payment.py": 1,
   "api/supplier_invoices/create.py": 1,
   "api/supplier_invoices/credit.py": 1,

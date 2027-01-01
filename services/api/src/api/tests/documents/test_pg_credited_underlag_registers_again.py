@@ -10,8 +10,7 @@ the credited invoice is refused, since it would book the purchase twice.
 
 The bytes are in the test's own storage folder, where the TS read them from a stand-in for the bucket.
 
-POST /supplier-invoices releases the document (purchasing.delta.11). The staged conversion waits for agent.api.20
-(src/lib/operations/inbox-convert.ts; api.documents.inbox_convert is its old-pin predecessor), mcp's tool registry and
+POST /supplier-invoices releases the document (purchasing.delta.11). The staged conversion waits for mcp's tool registry and
 agent's commitPendingOperation (FOLLOWUPS).
 """
 
@@ -29,8 +28,9 @@ from api.bookkeeping.engine import reverse_entry
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.logger import create_logger
-from api.documents import inbox_convert
+from api.documents.operation_context import OperationContext as DocumentsContext
 from api.mcp.service import execute_gnubok_tool
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.supplier_invoices.create import CreateSupplierInvoiceResult, create_supplier_invoice
 from api.supplier_invoices.credit import credit_supplier_invoice
 from api.supplier_invoices.manage import uncredit_supplier_invoice
@@ -160,10 +160,10 @@ def ctx(session: AsyncSession, s: Seed) -> OperationContext:
   return OperationContext(session=session, company_id=s.company_id, user_id=s.user_id, log=log)
 
 
-async def convert(session: AsyncSession, s: Seed, item: UUID, supplier_id: UUID) -> inbox_convert.ConvertOutcome:
-  context = inbox_convert.OperationContext(session=session, company_id=s.company_id, user_id=s.user_id, log=log)
+async def convert(session: AsyncSession, s: Seed, item: UUID, supplier_id: UUID) -> OperationOutcome:
+  context = DocumentsContext(session=session, company_id=s.company_id, user_id=s.user_id, log=log)
   parsed = CreateSupplierInvoiceSchema.model_validate(body(supplier_id))
-  return await run_with_actor(A_PERSON, lambda: inbox_convert.convert_inbox_item_to_supplier_invoice(context, str(item), parsed, emit=_emit_nothing))
+  return await run_with_actor(A_PERSON, lambda: convert_inbox_item_to_supplier_invoice(context, str(item), parsed, emit=_emit_nothing))
 
 
 async def register(session: AsyncSession, s: Seed, supplier_id: UUID, document_id: UUID, number: str = NUMBER) -> CreateSupplierInvoiceResult:

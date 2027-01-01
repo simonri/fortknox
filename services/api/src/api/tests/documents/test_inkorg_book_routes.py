@@ -35,7 +35,7 @@ SETTLE = pytest.mark.needs_stub("api.agent.service.register_and_settle_inbox_ite
 TARGETS = {
   "read": "api.agent.service.read_one_click_input",  # lib/operations/inkorg-one-click-read.ts readOneClickInput
   "book_direct": "api.agent.service.book_inbox_item_directly",  # lib/operations/inbox-book-direct.ts bookInboxItemDirectly
-  "convert": "api.documents.inbox_convert.convert_inbox_item_to_supplier_invoice",  # lib/operations/inbox-convert.ts
+  "convert": "api.operations.inbox_convert.convert_inbox_item_to_supplier_invoice",  # lib/operations/inbox-convert.ts
   "settle": "api.agent.service.register_and_settle_inbox_item",  # lib/operations/inbox-register-and-settle.ts
   "pair_guard": "api.agent.service.refuse_when_pair_booked",  # lib/operations/inbox-pair-guard.ts refuseWhenPairBooked
   "create_supplier": "api.agent.service.create_supplier",  # lib/suppliers/create-supplier.ts createSupplier

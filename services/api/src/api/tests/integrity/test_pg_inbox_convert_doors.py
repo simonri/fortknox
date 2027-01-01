@@ -5,10 +5,7 @@ convertInboxItemToSupplierInvoice, so the item decides the answer and the door d
 events, the same refusals.
 
 The session door runs the ported extension route against the test session, with the TS's mocks as they were: no
-storage (the document already exists), the events recorded off the bus. The session door runs the
-b0b481b9d conversion (api.documents.inbox_convert) until agent's src/lib/operations/inbox-convert.ts (agent.api.20)
-lands with the INBOX_ITEM_ALREADY_BOOKED and pair guards, so the refusal cases wait for that.
-The v1 route
+storage (the document already exists), the events recorded off the bus. The v1 route
 (/api/v1/companies/{companyId}/inbox-items/{id}/convert, public_api) is not ported yet: its cases are written against
 the route through the `client` fixture and wait for it (needs_stub on the route row). The staged door waits for mcp's
 tool registry and agent's commitPendingOperation (needs_stub on api.mcp.service.execute_gnubok_tool, with
@@ -41,13 +38,12 @@ pytestmark = pytest.mark.asyncio
 Door = Literal["session", "v1", "staged"]
 V1_ROUTE = "route:POST /api/v1/companies/[companyId]/inbox-items/[id]/convert"
 STAGED_TOOL = "api.mcp.service.execute_gnubok_tool"
-BOOKED_GUARDS = "src/lib/operations/inbox-convert.ts (agent.api.20)"
 
 
-def doors(session_needs: str | None = None) -> list[Any]:
+def doors() -> list[Any]:
   """DOORS for it.each, each waiting for what it runs through."""
   return [
-    pytest.param("session", id="session", marks=[pytest.mark.needs_stub(session_needs)] if session_needs else []),
+    pytest.param("session", id="session"),
     pytest.param("v1", id="v1", marks=pytest.mark.needs_stub(V1_ROUTE)),
     pytest.param("staged", id="staged", marks=pytest.mark.needs_stub(STAGED_TOOL)),
   ]
@@ -326,7 +322,7 @@ class TestEveryDoorRegistersTheSameInvoice:
 
 
 class TestAnItemSomethingBooksAlready:
-  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
+  @pytest.mark.parametrize("door", doors())
   async def test_refuses_a_registration_verifikat_next_to_the_live_verifikat_its_document_sits_on_and_posts_nothing(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:
@@ -339,7 +335,7 @@ class TestAnItemSomethingBooksAlready:
     assert (answer.ok, answer.code) == (False, "INBOX_ITEM_ALREADY_BOOKED")
     assert await invoices_of(session, s) == []
 
-  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
+  @pytest.mark.parametrize("door", doors())
   async def test_refuses_a_registration_verifikat_on_an_item_stamped_on_a_live_verifikat(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:
@@ -404,7 +400,7 @@ RECEIPT: dict[str, Any] = {**READING, "documentKind": "receipt", "invoice": {**R
 
 
 class TestTheOtherHalfOfThePurchase:
-  @pytest.mark.parametrize("door", doors(BOOKED_GUARDS))
+  @pytest.mark.parametrize("door", doors())
   async def test_refuses_an_invoice_whose_receipt_in_the_same_mail_is_booked(
     self, session: AsyncSession, client: httpx.AsyncClient, emitted: Emitted, door: Door
   ) -> None:

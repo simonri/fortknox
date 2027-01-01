@@ -9,9 +9,9 @@ from uuid import UUID
 
 import pytest
 from api.common.logger import create_logger
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import delete_inbox_item
 from api.documents.inbox_item_state import removal_can_be_put_back, with_document_hold
+from api.documents.operation_context import OperationContext
 from api.tests.documents.conftest import insert_doc
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
 from sqlalchemy import text

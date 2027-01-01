@@ -17,7 +17,7 @@
 | classify_system                      | classify/classify.ts#buildClassifySystem (with taxonomy)   | classify.classify.build_classify_system        |
 | classify_prompt                      | classify/classify.ts#buildClassifyPrompt                   | classify.classify.build_classify_prompt        |
 | content_hash                         | classify/classify.ts#contentHash                           | classify.classify.content_hash                 |
-| priced_invoice                       | documents_oracle.ts#pricedInvoice (inbox-convert.ts's inline priced-item arithmetic) | inbox_convert.price_line / invoice_totals |
+| priced_invoice                       | documents_oracle.ts#pricedInvoice (inbox-convert.ts's inline priced-item arithmetic) | operations.inbox_convert.price_line / document_vat_of_lines / fold_seller_vat / invoice_totals |
 
 documents.api.02 (extract_main, its own seed), pinned by tests/parity/documents/test_parity_extract.py:
 
@@ -289,9 +289,29 @@ def priced_invoice_cases(rng: random.Random) -> list[list[object]]:
       vr = rng.choice(rates)
       if vr is not None:
         line["vat_rate"] = vr
+      if rng.random() < 0.15:
+        line["vat_amount"] = rng.choice([0, 125, 0.005, 1.005, -3.5, round(rng.uniform(0, 900), 2)])
       lines.append(line)
-    out.append([lines, rng.choice([0.25, 0.12, 0.06, 0]), rng.random() < 0.3])
+    default = rng.choice([0.25, 0.12, 0.06, 0])
+    out.append([lines, default, rng.random() < 0.3, _vat_breakdown(rng, lines, default), rng.random() < 0.1])
   return out
+
+
+def _vat_breakdown(rng: random.Random, lines: list[dict[str, object]], default: float) -> list[dict[str, float]] | None:
+  """The VAT per rate a document could state for the lines: near the VAT on each rate's base, or off it."""
+  if rng.random() < 0.6:
+    return None
+  bases: dict[float, float] = {}
+  for line in lines:
+    base = line["amount"] if "amount" in line else line.get("quantity", 1) * line.get("unit_price", 0)  # type: ignore[operator]
+    rate = float(line.get("vat_rate", default))  # type: ignore[arg-type]
+    bases[rate] = bases.get(rate, 0) + base  # type: ignore[operator]
+  # + 0.0: no -0, which the fixture's own arguments cannot carry.
+  offs = [0, 0, 0.01, -0.01, 0.03, 5]
+  entries = [{"vat_rate": rate, "vat_amount": round(base * rate + rng.choice(offs), 2) + 0.0} for rate, base in bases.items() if rate]
+  if rng.random() < 0.15:
+    entries.append({"vat_rate": rng.choice([0.25, 0.12, 0.06, 0]), "vat_amount": rng.choice([0, 10])})
+  return entries
 
 
 def record(module: str, export: str, cases: list[list[object]], name: str, tmp: Path) -> None:

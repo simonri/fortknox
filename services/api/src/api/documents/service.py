@@ -280,7 +280,7 @@ async def remove_document(session: AsyncSession, company_id: UUID, user_id: UUID
   documents.delete. An operation outcome: `{ok: True, data: {id, file_name, deleted}}`, `{ok: True, dryRun: True,
   preview}` or a failure for session_failure_response."""
   from api.documents.document_actions import remove_document as remove
-  from api.documents.inbox_convert import OperationContext
+  from api.documents.operation_context import OperationContext
 
   return await remove(OperationContext(session=session, company_id=company_id, user_id=user_id, log=log), document_id)
 

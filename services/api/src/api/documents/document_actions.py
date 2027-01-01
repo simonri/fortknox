@@ -30,8 +30,8 @@ from api.common.invariants.uuid import is_uuid
 from api.common.pdf.number_text import js_date_parse_ms
 from api.documents import repository
 from api.documents.deletion import can_delete_document, document_delete_refusal, inbox_items_left_empty, read_document_delete_pins
-from api.documents.inbox_convert import OperationContext
 from api.documents.locked_period import fill_type_from_classification, where_effective_type
+from api.documents.operation_context import OperationContext
 from api.public_v1 import service as public_v1
 
 type Outcome = dict[str, Any]

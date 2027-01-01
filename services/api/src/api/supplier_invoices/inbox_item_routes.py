@@ -38,7 +38,6 @@ from api.currency.currency_utils import resolve_sek_amount_or_null
 from api.documents import inbox_bank_match, repository
 from api.documents.bank_match.fit import document_fit_gate
 from api.documents.bank_match.known_cards import read_card_known, read_card_of, read_known_cards
-from api.documents.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.documents.inbox_item_actions import (
   UpdateInboxItemFieldsSchema,
   delete_inbox_item,
@@ -61,6 +60,7 @@ from api.expenses.receipt_hunt.company_portals_read import read_company_portals
 from api.integrations.types import ExtensionContext
 from api.invoices.peppol_reading import peppol_reader
 from api.money import round_ore, to_double
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.parties.vendor_logos import read as vendor_logos
 from api.supplier_invoices import credit_target, upload_and_extract
 from api.supplier_invoices.fallback_kontering import build_fallback_kontering_lines
@@ -632,7 +632,7 @@ async def delete_item(request: Request, ctx: ExtensionContext | None) -> Respons
 
 
 async def convert_item(request: Request, ctx: ExtensionContext | None) -> Response:
-  """Convert to a supplier invoice. Rules in api.documents.inbox_convert, shared with the v1 operation
+  """Convert to a supplier invoice. Rules in api.operations.inbox_convert, shared with the v1 operation
   inbox-items.convert-to-supplier-invoice."""
   if ctx is None:
     return unauthorized()
@@ -659,11 +659,9 @@ async def convert_item(request: Request, ctx: ExtensionContext | None) -> Respon
       "inbox_item_id": data.get("inbox_item_id"),
     }
   }
-  # A non-blocking note, e.g. bank details the supplier card lacks. api.documents.inbox_convert (the previous pin's
-  # conversion) has none; its successor in the agent module does.
-  warnings = getattr(outcome, "warnings", None)
-  if warnings:
-    answer["warnings"] = [{"code": w["code"], "message": w["message_sv"]} for w in warnings]
+  # A non-blocking note, e.g. bank details the supplier card lacks.
+  if outcome.warnings:
+    answer["warnings"] = [{"code": w["code"], "message": w["message_sv"]} for w in outcome.warnings]
   return respond(answer)
 
 

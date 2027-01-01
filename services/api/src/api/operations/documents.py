@@ -23,8 +23,8 @@ from api.documents import repository
 from api.documents.classify.set_type import set_document_type_by_person
 from api.documents.classify.taxonomy import DocType
 from api.documents.document_actions import DocumentDetailRequest, ListDocumentsFilters, get_document_metadata, list_documents_page, remove_document
-from api.documents.inbox_convert import OperationContext as DocumentContext
 from api.documents.locked_period import fill_type_from_classification
+from api.documents.operation_context import OperationContext as DocumentContext
 from api.documents.read.document_detail import (
   DOCUMENT_ARRIVAL_TEXT_CHARS,
   DOCUMENT_DETAIL_PARTS,

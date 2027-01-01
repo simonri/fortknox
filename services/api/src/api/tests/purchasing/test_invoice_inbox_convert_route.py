@@ -6,13 +6,8 @@ The TS mocked createSupplierInvoiceRegistrationEntry (the verifikat) and Riksban
 seams are monkeypatched here, and the item, supplier, settings and pool rows the TS queued are rows the case inserts.
 What the TS read off a captured insert payload is read off the stored row. The 401 cases (a route called without a
 context) are Python-only: the TS removed them, its typed handlers always have one.
-
-The conversion is still src/lib/operations/inbox-convert.ts at b0b481b9d (api.documents.inbox_convert). What the head
-adds to it (the pair guard, who holds a duplicate number, the suggestion log) is _HEAD_CONVERT's: expected to fail
-(strict) until agent.api.20 ports the head conversion, then required to pass.
 """
 
-import csv
 import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -23,8 +18,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.agent import service as agent
-from api.bookkeeping import service as bookkeeping
-from api.bookkeeping.fiscal_year_service import OperationOutcome
+from api.bookkeeping import supplier_invoice_entries
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.supplier_invoice_entries import build_supplier_invoice_registration_entry_input
 from api.currency import riksbanken
@@ -32,7 +26,6 @@ from api.models.user import User
 from api.supplier_invoices import inbox_item_routes
 from api.tests.banking.conftest import insert_document, insert_inbox_item, replica
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
-from api.tests.port_manifest import CLOSED, MANIFEST
 from api.tests.purchasing.conftest import fetch_row
 from api.tests.purchasing.inbox_harness import body_of, make_ctx, make_request, route
 from sqlalchemy import text
@@ -40,15 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-
-def _chunk_open(chunk: str) -> bool:
-  with (MANIFEST / "chunks.csv").open() as f:
-    return any(r["chunk"] == chunk and r["status"] not in CLOSED for r in csv.DictReader(f))
-
-
-_HEAD_CONVERT = pytest.mark.xfail(
-  condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
-)
 
 VALID_CONVERT_BODY: dict[str, Any] = {
   "supplier_invoice_number": "F-2024-001",
@@ -65,11 +49,11 @@ class Registration:
     self.entry_id = str(uuid4())
     self.calls: list[tuple[Any, ...]] = []
 
-    async def create(_session: Any, company_id: Any, user_id: Any, invoice: Any, items: Any, supplier_type: Any, supplier_name: Any = None) -> Any:
+    async def create(_session: Any, company_id: Any, user_id: Any, invoice: Any, items: Any, supplier_type: Any, *_: Any) -> Any:
       self.calls.append((company_id, user_id, dict(invoice), [dict(i) for i in items], supplier_type))
       return {"id": self.entry_id}
 
-    monkeypatch.setattr(bookkeeping, "create_supplier_invoice_registration_entry", create)
+    monkeypatch.setattr(supplier_invoice_entries, "create_supplier_invoice_registration_entry", create)
 
 
 class Rates:
@@ -170,17 +154,16 @@ class TestConvert:
     response, _ = await convert(session, company, user, item_id, world["body"])
     assert response.status_code == 409
 
-  @_HEAD_CONVERT
   async def test_refuses_an_invoice_whose_receipt_is_booked_already_naming_that_verifikat_before_anything_is_written(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
   ) -> None:
     message = "Kvittot från samma köp är redan bokfört på verifikat A66. Lägg till det här underlaget där i stället, så bokförs köpet inte två gånger."
 
-    async def refuse(*_: Any, **__: Any) -> OperationOutcome:
+    async def refuse(*_: Any, **__: Any) -> dict[str, Any]:
       details = {"sibling_item_id": "item-receipt", "sibling_kind": "receipt", "journal_entry_id": "je-66", "voucher": "A66", "supplier_invoice_id": None}
-      return OperationOutcome(ok=False, code="INBOX_ITEM_PAIR_ALREADY_BOOKED", details=details, message_sv=message, message_en="x")
+      return {"ok": False, "code": "INBOX_ITEM_PAIR_ALREADY_BOOKED", "details": details, "message_sv": message, "message_en": "x"}
 
-    monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse, raising=False)
+    monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse)
     response, _ = await convert(session, company, user, await item(session, company, user), world["body"])
     assert response.status_code == 409
     error = body_of(response)["error"]
@@ -251,7 +234,6 @@ class TestConvert:
     assert "supplierId" not in error["details"]
     assert "supplierInvoiceNumber" not in error["details"]
 
-  @_HEAD_CONVERT
   async def test_names_what_holds_the_duplicate_number_and_the_verifikat_it_is_booked_on(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
   ) -> None:
@@ -283,7 +265,6 @@ class TestConvert:
       "voucher": {"journal_entry_id": str(entry_id), "label": "A71"},
     }
 
-  @_HEAD_CONVERT
   async def test_takes_the_models_reading_before_the_invoice_is_written_and_records_the_registration_against_it(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
   ) -> None:

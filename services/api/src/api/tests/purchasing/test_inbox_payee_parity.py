@@ -7,11 +7,9 @@ the privately paid create (create_supplier_invoice with inbox_item_id) and the M
 create_supplier_invoice_from_inbox). The item, the card, the settings and the stored invoice are rows; the claims writer is
 the only seam (`seams`), as in the TS. The TS read the update payload of the card; here the card's row is read back.
 
-No door stores the stated account at b0b481b9d, so each case waits for its door's own chunk: the convert is agent.api.20
-(src/lib/operations/inbox-convert.ts), the create is purchasing.delta.11, the approval is agent's stub.
+The approval waits for agent's stub.
 """
 
-import csv
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
@@ -20,9 +18,10 @@ import pytest
 import structlog
 from api.agent.service import commit_pending_operation
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
-from api.documents.inbox_convert import OperationContext, convert_inbox_item_to_supplier_invoice
+from api.documents.operation_context import OperationContext
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.supplier_invoices.create import create_supplier_invoice
-from api.tests.port_manifest import CLOSED, MANIFEST, behind_pin
+from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.si_fakes import INBOX_UUID, VALID_UUID, Seams, put, rows, seams, stub_registration
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -106,22 +105,11 @@ async def mcp_approval(s: Seams) -> None:
   assert result["status"] == "committed", result
 
 
-def _chunk_open(chunk: str) -> bool:
-  with (MANIFEST / "chunks.csv").open() as f:
-    return any(r["chunk"] == chunk and r["status"] not in CLOSED for r in csv.DictReader(f))
-
-
 Door = Callable[[Seams], Awaitable[None]]
 EVERY_DOOR = pytest.mark.parametrize(
   "door",
   [
-    pytest.param(
-      dashboard_convert,
-      id="dashboard and v1 convert",
-      marks=pytest.mark.xfail(
-        condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
-      ),
-    ),
+    pytest.param(dashboard_convert, id="dashboard and v1 convert"),
     pytest.param(
       privately_paid_create,
       id="privately paid create",

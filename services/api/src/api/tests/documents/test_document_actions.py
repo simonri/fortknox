@@ -17,8 +17,8 @@ import pytest
 from api.common.logger import create_logger
 from api.documents import repository
 from api.documents.document_actions import get_document_metadata, list_documents_page, next_day, remove_document
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import delete_inbox_item, get_inbox_item, list_inbox_items_page, unmatch_inbox_item_transaction, update_inbox_item_fields
+from api.documents.operation_context import OperationContext
 from api.public_v1 import service as public_v1
 from api.tests.documents.conftest import fake_while_stubbed, insert_classification, insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction

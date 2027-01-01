@@ -3,9 +3,9 @@
  *
  * - matchScore: one receipt against one bank row as the matching engine scores it: calculateMerchantSimilarity,
  *   amountVarianceForMatch and calculateMatchConfidence over the result of the other two.
- * - pricedInvoice: inbox-convert.ts's priced-item arithmetic (line_total, vat_amount, the folded lines and the
- *   invoice's subtotal, vat_amount and total), copied from convertInboxItemToSupplierInvoice where it is inline, and
- *   run through Accounted's own roundOre and foldSellerVatIntoCost.
+ * - pricedInvoice: inbox-convert.ts's priced-item arithmetic (line_total, vat_amount, the document's VAT
+ *   spread over the lines, the folded lines and the invoice's subtotal, vat_amount and total), copied from
+ *   convertInboxItemToSupplierInvoice where it is inline, and run through the functions it imports.
  * - the extraction pins of documents.api.02: the SCHEMAS table and arkiv's FIELD_PREDICATES as values, and the
  *   extract functions that take a schema, called with the schema of a named type (schemaForType), so a fixture
  *   carries the type name instead of the whole definition.
@@ -14,6 +14,8 @@
  */
 
 import { FIELD_PREDICATES } from "@/lib/arkiv/facts/predicates";
+import { netVat } from "@/lib/bookkeeping/gross-split";
+import { rateForStoredRowVat } from "@/lib/bookkeeping/supplier-invoice-registration-lines";
 import { foldSellerVatIntoCost } from "@/lib/bookkeeping/vat-registration";
 import {
   amountVarianceForMatch,
@@ -37,6 +39,8 @@ import {
 import { auditSample } from "@/lib/documents/extract/store";
 import { UpdateInboxItemFieldsSchema } from "@/lib/documents/inbox-item-actions";
 import { roundOre } from "@/lib/money";
+import { supplierInvoicePayableTotal } from "@/lib/supplier-invoices/create";
+import { allocateDocumentVat } from "@/lib/vat/document-vat";
 
 interface Side {
   merchant: string;
@@ -71,13 +75,16 @@ interface Line {
   quantity?: number | null;
   unit_price?: number | null;
   vat_rate?: number | null;
+  vat_amount?: number | null;
 }
 
-/** inbox-convert.ts lines 177-223, minus the fields that are copied through untouched. */
+/** inbox-convert.ts's pricedItems to total, minus the fields that are copied through untouched. */
 export function pricedInvoice(
   lines: Line[],
   defaultVatRate: number,
   fold: boolean,
+  vatBreakdown: { vat_rate: number; vat_amount: number }[] | null,
+  reverseCharge: boolean,
 ): unknown {
   const pricedItems = lines.map((line) => {
     const vatRate = line.vat_rate ?? defaultVatRate;
@@ -85,25 +92,48 @@ export function pricedInvoice(
       line.amount != null
         ? roundOre(line.amount)
         : roundOre((line.quantity ?? 1) * (line.unit_price ?? 0));
-    const vatAmount = roundOre(lineTotal * vatRate);
     return {
       quantity: line.amount != null ? 1 : (line.quantity ?? 1),
       unit_price: line.amount != null ? lineTotal : (line.unit_price ?? 0),
       line_total: lineTotal,
       vat_rate: vatRate,
-      vat_amount: vatAmount,
+      vat_amount:
+        line.vat_amount != null
+          ? roundOre(line.vat_amount)
+          : netVat(lineTotal, vatRate),
     };
+  });
+  const documentVat = allocateDocumentVat(
+    pricedItems.map((line, index) => ({
+      lineTotal: line.line_total,
+      rate: line.vat_rate,
+      overrideVat: lines[index].vat_amount ?? null,
+    })),
+    vatBreakdown?.map((entry) => ({
+      rate: entry.vat_rate,
+      vatAmount: entry.vat_amount,
+    })) ?? null,
+  );
+  if (!documentVat.ok)
+    return { code: documentVat.code, details: documentVat.details };
+  documentVat.lineVat.forEach((lineVat, index) => {
+    pricedItems[index].vat_amount = lineVat;
+    pricedItems[index].vat_rate = rateForStoredRowVat(
+      pricedItems[index].line_total,
+      pricedItems[index].vat_rate,
+      lineVat,
+    );
   });
   const sellerVatFold = fold ? foldSellerVatIntoCost(pricedItems) : null;
   const items = sellerVatFold ? sellerVatFold.lines : pricedItems;
   const subtotal = items.reduce((sum, i) => sum + i.line_total, 0);
   const totalVat = items.reduce((sum, i) => sum + i.vat_amount, 0);
-  const total = roundOre(subtotal + totalVat);
   return {
     items,
+    vat_by_rate: documentVat.byRate,
     subtotal: roundOre(subtotal),
     vat_amount: roundOre(totalVat),
-    total,
+    total: supplierInvoicePayableTotal(subtotal, totalVat, reverseCharge),
   };
 }
 

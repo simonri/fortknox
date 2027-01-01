@@ -12,8 +12,8 @@ import pytest
 from api.common.logger import create_logger
 from api.common.zod import safe_parse
 from api.documents import repository
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_purchase_category import SetInboxPurchaseCategorySchema, reading_label, set_inbox_item_purchase_category, with_purchase_category
+from api.documents.operation_context import OperationContext
 from api.documents.repository import Fetched
 from api.tests.documents.conftest import insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded

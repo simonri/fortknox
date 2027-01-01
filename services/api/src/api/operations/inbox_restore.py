@@ -33,9 +33,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.agent import service as agent
 from api.common.invariants.uuid import is_uuid
 from api.documents import repository
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import Outcome, failed, reading_summary
 from api.documents.inbox_item_state import with_document_hold
+from api.documents.operation_context import OperationContext
 from api.documents.queued_inbox_item import has_queued_or_booked_twin
 from api.models.platform import SuggestionLog
 from api.operations.access import require_company_writer

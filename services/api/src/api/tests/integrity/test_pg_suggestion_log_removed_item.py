@@ -40,8 +40,8 @@ from api.agent.service import list_removed_inbox_items, restore_inbox_item
 from api.common.db.postgres import create_async_engine
 from api.common.logger import create_logger
 from api.companies.scoping import company_scope
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import delete_inbox_item
+from api.documents.operation_context import OperationContext
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_posted_journal_entry, insert_user, refused, scalar, seed_company, set_active_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text

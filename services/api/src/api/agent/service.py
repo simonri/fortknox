@@ -767,11 +767,11 @@ def booked_totals(lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 async def refuse_when_pair_booked(session: AsyncSession, company_id: Any, item_id: Any) -> dict[str, Any] | None:
-  """src/lib/operations/inbox-pair-guard.ts refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv,
-  message_en}) when the other half of an inbox item's purchase, the invoice or the receipt it came with, is booked
-  already. Behaving PortStub (PLAN 4.10), needed by banking.delta.17 (the bulk inbox booking): refuses nothing, the TS's
-  answer when the pairing cannot be read; agent.api.20 ports it."""
-  return None
+  """refuseWhenPairBooked: the refusal ({ok: False, code, details, message_sv, message_en}) when the other half of an inbox
+  item's purchase, the invoice or the receipt it came with, is booked already (api.agent.inbox_pair_guard)."""
+  from api.agent.inbox_pair_guard import refuse_when_pair_booked as refuse
+
+  return await refuse(session, company_id, item_id)
 
 
 async def get_booking_why_data(session: AsyncSession, company_id: UUID, journal_entry_id: str, *, log: Any) -> dict[str, Any] | None:

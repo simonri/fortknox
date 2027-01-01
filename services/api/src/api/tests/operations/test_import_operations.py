@@ -7,11 +7,13 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.api_keys.scope_catalog import TOOL_SCOPE_MAP
 from api.common.zod import safe_parse
 from api.models.user import User
 from api.operations.imports import IMPORTS_BANK_UNDO, IMPORTS_OPENING_BALANCE_REVIEW_ACKNOWLEDGE, IMPORTS_SIE_RESUME, IMPORTS_SIE_UNDO
 from api.operations.types import OperationStage
 from api.tests.bookkeeping.sie_jobs import SieJob
+from api.tests.fixtures.pg import seed_company
 from api.tests.import_export.conftest import insert_import, insert_transaction
 from api.tests.import_export.sie_job_kit import finish_one, started_job
 from api.tests.import_export.test_opening_balance_review import TOKEN, books, set_year, year
@@ -24,6 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["books", "company"]
 
+OPERATION_RISK_TIERS = "src/lib/pending-operations/risk-tiers.ts:OPERATION_RISK_TIERS"
+SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
 IMPORT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 TX_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 YEAR = "11111111-1111-4111-8111-111111111111"
@@ -106,8 +110,13 @@ class TestBankUndoByTransactionId:
     assert await self.left(door) == {row}
 
   async def test_404s_a_transaction_id_outside_the_company(self, door: Door) -> None:
-    outcome = await door.call(IMPORTS_BANK_UNDO, {"transaction_id": TX_ID})
+    other = await seed_company(door.session)
+    theirs = Door(door.session, other.company_id, other.user_id)
+    import_id = await insert_import(theirs.session, theirs.company_id, theirs.user_id)
+    row = str(await insert_transaction(theirs.session, theirs.company_id, theirs.user_id, bank_file_import_id=import_id))
+    outcome = await door.call(IMPORTS_BANK_UNDO, {"transaction_id": row})
     assert (outcome.ok, outcome.code) == (False, "BANK_FILE_UNDO_NOT_FOUND")
+    assert await self.left(theirs) == {row}
 
 
 class TestOpeningBalanceReviewContract:
@@ -115,11 +124,31 @@ class TestOpeningBalanceReviewContract:
     assert (REVIEW.kind, REVIEW.scope, REVIEW.risk, REVIEW.http) == ("write", "bookkeeping:write", "low", None)
     assert REVIEW.mcp is not None
     assert (REVIEW.mcp.name, stage_of(REVIEW).pending_type) == ("gnubok_acknowledge_opening_balance_review", "acknowledge_opening_balance_review")
+    assert TOOL_SCOPE_MAP["gnubok_acknowledge_opening_balance_review"] == "bookkeeping:write"
+    description = REVIEW.mcp.description or ""
+    assert description.startswith("Stage ")
+    assert len(description) <= 280
+
+  @pytest.mark.needs_stub(OPERATION_RISK_TIERS)
+  def test_the_approval_is_tiered_low_like_the_operation(self) -> None:
+    """Part of the contract case above: the tier table is agent.api.13's."""
+    from api.agent.service import OPERATION_RISK_TIERS as tiers  # type: ignore[attr-defined]
+
+    assert tiers["acknowledge_opening_balance_review"] == "low"
+
+  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
+  def test_the_dashboards_route_is_covered_by_the_tool(self) -> None:
+    """Part of the contract case above: the parity table is agent.api.10's."""
+    from api.agent.service import SESSION_ROUTE_PARITY as parity  # type: ignore[attr-defined]
+
+    entry = parity["POST /api/bookkeeping/fiscal-periods/:id/opening-balance-review"]
+    assert (entry["status"], list(entry["by"])) == ("covered", ["gnubok_acknowledge_opening_balance_review"])
 
   def test_takes_the_year_and_optionally_the_review_and_ib_verifikat_it_pins(self) -> None:
     assert accepts(REVIEW, {"fiscal_period_id": YEAR})
     assert accepts(REVIEW, {"fiscal_period_id": YEAR, "review_token": TOKEN, "opening_balance_entry_id": None})
     assert not accepts(REVIEW, {"fiscal_period_id": "Räkenskapsår 2026"})
+    assert not accepts(REVIEW, {"fiscal_period_id": YEAR, "review_token": "abc"})
     assert not accepts(REVIEW, {})
 
   def test_declares_the_refusals_its_door_can_answer(self) -> None:
@@ -136,6 +165,10 @@ class TestOpeningBalanceReviewContract:
     pinned = pin({"fiscal_period_id": YEAR}, PREVIEW)
     assert pinned == {"fiscal_period_id": YEAR, "review_token": TOKEN, "opening_balance_entry_id": IB_ENTRY}
     assert accepts(REVIEW, pinned)
+    # A year without an IB verifikat pins null, so one booked before the approval is refused.
+    without = pin({"fiscal_period_id": YEAR}, {**PREVIEW, "opening_balance_entry_id": None})
+    assert without == {"fiscal_period_id": YEAR, "review_token": TOKEN, "opening_balance_entry_id": None}
+    assert accepts(REVIEW, without)
 
   def test_shows_the_approver_the_year_and_that_the_ib_equals_the_previous_ub(self) -> None:
     show = stage_of(REVIEW).preview

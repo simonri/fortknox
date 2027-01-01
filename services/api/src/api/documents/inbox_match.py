@@ -23,8 +23,8 @@ from typing import Any
 
 from api.common.db_error import error_cause_tag
 from api.documents import repository
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import NOT_FOUND, failed
+from api.documents.operation_context import OperationContext
 from api.transactions import service as transactions
 
 type Outcome = dict[str, Any]

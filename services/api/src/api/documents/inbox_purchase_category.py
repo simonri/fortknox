@@ -32,7 +32,7 @@ from api.common.invariants.uuid import is_uuid
 from api.common.observability.redact import iso_string
 from api.common.zod import OMIT, ZodModel, js_trim
 from api.documents import repository
-from api.documents.inbox_convert import OperationContext
+from api.documents.operation_context import OperationContext
 from api.supplier_invoices.inbox_purchase_category import resolve_inbox_purchase_categories
 from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 

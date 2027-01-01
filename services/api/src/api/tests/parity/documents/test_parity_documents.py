@@ -28,8 +28,8 @@ from api.documents.core_receipt_matcher import (
   normalize_merchant_name,
 )
 from api.documents.filename_voucher_ref import parse_voucher_ref_from_file_name
-from api.documents.inbox_convert import _fold_seller_vat_into_cost, invoice_totals, price_line
 from api.money import from_double, round_ore, to_double
+from api.operations.inbox_convert import document_vat_of_lines, fold_seller_vat, invoice_totals, price_line
 
 
 def _score(v: float | None) -> Decimal | None:
@@ -129,11 +129,11 @@ def test_content_hash_matches_the_ts(parity_fixture, assert_parity) -> None:
 
 
 def _priced_items(lines: list[dict[str, Any]], default_vat_rate: Any) -> list[dict[str, Any]]:
-  """The fields of convert's priced item that the arithmetic decides, built as inbox_convert builds them."""
+  """The fields of convert's priced item that the arithmetic decides, built as the conversion builds them."""
   items = []
   for line in lines:
     vat_rate = line.get("vat_rate") if line.get("vat_rate") is not None else default_vat_rate
-    line_total, vat_amount = price_line(line.get("amount"), line.get("quantity"), line.get("unit_price"), vat_rate)
+    line_total, vat_amount = price_line(line.get("amount"), line.get("quantity"), line.get("unit_price"), vat_rate, line.get("vat_amount"))
     amount_given = line.get("amount") is not None
     items.append(
       {
@@ -147,12 +147,28 @@ def _priced_items(lines: list[dict[str, Any]], default_vat_rate: Any) -> list[di
   return items
 
 
-def _priced_invoice(lines: list[dict[str, Any]], default_vat_rate: Any, fold: bool) -> dict[str, Any]:
+def _decimals(values: dict[str, Any]) -> dict[str, Any]:
+  """allocate_document_vat answers the TS's doubles (api.vat.document_vat): the harness compares Decimals."""
+  return {key: from_double(value) if isinstance(value, float) else value for key, value in values.items()}
+
+
+def _priced_invoice(
+  lines: list[dict[str, Any]], default_vat_rate: Any, fold: bool, vat_breakdown: list[dict[str, Any]] | None, reverse_charge: bool
+) -> dict[str, Any]:
   items = _priced_items(lines, default_vat_rate)
+  document_vat = document_vat_of_lines(items, [line.get("vat_amount") for line in lines], vat_breakdown)
+  if not document_vat.ok:
+    return {"code": document_vat.code, "details": _decimals(document_vat.details or {})}
   if fold:
-    items = _fold_seller_vat_into_cost(items)["lines"]
-  subtotal, total_vat, total = invoice_totals(items)
-  return {"items": items, "subtotal": round_ore(subtotal), "vat_amount": round_ore(total_vat), "total": total}
+    items, _ = fold_seller_vat(items)
+  subtotal, total_vat, total = invoice_totals(items, reverse_charge)
+  return {
+    "items": items,
+    "vat_by_rate": [_decimals(entry) for entry in document_vat.by_rate],
+    "subtotal": round_ore(subtotal),
+    "vat_amount": round_ore(total_vat),
+    "total": total,
+  }
 
 
 def _priced_cases(fixture: Any, *, fold: bool) -> Any:

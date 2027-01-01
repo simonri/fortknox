@@ -1,10 +1,7 @@
 # ruff: noqa: E501 (the operations' prose, verbatim)
 """Invoice-inbox (Underlag) operations (port of src/lib/operations/inbox-items.ts): list and read inbox items, correct a reading's fields,
 release a transaction match, discard an item, put a discarded one back, and turn one into a registered supplier invoice. The rules live in
-api.documents.inbox_item_actions, api.operations.inbox_restore and the conversion, shared with the dashboard's routes.
-
-The conversion is api.documents.inbox_convert, still Accounted's previous one: agent.api.20 ports its successor
-(src/lib/operations/inbox-convert.ts) and points every caller at it.
+api.documents.inbox_item_actions, api.operations.inbox_restore and api.operations.inbox_convert, shared with the dashboard's routes.
 
 Stamping an item against a verifikat stays the hand-written v1 route (POST /inbox-items/{id}/stamp).
 
@@ -45,7 +42,6 @@ from api.common.zod import (
 )
 from api.dimensions.service import DimensionsBagSchema
 from api.documents.inbox_bank_match import BankMatchSchema
-from api.documents.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.documents.inbox_item_actions import (
   UnderlagStatus,
   UpdateInboxItemFieldsSchema,
@@ -60,6 +56,7 @@ from api.documents.reading.load import load_document_reading
 from api.documents.reading.schema import DocumentReadingSchema
 from api.invoices.peppol_reading import peppol_reader
 from api.operations.documents import documents_context, documents_outcome
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.operations.inbox_restore import REMOVED_INBOX_ITEMS_LIMIT, list_removed_inbox_items, restore_inbox_item
 from api.operations.types import (
   Fields,
@@ -346,10 +343,8 @@ async def _convert(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> O
     issues = [{"field": ".".join(str(part) for part in issue.path), "message": issue.message} for issue in full.error.issues]
     return OperationOutcome(ok=False, code="VALIDATION_ERROR", details={"issues": issues})
   outcome = await convert_inbox_item_to_supplier_invoice(documents_context(ctx), input_["inbox_item_id"], full.data, dry_run=dry_run)
-  if not outcome.ok or outcome.dry_run or outcome.data is None:
-    return documents_outcome(
-      {"ok": outcome.ok, "dryRun": outcome.dry_run, "preview": outcome.preview, "code": outcome.code, "details": outcome.details, "error": outcome.error}
-    )
+  if not outcome.ok or outcome.dry_run:
+    return outcome
   invoice = outcome.data["invoice"]
   return OperationOutcome(
     ok=True,

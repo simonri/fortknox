@@ -13,7 +13,7 @@ from api.operations import inbox_items as ops
 from api.operations.inbox_matches import INBOX_ITEMS_MATCH_SUPPLIER, INBOX_ITEMS_MATCH_TRANSACTION
 from api.public_v1 import service as public_v1
 from api.tests.documents.conftest import fake_while_stubbed, insert_doc
-from api.tests.fixtures.pg import insert_company_member, insert_transaction, insert_user, seed_company
+from api.tests.fixtures.pg import Seeded, insert_company_member, insert_document, insert_posted_journal_entry, insert_transaction, insert_user, seed_company
 from api.tests.operations.door import Door
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -262,6 +262,86 @@ class TestCorrectAndConvert:
     assert (outcome.data["inbox_item_id"], outcome.data["registration_journal_entry_id"]) == (item, None)
     again = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, body)
     assert (again.ok, await inbox.scalar(count, c=inbox.company_id)) == (False, 1)
+
+  @pytest_asyncio.fixture
+  async def convertible(self, inbox: Inbox) -> dict[str, Any]:
+    """A VAT-registered company that books on issue, and an item to convert."""
+    await inbox.session.execute(
+      text("INSERT INTO company_settings (company_id, user_id, accounting_method, vat_registered) VALUES (:c, :u, 'accrual', true)"),
+      {"c": inbox.company_id, "u": inbox.user_id},
+    )
+    return {
+      "inbox_item_id": await inbox.item(),
+      "supplier_id": await inbox.supplier(),
+      "supplier_invoice_number": "F-1",
+      "invoice_date": "2026-05-02",
+      "due_date": "2026-06-01",
+      "items": [{"description": "Leasingbil", "amount": 1000, "account_number": "5615", "vat_rate": 0.25}],
+    }
+
+  async def test_the_conversion_keeps_the_vat_a_line_states(self, inbox: Inbox, convertible: dict[str, Any]) -> None:
+    line = {**convertible["items"][0], "vat_amount": 125}
+    outcome = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, {**convertible, "items": [line]}, dry_run=True)
+    assert outcome.preview is not None
+    assert (outcome.preview["vat_amount"], outcome.preview["total"]) == (125, 1125)
+
+  async def test_the_conversion_takes_a_vat_breakdown_that_fits_the_lines_and_refuses_one_that_does_not(
+    self, inbox: Inbox, convertible: dict[str, Any]
+  ) -> None:
+    fits = {**convertible, "vat_breakdown": [{"vat_rate": 0.25, "vat_amount": 250.01}]}
+    outcome = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, fits, dry_run=True)
+    assert outcome.preview is not None
+    assert (float(outcome.preview["vat_amount"]), outcome.preview["vat_by_rate"][0]["source"]) == (250.01, "stated")
+    off = {**convertible, "vat_breakdown": [{"vat_rate": 0.25, "vat_amount": 999}]}
+    refused = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, off, dry_run=True)
+    assert (refused.ok, refused.code) == (False, "VAT_BREAKDOWN_MISMATCH")
+
+  async def test_the_conversion_stores_whether_an_eu_purchase_is_goods_or_services(self, inbox: Inbox, convertible: dict[str, Any]) -> None:
+    await inbox.session.execute(text("UPDATE suppliers SET supplier_type = 'eu_business' WHERE company_id = :c"), {"c": inbox.company_id})
+    await inbox.session.execute(text("UPDATE company_settings SET defer_invoice_booking = true WHERE company_id = :c"), {"c": inbox.company_id})
+    line = {"description": "Varor", "amount": 1000, "account_number": "4010"}
+    body = {**convertible, "items": [line], "reverse_charge_kind": "eu_goods"}
+    outcome = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, body)
+    assert outcome.ok, outcome
+    assert await inbox.scalar("SELECT reverse_charge_kind FROM supplier_invoices WHERE company_id = :c", c=inbox.company_id) == "eu_goods"
+
+  async def test_the_conversion_refuses_an_item_a_live_verifikat_books(self, inbox: Inbox, convertible: dict[str, Any]) -> None:
+    period = await inbox.scalar("SELECT id FROM fiscal_periods WHERE company_id = :c", c=inbox.company_id)
+    entry = await insert_posted_journal_entry(inbox.session, Seeded(inbox.user_id, inbox.company_id, period), voucher_number=1)
+    await inbox.session.execute(text("UPDATE invoice_inbox_items SET created_journal_entry_id = :e WHERE company_id = :c"), {"e": entry, "c": inbox.company_id})
+    for dry_run in (True, False):
+      outcome = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, convertible, dry_run=dry_run)
+      assert (outcome.ok, outcome.code) == (False, "INBOX_ITEM_ALREADY_BOOKED")
+      assert outcome.details is not None and outcome.details["journal_entry_id"] == str(entry)
+    assert await inbox.scalar("SELECT count(*) FROM supplier_invoices WHERE company_id = :c", c=inbox.company_id) == 0
+
+  async def test_the_conversion_refuses_an_item_whose_pair_a_live_verifikat_books(self, inbox: Inbox, convertible: dict[str, Any]) -> None:
+    """One vendor mail, its invoice and its receipt: the receipt is booked, so the invoice would book the purchase twice."""
+    reading = {
+      "documentKind": "supplier_invoice",
+      "supplier": {"name": "Anthropic, PBC"},
+      "invoice": {"invoiceNumber": "ANTH-1", "invoiceDate": "2026-05-02", "dueDate": "2026-05-02", "currency": "SEK"},
+      "totals": {"total": 1250},
+    }
+    period = await inbox.scalar("SELECT id FROM fiscal_periods WHERE company_id = :c", c=inbox.company_id)
+    seeded = Seeded(inbox.user_id, inbox.company_id, period)
+    entry = await insert_posted_journal_entry(inbox.session, seeded, voucher_number=1)
+    receipt = await inbox.item()
+    for item, document_kind in ((convertible["inbox_item_id"], "supplier_invoice"), (receipt, "receipt")):
+      await inbox.session.execute(
+        text("""UPDATE invoice_inbox_items SET source = 'email', resend_email_id = 'mail-1', document_id = :d,
+                extracted_data = CAST(:x AS jsonb), created_journal_entry_id = :e WHERE id = CAST(:i AS uuid)"""),
+        {
+          "i": item,
+          "d": await insert_document(inbox.session, seeded, None),
+          "x": json.dumps({**reading, "documentKind": document_kind}),
+          "e": entry if item == receipt else None,
+        },
+      )
+    for dry_run in (True, False):
+      outcome = await inbox.call(ops.INBOX_ITEMS_CONVERT_TO_SUPPLIER_INVOICE, convertible, dry_run=dry_run)
+      assert (outcome.ok, outcome.code) == (False, "INBOX_ITEM_PAIR_ALREADY_BOOKED")
+    assert await inbox.scalar("SELECT count(*) FROM supplier_invoices WHERE company_id = :c", c=inbox.company_id) == 0
 
   async def test_the_conversion_runs_the_invoices_own_cross_field_rules(self, inbox: Inbox) -> None:
     line = {"description": "Licens", "amount": 100, "account_number": "6540", "vat_rate": 0, "accrual_period_start": "2026-05-01"}

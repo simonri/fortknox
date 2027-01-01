@@ -2,48 +2,31 @@
 src/lib/documents/__tests__/): when converting an inbox item posts the 2440 registration verifikat, with the core event
 subscribers wired as in production.
 
-convert_inbox_item_to_supplier_invoice decides with books_invoices_on_issue() and then emits
+convert_inbox_item_to_supplier_invoice decides with supplier_invoice_books_on_registration() and then emits
 supplier_invoice.registered and supplier_invoice.confirmed. A core subscriber on .confirmed (bookkeeping's
 supplier-invoice handler) used to book the registration entry itself whenever none was linked, deciding with
 accounting_method alone, so for a company with defer_invoice_booking (#967) it posted the entry the convert flow
 skipped on purpose. These tests therefore run the real bus, with only the registration entry faked (as the TS mocked
 createSupplierInvoiceRegistrationEntry) and real rows for the item, the supplier and the settings.
 
-The convert path calls stubs of modules that are not ported yet (the body schema's VAT default, the FX rate, the
-booking moment, the arrival number, and bookkeeping's handler with them), so the cases wait for those owners. The two
-EU cases (#73) also need the convert at the pin: src/lib/operations/inbox-convert.ts (agent.api.20) decides with
-supplierInvoiceBooksOnRegistration, and its pair guard (refuseWhenPairBooked, mocked to let the convert through in the
-TS) and the company's momskoder (none configured in the TS) come with that port.
+The kontantmetoden EU goods case (#73) books through supplierInvoiceBooksOnRegistration; its pair guard (refuseWhenPairBooked, mocked
+to let the convert through in the TS) and the company's momskoder (none configured in the TS) run for real here.
 """
 
-import csv
 from typing import Any
 from uuid import UUID
 
 import pytest
-from api.bookkeeping import service as bookkeeping
+from api.bookkeeping import supplier_invoice_entries
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.logger import create_logger
-from api.documents.inbox_convert import OperationContext, convert_inbox_item_to_supplier_invoice
+from api.documents.operation_context import OperationContext
+from api.operations.inbox_convert import convert_inbox_item_to_supplier_invoice
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import CLOSED, MANIFEST
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-
-def _chunk_open(chunk: str) -> bool:
-  with (MANIFEST / "chunks.csv").open() as f:
-    return any(r["chunk"] == chunk and r["status"] not in CLOSED for r in csv.DictReader(f))
-
-
-# The EU goods case needs src/lib/operations/inbox-convert.ts at the pin (supplierInvoiceBooksOnRegistration), which
-# agent.api.20 ports: expected to fail (strict) until that chunk closes, then required to
-# pass, so agent.api.20 repoints this test at its port (FOLLOWUPS documents.delta.03).
-_HEAD_CONVERT = pytest.mark.xfail(
-  condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
-)
 
 
 def body(supplier_id: UUID) -> CreateSupplierInvoiceSchema:
@@ -78,11 +61,11 @@ def eu_goods_body(supplier_id: UUID, kind: str = "eu_goods") -> CreateSupplierIn
 def registration_entries(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   calls: list[dict[str, Any]] = []
 
-  async def create_entry(session: AsyncSession, company_id: Any, user_id: Any, invoice: Any, items: Any, supplier_type: Any, supplier_name: Any) -> Any:
+  async def create_entry(session: AsyncSession, company_id: Any, user_id: Any, invoice: Any, *_: Any) -> Any:
     calls.append(invoice)
     return {"id": "je-1"}
 
-  monkeypatch.setattr(bookkeeping, "create_supplier_invoice_registration_entry", create_entry)
+  monkeypatch.setattr(supplier_invoice_entries, "create_supplier_invoice_registration_entry", create_entry)
   return calls
 
 
@@ -180,7 +163,6 @@ class TestRegistrationVerifikatFollowsBooksInvoicesOnIssue:
 
   # #73: ML 2023:200 7 kap. 26 § puts an EU goods acquisition's moms in the invoice's period whatever the method, so
   # kontantmetoden registers it too.
-  @_HEAD_CONVERT
   async def test_posts_the_registration_for_a_kontantmetoden_company_buying_goods_from_another_eu_country(
     self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]
   ) -> None:

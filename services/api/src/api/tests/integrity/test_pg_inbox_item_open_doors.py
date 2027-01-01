@@ -27,8 +27,8 @@ import pytest_asyncio
 import structlog
 from api.agent.context.underlag_candidates import find_underlag_candidates
 from api.agent.service import count_inbox_documents, follow_invoice_with_receipt
-from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import list_inbox_items_page
+from api.documents.operation_context import OperationContext
 from api.documents.service import item_stage
 from api.mcp.service import execute_gnubok_tool
 from api.models.user import User
