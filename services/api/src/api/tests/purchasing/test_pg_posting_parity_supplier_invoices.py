@@ -209,7 +209,7 @@ def domestic_invoice(seed: Seed, number: str, invoice_date: str, **extra: Any) -
     "supplier_id": seed.domestic,
     "supplier_invoice_number": number,
     "invoice_date": invoice_date,
-    "due_date": "2026-12-31",
+    "due_date": "2099-12-31",
     "items": [
       {"description": "Skärmar", "amount": 1000, "account_number": "5410", "vat_rate": 0.25},
       {"description": "Pärmar", "amount": 200, "account_number": "6110", "vat_rate": 0.25},

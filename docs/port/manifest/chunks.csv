@@ -308,9 +308,9 @@ public_api.package.07,public_api,package,6,2,4674,skills/accounted-api/reference
 public_api.package.08,public_api,package,6,1,1940,skills/accounted-api/references/salary-runs.md,skills/accounted-api/references/salary-runs.md,todo,
 public_api.package.09,public_api,package,6,7,5364,skills/accounted-api/references/suppliers.md,skills/openapi-to-skill/scripts/openapi-inventory.d.mts,todo,
 public_api.package.10,public_api,package,6,1,485,skills/openapi-to-skill/scripts/openapi-inventory.mjs,skills/openapi-to-skill/scripts/openapi-inventory.mjs,todo,
-workspace.api.01,workspace,api,6,6,862,src/app/(dashboard)/hem-reads.ts,src/lib/support/submit-feedback.ts,todo,
+workspace.api.01,workspace,api,6,6,862,src/app/(dashboard)/hem-reads.ts,src/lib/support/submit-feedback.ts,done,all rows closed
 workspace.script.01,workspace,script,6,1,200,scripts/support/unlink-bankid.ts,scripts/support/unlink-bankid.ts,dropped,every file deleted upstream at f55bc8614
-workspace.web.01,workspace,web,6,7,1859,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,src/components/support/SupportDialogHost.tsx,todo,
+workspace.web.01,workspace,web,6,7,1859,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,src/components/support/SupportDialogHost.tsx,done,all rows closed
 agent.tests.01,agent,tests,6,13,2065,tests/pg/agent-atom-registry.pg.test.ts,tests/pg/tax-assessment-notices.pg.test.ts,todo,
 arkiv.tests.01,arkiv,tests,6,8,778,tests/pg/arkiv-agreements.pg.test.ts,tests/pg/arkiv-usage.pg.test.ts,done,
 assets.tests.01,assets,tests,3,4,1932,tests/pg/asset-depreciation-atomic.pg.test.ts,tests/pg/tax-depreciation-elections.pg.test.ts,done,4 pg test files (69 cases); commit_asset_depreciation and delete_never_posted_asset RPCs ported into api.assets.service
@@ -527,9 +527,9 @@ public_api.api.14,public_api,api,6,135,3491,src/app/api/v1/api-key/route.ts,src/
 public_api.api.15,public_api,api,6,33,1136,src/app/api/v1/companies/[companyId]/settings/skattekonto-account/route.ts,src/lib/docs/content/reference-resources.ts,todo,
 public_api.package.11,public_api,package,6,4,3024,skills/accounted-api/references/byra-tasks.md,skills/accounted-api/references/owner-tax.md,todo,
 public_api.package.12,public_api,package,6,2,815,skills/accounted-api/references/pending-operations.md,skills/accounted-start-company/SKILL.md,todo,
-workspace.api.02,workspace,api,6,10,1139,src/app/api/legal/accept/route.ts,src/lib/support/assistant-stream.ts,todo,
-workspace.script.02,workspace,script,6,1,688,scripts/generate-support-page-texts.ts,scripts/generate-support-page-texts.ts,todo,
-workspace.web.02,workspace,web,6,13,2169,src/app/(dashboard)/hem-first-thing-section.tsx,src/lib/support/dock.ts,todo,
+workspace.api.02,workspace,api,6,10,1139,src/app/api/legal/accept/route.ts,src/lib/support/assistant-stream.ts,done,all 15 file rows closed
+workspace.script.02,workspace,script,6,1,688,scripts/generate-support-page-texts.ts,scripts/generate-support-page-texts.ts,done,
+workspace.web.02,workspace,web,6,13,2169,src/app/(dashboard)/hem-first-thing-section.tsx,src/lib/support/dock.ts,done,all 18 file rows closed
 agent.tests.02,agent,tests,6,10,1936,tests/pg/agent-identities.pg.test.ts,tests/pg/pending-operations-system-rejection-categories.pg.test.ts,todo,
 assets.tests.02,assets,tests,3,3,1830,tests/pg/asset-components.pg.test.ts,tests/pg/posting-parity-tax-assets.pg.test.ts,done,"3 pg test files (39 of 39 original cases: 35 run, 4 needs_stub; +5 company-scope cases); 3 stubs for the posting-parity doors (stubs/assets.csv)"
 auth.tests.02,auth,tests,0,5,817,tests/pg/api-key-rate-limit-retry-after.pg.test.ts,tests/pg/company-profile.pg.test.ts,done,5/5 file rows closed; cases 26/27

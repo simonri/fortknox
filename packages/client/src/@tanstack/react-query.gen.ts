@@ -10,6 +10,7 @@ import { client } from "../client.gen.js";
 import {
   abandonLinkConnection,
   acceptInvite,
+  acceptLegalDocuments,
   accountBalances,
   accountItems,
   accountsReference,
@@ -56,6 +57,7 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  askSupport,
   attachDepositSpecification,
   attachDocument,
   attachImportDocument,
@@ -396,6 +398,7 @@ import {
   getEmployee,
   getExpectations,
   getExtensionData,
+  getExtensionPage,
   getFeed,
   getFinanceLease,
   getForaReport,
@@ -408,6 +411,11 @@ import {
   getGeneralLedgerLines,
   getGeneralLedgerXlsx,
   getHeartbeat,
+  getHem,
+  getHemChecklist,
+  getHemFirstThing,
+  getHemNotices,
+  getHemPanes,
   getHolderExtract,
   getIncomeStatement,
   getIncomeStatementPdf,
@@ -947,6 +955,7 @@ import {
   supplierLedgerPdf,
   supplierLedgerSupplierInvoices,
   supplierLedgerXlsx,
+  supportContact,
   switchActiveCompany,
   switchPackage,
   switchProgress,
@@ -1070,6 +1079,7 @@ import type {
   AbandonLinkConnectionData,
   AbandonLinkConnectionError,
   AcceptInviteData,
+  AcceptLegalDocumentsData,
   AccountBalancesData,
   AccountItemsData,
   AccountItemsError,
@@ -1149,6 +1159,7 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AskSupportData,
   AttachDepositSpecificationData,
   AttachDocumentData,
   AttachDocumentError,
@@ -1661,6 +1672,8 @@ import type {
   GetExpectationsData,
   GetExtensionDataData,
   GetExtensionDataError,
+  GetExtensionPageData,
+  GetExtensionPageError,
   GetFeedData,
   GetFinanceLeaseData,
   GetFinanceLeaseError,
@@ -1677,6 +1690,14 @@ import type {
   GetGeneralLedgerLinesData,
   GetGeneralLedgerXlsxData,
   GetHeartbeatData,
+  GetHemChecklistData,
+  GetHemData,
+  GetHemError,
+  GetHemFirstThingData,
+  GetHemFirstThingError,
+  GetHemNoticesData,
+  GetHemPanesData,
+  GetHemPanesError,
   GetHolderExtractData,
   GetHolderExtractError,
   GetIncomeStatementData,
@@ -2450,6 +2471,7 @@ import type {
   SupplierLedgerSupplierInvoicesData,
   SupplierLedgerSupplierInvoicesError,
   SupplierLedgerXlsxData,
+  SupportContactData,
   SwitchActiveCompanyData,
   SwitchPackageData,
   SwitchPackageError,
@@ -7873,6 +7895,265 @@ export const manifestOptions = (options?: Options<ManifestData>) =>
       return data;
     },
     queryKey: manifestQueryKey(options),
+  });
+
+/**
+ * Mail a message, with any attachments, to support
+ *
+ * JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.
+ */
+export const supportContactMutation = (
+  options?: Partial<Options<SupportContactData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SupportContactData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SupportContactData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await supportContact({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Accept the legal documents at their current version
+ *
+ * Records that the signed-in person accepted every document in ACCEPTED_DOCUMENTS at its current version, stores their
+ * analytics choice, and, when an owner or admin turned it on, the company's content contribution. A request naming an
+ * older version is refused with 409: the prompt was opened before the documents changed, and the person has to see the
+ * new ones first.
+ *
+ * Without a company context: a byrå consultant or a person between companies has none and must still be able to accept.
+ * Browser-only on purpose (session-route-parity: ui-only): an agent or API key never accepts terms or consents for a
+ * person.
+ */
+export const acceptLegalDocumentsMutation = (
+  options?: Partial<Options<AcceptLegalDocumentsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AcceptLegalDocumentsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AcceptLegalDocumentsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await acceptLegalDocuments({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ask the support assistant; the answer is streamed as NDJSON
+ *
+ * Who may ask: any member of a company the assistant is switched on for (SUPPORT_ASSISTANT_COMPANY_IDS), on every plan:
+ * this is support, not the paid chat. The invoicing-only role is refused by the route wrapper (the assistant reads the
+ * whole company), the sandbox by guard_sandbox, and a company that switched AI off by the AI layer itself.
+ *
+ * What it can do: read. The assistant gets the company's menu, the texts on its pages and the read-only ledger tools; no
+ * write or staging tool exists on this route.
+ */
+export const askSupportMutation = (
+  options?: Partial<Options<AskSupportData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AskSupportData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AskSupportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await askSupport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getHemQueryKey = (options?: Options<GetHemData>) =>
+  createQueryKey("getHem", options);
+
+/**
+ * Where Hem sends the request, or what its shell shows
+ *
+ * `company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).
+ */
+export const getHemOptions = (options?: Options<GetHemData>) =>
+  queryOptions<
+    unknown,
+    GetHemError,
+    unknown,
+    ReturnType<typeof getHemQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHem({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemQueryKey(options),
+  });
+
+export const getHemNoticesQueryKey = (options?: Options<GetHemNoticesData>) =>
+  createQueryKey("getHemNotices", options);
+
+/**
+ * Hem's notice line
+ */
+export const getHemNoticesOptions = (options?: Options<GetHemNoticesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHemNoticesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemNotices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemNoticesQueryKey(options),
+  });
+
+export const getHemChecklistQueryKey = (
+  options?: Options<GetHemChecklistData>,
+) => createQueryKey("getHemChecklist", options);
+
+/**
+ * What the getting-started checklist reads
+ */
+export const getHemChecklistOptions = (
+  options?: Options<GetHemChecklistData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getHemChecklistQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemChecklist({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemChecklistQueryKey(options),
+  });
+
+export const getHemPanesQueryKey = (options?: Options<GetHemPanesData>) =>
+  createQueryKey("getHemPanes", options);
+
+/**
+ * The Att göra panes of Hem
+ *
+ * `setup_open` and `skatteverket_connected` are GET /hem's answers.
+ */
+export const getHemPanesOptions = (options?: Options<GetHemPanesData>) =>
+  queryOptions<
+    unknown,
+    GetHemPanesError,
+    unknown,
+    ReturnType<typeof getHemPanesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemPanes({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemPanesQueryKey(options),
+  });
+
+export const getHemFirstThingQueryKey = (
+  options?: Options<GetHemFirstThingData>,
+) => createQueryKey("getHemFirstThing", options);
+
+/**
+ * What a new company's Hem opens on instead of its panes
+ *
+ * `ai_client_connected`: GET /hem's `aiConnection` names a client.
+ */
+export const getHemFirstThingOptions = (
+  options?: Options<GetHemFirstThingData>,
+) =>
+  queryOptions<
+    unknown,
+    GetHemFirstThingError,
+    unknown,
+    ReturnType<typeof getHemFirstThingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHemFirstThing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHemFirstThingQueryKey(options),
+  });
+
+export const getExtensionPageQueryKey = (
+  options: Options<GetExtensionPageData>,
+) => createQueryKey("getExtensionPage", options);
+
+/**
+ * What an extension workspace's address shows
+ *
+ * The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user
+ * without a company gets an answer too, as Accounted's page gave one.
+ */
+export const getExtensionPageOptions = (
+  options: Options<GetExtensionPageData>,
+) =>
+  queryOptions<
+    unknown,
+    GetExtensionPageError,
+    unknown,
+    ReturnType<typeof getExtensionPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExtensionPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExtensionPageQueryKey(options),
   });
 
 export const accountBalancesQueryKey = (

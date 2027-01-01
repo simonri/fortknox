@@ -30,9 +30,9 @@ src/app/(dashboard)/__tests__/agent-pages-lead-to-picture.test.ts,test,api,294,w
 src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,api,41,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/components/shell/DashboardShell.test.tsx (rendered: the guard first in the books act branch, once per shell, the route shell's swap); cases 3/3"
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,api,52,web_shell,auth.web.01,done,"delta b0b481b9d..f55bc8614: +13/-2; apps/web/src/routes/_app/-detail-loading-states.test.ts (SpinnerIcon or Loader2; the register lists' ListPageSkeleton, each waiting for its owner's delta chunk); cases 3/3"
 src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,api,83,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/routes/_app/-help-utlagg-path.test.ts (the palette cases run; the help page cases wait for public_api.web.01, purchasing.delta.08 and the catalogs); cases 6/6"
-src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,api,79,web_shell,workspace.web.01,todo,
-src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,api,149,web_shell,workspace.web.01,todo,
-src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,api,249,web_shell,documents.web.01,done,"cases 12/12, 7 needs_stub on workspace.web.01: the /inkorg halves run in services/api/src/api/tests/documents/test_inkorg_page_route.py (16 parametrized cases, signed out, reads nothing outside the rollout, no AI capability) and apps/web/src/routes/_app/-inkorg-route.test.ts (the route's outcome, no company is no rollout); the workspace halves and the 7 workspace cases are describe.skip there against a PortStub of src/app/(dashboard)/e/[sector]/[slug]/page.tsx (the stubs/web_shell.csv row stays open)"
+src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,api,79,web_shell,workspace.web.01,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,api,149,web_shell,workspace.web.01,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,api,249,web_shell,documents.web.01,done,cases 12/12: the /inkorg halves in services/api/src/api/tests/documents/test_inkorg_page_route.py and apps/web/src/routes/_app/-inkorg-route.test.ts; the /e/general/invoice-inbox halves and the 7 workspace cases in services/api/src/api/tests/workspace/test_extension_page_route.py (workspace.web.01)
 src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,api,85,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/routes/_app/-pending-approve-drops-row.test.ts (waits for /pending, agent.web.01); cases 5/5"
 src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,api,97,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/routes/_app/-pending-refused-approval.test.ts (waits for /pending and lib/pending-operations/fixable-refusals, agent.web.01); cases 6/6"
 src/app/(dashboard)/__tests__/request-context.test.ts,test,api,238,web_shell,web_shell.delta.01,done,"new at f55bc8614; the invoicer-guard cases in apps/web/src/lib/dashboard/context.test.ts (resolveDashboardShell); the React-cache and proxy-verdict cases have no SPA counterpart (one GET /dashboard/context read per request, no proxy-resolved company); cases 5/12"
@@ -113,8 +113,8 @@ src/app/(dashboard)/deadlines/page.tsx,page,web,591,tax,tax.web.01,done,"apps/we
 src/app/(dashboard)/dimensions/loading.tsx,layout,web,5,ledger,ledger.web.01,done,pendingComponent (ListPageSkeleton) of apps/web/src/routes/_app/dimensions/index.tsx and dimensions/tagging.tsx (Next applied the segment's loading.tsx to the nested page too)
 src/app/(dashboard)/dimensions/page.tsx,page,web,15,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 src/app/(dashboard)/dimensions/tagging/page.tsx,page,web,19,ledger,ledger.web.01,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
-src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,41,workspace,workspace.web.01,todo,
-src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,113,workspace,workspace.web.01,todo,
+src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,layout,web,41,workspace,workspace.web.01,done,apps/web/src/components/extensions/ExtensionWorkspaceLoading.tsx (the route's pendingComponent)
+src/app/(dashboard)/e/[sector]/[slug]/page.tsx,page,web,113,workspace,workspace.web.01,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py); no upgrade offer (RULINGS 17)
 src/app/(dashboard)/error.tsx,layout,web,39,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +16/-6; apps/web/src/components/shell/DashboardError.tsx (Stil v3 state, StatusGlyph, captureBoundaryError stub; assistant={false} on the SupportLink since web_shell.delta.02)"
 src/app/(dashboard)/expenses/loading.tsx,layout,web,5,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/expenses/index.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/expenses/page.tsx,page,web,2090,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/expenses/index.tsx at f55bc8614 (purchasing.delta.01); fetch('/api/...') via apiFetch; vitest -purchasing-web01-pages.test.tsx; also ported: the web copies lib/expenses/payer.ts and expense-payout-candidates.ts
@@ -122,9 +122,9 @@ src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,page,web,118,integr
 src/app/(dashboard)/extensions/[sector]/page.tsx,page,web,6,integrations_core,integrations_core.web.01,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/index.tsx (beforeLoad redirect to /extensions)
 src/app/(dashboard)/extensions/page.tsx,page,web,28,integrations_core,integrations_core.web.01,done,"delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/index.tsx (one list: getAllExtensions over GET /extensions/catalog, apps/web/src/lib/extensions/catalog.ts; PageHeader parent waits on web_shell, FOLLOWUPS)"
 src/app/(dashboard)/help/page.tsx,page,web,428,public_api,public_api.web.01,todo,
-src/app/(dashboard)/hem-first-thing-section.tsx,component,web,155,workspace,workspace.web.02,todo,
-src/app/(dashboard)/hem-reads.ts,lib,api,34,workspace,workspace.api.01,todo,
-src/app/(dashboard)/hem-sections.tsx,component,web,529,workspace,workspace.web.01,todo,
+src/app/(dashboard)/hem-first-thing-section.tsx,component,web,155,workspace,workspace.web.02,done,apps/web/src/components/dashboard/HemFirstThingSection.tsx over GET /hem/first-thing (services/api/src/api/workspace/hem.py HemService.first_thing); the usual Hem until onboarding.api.03 ports the rollout; test_hem.py TestHemFirstThing and routes/_app/-hem-route.test.tsx
+src/app/(dashboard)/hem-reads.ts,lib,api,34,workspace,workspace.api.01,done,"services/api/src/api/workspace/hem_reads.py HemReads (one per request, each read memoized with its error; the Hem islands of workspace.web call it through their API reads); services/api/src/api/tests/workspace/test_hem_reads.py"
+src/app/(dashboard)/hem-sections.tsx,component,web,529,workspace,workspace.web.01,done,"apps/web/src/components/dashboard/HemSections.tsx over GET /hem/notices, /hem/checklist and /hem/panes (services/api/src/api/workspace/hem.py)"
 src/app/(dashboard)/import/page.tsx,page,web,2396,import_export,import_export.web.01,done,"apps/web/src/routes/_app/import.tsx: every wizard of the page in the route file. The step components of web.02 to web.06 are throwing stubs with their props (stubs/import_export.csv); no Accounted test renders the page, so -import-route.test.tsx (33 cases) pins its requests, steps and deep links"
 src/app/(dashboard)/inkorg/loading.tsx,layout,web,28,documents,documents.web.01,done,"apps/web/src/components/inkorg/InkorgLoading.tsx, the pendingComponent of apps/web/src/routes/_app/inkorg.tsx"
 src/app/(dashboard)/inkorg/page.tsx,page,web,53,documents,documents.web.01,done,"apps/web/src/routes/_app/inkorg.tsx over GET /inkorg/page (services/api/src/api/documents/inkorg_endpoints.py get_inkorg_page, repository.read_dashboard_settings) and apps/web/src/lib/inkorg/page-route.ts; InkorgPage as the documents.web.02 stub; redirectInvoicerOffPage waits for auth's invoicer page guard as on the other dashboard pages"
@@ -155,7 +155,7 @@ src/app/(dashboard)/not-found.tsx,layout,web,12,web_shell,web_shell.web.06,done,
 src/app/(dashboard)/onboarding/books/page.tsx,page,web,85,onboarding,onboarding.web.01,todo,
 src/app/(dashboard)/orders/loading.tsx,layout,web,5,invoicing,invoicing.web.02,done,apps/web/src/routes/_app/orders/index.tsx (pendingComponent ListPageSkeleton)
 src/app/(dashboard)/orders/page.tsx,page,web,838,invoicing,invoicing.web.02,done,"delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx (the /webshop-orders routes are webshops.api.01's, stub row); web test -orders-route.test.tsx"
-src/app/(dashboard)/page.tsx,page,web,260,workspace,workspace.web.01,todo,
+src/app/(dashboard)/page.tsx,page,web,260,workspace,workspace.web.01,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py); the invoicer redirect is the layout's (resolveDashboardShell)
 src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/parties/page.tsx,page,web,442,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes)
 src/app/(dashboard)/payments/loading.tsx,layout,web,5,banking,banking.web.08,done,banking.web.08 part 1: ListPageSkeleton as pendingComponent of apps/web/src/routes/_app/payments.tsx
@@ -257,16 +257,16 @@ src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,api,64,on
 src/app/(onboarding)/onboarding/agent/page.tsx,page,web,10,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/onboarding/page.tsx,page,web,226,onboarding,onboarding.web.01,todo,
 src/app/(onboarding)/select-company/page.tsx,page,web,132,tenancy,tenancy.web.01,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (engagements.ts ported ahead into services/api/src/api/company_lookup/service.py; the ceased-company case in tests/tenancy/test_page_endpoints.py)
-src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,todo,
+src/app/(public)/dpa/page.tsx,page,web,373,workspace,workspace.web.01,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,component,web,161,invoicing,invoicing.web.08,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
 src/app/(public)/invoice-action/[token]/page.tsx,page,web,176,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx (top-level public route; the server page's read is GET /invoices/reminders/action through apiFetch)
-src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,api,103,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,api,141,workspace,workspace.web.01,todo,
-src/app/(public)/privacy/page.tsx,page,web,511,workspace,workspace.web.01,todo,
-src/app/(public)/subprocessors/page.tsx,page,web,63,workspace,workspace.web.02,todo,
-src/app/(public)/terms/2026-10-22/page.tsx,page,web,347,workspace,workspace.web.02,todo,
-src/app/(public)/terms/page.tsx,page,web,598,workspace,workspace.web.02,todo,
+src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,api,311,workspace,workspace.web.01,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
+src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,api,103,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,api,141,workspace,workspace.web.01,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+src/app/(public)/privacy/page.tsx,page,web,511,workspace,workspace.web.01,done,"apps/web/src/routes/privacy.tsx (Accounted's text without the subscription's rows, RULINGS 17; its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+src/app/(public)/subprocessors/page.tsx,page,web,63,workspace,workspace.web.02,done,"apps/web/src/routes/subprocessors.tsx (its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+src/app/(public)/terms/2026-10-22/page.tsx,page,web,347,workspace,workspace.web.02,done,"apps/web/src/routes/terms_.2026-10-22.tsx (without the price section, RULINGS 17; whether to publish it is settled at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+src/app/(public)/terms/page.tsx,page,web,598,workspace,workspace.web.02,done,"apps/web/src/routes/terms.tsx (without the price section, RULINGS 17; to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,api,84,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-authorization-server/route.ts,route,api,54,mcp,mcp.api.01,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,api,86,mcp,mcp.api.01,todo,
@@ -1238,8 +1238,8 @@ src/app/api/koppla/[token]/verification/start/route.ts,route,api,17,banking,bank
 src/app/api/koppla/__tests__/routes.test.ts,test,api,329,banking,banking.api.10,done,services/api/src/api/tests/banking/test_koppla_routes.py
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,api,237,reports,reports.api.01,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
 src/app/api/kpi/preferences/route.ts,route,api,111,reports,reports.api.01,done,services/api/src/api/kpi/endpoints.py
-src/app/api/legal/accept/__tests__/route.test.ts,test,api,88,workspace,workspace.api.02,todo,
-src/app/api/legal/accept/route.ts,route,api,141,workspace,workspace.api.02,todo,
+src/app/api/legal/accept/__tests__/route.test.ts,test,api,88,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
+src/app/api/legal/accept/route.ts,route,api,141,workspace,workspace.api.02,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
 src/app/api/log/route.ts,route,api,54,platform,platform.api.01,done,services/api/src/api/common/endpoints.py (POST /log); the change is a comment dash only
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,api,236,mcp,mcp.api.01,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,api,2109,mcp,mcp.api.01,todo,
@@ -1842,10 +1842,10 @@ src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,api,148,parties
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,api,74,parties,parties.delta.02,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,api,84,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/suppliers/route.ts,route,api,69,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers); at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
-src/app/api/support/ask/__tests__/route.test.ts,test,api,325,workspace,workspace.api.02,todo,
-src/app/api/support/ask/route.ts,route,api,193,workspace,workspace.api.02,todo,
-src/app/api/support/contact/__tests__/route.test.ts,test,api,239,workspace,workspace.api.01,todo,
-src/app/api/support/contact/route.ts,route,api,189,workspace,workspace.api.01,todo,
+src/app/api/support/ask/__tests__/route.test.ts,test,api,325,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+src/app/api/support/ask/route.ts,route,api,193,workspace,workspace.api.02,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+src/app/api/support/contact/__tests__/route.test.ts,test,api,239,workspace,workspace.api.01,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
+src/app/api/support/contact/route.ts,route,api,189,workspace,workspace.api.01,done,services/api/src/api/workspace/endpoints.py POST /support/contact + support_contact.py
 src/app/api/tax-assessment-notices/[id]/route.ts,route,api,146,tax,tax.api.01,done,services/api/src/api/tax/assessment_notice_endpoints.py update_notice
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,api,164,tax,tax.api.01,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py
 src/app/api/tax-assessment-notices/route.ts,route,api,126,tax,tax.api.01,done,services/api/src/api/tax/assessment_notice_endpoints.py
@@ -3304,10 +3304,10 @@ src/components/kpi/load-preferences.ts,component,web,93,reports,reports.web.02,d
 src/components/kpi/month-values.ts,component,web,87,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.ts
 src/components/kpi/months-table.ts,component,web,43,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.ts
 src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
-src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,todo,
-src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,todo,
-src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,todo,
-src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,todo,
+src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalAcceptanceDialog.tsx; legal-acceptance.test.tsx
+src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,done,"apps/web/src/components/legal/LegalAcceptanceGate.tsx (PROMPT_ENABLED false, as Accounted); legal-acceptance.test.tsx"
+src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
+src/components/legal/RecipientTable.tsx,component,web,32,workspace,workspace.web.02,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
 src/components/onboarding/AiConnectorDialog.tsx,component,web,45,onboarding,onboarding.web.01,todo,
 src/components/onboarding/BankIdCompanyPicker.tsx,component,web,170,onboarding,onboarding.web.01,todo,
 src/components/onboarding/NewUserChecklist.tsx,component,web,808,onboarding,onboarding.web.01,todo,
@@ -3826,15 +3826,15 @@ src/components/supplier-invoices/use-supplier-invoice-duplicates.ts,component,we
 src/components/supplier-invoices/use-supplier-invoice-submit.ts,component,web,727,purchasing,purchasing.web.04,done,"ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.ts (at f55bc8614, with the editor); the create URL posted without form-payload's /api prefix; compared with the pin again in purchasing.delta.05"
 src/components/suppliers/SupplierForm.tsx,component,web,612,parties,parties.web.03,done,delta b0b481b9d..f55bc8614: +190/-34; ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx; at the pin (parties.delta.03); the giro check stays hidden until banking serves /payments/creditor-lookup
 src/components/suppliers/SupplierInvoiceReviewContent.tsx,component,web,380,parties,parties.web.03,done,"delta b0b481b9d..f55bc8614: +104/-263; apps/web/src/components/suppliers/SupplierInvoiceReviewContent.tsx (mounted by purchasing's supplier-invoice editor when it lands); also web: apps/web/src/lib/supplier-invoices/editor-amounts.ts, rounding-item.ts, display-figures.ts (purchasing's, whole), apps/web/src/lib/invoices/rounding.ts (invoicing's getDisplayTotal), apps/web/src/lib/bookkeeping/slp-lines.ts, line-side.ts, supplier-invoice-description.ts, accruals/account-suggestions.ts (whole), booking-mode.ts (invoiceBookingMoment part) and resolveReverseChargeRate in vat-entries.ts (bookkeeping's); no test row of its own; the render halves of purchasing's review-booking-moment.test.ts (4/4 cases) and rounding-booking.test.ts (cases 2 and 3) mirrored in SupplierInvoiceReviewContent.test.tsx (12 vitest tests), purchasing's rows left to purchasing; at the pin (parties.delta.03); BookingBlockNotice is a render-nothing stub until bookkeeping.web.11"
-src/components/support/SupportAsk.tsx,component,web,352,workspace,workspace.web.02,todo,
-src/components/support/SupportAskTrigger.tsx,component,web,73,workspace,workspace.web.02,todo,
-src/components/support/SupportDialogHost.tsx,component,web,32,workspace,workspace.web.01,todo,
-src/components/support/SupportDock.tsx,component,web,52,workspace,workspace.web.02,todo,
-src/components/support/__tests__/composer-fit.test.ts,test,web,237,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-ask-trigger.test.ts,test,web,61,workspace,workspace.web.02,todo,
-src/components/support/__tests__/support-dock.test.ts,test,web,89,workspace,workspace.web.02,todo,
-src/components/support/composer-fit.ts,component,web,87,workspace,workspace.web.02,todo,
+src/components/support/SupportAsk.tsx,component,web,352,workspace,workspace.web.02,done,apps/web/src/components/support/SupportAsk.tsx; apiFetch to /support/ask and /agent/feedback (agent.api.*); support-ask-render.test.ts and support-ask-flow.test.tsx
+src/components/support/SupportAskTrigger.tsx,component,web,73,workspace,workspace.web.02,done,apps/web/src/components/support/SupportAskTrigger.tsx; support-ask-trigger.test.ts
+src/components/support/SupportDialogHost.tsx,component,web,32,workspace,workspace.web.01,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
+src/components/support/SupportDock.tsx,component,web,52,workspace,workspace.web.02,done,apps/web/src/components/support/SupportDock.tsx; support-dock.test.ts and support-ask-flow.test.tsx
+src/components/support/__tests__/composer-fit.test.ts,test,web,237,workspace,workspace.web.02,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+src/components/support/__tests__/support-ask-render.test.ts,test,web,119,workspace,workspace.web.02,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+src/components/support/__tests__/support-ask-trigger.test.ts,test,web,61,workspace,workspace.web.02,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+src/components/support/__tests__/support-dock.test.ts,test,web,89,workspace,workspace.web.02,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+src/components/support/composer-fit.ts,component,web,87,workspace,workspace.web.02,done,apps/web/src/components/support/composer-fit.ts; composer-fit.test.ts
 src/components/system/AppErrorBoundary.tsx,component,web,119,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +24/-11; apps/web/src/components/system/AppErrorBoundary.tsx; at f55bc8614 by web_shell.delta.02: StandaloneMessage from components/standalone (web_shell.web.06, ported early)"
 src/components/system/DeployReloadPrompt.tsx,component,web,131,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +83/-30; apps/web/src/components/system/DeployReloadPrompt.tsx (FORTKNOX_BUILD_ID vs the API's /version); at f55bc8614 by web_shell.delta.02: FORTKNOX_BUILD_ID vs the API's /version through createVisiblePoller; stale-deploy and deploy-navigation (web_shell.api.02, ported early to apps/web/src/lib/browser)"
 src/components/system/RefreshWhenRestored.tsx,component,web,22,web_shell,web_shell.web.06,done,apps/web/src/components/system/RefreshWhenRestored.tsx (router.refresh is useAppRouter's refresh)
@@ -8636,13 +8636,13 @@ src/lib/invoices/voucher-label.ts,lib,api,40,invoicing,invoicing.api.27,done,"se
 src/lib/invoices/voucher-matching-shared.ts,lib,api,729,invoicing,invoicing.api.13,done,"delta b0b481b9d..f55bc8614: +658/-10; services/api/src/api/invoices/voucher_matching_shared.py and sek_booked_settlement.py (invoicing.delta.12), used by both sides; parity voucher_amount_band/voucher_date_within_days re-recorded (test_parity_api14.py); at head, closed early by invoicing.delta.13"
 src/lib/invoices/voucher-matching.ts,lib,api,942,invoicing,invoicing.api.14,done,"delta b0b481b9d..f55bc8614: +526/-461; services/api/src/api/invoices/voucher_matching.py over voucher_matching_shared.py; parity voucher_matches re-recorded (test_parity_api14.py); at head, ported early by invoicing.delta.13"
 src/lib/invoices/voucher-open-invoice-warning.ts,lib,api,145,invoicing,invoicing.api.27,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
-src/lib/legal/__tests__/acceptance.test.ts,test,api,102,workspace,workspace.api.02,todo,
-src/lib/legal/__tests__/data-choices-store.test.ts,test,api,124,workspace,workspace.api.02,todo,
-src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,todo,
-src/lib/legal/data-choices-store.ts,lib,api,149,workspace,workspace.api.02,todo,
-src/lib/legal/data-choices.ts,lib,api,40,workspace,workspace.api.02,todo,
-src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,todo,
-src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,todo,
+src/lib/legal/__tests__/acceptance.test.ts,test,api,102,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+src/lib/legal/__tests__/data-choices-store.test.ts,test,api,124,workspace,workspace.api.02,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
+src/lib/legal/acceptance.ts,lib,api,128,workspace,workspace.api.02,done,"services/api/src/api/workspace/acceptance.py; also web: apps/web/src/lib/legal/acceptance.ts (AcceptanceState, currentAcceptanceVersions)"
+src/lib/legal/data-choices-store.ts,lib,api,149,workspace,workspace.api.02,done,services/api/src/api/workspace/data_choices.py (re-exported by api.workspace.service)
+src/lib/legal/data-choices.ts,lib,api,40,workspace,workspace.api.02,done,services/api/src/api/workspace/data_choices.py; also web: apps/web/src/lib/legal/data-choices.ts
+src/lib/legal/documents.ts,lib,api,90,workspace,workspace.api.02,done,"services/api/src/api/workspace/legal_documents.py; also web: apps/web/src/lib/legal/documents.ts (workspace.web.01), pinned to each other by apps/web/src/routes/-legal-disclosures.test.ts"
+src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,done,"apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); only the web legal pages read it"
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,api,125,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,api,142,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,api,311,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
@@ -10641,20 +10641,20 @@ src/lib/suppliers/default-dimensions.ts,lib,api,93,parties,parties.api.04,done,s
 src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/suppliers/match.py; comment only; at the pin (parties.delta.03 part 2)
 src/lib/suppliers/supplier-record.ts,lib,api,81,parties,parties.api.04,done,services/api/src/api/suppliers/record.py
 src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,done,"services/api/src/api/suppliers/commands.py (update_supplier, SUPPLIER_COLUMNS); its SupplierRecordSchema is supplier-record.ts's; ported early by parties.delta.02"
-src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,todo,
-src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
-src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,todo,
-src/lib/support/__tests__/dock.test.ts,test,api,87,workspace,workspace.web.02,todo,
-src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,todo,
-src/lib/support/__tests__/submit-feedback.test.ts,test,api,451,workspace,workspace.api.01,todo,
-src/lib/support/assistant-handoff.ts,lib,api,86,workspace,workspace.api.02,todo,
-src/lib/support/assistant-session.ts,lib,api,43,workspace,workspace.api.02,todo,
-src/lib/support/assistant-stream.ts,lib,api,80,workspace,workspace.api.02,todo,
-src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,todo,
-src/lib/support/conversations.ts,lib,api,287,workspace,workspace.api.01,todo,
-src/lib/support/dock.ts,lib,web,82,workspace,workspace.web.02,todo,
-src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,todo,
-src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,todo,
+src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+src/lib/support/__tests__/dock.test.ts,test,api,87,workspace,workspace.web.02,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+src/lib/support/__tests__/draft.test.ts,test,api,81,workspace,workspace.api.01,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+src/lib/support/__tests__/submit-feedback.test.ts,test,api,451,workspace,workspace.api.01,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
+src/lib/support/assistant-handoff.ts,lib,api,86,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-handoff.ts (browser code)
+src/lib/support/assistant-session.ts,lib,api,43,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-session.ts (browser code)
+src/lib/support/assistant-stream.ts,lib,api,80,workspace,workspace.api.02,done,apps/web/src/lib/support/assistant-stream.ts (the reader); the server writes the events in services/api/src/api/workspace/support_ask.py
+src/lib/support/attachments.ts,lib,api,81,workspace,workspace.api.01,done,services/api/src/api/workspace/support_attachments.py; also web: apps/web/src/lib/support/attachments.ts
+src/lib/support/conversations.ts,lib,api,287,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/conversations.ts
+src/lib/support/dock.ts,lib,web,82,workspace,workspace.web.02,done,browser code: apps/web/src/lib/support/dock.ts; dock.test.ts
+src/lib/support/draft.ts,lib,api,53,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/draft.ts
+src/lib/support/submit-feedback.ts,lib,api,218,workspace,workspace.api.01,done,browser code: apps/web/src/lib/support/submit-feedback.ts (through apiFetch)
 src/lib/support.ts,lib,api,13,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/common/support.py (FORTKNOX_SUPPORT_RECIPIENT_EMAIL, else companies.get_branding (tenancy stub)) (comment-only change at f55bc8614: the lazy resolution the Python already has)"
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,api,25,tax,tax.api.04,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
 src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,api,63,tax,tax.api.02,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
@@ -11195,7 +11195,7 @@ scripts/__tests__/generate-crontabs.test.ts,test,api,300,tooling,public_api.scri
 scripts/__tests__/generate-extension-registry.test.ts,test,api,75,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-notice.test.ts,test,api,89,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-skill-bodies.test.ts,test,api,178,tooling,agent.script.01,replaced,
-scripts/__tests__/generate-support-page-texts.test.ts,test,web,438,tooling,workspace.script.02,replaced,
+scripts/__tests__/generate-support-page-texts.test.ts,test,web,438,tooling,workspace.script.02,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,done,services/api/src/api/tests/salary/test_salary_scripts.py (TestParseLine)
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/page-js.test.ts,test,api,71,tooling,agent.script.01,replaced,
@@ -11476,7 +11476,7 @@ scripts/generate-crontabs.ts,script,script,376,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,336,tooling,,replaced,
 scripts/generate-notice.ts,script,script,178,tooling,,replaced,
 scripts/generate-skill-bodies.ts,script,script,338,agent,agent.script.01,todo,
-scripts/generate-support-page-texts.ts,script,script,688,workspace,workspace.script.02,todo,
+scripts/generate-support-page-texts.ts,script,script,688,workspace,workspace.script.02,done,"apps/web/scripts/generate-support-page-texts.ts (a web script, not a CLI command: it parses TSX, with Vite's parser since TypeScript 7 has no compiler API); writes services/api/src/api/agent/_generated/page-texts.json, run by pnpm dev, pnpm build and deploy.yml; analyseSource checked equal to Accounted's on 14277 source files"
 scripts/generate-taxonomy-registry.ts,script,script,650,ledger,ledger.script.01,done,"services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out-dir]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator; delta b0b481b9d..f55bc8614: K2 comp-base enumerations and the K3 package registry (k3-ab-2021-10-31.json; build_package_registry), CLI --out-dir; parity tests/parity/ledger/taxonomy_registry_k3_ab.expected.json.gz byte for byte except _meta.generator"
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking heal-twin-cash-accounts --env <file> ...`, same flags and checks) over api.cash_accounts.heal_twins; tests api/tests/banking/test_banking_scripts.py (the --inspect-history case needs_stub reports' report_historical_cash_twin_repairs)"
 scripts/import-tax-tables.ts,script,script,235,salary,salary.script.01,done,"services/api/src/api/cli/salary.py (api.cli salary import-tax-tables; input committed as docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt, reproduces api/salary/tax_tables_fallback.py row for row)"

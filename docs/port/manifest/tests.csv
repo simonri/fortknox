@@ -15,9 +15,9 @@ src/app/(dashboard)/__tests__/agent-pages-lead-to-picture.test.ts,test,web_shell
 src/app/(dashboard)/__tests__/books-act-company-guard.test.ts,test,web_shell,3,41,done,apps/web/src/components/shell/DashboardShell.test.tsx; cases 3/3
 src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-detail-loading-states.test.ts; cases 3/3 (the list-silhouette cases wait for parties/invoicing/purchasing/banking/bookkeeping/salary .delta.01)
 src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
-src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,todo,
-src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,todo,
-src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,done,"cases 12/12, 7 needs_stub on workspace.web.01 (test_inkorg_page_route.py and routes/_app/-inkorg-route.test.ts)"
+src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,done,cases 12/12: the /inkorg halves in services/api/src/api/tests/documents/test_inkorg_page_route.py and apps/web/src/routes/_app/-inkorg-route.test.ts; the /e/general/invoice-inbox halves and the 7 workspace cases in services/api/src/api/tests/workspace/test_extension_page_route.py (workspace.web.01)
 src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)
@@ -36,9 +36,9 @@ src/app/(onboarding)/onboarding/__tests__/agent-page-redirect.test.ts,test,onboa
 src/app/(onboarding)/onboarding/__tests__/bankid-pick.test.ts,test,onboarding,10,184,todo,
 src/app/(onboarding)/onboarding/__tests__/page.test.ts,test,onboarding,14,203,todo,
 src/app/(onboarding)/onboarding/__tests__/team-attachment.test.ts,test,onboarding,2,64,todo,
-src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,workspace,22,311,todo,
-src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,workspace,6,103,todo,
-src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,workspace,4,141,todo,
+src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,test,workspace,22,311,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
+src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,test,workspace,6,103,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,test,workspace,4,141,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
 src/app/.well-known/oauth-authorization-server/__tests__/route.test.ts,test,mcp,5,84,todo,
 src/app/.well-known/oauth-protected-resource/[...path]/__tests__/route.test.ts,test,mcp,5,86,todo,
 src/app/.well-known/oauth-protected-resource/__tests__/route.test.ts,test,mcp,3,70,todo,
@@ -474,7 +474,7 @@ src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,1
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,12,363,done,delta b0b481b9d..f55bc8614: +32/-1; cases 12/12 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,done,services/api/src/api/tests/banking/test_koppla_routes.py; cases 18/18; maxDuration has no counterpart
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
-src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,todo,
+src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,236,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.test.ts,test,mcp,94,2109,todo,
 src/app/api/mcp-oauth/register/__tests__/route.test.ts,test,mcp,27,324,todo,
@@ -735,8 +735,8 @@ src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,10,201,done,"del
 src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
 src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
-src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,todo,
+src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
 src/app/api/tax-assessment-notices/__tests__/route.test.ts,test,tax,7,164,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
 src/app/api/tax-deadlines/cron/__tests__/route.test.ts,test,tax,8,194,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
 src/app/api/tax-deadlines/generate/__tests__/route.test.ts,test,tax,5,106,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
@@ -1190,10 +1190,10 @@ src/components/supplier-invoices/__tests__/supplier-invoice-defaults.test.ts,tes
 src/components/supplier-invoices/__tests__/use-inbox-prefill.test.ts,test,purchasing,32,481,done,apps/web/src/components/supplier-invoices/use-inbox-prefill.test.ts (vitest); cases 32/32 (purchasing.delta.04)
 src/components/supplier-invoices/__tests__/use-supplier-invoice-submit.test.ts,test,purchasing,5,191,done,apps/web/src/components/supplier-invoices/use-supplier-invoice-submit.test.ts (vitest); cases 5/5 (7 with both it.each companies); requests recorded at apiFetch (purchasing.delta.04)
 src/components/supplier-invoices/__tests__/vat-guidance-render.test.ts,test,purchasing,5,57,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/vat-guidance-render.test.ts (vitest); cases 5/5
-src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,todo,
-src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,todo,
-src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61,todo,
-src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,todo,
+src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,done,apps/web/src/components/transactions/bankrader-bokfor-door.test.ts; cases 5/5 (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,done,apps/web/src/components/transactions/booking-dialog-uploads.test.ts (vitest); cases 5/5
@@ -3624,8 +3624,8 @@ src/lib/invoices/editor/__tests__/voucher-preview-matches-booking.test.ts,test,i
 src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,20,294,done,delta b0b481b9d..f55bc8614: +153/-0; services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 20/20; brought to head early by invoicing.delta.05
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,done,delta b0b481b9d..f55bc8614: +7/-0; cases 14/14 (test_peppol_connector_transport.py); invoicing.delta.17 part 3
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,done,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case); invoicing.delta.17 part 3"
-src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,todo,
-src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,todo,
+src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
@@ -4625,12 +4625,12 @@ src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,done,ser
 src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
 src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
-src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,todo,
-src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
-src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,todo,
-src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,todo,
-src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,todo,
-src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,todo,
+src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+src/lib/support/__tests__/dock.test.ts,test,workspace,9,87,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+src/lib/support/__tests__/draft.test.ts,test,workspace,5,81,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+src/lib/support/__tests__/submit-feedback.test.ts,test,workspace,32,451,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
 src/lib/tax/__tests__/annual-report-deadlines.test.ts,test,tax,3,25,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
 src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,test,tax,4,63,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
 src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,test,tax,1,11,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
@@ -4897,7 +4897,7 @@ scripts/__tests__/generate-crontabs.test.ts,test,tooling,22,300,replaced,
 scripts/__tests__/generate-extension-registry.test.ts,test,tooling,4,75,replaced,
 scripts/__tests__/generate-notice.test.ts,test,tooling,5,89,replaced,
 scripts/__tests__/generate-skill-bodies.test.ts,test,tooling,14,178,replaced,
-scripts/__tests__/generate-support-page-texts.test.ts,test,tooling,27,438,replaced,
+scripts/__tests__/generate-support-page-texts.test.ts,test,tooling,27,438,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 scripts/__tests__/import-tax-tables.test.ts,test,tooling,5,40,done,cases 5/5 (test_salary_scripts.py TestParseLine; 33 more cases pin the import against the committed TXT and drive recalculate-draft-run on the migrated database)
 scripts/__tests__/log-percentiles.test.ts,test,tooling,10,123,replaced,
 scripts/__tests__/page-js.test.ts,test,tooling,4,71,replaced,

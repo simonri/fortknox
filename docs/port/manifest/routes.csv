@@ -529,7 +529,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
 /api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
-/api/legal/accept,POST,src/app/api/legal/accept/route.ts,workspace,,route_context,,141,todo,
+/api/legal/accept,POST,src/app/api/legal/accept/route.ts,workspace,,route_context,,141,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
 /api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py); comment-only change upstream
 /api/mcp-oauth/authorize,GET POST,src/app/api/mcp-oauth/authorize/route.ts,mcp,,custom,,1590,todo,
 /api/mcp-oauth/register,POST,src/app/api/mcp-oauth/register/route.ts,mcp,,custom,,128,todo,
@@ -858,8 +858,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,,132,done,services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice) at f55bc8614 (purchasing.delta.03); the registration service is create.py
 /api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,146,done,"delta b0b481b9d..f55bc8614: +41/-64; GET/PUT/DELETE /suppliers/{id}; at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
 /api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,,69,done,"delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers; at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
-/api/support/ask,POST,src/app/api/support/ask/route.ts,workspace,,route_context,yes,193,todo,
-/api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,,189,todo,
+/api/support/ask,POST,src/app/api/support/ask/route.ts,workspace,,route_context,yes,193,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+/api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,,189,done,services/api/src/api/workspace/endpoints.py POST /support/contact
 /api/tax-assessment-notices/[id],PATCH,src/app/api/tax-assessment-notices/[id]/route.ts,tax,,route_context,,146,done,PATCH /tax-assessment-notices/{notice_id}
 /api/tax-assessment-notices,GET POST,src/app/api/tax-assessment-notices/route.ts,tax,,route_context,,126,done,GET POST /tax-assessment-notices
 /api/tax-deadlines/cron,GET,src/app/api/tax-deadlines/cron/route.ts,tax,,custom,,116,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"

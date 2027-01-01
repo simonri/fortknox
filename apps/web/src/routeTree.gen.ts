@@ -10,11 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as DpaRouteImport } from './routes/dpa'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as StartaBolagRouteImport } from './routes/starta-bolag'
+import { Route as SubprocessorsRouteImport } from './routes/subprocessors'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifieraRouteImport } from './routes/verifiera'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
@@ -50,6 +54,7 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
 import { Route as SigneraTokenRouteImport } from './routes/signera/$token'
+import { Route as Terms20261022RouteImport } from './routes/terms_.2026-10-22'
 import { Route as AppArkivIndexRouteImport } from './routes/_app/arkiv/index'
 import { Route as AppArkivGranskaRouteImport } from './routes/_app/arkiv/granska'
 import { Route as AppArkivHistorikRouteImport } from './routes/_app/arkiv/historik'
@@ -149,6 +154,7 @@ import { Route as AppBookkeepingYearEndInventeringRouteImport } from './routes/_
 import { Route as AppBookkeepingYearEndLeasingRouteImport } from './routes/_app/bookkeeping/year-end/leasing'
 import { Route as AppBookkeepingYearEndPagaendeArbetenRouteImport } from './routes/_app/bookkeeping/year-end/pagaende-arbeten'
 import { Route as AppBookkeepingYearEndPeriodiseringRouteImport } from './routes/_app/bookkeeping/year-end/periodisering'
+import { Route as AppESectorSlugRouteImport } from './routes/_app/e/$sector/$slug'
 import { Route as AppExtensionsSectorIndexRouteImport } from './routes/_app/extensions/$sector/index'
 import { Route as AppExtensionsSectorExtensionRouteImport } from './routes/_app/extensions/$sector/$extension'
 import { Route as AppInvoicesIdIndexRouteImport } from './routes/_app/invoices/$id/index'
@@ -172,9 +178,19 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DpaRoute = DpaRouteImport.update({
+  id: '/dpa',
+  path: '/dpa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -195,6 +211,16 @@ const SelectCompanyRoute = SelectCompanyRouteImport.update({
 const StartaBolagRoute = StartaBolagRouteImport.update({
   id: '/starta-bolag',
   path: '/starta-bolag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubprocessorsRoute = SubprocessorsRouteImport.update({
+  id: '/subprocessors',
+  path: '/subprocessors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifieraRoute = VerifieraRouteImport.update({
@@ -370,6 +396,11 @@ const PayslipTokenRoute = PayslipTokenRouteImport.update({
 const SigneraTokenRoute = SigneraTokenRouteImport.update({
   id: '/signera/$token',
   path: '/signera/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Terms20261022Route = Terms20261022RouteImport.update({
+  id: '/terms_/2026-10-22',
+  path: '/terms/2026-10-22',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppArkivIndexRoute = AppArkivIndexRouteImport.update({
@@ -884,6 +915,11 @@ const AppBookkeepingYearEndPeriodiseringRoute =
     path: '/bookkeeping/year-end/periodisering',
     getParentRoute: () => AppRoute,
   } as any)
+const AppESectorSlugRoute = AppESectorSlugRouteImport.update({
+  id: '/e/$sector/$slug',
+  path: '/e/$sector/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExtensionsSectorIndexRoute =
   AppExtensionsSectorIndexRouteImport.update({
     id: '/extensions/$sector/',
@@ -987,11 +1023,15 @@ const ExtensionsExtCloudBackupOauthDropboxCallbackRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
@@ -1026,6 +1066,7 @@ export interface FileRoutesByFullPath {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms/2026-10-22': typeof Terms20261022Route
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
   '/arkiv/signeringar': typeof AppArkivSigneringarRoute
@@ -1123,6 +1164,7 @@ export interface FileRoutesByFullPath {
   '/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
   '/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
+  '/e/$sector/$slug': typeof AppESectorSlugRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
@@ -1145,11 +1187,15 @@ export interface FileRoutesByFullPath {
   '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesByTo {
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
@@ -1183,6 +1229,7 @@ export interface FileRoutesByTo {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms/2026-10-22': typeof Terms20261022Route
   '/': typeof AppIndexRoute
   '/arkiv/granska': typeof AppArkivGranskaRoute
   '/arkiv/historik': typeof AppArkivHistorikRoute
@@ -1281,6 +1328,7 @@ export interface FileRoutesByTo {
   '/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
   '/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
+  '/e/$sector/$slug': typeof AppESectorSlugRoute
   '/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
@@ -1305,11 +1353,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/dpa': typeof DpaRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
   '/starta-bolag': typeof StartaBolagRoute
+  '/subprocessors': typeof SubprocessorsRoute
+  '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/att-bokfora': typeof AppAttBokforaRoute
@@ -1344,6 +1396,7 @@ export interface FileRoutesById {
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
   '/signera/$token': typeof SigneraTokenRoute
+  '/terms_/2026-10-22': typeof Terms20261022Route
   '/_app/': typeof AppIndexRoute
   '/_app/arkiv/granska': typeof AppArkivGranskaRoute
   '/_app/arkiv/historik': typeof AppArkivHistorikRoute
@@ -1442,6 +1495,7 @@ export interface FileRoutesById {
   '/_app/bookkeeping/year-end/leasing': typeof AppBookkeepingYearEndLeasingRoute
   '/_app/bookkeeping/year-end/pagaende-arbeten': typeof AppBookkeepingYearEndPagaendeArbetenRoute
   '/_app/bookkeeping/year-end/periodisering': typeof AppBookkeepingYearEndPeriodiseringRoute
+  '/_app/e/$sector/$slug': typeof AppESectorSlugRoute
   '/_app/extensions/$sector/$extension': typeof AppExtensionsSectorExtensionRoute
   '/_app/invoices/$id/credit': typeof AppInvoicesIdCreditRoute
   '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
@@ -1467,11 +1521,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
@@ -1506,6 +1564,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms/2026-10-22'
     | '/arkiv/granska'
     | '/arkiv/historik'
     | '/arkiv/signeringar'
@@ -1603,6 +1662,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end/leasing'
     | '/bookkeeping/year-end/pagaende-arbeten'
     | '/bookkeeping/year-end/periodisering'
+    | '/e/$sector/$slug'
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
     | '/invoices/$id/edit'
@@ -1625,11 +1685,15 @@ export interface FileRouteTypes {
     | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
@@ -1663,6 +1727,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms/2026-10-22'
     | '/'
     | '/arkiv/granska'
     | '/arkiv/historik'
@@ -1761,6 +1826,7 @@ export interface FileRouteTypes {
     | '/bookkeeping/year-end/leasing'
     | '/bookkeeping/year-end/pagaende-arbeten'
     | '/bookkeeping/year-end/periodisering'
+    | '/e/$sector/$slug'
     | '/extensions/$sector/$extension'
     | '/invoices/$id/credit'
     | '/invoices/$id/edit'
@@ -1784,11 +1850,15 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/dpa'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset-password'
     | '/select-company'
     | '/starta-bolag'
+    | '/subprocessors'
+    | '/terms'
     | '/verifiera'
     | '/_app/accounts'
     | '/_app/att-bokfora'
@@ -1823,6 +1893,7 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/payslip/$token'
     | '/signera/$token'
+    | '/terms_/2026-10-22'
     | '/_app/'
     | '/_app/arkiv/granska'
     | '/_app/arkiv/historik'
@@ -1921,6 +1992,7 @@ export interface FileRouteTypes {
     | '/_app/bookkeeping/year-end/leasing'
     | '/_app/bookkeeping/year-end/pagaende-arbeten'
     | '/_app/bookkeeping/year-end/periodisering'
+    | '/_app/e/$sector/$slug'
     | '/_app/extensions/$sector/$extension'
     | '/_app/invoices/$id/credit'
     | '/_app/invoices/$id/edit'
@@ -1945,11 +2017,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  DpaRoute: typeof DpaRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SelectCompanyRoute: typeof SelectCompanyRoute
   StartaBolagRoute: typeof StartaBolagRoute
+  SubprocessorsRoute: typeof SubprocessorsRoute
+  TermsRoute: typeof TermsRoute
   VerifieraRoute: typeof VerifieraRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
   AttestTokenRoute: typeof AttestTokenRoute
@@ -1966,6 +2042,7 @@ export interface RootRouteChildren {
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
   SigneraTokenRoute: typeof SigneraTokenRoute
+  Terms20261022Route: typeof Terms20261022Route
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
   ExtensionsStripeCallbackRoute: typeof ExtensionsStripeCallbackRoute
@@ -1989,11 +2066,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dpa': {
+      id: '/dpa'
+      path: '/dpa'
+      fullPath: '/dpa'
+      preLoaderRoute: typeof DpaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -2022,6 +2113,20 @@ declare module '@tanstack/react-router' {
       path: '/starta-bolag'
       fullPath: '/starta-bolag'
       preLoaderRoute: typeof StartaBolagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subprocessors': {
+      id: '/subprocessors'
+      path: '/subprocessors'
+      fullPath: '/subprocessors'
+      preLoaderRoute: typeof SubprocessorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verifiera': {
@@ -2267,6 +2372,13 @@ declare module '@tanstack/react-router' {
       path: '/signera/$token'
       fullPath: '/signera/$token'
       preLoaderRoute: typeof SigneraTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms_/2026-10-22': {
+      id: '/terms_/2026-10-22'
+      path: '/terms/2026-10-22'
+      fullPath: '/terms/2026-10-22'
+      preLoaderRoute: typeof Terms20261022RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/arkiv/': {
@@ -2962,6 +3074,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBookkeepingYearEndPeriodiseringRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/e/$sector/$slug': {
+      id: '/_app/e/$sector/$slug'
+      path: '/e/$sector/$slug'
+      fullPath: '/e/$sector/$slug'
+      preLoaderRoute: typeof AppESectorSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/extensions/$sector/': {
       id: '/_app/extensions/$sector/'
       path: '/extensions/$sector'
@@ -3241,6 +3360,7 @@ interface AppRouteChildren {
   AppBookkeepingYearEndLeasingRoute: typeof AppBookkeepingYearEndLeasingRoute
   AppBookkeepingYearEndPagaendeArbetenRoute: typeof AppBookkeepingYearEndPagaendeArbetenRoute
   AppBookkeepingYearEndPeriodiseringRoute: typeof AppBookkeepingYearEndPeriodiseringRoute
+  AppESectorSlugRoute: typeof AppESectorSlugRoute
   AppExtensionsSectorExtensionRoute: typeof AppExtensionsSectorExtensionRoute
   AppInvoicesIdCreditRoute: typeof AppInvoicesIdCreditRoute
   AppInvoicesIdEditRoute: typeof AppInvoicesIdEditRoute
@@ -3344,6 +3464,7 @@ const AppRouteChildren: AppRouteChildren = {
     AppBookkeepingYearEndPagaendeArbetenRoute,
   AppBookkeepingYearEndPeriodiseringRoute:
     AppBookkeepingYearEndPeriodiseringRoute,
+  AppESectorSlugRoute: AppESectorSlugRoute,
   AppExtensionsSectorExtensionRoute: AppExtensionsSectorExtensionRoute,
   AppInvoicesIdCreditRoute: AppInvoicesIdCreditRoute,
   AppInvoicesIdEditRoute: AppInvoicesIdEditRoute,
@@ -3364,11 +3485,15 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  DpaRoute: DpaRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SelectCompanyRoute: SelectCompanyRoute,
   StartaBolagRoute: StartaBolagRoute,
+  SubprocessorsRoute: SubprocessorsRoute,
+  TermsRoute: TermsRoute,
   VerifieraRoute: VerifieraRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
   AttestTokenRoute: AttestTokenRoute,
@@ -3385,6 +3510,7 @@ const rootRouteChildren: RootRouteChildren = {
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,
   SigneraTokenRoute: SigneraTokenRoute,
+  Terms20261022Route: Terms20261022Route,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
   ExtensionsStripeCallbackRoute: ExtensionsStripeCallbackRoute,

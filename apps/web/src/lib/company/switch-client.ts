@@ -1,5 +1,6 @@
 "use client";
 
+import { markCompanyPicked } from "@/lib/company/company-picked";
 import { isStartPagePath } from "@/lib/company/start-page";
 import {
   encodeStorageValue,
@@ -124,6 +125,7 @@ async function persistActiveCompany(
     error?: unknown;
   } | null;
   if (res.ok && body?.data?.company_id === companyId) {
+    markCompanyPicked();
     // Whitelisted: only a known start page is ever followed.
     const startPath = body?.data?.start_path;
     return { startPath: isStartPagePath(startPath) ? startPath : "/" };

@@ -21,7 +21,7 @@ from api.common.dates import today_iso_stockholm
 from api.models.user import User
 from api.public_v1 import service as public_v1
 from api.tests.banking.categorize_fakes import posted_entry, set_settings, tx
-from api.tests.fixtures.pg import insert_cash_account, insert_fiscal_period
+from api.tests.fixtures.pg import insert_cash_account, insert_current_fiscal_year, insert_fiscal_period
 from api.tests.ledger.conftest import anonymous
 from api.tests.purchasing.mark_paid_fakes import FakeSettlement, registration_voucher
 from api.tests.purchasing.si_fakes import insert_payment_order, insert_si, insert_supplier, put
@@ -399,6 +399,7 @@ async def deferred(session: AsyncSession, company: UUID, user: User, **over: Any
   )
   await set_settings(session, company, accounting_method="accrual", defer_invoice_booking=True)
   await insert_fiscal_period(session, user.id, company)
+  await insert_current_fiscal_year(session, user.id, company)
   return si
 
 

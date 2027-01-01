@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /**
  * SupportLink and SplitButton as web_shell.web.03 ported them (no Accounted test covers either). SupportLink runs
- * over the workspace and documents stubs: conversations unavailable, so the dialog is Accounted's mail form, and
- * sending reports Accounted's failure toast until the delivery lands.
+ * without PostHog: conversations unavailable, so the dialog is Accounted's mail form.
  */
 import {
   act,
@@ -20,14 +19,7 @@ import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
-import {
-  isSupportedAttachmentType,
-  SUPPORT_ATTACHMENT_ACCEPT,
-  SUPPORT_ATTACHMENT_TYPES,
-  SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES,
-  SUPPORT_MAX_ATTACHMENT_TOTAL_MB,
-  SUPPORT_MAX_ATTACHMENTS,
-} from "@/lib/support/attachments";
+import { SUPPORT_ATTACHMENT_ACCEPT } from "@/lib/support/attachments";
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@fortknox/ui/hooks/use-toast", () => ({
@@ -89,27 +81,11 @@ function wrap(children: ReactNode, company?: Partial<CompanyContextValue>) {
 beforeEach(() => {
   toastMock.mockReset();
   rememberCreateMode.mockReset();
+  window.sessionStorage.clear();
 });
-afterEach(cleanup);
-
-describe("support attachment stub values", () => {
-  it("pin Accounted's limits and types", () => {
-    expect(SUPPORT_ATTACHMENT_TYPES).toEqual([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/pdf",
-    ]);
-    expect(SUPPORT_MAX_ATTACHMENTS).toBe(5);
-    expect(SUPPORT_MAX_ATTACHMENT_TOTAL_MB).toBe(4);
-    expect(SUPPORT_MAX_ATTACHMENT_TOTAL_BYTES).toBe(4 * 1024 * 1024);
-    expect(SUPPORT_ATTACHMENT_ACCEPT).toBe(
-      "image/jpeg,image/png,image/webp,application/pdf",
-    );
-    expect(isSupportedAttachmentType("IMAGE/PNG")).toBe(true);
-    expect(isSupportedAttachmentType("text/plain")).toBe(false);
-    expect(isSupportedAttachmentType(null)).toBe(false);
-  });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("SupportLink", () => {
@@ -137,6 +113,10 @@ describe("SupportLink", () => {
   });
 
   it("needs five characters to send, and reports the failed delivery", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 500 })),
+    );
     render(wrap(<SupportLink />));
     fireEvent.click(screen.getByRole("button", { name: "Kontakta support" }));
     const box = await screen.findByPlaceholderText(
@@ -154,7 +134,7 @@ describe("SupportLink", () => {
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
         title: "Kunde inte skicka",
-        description: "Försök igen.",
+        description: "Kunde inte skicka meddelandet",
         variant: "destructive",
       }),
     );

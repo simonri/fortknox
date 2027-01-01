@@ -211,7 +211,7 @@ async def register(seed: Seed, number: str, invoice_date: str) -> str:
   ]
   return await register_body(
     seed,
-    {"supplier_id": seed.domestic, "supplier_invoice_number": number, "invoice_date": invoice_date, "due_date": "2026-12-31", "items": items},
+    {"supplier_id": seed.domestic, "supplier_invoice_number": number, "invoice_date": invoice_date, "due_date": "2099-12-31", "items": items},
   )
 
 

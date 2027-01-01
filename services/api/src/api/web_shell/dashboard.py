@@ -360,17 +360,13 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   user_profile = await _optional_one(session, "SELECT full_name FROM profiles WHERE id = :u", {"u": user.id})
   user_prefs = await _optional_one(
     session,
-    "SELECT ui_state, hide_assistant_fab, analytics_consent FROM user_preferences WHERE user_id = :u",
+    "SELECT ui_state, hide_assistant_fab FROM user_preferences WHERE user_id = :u",
     {"u": user.id},
     columns={"ui_state": JSONB},
   )
   # Which legal documents the person still has to accept, and their analytics choice: the acceptance prompt and
-  # whether PostHog may start. Until workspace ports the read, nothing is pending and the choice is the stored column.
-  acceptance_state = await _until_ported(
-    {"pending": [], "analyticsConsent": (user_prefs or {}).get("analytics_consent")},
-    lambda: acceptance.read_acceptance_state(session, user.id),
-    "readAcceptanceState",
-  )
+  # whether PostHog may start.
+  acceptance_state = await acceptance.read_acceptance_state(session, user.id)
   # Installation-level too: is the built-in chat switched on (ASSISTANT_CHAT_ENABLED, on unless switched off)?
   assistant_chat_on = await _until_ported(True, env_switches.assistant_chat_enabled, "assistantChatEnabled")
   # The companies RLS let the layout's reads see (user_company_ids(), and invoicer_company_ids() where the caller only

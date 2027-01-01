@@ -10,7 +10,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.common.dates import today_iso_stockholm
-from api.reports import ledgers
+from api.reports import ledgers, reskontra_balance_date
 from api.reports.supplier_ledger import generate_supplier_ledger
 from api.tests.reports.conftest import Books, pdf_text
 from openpyxl import load_workbook
@@ -98,6 +98,12 @@ class TestAsOfDate:
     assert call.args[2] in (None, today_iso_stockholm())
 
 
+@pytest.fixture
+def during_2026(monkeypatch: pytest.MonkeyPatch) -> None:
+  """The books' fiscal year still runs, so the reconciliation reads the live register."""
+  monkeypatch.setattr(reskontra_balance_date, "today_iso_stockholm", lambda: "2026-06-15")
+
+
 class TestSupplierLedger:
   async def test_ages_in_kronor_and_counts_what_it_cannot_convert(self, client: httpx.AsyncClient, purchases: Suppliers) -> None:
     ledger = (await client.get(LEDGER, params={"as_of_date": "2026-06-15"})).json()["data"]["ledger"]
@@ -121,6 +127,7 @@ class TestSupplierLedger:
     assert (ledger["total_outstanding"], ledger["unpaid_count"]) == (375, 2)
     assert (await client.get(LEDGER)).json()["data"]["ledger"]["total_outstanding"] == 40
 
+  @pytest.mark.usefixtures("during_2026")
   async def test_reconciles_with_2440_its_opening_balance_included(self, client: httpx.AsyncClient, purchases: Suppliers) -> None:
     books = purchases.books
     last_year = await books.insert("fiscal_periods", name="2025", period_start="2025-01-01", period_end="2025-12-31")

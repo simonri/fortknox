@@ -3695,6 +3695,205 @@ export type ManifestResponses = {
   200: unknown;
 };
 
+export type SupportContactData = {
+  body: {
+    subject?: string;
+    message: string;
+  };
+  path?: never;
+  query?: never;
+  url: "/support/contact";
+};
+
+export type SupportContactResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AcceptLegalDocumentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/legal/accept";
+};
+
+export type AcceptLegalDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AskSupportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/support/ask";
+};
+
+export type AskSupportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHemData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Company Picked
+     */
+    company_picked?: boolean;
+  };
+  url: "/hem";
+};
+
+export type GetHemErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetHemError = GetHemErrors[keyof GetHemErrors];
+
+export type GetHemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHemNoticesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/hem/notices";
+};
+
+export type GetHemNoticesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHemChecklistData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/hem/checklist";
+};
+
+export type GetHemChecklistResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHemPanesData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * View
+     */
+    view?: "hem" | "borja";
+    /**
+     * Setup Open
+     */
+    setup_open?: boolean;
+    /**
+     * Skatteverket Connected
+     */
+    skatteverket_connected?: boolean;
+  };
+  url: "/hem/panes";
+};
+
+export type GetHemPanesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetHemPanesError = GetHemPanesErrors[keyof GetHemPanesErrors];
+
+export type GetHemPanesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetHemFirstThingData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Ai Client Connected
+     */
+    ai_client_connected?: boolean;
+  };
+  url: "/hem/first-thing";
+};
+
+export type GetHemFirstThingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetHemFirstThingError =
+  GetHemFirstThingErrors[keyof GetHemFirstThingErrors];
+
+export type GetHemFirstThingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetExtensionPageData = {
+  body?: never;
+  path: {
+    /**
+     * Sector
+     */
+    sector: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/e/{sector}/{slug}";
+};
+
+export type GetExtensionPageErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetExtensionPageError =
+  GetExtensionPageErrors[keyof GetExtensionPageErrors];
+
+export type GetExtensionPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type AccountBalancesData = {
   body?: never;
   path?: never;

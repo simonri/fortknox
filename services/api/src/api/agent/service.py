@@ -487,9 +487,10 @@ async def run_event_detectors(session: AsyncSession, event: Mapping[str, Any]) -
   raise PortStub("src/lib/suggestions/handler.ts:runEventDetectors")
 
 
-async def load_grant_review(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
+async def load_grant_review(session: AsyncSession, company_id: UUID | str, *, with_agents: bool = False) -> dict[str, Any]:
   """src/lib/grants/review.ts loadGrantReview: the "Bokfört enligt regel" review (paused, has_active_grants,
-  postings). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  postings); `with_agents` adds the agent that booked each posting. Stub (PLAN 4.10), needed by platform.tests.07 (grants
+  exit check)."""
   raise PortStub("src/lib/grants/review.ts:loadGrantReview")
 
 

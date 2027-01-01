@@ -10,7 +10,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.common.dates import today_iso_stockholm
-from api.reports import ar_ledger_endpoints, ledgers
+from api.reports import ar_ledger_endpoints, ledgers, reskontra_balance_date
 from api.reports.ar_ledger import AR_LEDGER_STATUSES
 from api.tests.reports.conftest import Books, pdf_text
 from openpyxl import load_workbook
@@ -56,7 +56,14 @@ class TestAsOfDate:
     assert call.args[2] in (None, today_iso_stockholm())
 
 
+@pytest.fixture
+def during_2026(monkeypatch: pytest.MonkeyPatch) -> None:
+  """The books' fiscal year still runs, so the reconciliation reads the live register."""
+  monkeypatch.setattr(reskontra_balance_date, "today_iso_stockholm", lambda: "2026-06-15")
+
+
 class TestArLedger:
+  @pytest.mark.usefixtures("during_2026")
   async def test_ages_in_kronor_and_reconciles_with_1510_and_1513(self, client: httpx.AsyncClient, books: Books) -> None:
     acme = await books.customer()
     await books.invoice(acme, "F001", 1000)

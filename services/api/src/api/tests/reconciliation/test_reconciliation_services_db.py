@@ -217,7 +217,10 @@ class TestSkattekontoStatus:
 class TestRoutesEndToEnd:
   """The Konton page's read and the bank status through route, service and JSON, unmocked."""
 
-  async def test_get_accounts_lists_the_bank_account(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+  async def test_get_accounts_lists_the_bank_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(accounts, "today_iso_stockholm", lambda: TODAY)
     cash = await primary_cash_account(session, tenant)
     await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-75, transaction_date=date(2026, 6, 10), cash_account_id=UUID(cash))
     res = await client.get("/reconciliation/accounts")

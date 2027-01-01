@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
+from api.common.dates import stockholm_year_month
 from api.companies import settings_service
 from api.deadlines import service as tax_deadlines
 from api.models.user import User
@@ -1015,11 +1016,13 @@ class TestOrgNumber:
 
 
 async def posted_verifikat_this_year(session: AsyncSession, user: User, company_id: UUID) -> None:
-  """A fiscal year 2026 with one posted verifikat in it (the shared pg fixture: draft, lines, then posted)."""
+  """The current fiscal year with one posted verifikat in it (the shared pg fixture: draft, lines, then posted)."""
   from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
 
-  period_id = await insert_fiscal_period(session, user.id, company_id)
-  await insert_posted_journal_entry(session, Seeded(user_id=user.id, company_id=company_id, fiscal_period_id=period_id), voucher_number=1)
+  start = date(stockholm_year_month()["year"], 1, 1)
+  period_id = await insert_fiscal_period(session, user.id, company_id, period_start=start, period_end=start.replace(month=12, day=31), name=str(start.year))
+  seeded = Seeded(user_id=user.id, company_id=company_id, fiscal_period_id=period_id)
+  await insert_posted_journal_entry(session, seeded, voucher_number=1, entry_date=start)
 
 
 async def guard_bypass_records(session: AsyncSession, company_id: UUID) -> list[Any]:

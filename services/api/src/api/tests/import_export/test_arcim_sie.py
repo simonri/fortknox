@@ -17,6 +17,7 @@ from uuid import UUID
 import httpx
 import pytest
 import pytest_asyncio
+from api.common.dates import stockholm_year_month
 from api.common.file_storage import file_storage
 from api.common.user_facing import user_facing
 from api.migration_providers import import_assets, provider_client, sie_fetcher, sie_routes
@@ -35,7 +36,7 @@ from starlette.responses import Response
 pytestmark = pytest.mark.asyncio
 
 MIGRATION = "https://api.example.test/extensions/ext/arcim-migration"
-CY = datetime.now(UTC).year
+CY = stockholm_year_month()["year"]
 REAL_SUBMIT = service.submit_sie_job
 
 

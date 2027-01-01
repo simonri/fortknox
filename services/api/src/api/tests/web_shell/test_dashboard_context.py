@@ -110,7 +110,7 @@ class TestDashboardContext:
     }
     # The shells without a company gate the menu as an enskild firma's, with nothing else on.
     assert body["navGate"] == {"entityType": "enskild_firma", "surface": {"hidden": [], "notForLegalForm": ["payroll"]}}
-    assert body["acceptance"] == {"pending": [], "analyticsConsent": None}
+    assert body["acceptance"] == {"pending": ["terms", "dpa"], "analyticsConsent": None}
 
   async def test_byra_member_without_company_gets_the_byra_team(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     personal = await new_team(session, user, kind="personal", name="Mitt team")
@@ -430,7 +430,7 @@ class TestDashboardContext:
     )
     body = (await client.get(URL)).json()
     # Switched off stays off: AnalyticsIdentify gets analyticsConsent false and never starts PostHog.
-    assert body["acceptance"] == {"pending": [], "analyticsConsent": False}
+    assert body["acceptance"] == {"pending": ["terms", "dpa"], "analyticsConsent": False}
 
   async def test_rollouts_follow_their_owners(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     company_id = await make_company(session, user)

@@ -289,7 +289,7 @@ async def commit_pending_operation(
 
 
 async def staged_draft(seed: Seed, customer_id: str, day: str, currency: str, *items: dict[str, Any]) -> str:
-  params = {"customer_id": customer_id, "invoice_date": day, "due_date": "2026-12-31", "currency": currency, "items": list(items)}
+  params = {"customer_id": customer_id, "invoice_date": day, "due_date": "2099-12-31", "currency": currency, "items": list(items)}
   created = await approve(seed, "create_invoice", params)
   assert created.status == 200, created
   return created.detail["invoice_id"]

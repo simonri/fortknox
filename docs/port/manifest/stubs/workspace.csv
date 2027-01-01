@@ -1,0 +1,53 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.agent.hem_inputs.get_worklist_counts,agent,workspace.web.01,src/lib/worklist/aggregate.ts:getWorklistCounts (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_suggested_matches,agent,workspace.web.01,src/lib/worklist/categories.ts:listSuggestedMatches (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_expense_payouts_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listExpensePayoutsDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_bank_switch_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listBankSwitchDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_verification_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsVerificationDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_supplier_invoice_attests_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listSupplierInvoiceAttestsDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_documents_to_sign,agent,workspace.web.01,src/lib/worklist/categories.ts:listDocumentsToSign (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_supplier_payee_changes_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listSupplierPayeeChangesDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_failed_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsFailedDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_attested_to_pay_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listAttestedToPayDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_payments_to_sign_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsToSignDue (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_missing_underlag_sample,agent,workspace.web.01,src/lib/worklist/missing-underlag.ts:listMissingUnderlagSample (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.list_resume_items,agent,workspace.web.01,src/lib/worklist/resume.ts:listResumeItems (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.count_open_questions,agent,workspace.web.01,src/lib/questions/app-answer.ts:countOpenQuestions (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.get_company_notices,agent,workspace.web.01,src/lib/notices/aggregate.ts:getCompanyNotices (Hem; api.workspace.hem falls back while it raises)
+api.agent.hem_inputs.SUGGESTED_MATCH_SCAN_CAP,agent,workspace.web.01,src/lib/worklist/categories.ts:SUGGESTED_MATCH_SCAN_CAP (value stub)
+api.onboarding.hem_inputs.decide_hem_gate,onboarding,workspace.web.01,src/lib/onboarding/hem-gate.ts:decideHemGate (behaving)
+api.onboarding.hem_inputs.has_bank_feed,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:hasBankFeed (behaving)
+api.onboarding.hem_inputs.RECEIPT_UPLOAD_SOURCES,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:RECEIPT_UPLOAD_SOURCES (value stub)
+api.onboarding.hem_inputs.SKIPPABLE_SETUP_STEPS,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:SKIPPABLE_SETUP_STEPS (value stub)
+api.onboarding.hem_inputs.skipped_setup_steps,onboarding,workspace.web.01,src/lib/onboarding/checklist.ts:skippedSetupSteps (behaving)
+api.onboarding.hem_inputs.read_ai_connection,onboarding,workspace.web.01,src/lib/onboarding/ai-clients.server.ts:readAiConnection
+api.onboarding.hem_inputs.read_first_task_client,onboarding,workspace.web.01,src/lib/onboarding/ai-clients.server.ts:readFirstTaskClient
+api.onboarding.hem_inputs.is_hem_first_thing_enabled,onboarding,workspace.web.01,src/lib/onboarding/first-thing-rollout.ts:isHemFirstThingEnabled
+web:apps/web/src/components/onboarding/NewUserChecklist.tsx,onboarding,workspace.web.01,"src/components/onboarding/NewUserChecklist.tsx:default (onboarding.web.01; renders nothing, typed props; Kom igång on Hem)"
+web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,workspace,workspace.web.01,src/app/(dashboard)/hem-first-thing-section.tsx:HemFirstThingSection (workspace.web.02; renders the usual Hem)
+web:legal page cases waiting on workspace.web.02,workspace,workspace.web.01,"apps/web/src/routes/-legal-disclosures.test.ts otherPagesIt: 4 halves reading routes/terms.tsx, routes/subprocessors.tsx and LegalAcceptanceGate (PROMPT_ENABLED); closing workspace.web.02 in the ledger un-skips them"
+test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,agent,workspace.web.01,src/app/api/agent/categorize/outcome/route.ts (agent.api.01): remove the needs_stub marker of test_the_pooling_switch_stops_the_calibration_statistics
+test:services/api/src/api/tests/workspace/test_legal_disclosures.py backtest,agent,workspace.web.01,scripts/backtest-categorize.ts (agent.script.01): remove the needs_stub marker of test_evaluation_runs_never_default_to_live_customer_books
+api.agent.support_inputs.SUPPORT_DAY_LIMIT_MESSAGE,agent,workspace.api.02,"src/lib/agent/support/rate-limit.ts:SUPPORT_DAY_LIMIT_MESSAGE (value stub, RULINGS 1)"
+api.agent.support_inputs.check_support_rate_limit,agent,workspace.api.02,src/lib/agent/support/rate-limit.ts:checkSupportRateLimit (POST /support/ask)
+api.agent.support_inputs.resolve_support_conversation,agent,workspace.api.02,src/lib/agent/support/conversation.ts:resolveSupportConversation (POST /support/ask; None is not_found)
+api.agent.support_inputs.load_chat_history,agent,workspace.api.02,src/lib/agent/ask/persist.ts:loadChatHistory (POST /support/ask)
+api.agent.support_inputs.persist_user_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistUserTurn (POST /support/ask)
+api.agent.support_inputs.persist_assistant_turn,agent,workspace.api.02,src/lib/agent/ask/persist.ts:persistAssistantTurn (POST /support/ask)
+api.agent.support_inputs.answer_support_question,agent,workspace.api.02,"src/lib/agent/support/service.ts:answerSupportQuestion with SupportAskRequest, SupportAskResult and HandoffOffer (POST /support/ask)"
+api.agent.support_inputs.load_page_text_index,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:loadPageTextIndex (the hand-off record of POST /support/ask)
+api.agent.support_inputs.match_route,agent,workspace.api.02,src/lib/agent/support/page-texts.ts:matchRoute (the hand-off record of POST /support/ask)
+api.agent.support_inputs.EmptyModelAnswerError,agent,workspace.api.02,"src/lib/agent/ask/errors.ts:EmptyModelAnswerError (class, RULINGS 1)"
+api.agent.support_inputs.empty_answer_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:emptyAnswerMessage (POST /support/ask)
+api.agent.support_inputs.provider_unavailable_message,agent,workspace.api.02,src/lib/agent/ask/errors.ts:providerUnavailableMessage (POST /support/ask)
+api.agent.support_inputs.is_ai_provider_unavailable,agent,workspace.api.02,src/lib/agent/ask/errors.ts:isAiProviderUnavailable (POST /support/ask)
+api.onboarding.hem_inputs.hem_first_thing_created_from,onboarding,workspace.web.02,src/lib/onboarding/first-thing-rollout.ts:hemFirstThingCreatedFrom (HEM_FIRST_THING_FROM; GET /hem/first-thing)
+api.onboarding.hem_inputs.is_new_company,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:isNewCompany
+api.onboarding.hem_inputs.created_on_or_after,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:createdOnOrAfter
+api.onboarding.hem_inputs.pick_first_thing,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:pickFirstThing
+api.onboarding.hem_inputs.walk_questions,onboarding,workspace.web.02,"src/lib/onboarding/question-first.ts:walkQuestions (and ANSWER_PICKUP_WINDOW_MS, a value stub)"
+api.onboarding.hem_inputs.load_ai_clients_bound_to,onboarding,workspace.web.02,src/lib/onboarding/ai-clients.server.ts:loadAiClientsBoundTo
+api.agent.hem_inputs.list_app_questions,agent,workspace.web.02,src/lib/questions/app-answer.ts:listAppQuestions (GET /hem/first-thing)
+api.agent.hem_inputs.has_answer_since,agent,workspace.web.02,src/lib/questions/app-answer.ts:hasAnswerSince (GET /hem/first-thing)
+web:apps/web/src/components/agent/use-fab-hidden.tsx,agent,workspace.web.02,"src/components/agent/use-fab-hidden.tsx:useFabHidden (agent.web.06; follows the stored choice, hideFab does nothing) (SupportAskTrigger)"
+web:apps/web/src/components/agent/lazy-markdown.tsx,agent,workspace.web.02,"src/components/agent/lazy-markdown.ts:MarkdownMessage and useMarkdownReady (agent.web.06; never ready, so SupportAsk shows its plain-text fallback)"

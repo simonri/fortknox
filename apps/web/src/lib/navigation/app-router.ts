@@ -4,6 +4,12 @@ import { useMemo } from "react";
 import { dashboardContextQuery } from "@/lib/dashboard/query";
 import { warmRoute } from "@/lib/navigation/warm-route";
 
+/**
+ * The first part of the query key of a read that Accounted's server page made as it rendered: `refresh` re-reads
+ * them with the layout, as router.refresh() re-ran the page.
+ */
+export const PAGE_READ = "page-read";
+
 export interface AppRouter {
   push: (href: string) => void;
   replace: (href: string, options?: { scroll?: boolean }) => void;
@@ -16,7 +22,7 @@ export interface AppRouter {
  * push and replace take Accounted's string hrefs (query strings and hashes kept) onto the history, and refresh
  * re-reads what the server layout rendered. In Next, router.refresh() re-ran the dashboard layout (the company
  * context, the nav, the settings row it seeded); here that is GET /dashboard/context, so refresh invalidates that
- * query and the router's loaders. Replace keeps the scroll position, as `{ scroll: false }` asked of Next (TanStack's
+ * query, the page's own reads (PAGE_READ) and the router's loaders. Replace keeps the scroll position, as `{ scroll: false }` asked of Next (TanStack's
  * history never scrolls on its own).
  */
 export function useAppRouter(): AppRouter {
@@ -30,6 +36,7 @@ export function useAppRouter(): AppRouter {
         void queryClient.invalidateQueries({
           queryKey: dashboardContextQuery().queryKey,
         });
+        void queryClient.invalidateQueries({ queryKey: [PAGE_READ] });
         void router.invalidate();
       },
       prefetch: (href: string) => warmRoute(router, href),

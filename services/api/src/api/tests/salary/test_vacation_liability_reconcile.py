@@ -16,6 +16,7 @@ from api.salary import vacation_liability_reconcile, vacation_liability_remeasur
 from api.salary.semesterberedning import booked_vacation_balances
 from api.salary.vacation_liability_reconcile import reconcile_vacation_liability, set_vacation_liability_method
 from api.salary.vacation_liability_remeasure import plan_vacation_liability_remeasure
+from api.tests.salary import vacation_liability_books
 from api.tests.salary.conftest import count, insert_run, row, salary_entry
 from api.tests.salary.vacation_liability_books import Books, books
 from sqlalchemy import text
@@ -53,6 +54,12 @@ class Reconciling:
 
   async def wrote_nothing(self) -> bool:
     return (await self.vouchers(), await self.remeasurements(), self.posted) == (0, [], [])
+
+
+@pytest.fixture(autouse=True)
+def seeded_in_the_year_of_today(monkeypatch: pytest.MonkeyPatch) -> None:
+  """`books` opens the fiscal year of its today, which must hold AS_OF."""
+  monkeypatch.setattr(vacation_liability_books, "today_iso_stockholm", lambda: TODAY)
 
 
 @pytest.fixture

@@ -57,7 +57,7 @@ url,file,module,lines,status,notes
 /deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,591,done,apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,15,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,19,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
-/e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,113,todo,
+/e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,113,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py)
 /expenses,src/app/(dashboard)/expenses/page.tsx,purchasing,2090,done,apps/web/src/routes/_app/expenses/index.tsx at f55bc8614 (purchasing.delta.01); fetch('/api/...') via apiFetch; vitest -purchasing-web01-pages.test.tsx; also ported: the web copies lib/expenses/payer.ts and expense-payout-candidates.ts
 /extensions/[sector]/[extension],src/app/(dashboard)/extensions/[sector]/[extension]/page.tsx,integrations_core,118,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/$extension.tsx
 /extensions/[sector],src/app/(dashboard)/extensions/[sector]/page.tsx,integrations_core,6,done,delta b0b481b9d..f55bc8614 ported: apps/web/src/routes/_app/extensions/$sector/index.tsx (redirect to /extensions)
@@ -80,7 +80,7 @@ url,file,module,lines,status,notes
 /mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,done,apps/web/src/routes/_app/mileage.tsx at f55bc8614 (purchasing.delta.01); the CSV export link fetches through openApiFile (bearer-token API on another origin); web copy lib/mileage/counter-accounts.ts; vitest -purchasing-web01-pages.test.tsx
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,85,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,done,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
-/,src/app/(dashboard)/page.tsx,workspace,260,todo,
+/,src/app/(dashboard)/page.tsx,workspace,260,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py)
 /parties,src/app/(dashboard)/parties/page.tsx,parties,442,done,apps/web/src/routes/_app/parties/index.tsx
 /payments,src/app/(dashboard)/payments/page.tsx,banking,18,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
 /pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,todo,
@@ -149,12 +149,12 @@ url,file,module,lines,status,notes
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,10,todo,
 /onboarding,src/app/(onboarding)/onboarding/page.tsx,onboarding,226,todo,
 /select-company,src/app/(onboarding)/select-company/page.tsx,tenancy,132,done,apps/web/src/routes/select-company.tsx over POST /select-company (services/api/src/api/companies/page_endpoints.py) at f55bc8614 by tenancy.delta.01: candidates are company_lookup's addable_engagements (engagements.ts ported ahead into services/api/src/api/company_lookup/service.py; the ceased-company case in tests/tenancy/test_page_endpoints.py)
-/dpa,src/app/(public)/dpa/page.tsx,workspace,373,todo,
+/dpa,src/app/(public)/dpa/page.tsx,workspace,373,done,apps/web/src/routes/dpa.tsx
 /invoice-action/[token],src/app/(public)/invoice-action/[token]/page.tsx,invoicing,176,done,delta b0b481b9d..f55bc8614: +163/-341; apps/web/src/routes/invoice-action/$token.tsx
-/privacy,src/app/(public)/privacy/page.tsx,workspace,511,todo,
-/subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,todo,
-/terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,todo,
-/terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
+/privacy,src/app/(public)/privacy/page.tsx,workspace,511,done,apps/web/src/routes/privacy.tsx
+/subprocessors,src/app/(public)/subprocessors/page.tsx,workspace,63,done,apps/web/src/routes/subprocessors.tsx
+/terms/2026-10-22,src/app/(public)/terms/2026-10-22/page.tsx,workspace,347,done,apps/web/src/routes/terms_.2026-10-22.tsx
+/terms,src/app/(public)/terms/page.tsx,workspace,598,done,apps/web/src/routes/terms.tsx
 /attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/$token.tsx
 /attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,done,apps/web/src/routes/attest/lista/$token.tsx
 /betala/[token],src/app/betala/[token]/page.tsx,banking,48,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx

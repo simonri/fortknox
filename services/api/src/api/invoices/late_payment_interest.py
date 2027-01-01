@@ -36,10 +36,11 @@ REFERENSRANTA_HISTORY: tuple[tuple[str, float], ...] = (
   ("2025-07-01", 0.02),
   ("2026-01-01", 0.02),
   ("2026-07-01", 0.02),
+  ("2027-01-01", 0.02),
 )
 """Riksbankens referensränta (Räntelagen 9 §), each rate effective from its date until the next entry, ascending. Set twice
 a year, on the last weekday before 1 January and 1 July; add the new row when Riksbanken publishes it. A date past the last
-row keeps its rate. Source, read 2026-10-26: https://www.riksbank.se/sv/statistik/rantor-och-valutakurser/referensranta/"""
+row keeps its rate. Source, read 2027-01-01: https://www.riksbank.se/sv/statistik/rantor-och-valutakurser/referensranta/"""
 
 LATE_PAYMENT_PREMIUM = 0.08
 """8 procentenheter, Räntelagen 6 §."""

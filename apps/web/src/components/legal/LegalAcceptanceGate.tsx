@@ -1,18 +1,46 @@
-import { markPortStub } from "@/lib/port-stub";
+// Port of Accounted's src/components/legal/LegalAcceptanceGate.tsx.
 
-/** lib/legal/acceptance.ts AcceptanceState, as GET /dashboard/context answers it. */
-export interface AcceptanceState {
-  /** Documents not accepted at their current acceptanceVersion. Empty: nothing to ask. */
-  pending: string[];
-  /** user_preferences.analytics_consent: null when never asked. */
-  analyticsConsent: boolean | null;
-}
+import { isSelfHosted } from "@/lib/analytics/enabled";
+import { ACCOUNT_DELETION_PATH } from "@/lib/company/no-company-routes";
+import {
+  type AcceptanceState,
+  currentAcceptanceVersions,
+} from "@/lib/legal/acceptance";
+import { LegalAcceptanceDialog } from "./LegalAcceptanceDialog";
 
 /**
- * Stub of Accounted's src/components/legal/LegalAcceptanceGate.tsx (workspace.web.02), mounted by every dashboard
- * shell (web_shell.delta.01): renders nothing (no acceptance prompt) until the owner ports it.
+ * Where the prompt never renders, so it locks nobody in: the archive export
+ * (taking the books out is always possible, BFL and the Data Act alike) and
+ * deleting the account (leaving needs no agreement).
  */
-export function LegalAcceptanceGate(_props: {
+const UNGATED_PATH_PREFIXES = ["/import", ACCOUNT_DELETION_PATH];
+
+/**
+ * No acceptance prompt in front of the app. The
+ * dialog, the accept route and the records stay so it can come back; while
+ * this is false nothing is shown, and /dpa must not claim acceptances are
+ * recorded (pinned in routes/-legal-disclosures.test.ts).
+ */
+const PROMPT_ENABLED = false;
+
+/**
+ * Puts the acceptance prompt in front of a signed-in person who has not
+ * accepted every document at its current version (lib/legal/documents.ts):
+ * a new signup by any route (password, BankID, OAuth, invite) and everyone
+ * after a version bump. Rendered by the dashboard and onboarding layouts with
+ * the state GET /dashboard/context answers.
+ *
+ * Off on a self-host: the documents are the hosted service's; an operator runs their own. Sandbox and anonymous demo
+ * sessions accept nothing either.
+ */
+export function LegalAcceptanceGate({
+  state,
+  pathname,
+  company,
+  role,
+  isSandbox = false,
+  isAnonymous = false,
+}: {
   state: AcceptanceState;
   pathname: string;
   company: { id: string; name: string } | null;
@@ -20,8 +48,17 @@ export function LegalAcceptanceGate(_props: {
   isSandbox?: boolean;
   isAnonymous?: boolean;
 }) {
-  markPortStub(
-    "src/components/legal/LegalAcceptanceGate.tsx:LegalAcceptanceGate",
+  if (!PROMPT_ENABLED || isSelfHosted() || isSandbox || isAnonymous)
+    return null;
+  if (state.pending.length === 0) return null;
+  if (UNGATED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix)))
+    return null;
+  return (
+    <LegalAcceptanceDialog
+      documents={currentAcceptanceVersions()}
+      initialAnalytics={state.analyticsConsent}
+      company={company}
+      canDecideForCompany={role === "owner" || role === "admin"}
+    />
   );
-  return null;
 }

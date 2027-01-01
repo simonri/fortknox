@@ -619,7 +619,7 @@ class TestPostingParityInvoices:
       return await last_voucher_number(db, seed.company_id)
 
     async def failing_sale(number: str, day: str) -> SelfBilledResult:
-      return await self_billed(seed, number, day, day, "2026-12-31", "Provision")
+      return await self_billed(seed, number, day, day, "2099-12-31", "Provision")
 
     for table in EVENT_TABLES:
       # Shadow: every door posts, without the event (or its link).

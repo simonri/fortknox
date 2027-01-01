@@ -5654,6 +5654,378 @@
         }
       }
     },
+    "/support/contact": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Mail a message, with any attachments, to support",
+        "description": "JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.",
+        "operationId": "support_contact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "message"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "message"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/accept": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Accept the legal documents at their current version",
+        "description": "Records that the signed-in person accepted every document in ACCEPTED_DOCUMENTS at its current version, stores their\nanalytics choice, and, when an owner or admin turned it on, the company's content contribution. A request naming an\nolder version is refused with 409: the prompt was opened before the documents changed, and the person has to see the\nnew ones first.\n\nWithout a company context: a byr\u00e5 consultant or a person between companies has none and must still be able to accept.\nBrowser-only on purpose (session-route-parity: ui-only): an agent or API key never accepts terms or consents for a\nperson.",
+        "operationId": "accept_legal_documents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/ask": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Ask the support assistant; the answer is streamed as NDJSON",
+        "description": "Who may ask: any member of a company the assistant is switched on for (SUPPORT_ASSISTANT_COMPANY_IDS), on every plan:\nthis is support, not the paid chat. The invoicing-only role is refused by the route wrapper (the assistant reads the\nwhole company), the sandbox by guard_sandbox, and a company that switched AI off by the AI layer itself.\n\nWhat it can do: read. The assistant gets the company's menu, the texts on its pages and the read-only ledger tools; no\nwrite or staging tool exists on this route.",
+        "operationId": "ask_support",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/hem": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Where Hem sends the request, or what its shell shows",
+        "description": "`company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).",
+        "operationId": "get_hem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_picked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Company Picked"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hem/notices": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Hem's notice line",
+        "operationId": "get_hem_notices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/hem/checklist": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What the getting-started checklist reads",
+        "operationId": "get_hem_checklist",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/hem/panes": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "The Att g\u00f6ra panes of Hem",
+        "description": "`setup_open` and `skatteverket_connected` are GET /hem's answers.",
+        "operationId": "get_hem_panes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hem",
+                "borja"
+              ],
+              "type": "string",
+              "default": "hem",
+              "title": "View"
+            }
+          },
+          {
+            "name": "setup_open",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Setup Open"
+            }
+          },
+          {
+            "name": "skatteverket_connected",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Skatteverket Connected"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hem/first-thing": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What a new company's Hem opens on instead of its panes",
+        "description": "`ai_client_connected`: GET /hem's `aiConnection` names a client.",
+        "operationId": "get_hem_first_thing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ai_client_connected",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Ai Client Connected"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/e/{sector}/{slug}": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "What an extension workspace's address shows",
+        "description": "The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user\nwithout a company gets an answer too, as Accounted's page gave one.",
+        "operationId": "get_extension_page",
+        "parameters": [
+          {
+            "name": "sector",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sector"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bookkeeping/account-balances": {
       "get": {
         "tags": [

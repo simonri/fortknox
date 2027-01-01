@@ -4,3 +4,124 @@ files,tests/pg/support-remove-undone-sie-import.pg.test.ts,done,"services/api/sr
 tests,tests/pg/support-remove-undone-sie-import.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 db_objects,function:support_remove_undone_sie_import,done,"disposition=python_service an RPC run by support (EXECUTE for the service role only) that calls fiscal_year_reset_snapshot, already a Python port (bookkeeping/fiscal_year_reset_rpc.py), so keeping it in SQL would need a second SQL definition of that rule (unlike cleanup_sandbox_user, kept SQL because the kept guards name it and it calls only SQL); services/api/src/api/bookkeeping/support_sie_removal.py behind api.bookkeeping.engine.support_remove_undone_sie_import, flags through sanctioned(support_sie_removal=, support_sie_renumber=); operator path: uv run python -m api.cli bookkeeping support-remove-undone-sie-import (dry run unless --commit); no TS caller at the pin; the readers of job_result.support_removal are import_export.api.01 (src/app/api/import/sie/route.ts), import_export.web.04 (SIEImportHistory.tsx) and reports.api.03 (behandlingshistorik.ts); services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py"
 chunks,workspace.script.01,dropped,every file deleted upstream at f55bc8614
+files,src/app/(dashboard)/hem-reads.ts,done,"services/api/src/api/workspace/hem_reads.py HemReads (one per request, each read memoized with its error; the Hem islands of workspace.web call it through their API reads); services/api/src/api/tests/workspace/test_hem_reads.py"
+files,src/app/api/support/contact/route.ts,done,services/api/src/api/workspace/endpoints.py POST /support/contact + support_contact.py
+files,src/app/api/support/contact/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
+files,src/lib/support/__tests__/attachments.test.ts,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+files,src/lib/support/__tests__/conversations.test.ts,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+files,src/lib/support/__tests__/draft.test.ts,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+files,src/lib/support/__tests__/submit-feedback.test.ts,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
+files,src/lib/support/attachments.ts,done,services/api/src/api/workspace/support_attachments.py; also web: apps/web/src/lib/support/attachments.ts
+files,src/lib/support/conversations.ts,done,browser code: apps/web/src/lib/support/conversations.ts
+files,src/lib/support/draft.ts,done,browser code: apps/web/src/lib/support/draft.ts
+files,src/lib/support/submit-feedback.ts,done,browser code: apps/web/src/lib/support/submit-feedback.ts (through apiFetch)
+tests,src/app/api/support/contact/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_contact_route.py; cases 15/15 (plus 3 on how the body is read)
+tests,src/lib/support/__tests__/attachments.test.ts,done,apps/web/src/lib/support/attachments.test.ts; cases 13/13 (the server twin again in services/api/src/api/tests/workspace/test_support_attachments.py)
+tests,src/lib/support/__tests__/conversations.test.ts,done,apps/web/src/lib/support/conversations.test.ts; cases 28/28
+tests,src/lib/support/__tests__/draft.test.ts,done,apps/web/src/lib/support/draft.test.ts; cases 5/5
+tests,src/lib/support/__tests__/submit-feedback.test.ts,done,apps/web/src/lib/support/submit-feedback.test.ts; cases 32/32 (fetch doubles answer real Responses: apiFetch sends one Request)
+routes,src/app/api/support/contact/route.ts,done,services/api/src/api/workspace/endpoints.py POST /support/contact
+stubs,web:apps/web/src/lib/support/attachments.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/conversations.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/draft.ts,done,implemented by workspace.api.01
+stubs,web:apps/web/src/lib/support/submit-feedback.ts,done,implemented by workspace.api.01
+chunks,workspace.api.01,done,all rows closed
+files,src/app/(public)/dpa/page.tsx,done,"apps/web/src/routes/dpa.tsx (LEGAL_PROVIDER placeholders and the text's facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/dpa/page.tsx,done,apps/web/src/routes/dpa.tsx
+files,src/components/legal/LegalShell.tsx,done,apps/web/src/components/legal/LegalShell.tsx; ported early by workspace.web.01
+files,src/app/(dashboard)/e/[sector]/[slug]/loading.tsx,done,apps/web/src/components/extensions/ExtensionWorkspaceLoading.tsx (the route's pendingComponent)
+files,src/app/(dashboard)/e/[sector]/[slug]/page.tsx,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py); no upgrade offer (RULINGS 17)
+files,src/app/(dashboard)/hem-sections.tsx,done,"apps/web/src/components/dashboard/HemSections.tsx over GET /hem/notices, /hem/checklist and /hem/panes (services/api/src/api/workspace/hem.py)"
+files,src/app/(dashboard)/page.tsx,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py); the invoicer redirect is the layout's (resolveDashboardShell)
+pages,src/app/(dashboard)/e/[sector]/[slug]/page.tsx,done,apps/web/src/routes/_app/e/$sector/$slug.tsx over GET /e/{sector}/{slug} (services/api/src/api/workspace/extension_page.py)
+pages,src/app/(dashboard)/page.tsx,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py)
+files,src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+files,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+tests,src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,services/api/src/api/tests/workspace/test_hem.py; cases 3/3
+tests,src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,services/api/src/api/tests/workspace/test_hem.py and apps/web/src/routes/_app/-hem-route.test.tsx; cases 2/2
+stubs,test:src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,done,ported by workspace.web.01
+stubs,test:src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,done,ported by workspace.web.01
+stubs,test:src/app/(dashboard)/__tests__/inbox-routes.test.ts,done,ported by workspace.web.01
+files,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
+tests,src/app/(public)/privacy/__tests__/ai-and-replay-disclosures.test.ts,done,apps/web/src/routes/-legal-disclosures.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py; cases 22/22 (the two that hold the text to Bedrock in the EU are strict xfails: Fortknox calls OpenRouter; the backtest and outcome route cases wait for agent)
+files,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+tests,src/app/(public)/privacy/__tests__/collections-delivery-disclosures.test.ts,done,apps/web/src/routes/-legal-collections.test.ts and services/api/src/api/tests/workspace/test_legal_disclosures.py (the personnummer CHECK); cases 6/6
+files,src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+tests,src/app/(public)/privacy/__tests__/collections-recipient-named.test.ts,done,apps/web/src/routes/-legal-collections.test.ts; cases 4/4
+files,src/app/(public)/privacy/page.tsx,done,"apps/web/src/routes/privacy.tsx (Accounted's text without the subscription's rows, RULINGS 17; its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/privacy/page.tsx,done,apps/web/src/routes/privacy.tsx
+files,src/components/support/SupportDialogHost.tsx,done,apps/web/src/components/support/SupportDialogHost.tsx; SupportDialogHost.test.tsx
+stubs,web:apps/web/src/components/support/SupportDialogHost.tsx,done,implemented by workspace.web.01
+files,src/components/legal/RecipientTable.tsx,done,apps/web/src/components/legal/RecipientTable.tsx; ported early by workspace.web.01
+chunks,workspace.web.01,done,all rows closed
+files,src/app/api/legal/accept/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
+files,src/app/api/support/ask/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+files,src/lib/legal/acceptance.ts,done,"services/api/src/api/workspace/acceptance.py; also web: apps/web/src/lib/legal/acceptance.ts (AcceptanceState, currentAcceptanceVersions)"
+files,src/lib/legal/data-choices-store.ts,done,services/api/src/api/workspace/data_choices.py (re-exported by api.workspace.service)
+files,src/lib/legal/data-choices.ts,done,services/api/src/api/workspace/data_choices.py; also web: apps/web/src/lib/legal/data-choices.ts
+files,src/lib/legal/documents.ts,done,"services/api/src/api/workspace/legal_documents.py; also web: apps/web/src/lib/legal/documents.ts (workspace.web.01), pinned to each other by apps/web/src/routes/-legal-disclosures.test.ts"
+files,src/lib/legal/subprocessors.ts,done,"apps/web/src/lib/legal/subprocessors.ts (workspace.web.01, less Stripe); only the web legal pages read it"
+files,src/lib/support/assistant-handoff.ts,done,apps/web/src/lib/support/assistant-handoff.ts (browser code)
+files,src/lib/support/assistant-session.ts,done,apps/web/src/lib/support/assistant-session.ts (browser code)
+files,src/lib/support/assistant-stream.ts,done,apps/web/src/lib/support/assistant-stream.ts (the reader); the server writes the events in services/api/src/api/workspace/support_ask.py
+files,src/app/api/legal/accept/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
+tests,src/app/api/legal/accept/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_legal_accept_route.py; cases 7/7
+files,src/app/api/support/ask/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+tests,src/app/api/support/ask/__tests__/route.test.ts,done,services/api/src/api/tests/workspace/test_support_ask_route.py; cases 17/17 (and the it.each of 5 bodies)
+files,src/lib/legal/__tests__/acceptance.test.ts,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+tests,src/lib/legal/__tests__/acceptance.test.ts,done,services/api/src/api/tests/workspace/test_legal_acceptance.py; cases 10/10
+files,src/lib/legal/__tests__/data-choices-store.test.ts,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
+tests,src/lib/legal/__tests__/data-choices-store.test.ts,done,services/api/src/api/tests/workspace/test_data_choices_store.py; cases 11/11
+files,src/lib/support/__tests__/assistant-client.test.ts,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+tests,src/lib/support/__tests__/assistant-client.test.ts,done,apps/web/src/lib/support/assistant-client.test.ts; cases 11/11
+routes,src/app/api/legal/accept/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /legal/accept)
+routes,src/app/api/support/ask/route.ts,done,services/api/src/api/workspace/endpoints.py (POST /support/ask) and workspace/support_ask.py; the assistant itself is api.agent.support_inputs (stubs until agent.api.04/16)
+stubs,api.workspace.legal.record_signup_acceptances,done,implemented by workspace.api.02
+stubs,api.workspace.legal.LEGAL_PATHS,done,implemented by workspace.api.02
+stubs,api.workspace.legal.store_analytics_consent,done,implemented by workspace.api.02
+stubs,api.workspace.acceptance.read_acceptance_state,done,implemented by workspace.api.02
+stubs,api.workspace.service.companies_with_pooling_off,done,implemented by workspace.api.02
+stubs,api.workspace.service.is_pooling_on,done,implemented by workspace.api.02
+stubs,api.workspace.service.is_ai_switched_off,done,implemented by workspace.api.02
+stubs,api.workspace.service.read_company_data_choices,done,implemented by workspace.api.02
+stubs,api.workspace.service.set_company_data_choice,done,implemented by workspace.api.02
+stubs,api.workspace.service.DATA_CHOICES,done,implemented by workspace.api.02
+stubs,web:apps/web/src/lib/legal/data-choices.ts,done,implemented by workspace.api.02
+stubs,web:apps/web/src/lib/support/assistant-handoff.ts,done,implemented by workspace.api.02
+chunks,workspace.api.02,done,all 15 file rows closed
+files,scripts/generate-support-page-texts.ts,done,"apps/web/scripts/generate-support-page-texts.ts (a web script, not a CLI command: it parses TSX, with Vite's parser since TypeScript 7 has no compiler API); writes services/api/src/api/agent/_generated/page-texts.json, run by pnpm dev, pnpm build and deploy.yml; analyseSource checked equal to Accounted's on 14277 source files"
+files,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
+tests,scripts/__tests__/generate-support-page-texts.test.ts,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
+chunks,workspace.script.02,done,
+files,src/app/(dashboard)/hem-first-thing-section.tsx,done,apps/web/src/components/dashboard/HemFirstThingSection.tsx over GET /hem/first-thing (services/api/src/api/workspace/hem.py HemService.first_thing); the usual Hem until onboarding.api.03 ports the rollout; test_hem.py TestHemFirstThing and routes/_app/-hem-route.test.tsx
+files,src/app/(public)/subprocessors/page.tsx,done,"apps/web/src/routes/subprocessors.tsx (its facts to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/subprocessors/page.tsx,done,apps/web/src/routes/subprocessors.tsx
+files,src/app/(public)/terms/2026-10-22/page.tsx,done,"apps/web/src/routes/terms_.2026-10-22.tsx (without the price section, RULINGS 17; whether to publish it is settled at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/terms/2026-10-22/page.tsx,done,apps/web/src/routes/terms_.2026-10-22.tsx
+files,src/app/(public)/terms/page.tsx,done,"apps/web/src/routes/terms.tsx (without the price section, RULINGS 17; to review at switch-on, FOLLOWUPS); apps/web/src/routes/-legal-pages.test.tsx"
+pages,src/app/(public)/terms/page.tsx,done,apps/web/src/routes/terms.tsx
+files,src/components/legal/LegalAcceptanceDialog.tsx,done,apps/web/src/components/legal/LegalAcceptanceDialog.tsx; legal-acceptance.test.tsx
+files,src/components/legal/LegalAcceptanceGate.tsx,done,"apps/web/src/components/legal/LegalAcceptanceGate.tsx (PROMPT_ENABLED false, as Accounted); legal-acceptance.test.tsx"
+stubs,web:apps/web/src/components/legal/LegalAcceptanceGate.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/dashboard/HemFirstThingSection.tsx,done,implemented by workspace.web.02
+stubs,web:legal page cases waiting on workspace.web.02,done,-legal-disclosures.test.ts runs them unconditionally
+files,src/components/support/SupportAsk.tsx,done,apps/web/src/components/support/SupportAsk.tsx; apiFetch to /support/ask and /agent/feedback (agent.api.*); support-ask-render.test.ts and support-ask-flow.test.tsx
+files,src/components/support/SupportAskTrigger.tsx,done,apps/web/src/components/support/SupportAskTrigger.tsx; support-ask-trigger.test.ts
+files,src/components/support/SupportDock.tsx,done,apps/web/src/components/support/SupportDock.tsx; support-dock.test.ts and support-ask-flow.test.tsx
+files,src/components/support/composer-fit.ts,done,apps/web/src/components/support/composer-fit.ts; composer-fit.test.ts
+files,src/lib/support/dock.ts,done,browser code: apps/web/src/lib/support/dock.ts; dock.test.ts
+files,src/components/support/__tests__/composer-fit.test.ts,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+tests,src/components/support/__tests__/composer-fit.test.ts,done,apps/web/src/components/support/composer-fit.test.ts; cases 21/21
+files,src/components/support/__tests__/support-ask-render.test.ts,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+tests,src/components/support/__tests__/support-ask-render.test.ts,done,apps/web/src/components/support/support-ask-render.test.ts; cases 5/5
+files,src/components/support/__tests__/support-ask-trigger.test.ts,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+tests,src/components/support/__tests__/support-ask-trigger.test.ts,done,apps/web/src/components/support/support-ask-trigger.test.ts; cases 6/6
+files,src/components/support/__tests__/support-dock.test.ts,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+tests,src/components/support/__tests__/support-dock.test.ts,done,apps/web/src/components/support/support-dock.test.ts; cases 5/5
+files,src/lib/support/__tests__/dock.test.ts,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+tests,src/lib/support/__tests__/dock.test.ts,done,apps/web/src/lib/support/dock.test.ts; cases 9/9
+stubs,web:apps/web/src/components/support/SupportDock.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/support/SupportAsk.tsx,done,implemented by workspace.web.02
+stubs,web:apps/web/src/lib/support/dock.ts,done,implemented by workspace.web.02
+stubs,web:apps/web/src/components/support/composer-fit.ts,done,implemented by workspace.web.02
+chunks,workspace.web.02,done,all 18 file rows closed

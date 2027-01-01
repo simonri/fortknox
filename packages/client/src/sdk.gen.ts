@@ -14,6 +14,8 @@ import type {
   AbandonLinkConnectionResponses,
   AcceptInviteData,
   AcceptInviteResponses,
+  AcceptLegalDocumentsData,
+  AcceptLegalDocumentsResponses,
   AccountBalancesData,
   AccountBalancesResponses,
   AccountItemsData,
@@ -139,6 +141,8 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AskSupportData,
+  AskSupportResponses,
   AttachDepositSpecificationData,
   AttachDepositSpecificationResponses,
   AttachDocumentData,
@@ -991,6 +995,9 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
+  GetExtensionPageData,
+  GetExtensionPageErrors,
+  GetExtensionPageResponses,
   GetFeedData,
   GetFeedResponses,
   GetFinanceLeaseData,
@@ -1019,6 +1026,19 @@ import type {
   GetGeneralLedgerXlsxResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
+  GetHemChecklistData,
+  GetHemChecklistResponses,
+  GetHemData,
+  GetHemErrors,
+  GetHemFirstThingData,
+  GetHemFirstThingErrors,
+  GetHemFirstThingResponses,
+  GetHemNoticesData,
+  GetHemNoticesResponses,
+  GetHemPanesData,
+  GetHemPanesErrors,
+  GetHemPanesResponses,
+  GetHemResponses,
   GetHolderExtractData,
   GetHolderExtractErrors,
   GetHolderExtractResponses,
@@ -2327,6 +2347,8 @@ import type {
   SupplierLedgerSupplierInvoicesResponses,
   SupplierLedgerXlsxData,
   SupplierLedgerXlsxResponses,
+  SupportContactData,
+  SupportContactResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   SwitchPackageData,
@@ -5862,6 +5884,172 @@ export const manifest = <ThrowOnError extends boolean = false>(
     url: "/manifest.webmanifest",
     ...options,
   });
+
+/**
+ * Mail a message, with any attachments, to support
+ *
+ * JSON (`subject`, `message`), or multipart/form-data with `files` too. Answers the address the reply goes to.
+ */
+export const supportContact = <ThrowOnError extends boolean = false>(
+  options: Options<SupportContactData, ThrowOnError>,
+): RequestResult<SupportContactResponses, unknown, ThrowOnError> =>
+  (options.client ?? client).post<
+    SupportContactResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/support/contact",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Accept the legal documents at their current version
+ *
+ * Records that the signed-in person accepted every document in ACCEPTED_DOCUMENTS at its current version, stores their
+ * analytics choice, and, when an owner or admin turned it on, the company's content contribution. A request naming an
+ * older version is refused with 409: the prompt was opened before the documents changed, and the person has to see the
+ * new ones first.
+ *
+ * Without a company context: a byrå consultant or a person between companies has none and must still be able to accept.
+ * Browser-only on purpose (session-route-parity: ui-only): an agent or API key never accepts terms or consents for a
+ * person.
+ */
+export const acceptLegalDocuments = <ThrowOnError extends boolean = false>(
+  options?: Options<AcceptLegalDocumentsData, ThrowOnError>,
+): RequestResult<AcceptLegalDocumentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AcceptLegalDocumentsResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/legal/accept", ...options });
+
+/**
+ * Ask the support assistant; the answer is streamed as NDJSON
+ *
+ * Who may ask: any member of a company the assistant is switched on for (SUPPORT_ASSISTANT_COMPANY_IDS), on every plan:
+ * this is support, not the paid chat. The invoicing-only role is refused by the route wrapper (the assistant reads the
+ * whole company), the sandbox by guard_sandbox, and a company that switched AI off by the AI layer itself.
+ *
+ * What it can do: read. The assistant gets the company's menu, the texts on its pages and the read-only ledger tools; no
+ * write or staging tool exists on this route.
+ */
+export const askSupport = <ThrowOnError extends boolean = false>(
+  options?: Options<AskSupportData, ThrowOnError>,
+): RequestResult<AskSupportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<AskSupportResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/support/ask",
+    ...options,
+  });
+
+/**
+ * Where Hem sends the request, or what its shell shows
+ *
+ * `company_picked`: the user chose this company this session (the web app's `gnubok-company-picked` cookie).
+ */
+export const getHem = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemData, ThrowOnError>,
+): RequestResult<GetHemResponses, GetHemErrors, ThrowOnError> =>
+  (options?.client ?? client).get<GetHemResponses, GetHemErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem",
+    ...options,
+  });
+
+/**
+ * Hem's notice line
+ */
+export const getHemNotices = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemNoticesData, ThrowOnError>,
+): RequestResult<GetHemNoticesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemNoticesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/notices",
+    ...options,
+  });
+
+/**
+ * What the getting-started checklist reads
+ */
+export const getHemChecklist = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemChecklistData, ThrowOnError>,
+): RequestResult<GetHemChecklistResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemChecklistResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/checklist",
+    ...options,
+  });
+
+/**
+ * The Att göra panes of Hem
+ *
+ * `setup_open` and `skatteverket_connected` are GET /hem's answers.
+ */
+export const getHemPanes = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemPanesData, ThrowOnError>,
+): RequestResult<GetHemPanesResponses, GetHemPanesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetHemPanesResponses,
+    GetHemPanesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/panes",
+    ...options,
+  });
+
+/**
+ * What a new company's Hem opens on instead of its panes
+ *
+ * `ai_client_connected`: GET /hem's `aiConnection` names a client.
+ */
+export const getHemFirstThing = <ThrowOnError extends boolean = false>(
+  options?: Options<GetHemFirstThingData, ThrowOnError>,
+): RequestResult<
+  GetHemFirstThingResponses,
+  GetHemFirstThingErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetHemFirstThingResponses,
+    GetHemFirstThingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/hem/first-thing",
+    ...options,
+  });
+
+/**
+ * What an extension workspace's address shows
+ *
+ * The page's own query is passed on as it stands: the inbox workspace's redirect keeps what the Inkorg reads. A user
+ * without a company gets an answer too, as Accounted's page gave one.
+ */
+export const getExtensionPage = <ThrowOnError extends boolean = false>(
+  options: Options<GetExtensionPageData, ThrowOnError>,
+): RequestResult<
+  GetExtensionPageResponses,
+  GetExtensionPageErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetExtensionPageResponses,
+    GetExtensionPageErrors,
+    ThrowOnError
+  >({ url: "/e/{sector}/{slug}", ...options });
 
 /**
  * Per-account saldo as of a date
