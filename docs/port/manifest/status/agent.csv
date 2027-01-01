@@ -750,3 +750,5 @@ tests,src/lib/pending-operations/__tests__/batch-context.test.ts,done,services/a
 tests,src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
 tests,src/lib/pending-operations/__tests__/operation-row-double.ts,replaced,"test helper (one pending_operations row behind a Supabase mock): the Python suites insert real rows, where Postgres answers the compare-and-set"
 chunks,agent.api.11,done,all rows closed
+stubs,agent:src/lib/operations/vat-filings.ts operations,done,services/api/src/api/operations/vat_filings.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,agent:src/lib/operations/vat-settlement.ts operations,done,services/api/src/api/operations/vat_settlement.py (the tools themselves come with mcp.api.02's operation-tools.ts)
