@@ -441,3 +441,4 @@ tests,src/lib/agent-skills/__tests__/routine.test.ts,done,apps/web/src/lib/agent
 stubs,api.agent.skills.knowledge_choices.load_knowledge_options,done,services/api/src/api/agent/skills/knowledge_choices.py
 stubs,api.agent.skills.knowledge_choices.agent_defaults,done,services/api/src/api/agent/skills/knowledge_choices.py
 stubs,agent:src/lib/agent-skills writers,done,"services/api/src/api/agent/skills/{company_skills,knowledge_choices}.py and the routes' require_write; services/api/src/api/tests/agent/test_skills_routes.py, test_knowledge_routes.py (a viewer changes nothing)"
+chunks,agent.api.03,done,all rows closed
