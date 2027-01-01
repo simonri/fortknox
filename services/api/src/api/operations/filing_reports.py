@@ -264,7 +264,7 @@ class Ink3Output(_LooseModel):
   companyInfo: Ink3CompanyOutput
   allmannyttig: ZBool | None
   sufApplicable: ZBool
-  fields: list[Ink3FieldOutput]  # type: ignore[assignment]
+  fields: list[Ink3FieldOutput]
   filing: _Rutor
   accounts: list[Ink3AccountOutput]
   totals: Ink3TotalsOutput

@@ -8916,8 +8916,8 @@ src/lib/operations/documents.ts,lib,api,761,agent,agent.api.07,done,services/api
 src/lib/operations/errors.ts,lib,api,36,agent,agent.api.07,done,services/api/src/api/operations/errors.py; parity tests/parity/agent/test_parity_agent_api07_part3.py
 src/lib/operations/exchange-rates.ts,lib,api,158,agent,agent.api.20,todo,
 src/lib/operations/expense-claims.ts,lib,api,409,agent,agent.api.07,done,services/api/src/api/operations/expense_claims.py; parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api.api.01 and mcp.api.04
-src/lib/operations/filing-reports.ts,lib,api,1105,agent,agent.api.08,todo,
-src/lib/operations/fiscal-periods.ts,lib,api,423,agent,agent.api.08,todo,
+src/lib/operations/filing-reports.ts,lib,api,1105,agent,agent.api.08,done,services/api/src/api/operations/filing_reports.py; tests tests/operations/test_filing_report_operations.py and parity tests/parity/agent/test_parity_agent_api08_part1.py; its door tests are public_api.api.06 and .14
+src/lib/operations/fiscal-periods.ts,lib,api,423,agent,agent.api.08,done,services/api/src/api/operations/fiscal_periods.py; tests tests/operations/test_fiscal_period_operations.py and parity tests/parity/agent/test_parity_agent_api08_part1.py; its door tests are public_api.api.03
 src/lib/operations/forenklat-arsbokslut.ts,lib,api,164,agent,agent.api.20,todo,
 src/lib/operations/imports.ts,lib,api,374,agent,agent.api.08,todo,
 src/lib/operations/inbox-bank-match.ts,lib,api,191,agent,agent.api.20,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/agent/inbox_bank_match.py (all four rules bound with peppol_reader; wrapped by agent/service.py; its test file stays agent.api.20)
