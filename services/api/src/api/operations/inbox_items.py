@@ -12,7 +12,6 @@ MCP: list, get, the reading and the conversion have hand-written tools (gnubok_l
 gnubok_set_inbox_extracted_data, gnubok_create_supplier_invoice_from_inbox), so those operations are v1 only. Delete and unmatch get
 generated staged tools. The deleted-items list and the restore are v1 only for now."""
 
-from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import ConfigDict, Field
@@ -60,7 +59,6 @@ from api.documents.intake_sources import IntakeSourceId
 from api.documents.reading.load import load_document_reading
 from api.documents.reading.schema import DocumentReadingSchema
 from api.invoices.peppol_reading import peppol_reader
-from api.money import to_double
 from api.operations.documents import documents_context, documents_outcome
 from api.operations.inbox_restore import REMOVED_INBOX_ITEMS_LIMIT, list_removed_inbox_items, restore_inbox_item
 from api.operations.types import (
@@ -343,7 +341,7 @@ async def _convert(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> O
   # The cross-field rules (treatment vs VAT rate, periodisering dates) are the supplier-invoice schema's: run them exactly as the
   # dashboard does.
   body = {key: value for key, value in input_.items() if key != "inbox_item_id"}
-  full = safe_parse(CreateSupplierInvoiceSchema, _as_sent(body))
+  full = safe_parse(CreateSupplierInvoiceSchema, body)
   if full.error is not None:
     issues = [{"field": ".".join(str(part) for part in issue.path), "message": issue.message} for issue in full.error.issues]
     return OperationOutcome(ok=False, code="VALIDATION_ERROR", details={"issues": issues})
@@ -367,15 +365,6 @@ async def _convert(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> O
       "inbox_item_id": outcome.data["inbox_item_id"],
     },
   )
-
-
-def _as_sent(value: Any) -> Any:
-  """The parsed amounts as the numbers a request carries, for the second parse."""
-  if isinstance(value, dict):
-    return {key: _as_sent(item) for key, item in value.items()}
-  if isinstance(value, list):
-    return [_as_sent(item) for item in value]
-  return to_double(value) if isinstance(value, Decimal) else value
 
 
 # ── What a staged call says ──────────────────────────────────────────────────────────────────────────────────
