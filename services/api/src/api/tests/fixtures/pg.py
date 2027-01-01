@@ -20,6 +20,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.common.db import DBContext, set_session_context
 from sqlalchemy import Executable, text
 from sqlalchemy.exc import DBAPIError
@@ -101,6 +102,13 @@ async def insert_fiscal_period(
     {"id": period_id, "u": user_id, "c": company_id, "name": name, "start": period_start, "end": period_end, "closed": is_closed},
   )
   return period_id
+
+
+async def insert_current_fiscal_year(session: AsyncSession, user_id: UUID, company_id: UUID) -> None:
+  """An open year around today, next to the 2026 one, for what is dated the day it is made; nothing while today is in 2026."""
+  year = date.fromisoformat(today_iso_stockholm()).year
+  if year != 2026:
+    await insert_fiscal_period(session, user_id, company_id, period_start=date(year, 1, 1), period_end=date(year, 12, 31), name=str(year))
 
 
 async def seed_company(session: AsyncSession, *, is_closed: bool = False) -> Seeded:

@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.invoices import build_invoice_write, match_payment_plan, self_billed_sale
+from api.invoices import build_invoice_write, late_payment_interest, match_payment_plan, self_billed_sale
 from api.invoices.apply_supplier_payment import plan_supplier_bank_match
 from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.invoices.customer_share import invoice_customer_outstanding
@@ -370,9 +370,12 @@ def test_editor_payment_summary(parity_fixture, assert_parity, monkeypatch: pyte
   assert_parity(run, parity_fixture("invoicing/editor_payment_summary.expected.json.gz"), args=lambda a: [_js_args(a[0])])
 
 
-def test_late_payment_interest(parity_fixture, assert_parity) -> None:
+def test_late_payment_interest(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
   """calculateLatePaymentInterest over 3,266 seeded amounts, due and as-of dates, overrides and private persons (the doubles of a JSON
-  number arrive as Decimal, as a numeric column would); a negative amount is the throw."""
+  number arrive as Decimal, as a numeric column would); a negative amount is the throw. Recorded from an Accounted
+  whose referensränta table ended with 2026-07-01, so later rows are left out here."""
+  recorded_rates = tuple(row for row in late_payment_interest.REFERENSRANTA_HISTORY if row[0] <= "2026-07-01")
+  monkeypatch.setattr(late_payment_interest, "REFERENSRANTA_HISTORY", recorded_rates)
 
   def run(case: dict[str, Any]) -> dict[str, Any]:
     result = calculate_late_payment_interest(case["overdueAmount"], case["dueDate"], case["asOfDate"], case.get("overrideRate"), case.get("consumer", False))

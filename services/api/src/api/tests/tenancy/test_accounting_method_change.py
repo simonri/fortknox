@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.companies import accounting_method_change
 from api.companies.accounting_method_change import (
   ACCOUNTING_METHOD_MID_YEAR_GUARD,
   AccountingMethodCorrection,
@@ -23,6 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("owner_fakes")]
 
 REASON = "Fel metod valdes vid inflyttningen"
+
+
+@pytest.fixture(autouse=True)
+def during_2026(monkeypatch: pytest.MonkeyPatch) -> None:
+  """`a_year` is the current fiscal year."""
+  monkeypatch.setattr(accounting_method_change, "today_iso_stockholm", lambda: "2026-12-15")
 
 
 class Log:

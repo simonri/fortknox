@@ -34,7 +34,7 @@ from api.mcp.service import execute_gnubok_tool
 from api.supplier_invoices.create import CreateSupplierInvoiceResult, create_supplier_invoice
 from api.supplier_invoices.credit import credit_supplier_invoice
 from api.supplier_invoices.manage import uncredit_supplier_invoice
-from api.tests.fixtures.pg import scalar, seed_company
+from api.tests.fixtures.pg import insert_current_fiscal_year, scalar, seed_company
 from api.tests.purchasing.purchasing_fakes import install as install_owner_fakes
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,6 +75,7 @@ async def _emit_nothing(_event: Any) -> None:
 
 async def seed(session: AsyncSession) -> Seed:
   s = await seed_company(session)
+  await insert_current_fiscal_year(session, s.user_id, s.company_id)
   ids = {"u": s.user_id, "c": s.company_id}
   await session.execute(
     text("""

@@ -236,7 +236,7 @@ class TestRefusedUpFront:
 
   async def test_uses_the_consent_that_reaches_the_migrated_company_when_several_exist(self, backfill: Backfill) -> None:
     right = await backfill.seed(A, B, C, D)
-    await backfill.consent(created_at=datetime(2027, 1, 1, tzinfo=UTC))
+    await backfill.consent(created_at=datetime(2099, 1, 1, tzinfo=UTC))
     backfill.resolve.answer = lambda _company, consent: CONNECTION if consent == right else OTHER_CONNECTION
     _accounts, apply, _repair = backfill.fake_writes()
 
