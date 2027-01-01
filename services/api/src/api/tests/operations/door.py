@@ -22,9 +22,11 @@ class Door:
   company_id: UUID
   user_id: UUID
 
+  def context(self) -> OperationContext:
+    return OperationContext(session=self.session, company_id=self.company_id, user_id=self.user_id, log=structlog.get_logger("test"))
+
   async def call(self, operation: Operation, body: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
-    ctx = OperationContext(session=self.session, company_id=self.company_id, user_id=self.user_id, log=structlog.get_logger("test"))
-    outcome = await operation.run(ctx, zod_output(parse(operation.input, body)), dry_run=dry_run)
+    outcome = await operation.run(self.context(), zod_output(parse(operation.input, body)), dry_run=dry_run)
     if not outcome.ok or outcome.dry_run:
       return outcome
     data = json.loads(json.dumps(outcome.data, default=_json))

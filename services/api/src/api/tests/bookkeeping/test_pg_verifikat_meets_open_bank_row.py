@@ -12,9 +12,9 @@ A verifikat somebody once unlinked from a bank row (koppla bort) is left to a pe
 again. The rule is the bank matcher's own (api.reconciliation.voucher_bank_link), which runs for real here: the same
 amount on the same date links, and two rows that fit equally are left for a person to pick.
 
-needs_stub: Bokför direkt's meeting is in agent's bookInboxItemDirectly, and the two operations are agent's too. The date
-rättelse and the unlinked verifikat, which the TS drove through the operations only, also run through the voucher page's
-routes, which take the same step and are ported.
+needs_stub: Bokför direkt's meeting is in agent's bookInboxItemDirectly. The date rättelse and the unlinked verifikat,
+which the TS drove through the operations only, also run through the voucher page's routes, which take the same step
+and are ported.
 """
 
 import json
@@ -28,10 +28,10 @@ import httpx
 import pytest
 import pytest_asyncio
 import structlog
-from api.agent.service import JOURNAL_ENTRIES_CORRECT_METADATA, JOURNAL_ENTRIES_STRIKE_LINES
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.models.user import User
+from api.operations.journal_entries import JOURNAL_ENTRIES_CORRECT_METADATA, JOURNAL_ENTRIES_STRIKE_LINES
 from api.reconciliation.bank_reconciliation import unlink_reconciliation
 from api.settings import settings
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
@@ -47,8 +47,6 @@ URL = "/bookkeeping/journal-entries"
 BANK_DATE = "2026-03-10"
 A_PERSON = CommitActor(type="user")
 BOOK_DIRECT = pytest.mark.needs_stub("api.agent.service.book_inbox_item_directly")
-STRIKE_OPERATION = pytest.mark.needs_stub("api.agent.service.JOURNAL_ENTRIES_STRIKE_LINES")
-METADATA_OPERATION = pytest.mark.needs_stub("api.agent.service.JOURNAL_ENTRIES_CORRECT_METADATA")
 
 NOT_LINKED = {"journal_entry_id": None, "reconciliation_method": None, "potential_journal_entry_id": None}
 
@@ -160,11 +158,11 @@ async def redate_by_operation(books: Books, entry: str, body: dict[str, Any]) ->
 
 STRIKE_DOORS = [
   pytest.param(strike_on_the_voucher_page, id="the voucher page"),
-  pytest.param(strike_by_operation, id="v1 and an approved agent proposal", marks=STRIKE_OPERATION),
+  pytest.param(strike_by_operation, id="v1 and an approved agent proposal"),
 ]
 METADATA_DOORS = [
   pytest.param(redate_on_the_voucher_page, id="the voucher page"),
-  pytest.param(redate_by_operation, id="journal-entries.correct-metadata", marks=METADATA_OPERATION),
+  pytest.param(redate_by_operation, id="journal-entries.correct-metadata"),
 ]
 
 

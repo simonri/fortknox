@@ -616,7 +616,7 @@ stubs,agent:src/lib/operations/filing-reports.ts ink2 and ne operations,done,ser
 stubs,agent:src/lib/operations/filing-reports.ts ink3 operations,done,services/api/src/api/operations/filing_reports.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 stubs,agent:src/lib/operations/filing-reports.ts dimension cross operations,done,services/api/src/api/operations/filing_reports.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 stubs,agent:src/lib/operations/filing-reports.ts and forenklat-arsbokslut.ts operations,todo,filing-reports.ts is ported (services/api/src/api/operations/filing_reports.py); forenklat-arsbokslut.ts comes with agent.api.20
-stubs,agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations,todo,fiscal-periods.ts is ported (services/api/src/api/operations/fiscal_periods.py); journal-entries.ts is agent.api.08 part 3
+stubs,agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations,done,services/api/src/api/operations/fiscal_periods.py and journal_entries.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 files,src/lib/operations/imports.ts,done,services/api/src/api/operations/imports.py; tests tests/operations/test_import_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py
 files,src/lib/operations/inbox-items.ts,done,services/api/src/api/operations/inbox_items.py; tests tests/operations/test_inbox_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py; its convert runs api.documents.inbox_convert until agent.api.20 ports inbox-convert.ts
 files,src/lib/operations/inbox-matches.ts,done,services/api/src/api/operations/inbox_matches.py; tests tests/operations/test_inbox_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py
@@ -638,3 +638,13 @@ tests,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,s
 tests,src/lib/operations/__tests__/inbox-items-delete-title.test.ts,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
 tests,src/lib/operations/__tests__/invoice-booking-title.test.ts,done,services/api/src/api/tests/operations/test_invoice_booking_operations.py; cases 3/3
 tests,src/lib/operations/__tests__/staged-title-no-ids.test.ts,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
+files,src/lib/operations/journal-entries.ts,done,services/api/src/api/operations/journal_entries.py; tests tests/operations/test_journal_entry_operations.py and parity tests/parity/agent/test_parity_agent_api08_part3.py
+files,src/lib/operations/__tests__/journal-entries-cancel-draft.test.ts,done,services/api/src/api/tests/operations/test_journal_entry_operations.py; cases 11/11
+tests,src/lib/operations/__tests__/journal-entries-cancel-draft.test.ts,done,services/api/src/api/tests/operations/test_journal_entry_operations.py; cases 11/11
+stubs,agent:src/lib/operations/journal-entries.ts operations,done,services/api/src/api/operations/journal_entries.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,api.agent.service.JOURNAL_ENTRIES_REDATE,done,ported by agent.api.08: services/api/src/api/operations/journal_entries.py (JOURNAL_ENTRIES_REDATE)
+stubs,api.agent.service.JOURNAL_ENTRIES_STRIKE_LINES,done,ported by agent.api.08: services/api/src/api/operations/journal_entries.py (JOURNAL_ENTRIES_STRIKE_LINES)
+stubs,api.agent.service.JOURNAL_ENTRIES_CORRECT_METADATA,done,ported by agent.api.08: services/api/src/api/operations/journal_entries.py (JOURNAL_ENTRIES_CORRECT_METADATA)
+mcp_tools,gnubok_cancel_draft_entry,todo,"the operation is defined (services/api/src/api/operations/journal_entries.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+mcp_tools,gnubok_redate_entry,todo,"the operation is defined (services/api/src/api/operations/journal_entries.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+chunks,agent.api.08,done,all rows closed

@@ -13,7 +13,7 @@ the rättelse chain. A locked year's verifikat corrected in the first open perio
 row. Nor does a later rättelse of that rättelse.
 
 The rule is the bank matcher's own (api.reconciliation.voucher_bank_link), which runs for real here: the same amount on the
-same date links, nothing rivalling it. needs_stub: the v1 route is public_api's, the approval and the operation agent's."""
+same date links, nothing rivalling it. needs_stub: the v1 route is public_api's, the approval agent's."""
 
 import json
 from collections.abc import Awaitable, Callable
@@ -26,12 +26,13 @@ import httpx
 import pytest
 import pytest_asyncio
 import structlog
-from api.agent.service import JOURNAL_ENTRIES_REDATE, commit_pending_operation
+from api.agent.service import commit_pending_operation
 from api.api_keys.service import generate_api_key
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.engine import create_journal_entry
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.models.user import User
+from api.operations.journal_entries import JOURNAL_ENTRIES_REDATE
 from api.reconciliation.bank_reconciliation import unlink_reconciliation
 from api.reconciliation.voucher_bank_link import link_open_bank_rows_to_voucher
 from api.settings import settings
@@ -192,7 +193,7 @@ CORRECT_DOORS = [
 ]
 MOVE_DOORS = [
   pytest.param(move_on_the_voucher_page, id="the voucher page"),
-  pytest.param(move_by_operation, id="v1 and an approved agent proposal", marks=pytest.mark.needs_stub("api.agent.service.JOURNAL_ENTRIES_REDATE")),
+  pytest.param(move_by_operation, id="v1 and an approved agent proposal"),
 ]
 
 
