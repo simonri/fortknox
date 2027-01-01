@@ -42,6 +42,8 @@ from api.operations.salary_run_lifecycle import SALARY_RUN_LIFECYCLE_OPERATIONS
 from api.operations.salary_run_structure import SALARY_RUN_STRUCTURE_OPERATIONS
 from api.operations.skattekonto_file import SKATTEKONTO_FILE_OPERATIONS
 from api.operations.skatteverket_helpers import SKATTEVERKET_HELPER_OPERATIONS
+from api.operations.supplier_invoice_actions import SUPPLIER_INVOICE_ACTION_OPERATIONS
+from api.operations.supplier_payment_batches import SUPPLIER_PAYMENT_BATCH_OPERATIONS
 from api.operations.types import Operation
 
 CORE_OPERATIONS: tuple[Operation, ...] = (
@@ -63,7 +65,11 @@ CORE_OPERATIONS: tuple[Operation, ...] = (
   *EMPLOYEE_SETUP_OPERATIONS,
   *INVOICE_BOOKING_OPERATIONS,
   *PEPPOL_OPERATIONS,
+  # The header change is MCP only (its v1 door is the hand-written PATCH), the bank mark v1 only.
+  *SUPPLIER_INVOICE_ACTION_OPERATIONS,
   *EXPENSE_CLAIM_OPERATIONS,
+  # The file download is v1 only.
+  *SUPPLIER_PAYMENT_BATCH_OPERATIONS,
   *DOCUMENT_OPERATIONS,
   *INBOX_ITEM_OPERATIONS,
   *INBOX_MATCH_OPERATIONS,

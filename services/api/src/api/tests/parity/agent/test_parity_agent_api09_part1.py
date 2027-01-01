@@ -99,7 +99,7 @@ def _in_fortknox(value: Any) -> Any:
     return value
   for sold, free in PLAN_CUTS:
     value = value.replace(sold, free)
-  return value.replace("Accounted", "Fortknox")
+  return value.replace("Accounted", "Fortknox").replace("ACCOUNTED-", "FORTKNOX-")
 
 
 def test_the_operations() -> None:

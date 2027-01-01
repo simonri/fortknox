@@ -261,7 +261,7 @@ agent.api.06,agent,api,6,19,3432,src/lib/agent/intents/settings-help.ts,src/lib/
 agent.api.07,agent,api,6,9,3793,src/lib/operations/arsredovisning.ts,src/lib/operations/expense-claims.ts,done,all rows closed
 agent.api.08,agent,api,6,7,3980,src/lib/operations/filing-reports.ts,src/lib/operations/journal-entries.ts,done,all rows closed
 agent.api.09,agent,api,6,6,3482,src/lib/operations/opening-balances.ts,src/lib/operations/salary-run-lifecycle.ts,done,all rows closed
-agent.api.10,agent,api,6,7,3746,src/lib/operations/salary-run-structure.ts,src/lib/operations/supplier-payment-batches.ts,todo,
+agent.api.10,agent,api,6,7,3746,src/lib/operations/salary-run-structure.ts,src/lib/operations/supplier-payment-batches.ts,done,all rows closed
 agent.api.11,agent,api,6,7,2567,src/lib/operations/transactions.ts,src/lib/pending-operations/build-staged-invoice.ts,todo,
 agent.api.12,agent,api,6,1,7566,src/lib/pending-operations/commit.ts,src/lib/pending-operations/commit.ts,todo,
 agent.api.13,agent,api,6,24,5082,src/lib/pending-operations/errors.ts,src/lib/worklist/resume.ts,todo,

@@ -8964,10 +8964,10 @@ src/lib/operations/skattekonto-account.ts,lib,api,140,agent,agent.api.23,todo,
 src/lib/operations/skattekonto-file.ts,lib,api,105,agent,agent.api.10,done,services/api/src/api/operations/skattekonto_file.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
 src/lib/operations/skatteverket-helpers.ts,lib,api,203,agent,agent.api.10,done,services/api/src/api/operations/skatteverket_helpers.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
 src/lib/operations/stage.ts,lib,api,201,agent,agent.api.23,todo,
-src/lib/operations/supplier-invoice-actions.ts,lib,api,427,agent,agent.api.10,todo,
+src/lib/operations/supplier-invoice-actions.ts,lib,api,427,agent,agent.api.10,done,services/api/src/api/operations/supplier_invoice_actions.py; tests services/api/src/api/tests/operations/test_supplier_invoice_action_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part3.py
 src/lib/operations/supplier-invoice-attest.ts,lib,api,612,agent,agent.api.23,todo,
 src/lib/operations/supplier-payees.ts,lib,api,98,agent,agent.api.23,todo,
-src/lib/operations/supplier-payment-batches.ts,lib,api,802,agent,agent.api.10,todo,
+src/lib/operations/supplier-payment-batches.ts,lib,api,802,agent,agent.api.10,done,services/api/src/api/operations/supplier_payment_batches.py; tests services/api/src/api/tests/operations/test_supplier_payment_batch_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part3.py
 src/lib/operations/suppliers.ts,lib,api,241,agent,agent.api.23,todo,
 src/lib/operations/tax-loss-carryforwards.ts,lib,api,251,agent,agent.api.23,todo,
 src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,todo,

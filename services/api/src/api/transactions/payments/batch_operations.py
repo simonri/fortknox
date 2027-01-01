@@ -326,7 +326,7 @@ async def list_payment_batches(ctx: PaymentBatchOperationContext, input_: Mappin
     where.append("status = :status")
     params["status"] = input_["status"]
   if decoded:
-    where.append("(created_at < CAST(:ts AS timestamptz) OR (created_at = CAST(:ts AS timestamptz) AND id < CAST(:cid AS uuid)))")
+    where.append("(created_at < CAST(CAST(:ts AS text) AS timestamptz) OR (created_at = CAST(CAST(:ts AS text) AS timestamptz) AND id < CAST(:cid AS uuid)))")
     params["ts"] = decoded["ts"]
     params["cid"] = decoded["id"]
   try:
