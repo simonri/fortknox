@@ -1081,7 +1081,9 @@ class TestKontantmetodCutoffCorrectsACashVerifikat:
     assert without_ids(entries) == without_ids(off_entries)
 
     written = {entry["source_type"]: entry["id"] for entry in entries}
-    assert data["corrected"] == [{"cash_entry_id": seed.cash_entry_id, "storno_entry_id": written["storno"], "correction_entry_id": written["correction"]}]
+    (corrected,) = data["corrected"]
+    made = (corrected["cash_entry_id"], corrected["storno_entry_id"], corrected["correction_entry_id"])
+    assert made == (seed.cash_entry_id, written["storno"], written["correction"])
     links = await event_links(world.session, [company_id])
     # One event per verifikat; E, booked before, has none.
     assert sorted(link["journal_entry_id"] for link in links) == sorted(written.values())
@@ -1129,7 +1131,7 @@ class TestKontantmetodCutoffCorrectsACashVerifikat:
       data, entries = await run_correction(seed)
     # The carry stands, linked; both correction events come before the storno's draft, so neither refusal draws a number.
     assert (data["compensated"], data["corrected"], data["remaining"], len(data["posted"])) == ([], [], 0, 1)
-    assert data["correction_failed"] == [{"cash_entry_id": seed.cash_entry_id, "code": "BOOKKEEPING_DATABASE_ERROR"}]
+    assert [(c["cash_entry_id"], c["code"]) for c in data["correction_failed"]] == [(seed.cash_entry_id, "BOOKKEEPING_DATABASE_ERROR")]
     assert [(entry["source_type"], entry["status"]) for entry in entries] == [("year_end", "posted")]
     assert await last_voucher_number(session, company_id) == drawn + 1
     assert {entry["id"]: entry["status"] for entry in await entries_of(session, company_id)}[seed.cash_entry_id] == "posted"

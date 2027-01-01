@@ -193,7 +193,7 @@ class TestEveryDoorThatAttestsStillDoes:
       return await agent.commit_pending_operation(session, w.owner, w.company_id, operation, commit_method=method, actor=actor)
 
     # The agent approves its own staging: 10 000 kr is over its 5 000 kr ceiling.
-    by_agent = await commit("api_key", {"type": "api_key", "label": "Claude", "unattendedCommitLimit": 5000})
+    by_agent = await commit("api_key", {"type": "api_key", "label": "Claude", "unattended_commit_limit": 5000})
     assert has(by_agent, {"status": "failed", "code": "UNATTENDED_COMMIT_LIMIT_EXCEEDED", "unattended_limit": {"attempted": 10000, "limit": 5000}})
     assert await scalar(session, "SELECT status FROM pending_operations WHERE id = :id", id=operation_id) == "pending"
     assert await marker(session, invoice_id) == UNATTESTED

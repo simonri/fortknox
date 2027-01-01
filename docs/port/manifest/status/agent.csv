@@ -202,8 +202,8 @@ files,src/app/api/notices/dismiss/route.ts,done,services/api/src/api/agent/notic
 routes,src/app/api/notices/dismiss/route.ts,done,services/api/src/api/agent/notices_endpoints.py (POST /notices/dismiss)
 files,src/app/api/pending-operations/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (GET /pending-operations)
 routes,src/app/api/pending-operations/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (GET /pending-operations)
-files,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
-routes,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
+files,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit)
+routes,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit)
 files,src/app/api/pending-operations/[id]/reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
 routes,src/app/api/pending-operations/[id]/reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
 files,src/app/api/pending-operations/bulk-commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-commit)
@@ -232,18 +232,18 @@ files,src/app/api/notices/dismiss/__tests__/route.test.ts,done,services/api/src/
 tests,src/app/api/notices/dismiss/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice; cases 4/4
 files,src/app/api/pending-operations/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
 tests,src/app/api/pending-operations/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
-files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
-tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
-files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3 (needs_stub on commit_pending_operation, agent.api.12)"
-tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3 (needs_stub on commit_pending_operation, agent.api.12)"
-files,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
-tests,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
-files,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4 (needs_stub on commit_pending_operation, agent.api.12)"
-tests,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4 (needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (the exchange rate is a stand-in)
+tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (the exchange rate is a stand-in)
+files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3
+tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3
+files,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2
+tests,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2
+files,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4
+tests,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4
 files,src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
 tests,src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
-files,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11 (the six that reach the executor are needs_stub on commit_pending_operation, agent.api.12)"
-tests,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11 (the six that reach the executor are needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11"
 files,src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
 tests,src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
 files,src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
@@ -792,12 +792,12 @@ files,src/lib/pending-operations/__tests__/failed-partial.test.ts,done,"services
 tests,src/lib/pending-operations/__tests__/failed-partial.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 4/4 consolidated, on real rows"
 files,src/lib/pending-operations/__tests__/fixable-invoice-refusals.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 7/7 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/fixable-invoice-refusals.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 7/7 consolidated, on real rows"
-files,src/lib/pending-operations/__tests__/grant-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 14/14 consolidated, on real rows"
-tests,src/lib/pending-operations/__tests__/grant-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 14/14 consolidated, on real rows"
+files,src/lib/pending-operations/__tests__/grant-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py TestGrants; cases 14/14 consolidated, on real rows through create_company_grant and revoke_company_grant themselves"
+tests,src/lib/pending-operations/__tests__/grant-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py TestGrants; cases 14/14 consolidated, on real rows through create_company_grant and revoke_company_grant themselves"
 files,src/lib/pending-operations/__tests__/invoice-issue-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 16/16 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/invoice-issue-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 16/16 consolidated, on real rows"
-files,src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_cutoff.py; cases 17/17 consolidated, on real rows"
-tests,src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_cutoff.py; cases 17/17 consolidated, on real rows"
+files,src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_cutoff.py; cases 17/17 consolidated, on real rows (the failed correction and the partial run are forced at the posting; the rest runs for real)"
+tests,src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_cutoff.py; cases 17/17 consolidated, on real rows (the failed correction and the partial run are forced at the posting; the rest runs for real)"
 files,src/lib/pending-operations/__tests__/ledger-executors.engine-input.test.ts,done,services/api/src/api/tests/agent/test_commit_engine_input.py; cases 5/5
 tests,src/lib/pending-operations/__tests__/ledger-executors.engine-input.test.ts,done,services/api/src/api/tests/agent/test_commit_engine_input.py; cases 5/5
 files,src/lib/pending-operations/__tests__/link-documents-copy-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_vouchers.py; cases 6/6 consolidated, on real rows"
@@ -824,10 +824,10 @@ files,src/lib/pending-operations/__tests__/match-transaction-invoice-settlement-
 tests,src/lib/pending-operations/__tests__/match-transaction-invoice-settlement-account.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 19/19 consolidated, on real rows"
 files,src/lib/pending-operations/__tests__/package-start-gate.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 3/3 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/package-start-gate.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 3/3 consolidated, on real rows"
-files,src/lib/pending-operations/__tests__/package-switch-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 5/5 consolidated, on real rows"
-tests,src/lib/pending-operations/__tests__/package-switch-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 5/5 consolidated, on real rows"
-files,src/lib/pending-operations/__tests__/payroll-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_salary.py; cases 54/54 consolidated, on real rows"
-tests,src/lib/pending-operations/__tests__/payroll-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_salary.py; cases 54/54 consolidated, on real rows"
+files,src/lib/pending-operations/__tests__/package-switch-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py TestPackageSwitch; cases 5/5 consolidated, on real rows through set_company_package_choice itself (only PACKAGE_HAS_OPEN_OBLIGATIONS, which no rule answers any more, is a stand-in)"
+tests,src/lib/pending-operations/__tests__/package-switch-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_dispatch.py TestPackageSwitch; cases 5/5 consolidated, on real rows through set_company_package_choice itself (only PACKAGE_HAS_OPEN_OBLIGATIONS, which no rule answers any more, is a stand-in)"
+files,src/lib/pending-operations/__tests__/payroll-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_salary.py; cases 54/54 consolidated, on real rows (a race or a database failure is a trigger of the test); what the services themselves decide (carried days, hours without a figure, touched jamkning gate, payment date ahead) is in tests/salary"
+tests,src/lib/pending-operations/__tests__/payroll-executors.test.ts,done,"services/api/src/api/tests/agent/test_commit_salary.py; cases 54/54 consolidated, on real rows (a race or a database failure is a trigger of the test); what the services themselves decide (carried days, hours without a figure, touched jamkning gate, payment date ahead) is in tests/salary"
 files,src/lib/pending-operations/__tests__/reconciliation-match-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/reconciliation-match-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
 files,src/lib/pending-operations/__tests__/reconciliation-residual-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
@@ -844,8 +844,8 @@ files,src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts
 tests,src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 4/4 consolidated, on real rows"
 files,src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
-files,src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,done,services/api/src/api/tests/agent/test_commit_transactions.py; cases 6/6 needs_stub: waits for the operation inbox-items.set-purchase-category (agent.api.20)
-tests,src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,done,services/api/src/api/tests/agent/test_commit_transactions.py; cases 6/6 needs_stub: waits for the operation inbox-items.set-purchase-category (agent.api.20)
+files,src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,done,services/api/src/api/tests/agent/test_commit_transactions.py TestPurchaseCategory; cases 6/6 on real rows
+tests,src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,done,services/api/src/api/tests/agent/test_commit_transactions.py TestPurchaseCategory; cases 6/6 on real rows
 files,src/lib/pending-operations/__tests__/settings-dimensions-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 1/1 consolidated, on real rows"
 tests,src/lib/pending-operations/__tests__/settings-dimensions-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 1/1 consolidated, on real rows"
 files,src/lib/pending-operations/__tests__/skattekonto-book-executor.test.ts,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 9/9 consolidated, on real rows"
@@ -867,3 +867,18 @@ stubs,api.agent.service.commit_pending_operation,done,services/api/src/api/agent
 stubs,api.agent.service.staged_booking_review,done,services/api/src/api/agent/pending/staged_booking_review.py
 env,GRANT_SUGGESTIONS,done,"FORTKNOX_GRANT_SUGGESTIONS (services/api/src/api/settings.py), read by api.agent.grants.flag.grants_enabled"
 chunks,agent.api.12,done,all rows closed
+files,src/lib/operations/inbox-companion.ts,done,ported early by agent.api.12: services/api/src/api/operations/inbox_companion.py
+files,src/lib/operations/__tests__/inbox-companion.test.ts,done,"ported early by agent.api.12: services/api/src/api/tests/agent/test_inbox_companion.py; cases 26/26 on real rows, the match and the link included"
+tests,src/lib/operations/__tests__/inbox-companion.test.ts,done,"ported early by agent.api.12: services/api/src/api/tests/agent/test_inbox_companion.py; cases 26/26 on real rows, the match and the link included"
+files,src/lib/operations/inbox-purchase-category.ts,done,ported early by agent.api.12: services/api/src/api/operations/inbox_purchase_category.py
+files,src/lib/operations/__tests__/inbox-purchase-category.test.ts,done,"ported early by agent.api.12: services/api/src/api/tests/parity/agent/test_parity_agent_api12.py; cases 8/8 (the titles, pinned params and input recorded from Accounted)"
+tests,src/lib/operations/__tests__/inbox-purchase-category.test.ts,done,"ported early by agent.api.12: services/api/src/api/tests/parity/agent/test_parity_agent_api12.py; cases 8/8 (the titles, pinned params and input recorded from Accounted)"
+stubs,api.agent.service.set_company_package_choice,done,services/api/src/api/agent/suggestions/package_choice.py (ported early by agent.api.12)
+stubs,api.agent.service.create_company_grant,done,services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
+stubs,api.agent.service.revoke_company_grant,done,services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
+stubs,api.agent.service.follow_receipts_of_supplier_invoice,done,services/api/src/api/operations/inbox_companion.py (ported early by agent.api.12)
+stubs,api.agent.service.follow_invoice_with_receipt,done,services/api/src/api/operations/inbox_companion.py (ported early by agent.api.12)
+stubs,api.agent.service.grant_counterparty_key,done,services/api/src/api/bookkeeping/booking_review.py (ported early by agent.api.12)
+stubs,api.companies.service.create_company_grant,done,duplicate stub removed: the one implementation is services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
+stubs,api.companies.package_choice.set_company_package_choice,done,duplicate stub removed: the one implementation is services/api/src/api/agent/suggestions/package_choice.py (ported early by agent.api.12)
+mcp_tools,gnubok_set_inbox_purchase_category,todo,"the operation is defined (services/api/src/api/operations/inbox_purchase_category.py, agent.api.12); waits for mcp.api.02, which turns operations into tools"

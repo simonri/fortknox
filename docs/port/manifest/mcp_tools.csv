@@ -358,7 +358,7 @@ gnubok_undo_bank_import,src/lib/operations/imports.ts,import_export,,todo,"the o
 gnubok_undo_sie_import,src/lib/operations/imports.ts,import_export,,todo,"the operation is defined (services/api/src/api/operations/imports.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_delete_inbox_item,src/lib/operations/inbox-items.ts,agent,,todo,"the operation is defined (services/api/src/api/operations/inbox_items.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_unmatch_inbox_item_transaction,src/lib/operations/inbox-items.ts,banking,,todo,"the operation is defined (services/api/src/api/operations/inbox_items.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
-gnubok_set_inbox_purchase_category,src/lib/operations/inbox-purchase-category.ts,agent,,todo,
+gnubok_set_inbox_purchase_category,src/lib/operations/inbox-purchase-category.ts,agent,,todo,"the operation is defined (services/api/src/api/operations/inbox_purchase_category.py, agent.api.12); waits for mcp.api.02, which turns operations into tools"
 gnubok_book_inventory_count,src/lib/operations/inventory-counts.ts,agent,,todo,
 gnubok_get_inventory_count,src/lib/operations/inventory-counts.ts,agent,,todo,
 gnubok_list_inventory_counts,src/lib/operations/inventory-counts.ts,agent,,todo,

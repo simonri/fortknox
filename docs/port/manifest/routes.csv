@@ -584,7 +584,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
 /api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,done,GET /payslip/{token}/pdf
-/api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
+/api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit)
 /api/pending-operations/[id]/items,GET PATCH,src/app/api/pending-operations/[id]/items/route.ts,agent,,route_context,,139,todo,
 /api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,105,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
 /api/pending-operations/[id]/verifikat,GET,src/app/api/pending-operations/[id]/verifikat/route.ts,agent,,route_context,,46,todo,
