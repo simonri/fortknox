@@ -8943,11 +8943,11 @@ src/lib/operations/journal-entries.ts,lib,api,945,agent,agent.api.08,done,servic
 src/lib/operations/k3.ts,lib,api,703,agent,agent.api.21,todo,
 src/lib/operations/late-payment-interest.ts,lib,api,141,agent,agent.api.21,todo,
 src/lib/operations/measures.ts,lib,api,394,agent,agent.api.22,todo,
-src/lib/operations/opening-balances.ts,lib,api,520,agent,agent.api.09,todo,
+src/lib/operations/opening-balances.ts,lib,api,520,agent,agent.api.09,done,services/api/src/api/operations/opening_balances.py; tests tests/operations/test_opening_balance_operations.py and parity tests/parity/agent/test_parity_agent_api09_part1.py
 src/lib/operations/packages.ts,lib,api,349,agent,agent.api.22,todo,
 src/lib/operations/payment-orders.ts,lib,api,1384,agent,agent.api.22,todo,
 src/lib/operations/payment-signing-links.ts,lib,api,133,agent,agent.api.22,todo,
-src/lib/operations/peppol.ts,lib,api,684,agent,agent.api.09,todo,
+src/lib/operations/peppol.ts,lib,api,684,agent,agent.api.09,done,services/api/src/api/operations/peppol.py; tests tests/operations/test_peppol_operations.py and parity tests/parity/agent/test_parity_agent_api09_part1.py; the paid-plan prose is left out (RULINGS 17)
 src/lib/operations/pos-sales.ts,lib,api,720,agent,agent.api.22,todo,
 src/lib/operations/preview-token.ts,lib,api,158,agent,agent.api.22,todo,
 src/lib/operations/registry.ts,lib,api,652,agent,agent.api.09,todo,

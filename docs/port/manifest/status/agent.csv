@@ -667,3 +667,7 @@ files,src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,done,ported e
 tests,src/lib/operations/__tests__/inbox-convert-verifikat.test.ts,done,ported early by agent.api.08: services/api/src/api/tests/operations/test_inbox_convert_operation.py; cases 4/4
 files,src/lib/operations/__tests__/inbox-pair-guard.test.ts,done,ported early by agent.api.08: services/api/src/api/tests/agent/test_inbox_pair_guard.py; cases 7/7
 tests,src/lib/operations/__tests__/inbox-pair-guard.test.ts,done,ported early by agent.api.08: services/api/src/api/tests/agent/test_inbox_pair_guard.py; cases 7/7
+files,src/lib/operations/opening-balances.ts,done,services/api/src/api/operations/opening_balances.py; tests tests/operations/test_opening_balance_operations.py and parity tests/parity/agent/test_parity_agent_api09_part1.py
+files,src/lib/operations/peppol.ts,done,services/api/src/api/operations/peppol.py; tests tests/operations/test_peppol_operations.py and parity tests/parity/agent/test_parity_agent_api09_part1.py; the paid-plan prose is left out (RULINGS 17)
+stubs,agent:src/lib/operations/opening-balances.ts operations,done,services/api/src/api/operations/opening_balances.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,agent:src/lib/operations/peppol.ts operations,done,services/api/src/api/operations/peppol.py (the tools themselves come with mcp.api.02's operation-tools.ts)
