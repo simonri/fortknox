@@ -306,7 +306,7 @@ files,src/lib/agent-context/atom-labels.ts,done,apps/web/src/lib/agent-context/a
 files,src/lib/agent-context/chat-clarifications.ts,done,services/api/src/api/agent/context/chat_clarifications.py (flattenMemoryContent ported early into services/api/src/api/agent/chat/system_prompt.py)
 files,src/lib/agent-context/ledger-context.ts,done,services/api/src/api/agent/context/ledger_context.py (the statistics are api.agent.ledger_context); also web: apps/web/src/lib/agent-context/ledger-context.ts (the types)
 files,src/lib/agent-context/ledger-deep.ts,done,services/api/src/api/agent/context/ledger_deep.py; also web: apps/web/src/lib/agent-context/ledger-deep.ts (the types)
-files,src/lib/agent-context/underlag-candidates.ts,done,services/api/src/api/agent/context/underlag_candidates.py
+files,src/lib/agent-context/underlag-candidates.ts,done,services/api/src/api/agent/context/underlag_candidates.py; parity agent/underlag_candidates.expected.json.gz
 files,src/lib/agent-panel/geometry.ts,done,apps/web/src/lib/agent-panel/geometry.ts (verbatim; only the browser reads it)
 files,src/lib/agent-panel/session-restore.ts,done,apps/web/src/lib/agent-panel/session-restore.ts (verbatim; only the browser reads it)
 routes,/api/v1/operations/[id],done,services/api/src/api/operations/endpoints.py
