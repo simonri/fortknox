@@ -258,7 +258,7 @@ agent.api.03,agent,api,6,25,3652,src/lib/agent-skills/knowledge-choices.ts,src/l
 agent.api.04,agent,api,6,13,3520,src/lib/agent/ask/ask-service.ts,src/lib/agent/chat/system-prompt.ts,done,all rows closed
 agent.api.05,agent,api,6,19,3561,src/lib/agent/composer/atom-selection.ts,src/lib/agent/intents/route-mapping.ts,done,all rows closed; twelve rows of agent.api.06 ported early
 agent.api.06,agent,api,6,19,3432,src/lib/agent/intents/settings-help.ts,src/lib/operations/accounts.ts,done,all rows closed
-agent.api.07,agent,api,6,9,3793,src/lib/operations/arsredovisning.ts,src/lib/operations/expense-claims.ts,todo,
+agent.api.07,agent,api,6,9,3793,src/lib/operations/arsredovisning.ts,src/lib/operations/expense-claims.ts,done,all rows closed
 agent.api.08,agent,api,6,7,3980,src/lib/operations/filing-reports.ts,src/lib/operations/journal-entries.ts,todo,
 agent.api.09,agent,api,6,6,3482,src/lib/operations/opening-balances.ts,src/lib/operations/salary-run-lifecycle.ts,todo,
 agent.api.10,agent,api,6,7,3746,src/lib/operations/salary-run-structure.ts,src/lib/operations/supplier-payment-batches.ts,todo,

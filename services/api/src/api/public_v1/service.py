@@ -101,15 +101,32 @@ async def v1_error_response(err: Any, log: Logger, *, request_id: str, details: 
   raise PortStub("src/lib/api/v1/errors.ts:v1ErrorResponse")
 
 
-async def v1_error_response_from_code(code: str, log: Logger, *, request_id: str, details: Any = None, status: int | None = None) -> Response:
-  """The v1 error envelope for a known code. Stub (PLAN 4.10), needed by events.api.01."""
+async def v1_error_response_from_code(
+  code: str,
+  log: Logger,
+  *,
+  request_id: str,
+  details: Any = None,
+  status: int | None = None,
+  message_sv: str | None = None,
+  message_en: str | None = None,
+  remediation: Any = None,
+) -> Response:
+  """The v1 error envelope for a known code. `message_sv` and `message_en` are the thrower's own sentences and `remediation` replaces the
+  registry's next step (recovery_hint). Stub (PLAN 4.10), needed by events.api.01."""
   raise PortStub("src/lib/api/v1/errors.ts:v1ErrorResponseFromCode")
 
 
-def ok(data: Any, *, request_id: str) -> Response:
-  """The v1 success envelope `{ data, meta: { request_id, api_version } }` with status 200. Stub (PLAN 4.10), needed by
-  events.api.01."""
+def ok(data: Any, *, request_id: str, status: int = 200, warnings: list[dict[str, str]] | None = None) -> Response:
+  """The v1 success envelope `{ data, meta: { request_id, api_version, warnings? } }`; `created` is this with status 201.
+  Stub (PLAN 4.10), needed by events.api.01."""
   raise PortStub("src/lib/api/v1/response.ts:ok")
+
+
+def dry_run_preview(preview: Any, *, request_id: str, log: Logger) -> Response:
+  """src/lib/api/v1/dry-run.ts dryRunPreview: the preview in the v1 envelope, `data: {dry_run: true, preview}`. Stub (PLAN 4.10), needed
+  by agent.api.07."""
+  raise PortStub("src/lib/api/v1/dry-run.ts:dryRunPreview")
 
 
 async def get_operation(session: AsyncSession, operation_id: UUID, company_id: UUID) -> dict[str, Any] | None:

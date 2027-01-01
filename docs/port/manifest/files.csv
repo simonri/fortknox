@@ -8861,7 +8861,7 @@ src/lib/operations/__tests__/k3-operations.test.ts,test,api,115,agent,agent.api.
 src/lib/operations/__tests__/k3-v1-lock-refusal.test.ts,test,api,132,agent,agent.api.21,todo,
 src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,api,268,agent,agent.api.11,todo,
 src/lib/operations/__tests__/operation-contract.test.ts,test,api,133,agent,agent.api.09,todo,
-src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,api,76,agent,agent.api.07,todo,
+src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,api,76,agent,agent.api.07,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 src/lib/operations/__tests__/packages.test.ts,test,api,153,agent,agent.api.22,todo,
 src/lib/operations/__tests__/payment-orders.test.ts,test,api,581,agent,agent.api.22,todo,
 src/lib/operations/__tests__/preview-token.test.ts,test,api,151,agent,agent.api.22,todo,
@@ -8912,10 +8912,10 @@ src/lib/operations/dimension-retag.ts,lib,api,195,agent,agent.api.07,done,servic
 src/lib/operations/dimension-rules.ts,lib,api,209,agent,agent.api.07,done,services/api/src/api/operations/dimension_rules.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/dimensions.ts,lib,api,247,agent,agent.api.07,done,services/api/src/api/operations/dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/document-search.ts,lib,api,144,agent,agent.api.20,todo,
-src/lib/operations/documents.ts,lib,api,761,agent,agent.api.07,todo,
-src/lib/operations/errors.ts,lib,api,36,agent,agent.api.07,todo,
+src/lib/operations/documents.ts,lib,api,761,agent,agent.api.07,done,services/api/src/api/operations/documents.py (document_type_names_sv.py holds the Swedish type names of the approval card); parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api's v1 routes and mcp.api.04
+src/lib/operations/errors.ts,lib,api,36,agent,agent.api.07,done,services/api/src/api/operations/errors.py; parity tests/parity/agent/test_parity_agent_api07_part3.py
 src/lib/operations/exchange-rates.ts,lib,api,158,agent,agent.api.20,todo,
-src/lib/operations/expense-claims.ts,lib,api,409,agent,agent.api.07,todo,
+src/lib/operations/expense-claims.ts,lib,api,409,agent,agent.api.07,done,services/api/src/api/operations/expense_claims.py; parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/filing-reports.ts,lib,api,1105,agent,agent.api.08,todo,
 src/lib/operations/fiscal-periods.ts,lib,api,423,agent,agent.api.08,todo,
 src/lib/operations/forenklat-arsbokslut.ts,lib,api,164,agent,agent.api.20,todo,
@@ -8973,7 +8973,7 @@ src/lib/operations/tax-loss-carryforwards.ts,lib,api,251,agent,agent.api.23,todo
 src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,todo,
 src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,done,ported early by agent.api.06: services/api/src/api/operations/types.py
 src/lib/operations/unexplained.ts,lib,api,450,agent,agent.api.23,todo,
-src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,todo,
+src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,todo,"only v1OutcomeResponse is ported, by agent.api.07: services/api/src/api/operations/v1.py"
 src/lib/operations/vat-check-reviews.ts,lib,api,133,agent,agent.api.23,todo,
 src/lib/operations/vat-filings.ts,lib,api,301,agent,agent.api.11,todo,
 src/lib/operations/vat-momsredovisning-marks.ts,lib,api,170,agent,agent.api.23,todo,

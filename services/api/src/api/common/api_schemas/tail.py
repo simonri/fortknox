@@ -114,9 +114,15 @@ class CreateExpenseClaimSchema(ZodModel):
   document_id: Uuid | None = None
   inbox_item_id: Uuid | None = None
   # Kostnadsställe/projekt for the cost line(s); per-line bags win per key.
-  dimensions: DimensionsBagSchema = OMIT
+  dimensions: DimensionsBagSchema = Field(
+    default=OMIT,
+    description='Dimensions bag {sie_dim_no: code}, e.g. {"6":"P001"}, for the cost line(s). With lines, it is the default for every class 3-8 line; per-line dimensions win per key.',  # noqa: E501
+  )
   # Omvänd skattskyldighet on the generated lines (crm#1028): a service from a seller abroad that charged no VAT.
-  reverse_charge: ExpenseClaimReverseChargeKind = OMIT
+  reverse_charge: ExpenseClaimReverseChargeKind = Field(
+    default=OMIT,
+    description="Omvänd skattskyldighet for a service under huvudregeln (SaaS, licences, ads, consulting) from a seller abroad that charged no VAT: eu_services (seller in another EU country, ruta 21) or non_eu_services (outside the EU, ruta 22). Never for hotel, restaurant, taxi, travel or event tickets abroad (taxed where performed) or a VAT-exempt service: those are booked gross without it. Adds the fiktiv moms 2645 D / 2614 K and the basis pair 4535|4531 D / 4598 K on the SEK amount (no pair when expense_account reports that ruta itself; an expense_account that reports another box, or carries a reverse-charge momskod without a 25/12/6 % rate, is refused). Needs vat_amount 0 and no lines.",  # noqa: E501
+  )
   # Advanced booking: full verifikat lines in claim currency (balance is checked in the service).
   lines: Annotated[list[_ExpenseClaimLine], min_len(2), max_len(20)] = OMIT
 

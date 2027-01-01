@@ -4,7 +4,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any, Literal, NoReturn, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 from uuid import UUID
 
 import structlog
@@ -27,7 +27,6 @@ from api.common.dates import today_iso_stockholm
 from api.common.invariants.zod import AccountNumberSchema as AccountNumber
 from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
-from api.common.structured_errors import get_error_entry
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 from api.money import round_ore_double, to_double
 from api.operations.access import COMPANY_ADMIN_ROLES as COMPANY_ADMIN_ROLES
@@ -349,27 +348,6 @@ def replan_changes_something(value: Any) -> bool:
 REPLAN_NEEDS_A_CHANGE = {"error": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
 
 ACCRUAL_SCHEDULES_CANCEL = OperationStub("accrual-schedules.cancel", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCancel")
-
-
-class OperationError(Exception):
-  """src/lib/operations/errors.ts OperationError: a failed operation outcome as a raised value, for the doors that report
-  failures by raising. The registry code rides on `code`, the outcome's own next step on `remediation`. Ported ahead with
-  throw_outcome_failure by bookkeeping.api.13 (the automatic lock); agent moves both when it ports the file."""
-
-  def __init__(self, code: str, *, details: Any = None, message_sv: str | None = None, remediation: Any = None) -> None:
-    entry = get_error_entry(code)
-    super().__init__(message_sv if message_sv is not None else entry.message_sv if entry is not None else code)
-    self.code = code
-    self.details = details
-    if remediation:
-      self.remediation = remediation
-
-
-def throw_outcome_failure(outcome: Any) -> NoReturn:
-  """src/lib/operations/errors.ts throwOutcomeFailure: raise the failure of an outcome; a wrapped error is re-raised as is."""
-  if outcome.error:
-    raise outcome.error
-  raise OperationError(outcome.code, details=outcome.details, message_sv=outcome.message_sv, remediation=getattr(outcome, "remediation", None))
 
 
 async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:

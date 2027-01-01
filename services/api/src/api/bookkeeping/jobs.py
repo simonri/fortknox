@@ -33,7 +33,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent.service import throw_outcome_failure
 from api.bookkeeping import accruals_service, document_service
 from api.bookkeeping.accruals_compute import first_of_month
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
@@ -44,6 +43,7 @@ from api.common.logger import create_logger
 from api.common.run_budget import run_budget
 from api.companies import settings_service
 from api.companies.auto_lock import auto_lock_target
+from api.operations.errors import throw_outcome_failure
 from api.vat.service import filed_vat_periods_reopened_by
 from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
 

@@ -31,3 +31,4 @@ api.public_v1.service.fail_abandoned_operation,public_api,agent.api.02,src/lib/a
 api.agent.ask.ui_map.build_ui_grounding,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:buildUiGrounding (agent.api.16; behaving stub: '', the TS's answer when no map could be built)"
 api.agent.chat.system_prompt.build_system_prompt,agent,agent.api.04,src/lib/agent/chat/system-prompt.ts:buildSystemPrompt (the chat turn of POST /agent/invoke; agent.api.04 part 3)
 api.agent.ask.ui_map.ui_label_glossary,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:uiLabelGlossary (agent.api.16; behaving stub: no glossary, so an English chat names pages and buttons in Swedish)"
+api.public_v1.service.dry_run_preview,public_api,agent.api.07,src/lib/api/v1/dry-run.ts:dryRunPreview (v1_outcome_response)

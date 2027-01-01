@@ -600,3 +600,13 @@ files,src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,done
 tests,src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
 files,src/lib/pending-operations/schemas/company-settings.ts,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
 files,src/lib/pending-operations/schemas/retag-line-dimensions.ts,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/retag_line_dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py
+files,src/lib/operations/documents.ts,done,services/api/src/api/operations/documents.py (document_type_names_sv.py holds the Swedish type names of the approval card); parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api's v1 routes and mcp.api.04
+files,src/lib/operations/errors.ts,done,services/api/src/api/operations/errors.py; parity tests/parity/agent/test_parity_agent_api07_part3.py
+files,src/lib/operations/expense-claims.ts,done,services/api/src/api/operations/expense_claims.py; parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api.api.01 and mcp.api.04
+files,src/lib/operations/v1.ts,todo,"only v1OutcomeResponse is ported, by agent.api.07: services/api/src/api/operations/v1.py"
+files,src/lib/operations/__tests__/outcome-failure-doors.test.ts,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
+tests,src/lib/operations/__tests__/outcome-failure-doors.test.ts,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
+stubs,agent:src/lib/operations/documents.ts operations,done,services/api/src/api/operations/documents.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,agent:src/lib/operations/expense-claims.ts operations,done,services/api/src/api/operations/expense_claims.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,api.agent.service.OperationError,done,services/api/src/api/operations/errors.py (moved there with throw_outcome_failure)
+chunks,agent.api.07,done,all rows closed

@@ -3758,7 +3758,7 @@ src/lib/operations/__tests__/k3-operations.test.ts,test,agent,4,115,todo,
 src/lib/operations/__tests__/k3-v1-lock-refusal.test.ts,test,agent,3,132,todo,
 src/lib/operations/__tests__/match-batch-bank-payment.test.ts,test,agent,9,268,todo,
 src/lib/operations/__tests__/operation-contract.test.ts,test,agent,10,133,todo,
-src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,agent,4,76,todo,
+src/lib/operations/__tests__/outcome-failure-doors.test.ts,test,agent,4,76,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 src/lib/operations/__tests__/packages.test.ts,test,agent,9,153,todo,
 src/lib/operations/__tests__/payment-orders.test.ts,test,agent,29,581,todo,
 src/lib/operations/__tests__/preview-token.test.ts,test,agent,15,151,todo,
