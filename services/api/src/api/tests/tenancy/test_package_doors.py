@@ -1,12 +1,12 @@
-"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 7 needs_stub).
+"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 5 needs_stub).
 
 The guard behind "off closes the start paths only": every write door of a switchable package (dashboard routes,
 extension routes, v1 endpoints, operations and the pending types approvals commit) is classified as start or continue
 in api.companies.modules.package_doors, every start door is reached by a gate, and no continue door is caught by one.
 The MCP server's own tools are checked by the MCP module's port of its package-doors test.
 
-The cases that read only the door table run now. The ones that compare it with the registries of the doors themselves
-wait for their owners (needs_stub, stubs/tenancy.csv): the dashboard route parity table, the operations registry and the
+The cases that read the door table and the operations registry run now. The ones that compare it with the registries of
+the other doors wait for their owners (needs_stub, stubs/tenancy.csv): the dashboard route parity table and the
 pending operation types (agent) and the v1 endpoint registry (public_api). The route context that asks the gate is
 platform's and runs: every ported start route must be wrapped, and the case is an xfail while later waves' start routes
 are still unported. Their registries are imported inside the test bodies, so the skipped cases collect before the owners land;
@@ -33,7 +33,6 @@ from api.companies.modules.packages import PACKAGES, package_for_module
 from api.companies.modules.resolve import module_for_operation_id, module_for_v1_path
 
 SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
-ALL_OPERATIONS = "src/lib/operations/registry.ts:ALL_OPERATIONS"
 PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 
@@ -68,7 +67,7 @@ def session_doors() -> list[str]:
 
 
 def all_operations() -> list[Any]:
-  from api.agent.service import ALL_OPERATIONS as operations  # type: ignore[attr-defined]
+  from api.operations.registry import ALL_OPERATIONS as operations
 
   return list(operations)
 
@@ -129,7 +128,6 @@ class TestPackageDoorClassification:
         missing.append(key)
     assert missing == []
 
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_classifies_every_write_operation_of_a_switchable_package(self) -> None:
     missing = []
     for op in all_operations():
@@ -226,7 +224,6 @@ class TestPackageStartGatesReachEveryStartDoor:
       if start_package_for_key(f"op:{op.id}") and op.http:
         assert op.id in registered, op.id
 
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_refuses_at_approval_every_pending_type_a_start_operation_stages_and_no_other_operation_type(self) -> None:
     for op in all_operations():
       pending_type = op.mcp.stage.pending_type if op.mcp and op.mcp.stage else None

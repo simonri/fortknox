@@ -32,3 +32,4 @@ api.agent.ask.ui_map.build_ui_grounding,agent,agent.api.04,"src/lib/agent/ask/ui
 api.agent.chat.system_prompt.build_system_prompt,agent,agent.api.04,src/lib/agent/chat/system-prompt.ts:buildSystemPrompt (the chat turn of POST /agent/invoke; agent.api.04 part 3)
 api.agent.ask.ui_map.ui_label_glossary,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:uiLabelGlossary (agent.api.16; behaving stub: no glossary, so an English chat names pages and buttons in Swedish)"
 api.public_v1.service.dry_run_preview,public_api,agent.api.07,src/lib/api/v1/dry-run.ts:dryRunPreview (v1_outcome_response)
+web:apps/web/src/components/pending-operations/vocabulary.ts SINGLE_ACTION_WARNING_KEYS,agent,agent.api.09,src/components/pending-operations/vocabulary.ts:SINGLE_ACTION_WARNING_KEYS (agent.web.04; read as text by the needs_stub vocabulary case of tests/operations/test_operation_contract.py)

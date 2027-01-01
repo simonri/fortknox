@@ -1,12 +1,13 @@
-"""Port of src/lib/modules/__tests__/coverage.test.ts at the f55bc8614 pin (9 cases, 9 ported; 9 needs_stub).
+"""Port of src/lib/modules/__tests__/coverage.test.ts at the f55bc8614 pin (9 cases, 9 ported; 6 needs_stub).
 
 Every operation and every v1 endpoint belongs to exactly one module, and the OpenAPI document says which. A new
 operation with an unclaimed id prefix, or a v1 route under an unclaimed path segment, fails here until
 api.companies.modules.manifest names its module.
 
-Every case reads a registry its owner has not ported yet (needs_stub, stubs/tenancy.csv): the operations registry
-(agent) and the v1 endpoint registry with its OpenAPI document (public_api). The registries are imported inside the
-test bodies, so the cases collect before the owners land; wave 7 points the imports at the owners' names.
+The operation cases read api.operations.registry, which grows with agent's operation chunks. The v1 cases read a registry
+its owner has not ported yet (needs_stub, stubs/tenancy.csv): the v1 endpoint registry with its OpenAPI document
+(public_api). It is imported inside the test bodies, so the cases collect before the owner lands; wave 7 points the
+imports at the owner's names.
 """
 
 from typing import Any
@@ -15,21 +16,19 @@ import pytest
 from api.companies.modules.manifest import MODULES
 from api.companies.modules.resolve import get_module, module_for_operation_id, module_for_v1_path
 
-ALL_OPERATIONS = "src/lib/operations/registry.ts:ALL_OPERATIONS"
-OPERATIONS = "src/lib/operations/registry.ts:OPERATIONS"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 ENDPOINT_MODULE = "src/lib/api/v1/registry.ts:endpointModule"
 GENERATE_OPEN_API_SPEC = "src/lib/api/v1/registry.ts:generateOpenApiSpec"
 
 
 def all_operations() -> list[Any]:
-  from api.agent.service import ALL_OPERATIONS as operations  # type: ignore[attr-defined]
+  from api.operations.registry import ALL_OPERATIONS as operations
 
   return list(operations)
 
 
 def served_operations() -> list[Any]:
-  from api.agent.service import OPERATIONS as operations  # type: ignore[attr-defined]
+  from api.operations.registry import OPERATIONS as operations
 
   return list(operations)
 
@@ -57,17 +56,14 @@ def spec_operations(spec: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
 
 
 class TestOperations:
-  @pytest.mark.needs_stub(OPERATIONS)
   def test_reach_every_served_operation_through_all_operations_dark_ones_included(self) -> None:
     every = {op.id for op in all_operations()}
     assert [op.id for op in served_operations() if op.id not in every] == []
 
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_resolve_to_a_module_by_their_id_prefix(self) -> None:
     unresolved = [op.id for op in all_operations() if not module_for_operation_id(op.id)]
     assert unresolved == [], "add the prefix before the first dot to a module operation_prefixes in api.companies.modules.manifest"
 
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_live_under_a_v1_path_owned_by_the_same_module_as_their_id(self) -> None:
     mismatches = []
     for op in all_operations():

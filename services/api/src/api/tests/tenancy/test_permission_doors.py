@@ -1,12 +1,12 @@
-"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 13 wait in full on needs_stub, 3 are split).
+"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 11 wait in full on needs_stub, 3 are split).
 
 The door catalog's guard: every session write route, operation, v1 endpoint and pending type is classified exactly
 once, and every entry of the tables names a live door it changes the class of. The MCP server's tools are checked by
 the MCP module's port of its permission-doors test.
 
-The cases that read only the door tables run now. The ones that compare them with the registries of the doors
-themselves wait for their owners (needs_stub, stubs/tenancy.csv): the dashboard route parity table, the operations
-registry, the pending operation types and their risk tiers (agent) and the v1 endpoint registry (public_api). Their
+The cases that read only the door tables, or every operation the registry has so far, run now. The ones that compare
+them with a registry whole wait for its owner (needs_stub, stubs/tenancy.csv): the dashboard route parity table, the
+operations agent has not ported yet, the pending operation types and their risk tiers (agent) and the v1 endpoint registry (public_api). Their
 registries are imported inside the test bodies, so the skipped cases collect before the owners land; wave 7 points the
 imports at the owners' names. Three TS cases mix a table read with a registry read; each is split in two, its table
 half running now: "needs a person with settings to switch a package" (create_grant runs, enable_package waits) and the
@@ -60,7 +60,7 @@ def session_routes() -> list[str]:
 
 
 def all_operations() -> list[Any]:
-  from api.agent.service import ALL_OPERATIONS as operations  # type: ignore[attr-defined]
+  from api.operations.registry import ALL_OPERATIONS as operations
 
   return list(operations)
 
@@ -70,7 +70,7 @@ def operations_by_id() -> dict[str, Any]:
 
 
 def operation_for_pending_type(pending_type: str) -> Any:
-  from api.agent.service import operation_for_pending_type as lookup  # type: ignore[attr-defined]
+  from api.operations.registry import operation_for_pending_type as lookup
 
   return lookup(pending_type)
 
@@ -147,7 +147,6 @@ class TestSessionRoutes:
 
 
 class TestOperations:
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_classifies_every_operation(self) -> None:
     operations = all_operations()
     assert [op.id for op in operations if operation_door(op) is None] == []
@@ -155,7 +154,6 @@ class TestOperations:
       door = operation_door(op)
       assert door is not None and well_formed(door), op.id
 
-  @pytest.mark.needs_stub(ALL_OPERATIONS)
   def test_reads_in_every_read_operation_and_stages_exactly_the_writes_that_stage_over_mcp(self) -> None:
     for op in all_operations():
       door = operation_door(op)
