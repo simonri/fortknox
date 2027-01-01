@@ -32,6 +32,13 @@ NOW = datetime(2026, 8, 19, 12, 0, tzinfo=UTC)
 DAY = timedelta(days=1)
 DEADLINE_PARAM = 1794225600000  # Date.parse('2026-11-09T12:00:00Z')
 
+
+@pytest.fixture(autouse=True)
+def enabled_integrations(monkeypatch: pytest.MonkeyPatch) -> None:
+  """categories.test.ts pins the enabled set, so its cases also pass in the core-only build."""
+  monkeypatch.setattr(settings, "INTEGRATIONS_ENABLED", "cloud-backup,skatteverket")
+
+
 type Detector = Callable[[AsyncSession, Seeded], Awaitable[Any]]
 
 DETECTORS: dict[str, Detector] = {
