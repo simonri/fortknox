@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.agent.context import knowledge
+from api.agent.context import agent_competence, ledger_context, ledger_deep
 from api.agent.skills import knowledge_choices, overview
 from api.onboarding import hem_inputs
 from api.tests.agent.conftest import Calls, leave_company, scalars, set_role
@@ -91,13 +91,13 @@ class TestAgentKnowledge:
   @pytest.fixture
   def builders(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Calls]:
     calls = {
-      "build_ledger_context": Calls(self.CONTEXT),
-      "build_deep_entities": Calls({"counterparty_entities": [], "supplier_entities": []}),
-      "build_agent_competence": Calls({"atoms": [], "facts": []}),
+      "build_ledger_context": (ledger_context, Calls(self.CONTEXT)),
+      "build_deep_entities": (ledger_deep, Calls({"counterparty_entities": [], "supplier_entities": []})),
+      "build_agent_competence": (agent_competence, Calls({"atoms": [], "facts": []})),
     }
-    for name, fake in calls.items():
-      monkeypatch.setattr(knowledge, name, fake)
-    return calls
+    for name, (owner, fake) in calls.items():
+      monkeypatch.setattr(owner, name, fake)
+    return {name: fake for name, (_, fake) in calls.items()}
 
   async def test_400_when_there_is_no_active_company(
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, builders: dict[str, Calls]
@@ -118,6 +118,12 @@ class TestAgentKnowledge:
       "companyName": "Acme AB",
     }
     assert [fake.seen[0][0][1] for fake in builders.values()] == [tenant.company_id] * 3
+
+  async def test_the_real_builders_answer_a_new_company(self, client: httpx.AsyncClient) -> None:
+    response = await client.get("/agent/knowledge")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["context"]["counterparty_patterns"] == data["deep"]["counterparty_entities"] == data["competence"]["facts"] == []
 
 
 class TestAgents:

@@ -27,6 +27,7 @@ async def get_worklist_counts(
   session: AsyncSession,
   company_id: UUID | str,
   *,
+  user_id: UUID | None = None,
   suggested_matches: Sequence[Row] | None = None,
   expense_payouts_due: Sequence[Row] | None = None,
   skattekonto_payment_due: Row | None = None,
@@ -40,7 +41,8 @@ async def get_worklist_counts(
   attested_to_pay_due: Row | None = None,
   payments_to_sign_due: Row | None = None,
 ) -> Row:
-  """getWorklistCounts: WorklistCounts, the one source of the pending-work numbers. The keywords are the reads Hem
+  """getWorklistCounts: WorklistCounts, the one source of the pending-work numbers. `user_id` counts the per-person rows
+  (documents_to_sign) for that person. The other keywords are the reads Hem
   already made. A None is ambiguous for the four that may answer None: the port has to tell "not read" from "none due",
   or read those again."""
   raise PortStub("src/lib/worklist/aggregate.ts:getWorklistCounts")

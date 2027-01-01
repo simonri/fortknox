@@ -26,3 +26,5 @@ api.agent.skills.community_sync.sync_community_from_repo,agent,agent.api.01,src/
 api.agent.skills.community_notify.notify_published_authors,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyPublishedAuthors (agent.api.02)
 api.agent.skills.community_notify.notify_reviewers_of_submission,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyReviewersOfSubmission (agent.api.02)
 api.agent.context.agent_picture.load_agent_activity,agent,agent.api.01,"src/lib/agent-context/agent-picture.ts:loadAgentActivity (agent.api.15; GET /wiki/picture/activity and two needs_stub cases of given-facts.test.ts in TestGivenFacts, tests/agent/test_memory_routes.py)"
+api.public_v1.service.get_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:getOperation (GET /api/v1/operations/{id})
+api.public_v1.service.fail_abandoned_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:failAbandonedOperation (GET /api/v1/operations/{id})

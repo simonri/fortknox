@@ -962,7 +962,7 @@ src/app/api/v1/companies/[companyId]/webshop-orders/__tests__/book-day.test.ts,t
 src/app/api/v1/companies/[companyId]/webshop-orders/__tests__/webshop-orders.test.ts,test,public_api,19,446,todo,
 src/app/api/v1/companies/__tests__/create.test.ts,test,public_api,19,423,todo,
 src/app/api/v1/companies/__tests__/route.test.ts,test,public_api,9,230,todo,
-src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
+src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,done,"services/api/src/api/tests/operations/test_poll_operation.py; cases 11/11: 7 through the v1 wrapper or its operation helpers are needs_stub (run_v1, fail_abandoned_operation: public_api)"
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,done,cases 10/10 (test_validate_endpoint.py)
@@ -1980,19 +1980,19 @@ src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,agent,14,210,to
 src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,agent,41,428,todo,
 src/lib/agent-context/__tests__/agent-picture.test.ts,test,agent,75,1417,todo,
 src/lib/agent-context/__tests__/agent-work.test.ts,test,agent,11,303,todo,
-src/lib/agent-context/__tests__/atom-labels.test.ts,test,agent,2,14,todo,
-src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,agent,8,105,todo,
+src/lib/agent-context/__tests__/atom-labels.test.ts,test,agent,2,14,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
+src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,agent,8,105,done,services/api/src/api/tests/agent/test_chat_clarifications.py; cases 8/8
 src/lib/agent-context/__tests__/context-window.test.ts,test,agent,19,174,todo,
-src/lib/agent-context/__tests__/ledger-context.test.ts,test,agent,34,692,todo,
+src/lib/agent-context/__tests__/ledger-context.test.ts,test,agent,34,692,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
 src/lib/agent-context/__tests__/profile-line.test.ts,test,agent,12,159,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
-src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,todo,
+src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,todo,
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,agent,35,340,todo,
-src/lib/agent-panel/__tests__/geometry.test.ts,test,agent,34,265,todo,
-src/lib/agent-panel/__tests__/session-restore.test.ts,test,agent,5,99,todo,
+src/lib/agent-panel/__tests__/geometry.test.ts,test,agent,34,265,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
+src/lib/agent-panel/__tests__/session-restore.test.ts,test,agent,5,99,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
 src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,agent,20,393,todo,
 src/lib/agent-skills/__tests__/agents.test.ts,test,agent,5,48,todo,
 src/lib/agent-skills/__tests__/analyses.test.ts,test,agent,3,31,todo,

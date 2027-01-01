@@ -1,20 +1,13 @@
 """TS-behavior fakes for the owner stubs purchasing's routes reach (fake_if_stubbed: each applies only while the owner's
 function is still a PortStub, so the cases run the real port once the owner lands)."""
 
-import math
 import re
-from collections.abc import Mapping
 from typing import Any
 
 import pytest
 from api.agent import service as agent
 from api.common.api_schemas import purchasing as purchasing_schemas
-from api.common.format import intl_decimal
-from api.currency.currency_utils import resolve_sek_amount
-from api.documents import core_receipt_matcher as matcher
-from api.documents.underlag_bank_candidates import bank_amount_goes_the_way, direction_when_named, underlag_payment_direction
-from api.expenses.receipt_hunt.select import _js_date_ms
-from api.money import round_ore_double, to_double
+from api.money import to_double
 from api.public_v1 import service as public_v1
 from api.salary import service as salary_service
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -136,110 +129,12 @@ def normalize_vat_rate_to_fraction(rate: Any) -> float:
   return fraction if fraction <= 1 else 0
 
 
-# src/lib/agent-context/underlag-candidates.ts scoreUnderlagCandidates (pure), with its CANDIDATE_MIN_CONFIDENCE and
-# CANDIDATE_LIMIT; the receipt-hunt cases need the real scoring seams (the 0.60 floor, the ambiguity margin).
-_CANDIDATE_MIN_CONFIDENCE = 0.6
-_CANDIDATE_LIMIT = 3
-
-
-def _finite_nonzero(value: Any) -> bool:
-  return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value) and value != 0
-
-
-def _extraction_signals(extracted: Any) -> dict[str, Any]:
-  data = extracted if isinstance(extracted, Mapping) else {}
-  supplier = data.get("supplier") or {}
-  invoice = data.get("invoice") or {}
-  totals = data.get("totals") or {}
-  name = supplier.get("name")
-  return {
-    "supplier": (name.strip() if isinstance(name, str) else "") or None,
-    "date": invoice.get("invoiceDate"),
-    "total": None if data.get("totalSource") == "prominent" else totals.get("total"),
-    "vat": totals.get("vatAmount"),
-    "currency": (invoice.get("currency") or "SEK").upper(),
-    "prominentAmounts": [a for a in (data.get("prominentAmounts") or []) if _finite_nonzero(a.get("amount"))],
-  }
-
-
-def score_underlag_candidates(tx: Mapping[str, Any], items: list[Any]) -> list[dict[str, Any]]:
-  if tx.get("amount") is None or not tx.get("date"):
-    return []
-  tx_amount = to_double(tx["amount"])
-  tx_currency = (tx.get("currency") or "SEK").upper()
-  tx_sek = tx_amount if tx_currency == "SEK" else to_double(resolve_sek_amount(tx_amount, tx.get("amount_sek"), tx.get("currency"), tx.get("exchange_rate")))
-  tx_date_ms = _js_date_ms(str(tx["date"]))
-  tx_merchant = tx.get("merchant_name") or tx.get("description") or ""
-
-  scored: list[dict[str, Any]] = []
-  for item in items:
-    sig = _extraction_signals(item.get("extracted_data"))
-    if not sig["date"] and sig["total"] is None and not sig["prominentAmounts"]:
-      continue
-    # Never a purchase for money that came in, nor a refund or a credit note for money that went out (crm#1779).
-    if not bank_amount_goes_the_way(tx_amount, direction_when_named(underlag_payment_direction(item.get("extracted_data")), sig["supplier"])):
-      continue
-    amount_variance = matcher.amount_variance_for_match(sig["total"], sig["currency"], item.get("sek_total"), tx_amount, tx_currency, tx_sek)
-    date_variance = abs((_js_date_ms(sig["date"]) - tx_date_ms) / (1000 * 60 * 60 * 24)) if sig["date"] else math.inf
-    fallback = (
-      matcher.best_prominent_amount_variance(sig["prominentAmounts"], sig["currency"], tx_amount, tx_currency, tx_sek)
-      if sig["total"] is None and amount_variance is None and date_variance <= matcher.DATE_TOLERANCE_DAYS
-      else None
-    )
-    if fallback is not None:
-      amount_variance = fallback.variance
-    if amount_variance is None:
-      continue
-    similarity = matcher.calculate_merchant_similarity(sig["supplier"], tx_merchant) if sig["supplier"] else 0
-    converted = sig["currency"] != tx_currency and item.get("sek_total") is not None
-    result = matcher.calculate_match_confidence(
-      date_variance,
-      amount_variance,
-      similarity,
-      matcher.DATE_TOLERANCE_DAYS,
-      matcher.CONVERTED_AMOUNT_TOLERANCE_PERCENT if converted else matcher.AMOUNT_TOLERANCE_PERCENT,
-    )
-    confidence = result.confidence
-    reasons = list(result.match_reasons)
-    if fallback is not None:
-      confidence = round_ore_double(confidence * matcher.FALLBACK_CONFIDENCE_FACTOR)
-      label = f" ({fallback.label})" if fallback.label else ""
-      reasons = [
-        f"{r} i dokumentet: {intl_decimal(fallback.amount)} {sig['currency']}{label}" if r.startswith(("Exakt belopp", "Belopp ±")) else r for r in reasons
-      ]
-    if confidence < _CANDIDATE_MIN_CONFIDENCE:
-      continue
-    compared = (fallback.amount, None) if fallback is not None else (sig["total"], item.get("sek_total"))
-    agrees = matcher.amount_agrees_for_match(compared[0], sig["currency"], compared[1], tx_amount, tx_currency, tx_sek) is True
-    scored.append(
-      {
-        "inbox_item_id": item["id"],
-        "document_id": item.get("document_id"),
-        "merchant_name": sig["supplier"],
-        "receipt_date": sig["date"],
-        "total_amount": sig["total"],
-        "vat_amount": sig["vat"],
-        "currency": sig["currency"],
-        "confidence": confidence,
-        "amountSource": "prominent" if fallback is not None else "total",
-        "amountAgrees": agrees,
-        "matchReasons": reasons,
-        "channelContext": item.get("channel_context"),
-      }
-    )
-  # A document whose amount is the row's own sum wins over one that is only near it (crm#1962).
-  ranked = [c for c in scored if c["amountAgrees"]] or scored
-  ranked.sort(key=lambda c: -c["confidence"])
-  return ranked[:_CANDIDATE_LIMIT]
-
-
 # src/lib/pending-operations/risk-tiers.ts getRiskLevel, for the one operation purchasing stages (unknown is 'high').
 def get_risk_level(operation_type: str, params: Any = None) -> str:
   return "medium" if operation_type == "attach_document_to_transaction" else "high"
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_if_stubbed(monkeypatch, agent, "score_underlag_candidates", score_underlag_candidates)
   fake_if_stubbed(monkeypatch, agent, "get_risk_level", get_risk_level)
   fake_if_stubbed(monkeypatch, vat, "normalize_vat_rate_to_fraction", normalize_vat_rate_to_fraction)
   fake_if_stubbed(monkeypatch, vat, "treatment_deducts_input_vat", treatment_deducts_input_vat)

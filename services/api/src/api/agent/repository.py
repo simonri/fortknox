@@ -117,6 +117,10 @@ async def list_memory(session: AsyncSession, company_id: UUID, *, include_dismis
   )
 
 
+async def count_active_memory(session: AsyncSession, company_id: UUID) -> int:
+  return (await session.execute(text("SELECT count(*) FROM agent_memory WHERE company_id = :c AND is_active"), {"c": company_id})).scalar_one()
+
+
 async def ranked_memory(session: AsyncSession, company_id: UUID, cap: int) -> list[dict[str, str]]:
   """The facts a first turn's prompt is given, the most relevant first."""
   rows = await db.rows(

@@ -299,3 +299,39 @@ db_objects,policy:notice_dismissals.Users update their own notice dismissals,don
 db_objects,policy:pending_operations.pending_operations_update,done,"services/api/src/api/agent/pending/access.py UPDATABLE in every user UPDATE; services/api/src/api/tests/agent/test_pending_operations_routes.py (a viewer closes nothing, a foreign operation is not found)"
 db_objects,policy:pending_operations.pending_operations_select,done,services/api/src/api/agent/repository.py reads the active company's rows; services/api/src/api/tests/agent/test_pending_operations_routes.py TestList and TestReject (another company's operation)
 chunks,agent.api.01,done,all rows closed
+files,src/app/api/v1/operations/[id]/route.ts,done,services/api/src/api/operations/endpoints.py (GET /v1/operations/{id} and /api/v1/...; behind public_api's run_v1; get_operation and fail_abandoned_operation are stubs of public_api)
+files,src/app/api/worklist/counts/route.ts,done,"services/api/src/api/agent/worklist_endpoints.py (the counts are the stub api.agent.hem_inputs.get_worklist_counts, agent.api.13)"
+files,src/lib/agent-context/agent-competence.ts,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
+files,src/lib/agent-context/atom-labels.ts,done,apps/web/src/lib/agent-context/atom-labels.ts (verbatim; only the browser reads it)
+files,src/lib/agent-context/chat-clarifications.ts,done,services/api/src/api/agent/context/chat_clarifications.py (flattenMemoryContent ported early into services/api/src/api/agent/chat/system_prompt.py)
+files,src/lib/agent-context/ledger-context.ts,done,services/api/src/api/agent/context/ledger_context.py (the statistics are api.agent.ledger_context); also web: apps/web/src/lib/agent-context/ledger-context.ts (the types)
+files,src/lib/agent-context/ledger-deep.ts,done,services/api/src/api/agent/context/ledger_deep.py; also web: apps/web/src/lib/agent-context/ledger-deep.ts (the types)
+files,src/lib/agent-context/underlag-candidates.ts,done,services/api/src/api/agent/context/underlag_candidates.py
+files,src/lib/agent-panel/geometry.ts,done,apps/web/src/lib/agent-panel/geometry.ts (verbatim; only the browser reads it)
+files,src/lib/agent-panel/session-restore.ts,done,apps/web/src/lib/agent-panel/session-restore.ts (verbatim; only the browser reads it)
+routes,/api/v1/operations/[id],done,services/api/src/api/operations/endpoints.py
+routes,/api/worklist/counts,done,services/api/src/api/agent/worklist_endpoints.py
+files,src/app/api/v1/operations/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/operations/test_poll_operation.py; cases 11/11: 7 through the v1 wrapper or its operation helpers are needs_stub (run_v1, fail_abandoned_operation: public_api)"
+tests,src/app/api/v1/operations/[id]/__tests__/route.test.ts,done,"services/api/src/api/tests/operations/test_poll_operation.py; cases 11/11: 7 through the v1 wrapper or its operation helpers are needs_stub (run_v1, fail_abandoned_operation: public_api)"
+files,src/lib/agent-context/__tests__/atom-labels.test.ts,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
+tests,src/lib/agent-context/__tests__/atom-labels.test.ts,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
+files,src/lib/agent-context/__tests__/chat-clarifications.test.ts,done,services/api/src/api/tests/agent/test_chat_clarifications.py; cases 8/8
+tests,src/lib/agent-context/__tests__/chat-clarifications.test.ts,done,services/api/src/api/tests/agent/test_chat_clarifications.py; cases 8/8
+files,src/lib/agent-context/__tests__/ledger-context.test.ts,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
+tests,src/lib/agent-context/__tests__/ledger-context.test.ts,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
+files,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
+tests,src/lib/agent-context/__tests__/underlag-candidates.test.ts,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
+files,src/lib/agent-panel/__tests__/geometry.test.ts,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
+tests,src/lib/agent-panel/__tests__/geometry.test.ts,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
+files,src/lib/agent-panel/__tests__/session-restore.test.ts,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
+tests,src/lib/agent-panel/__tests__/session-restore.test.ts,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
+stubs,api.agent.context.knowledge.build_ledger_context,done,services/api/src/api/agent/context/ledger_context.py build_ledger_context
+stubs,api.agent.context.knowledge.build_deep_entities,done,services/api/src/api/agent/context/ledger_deep.py build_deep_entities
+stubs,api.agent.context.knowledge.build_agent_competence,done,services/api/src/api/agent/context/agent_competence.py build_agent_competence
+stubs,api.agent.service.find_underlag_candidates,done,services/api/src/api/agent/context/underlag_candidates.py
+stubs,api.agent.service.score_underlag_candidates,done,services/api/src/api/agent/context/underlag_candidates.py
+stubs,web:apps/web/src/lib/agent-context/ledger-context.ts ExplicitRule,done,apps/web/src/lib/agent-context/ledger-context.ts
+stubs,web:apps/web/src/lib/agent-context/atom-labels.ts atomLabel,done,apps/web/src/lib/agent-context/atom-labels.ts
+stubs,web:apps/web/src/lib/agent-context/agent-competence.ts types,done,apps/web/src/lib/agent-context/agent-competence.ts
+stubs,web:apps/web/src/lib/agent-panel/geometry.ts navWidthFromParts,done,apps/web/src/lib/agent-panel/geometry.ts
+files,src/lib/agent/chat/system-prompt.ts,todo,flattenMemoryContent ported early by agent.api.02: services/api/src/api/agent/chat/system_prompt.py

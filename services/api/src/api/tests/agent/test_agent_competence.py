@@ -1,0 +1,82 @@
+"""agent-competence.ts and ledger-deep.ts, which have no tests of their own in Accounted, and GET /worklist/counts, whose counts are
+agent.api.13's (faked)."""
+
+from typing import Any
+
+import httpx
+import pytest
+from api.agent import hem_inputs, ledger_context
+from api.agent.context.agent_competence import build_agent_competence
+from api.agent.context.ledger_deep import build_deep_entities
+from api.tests.agent.conftest import Calls, insert_row, leave_company
+from api.tests.fixtures.pg import Seeded
+from api.tests.integrity.knowledge_rows import insert_atom
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.asyncio
+
+
+class TestBuildAgentCompetence:
+  async def test_the_atoms_the_composer_chose_are_active_and_the_first_twelve_facts_are_listed(self, session: AsyncSession, tenant: Seeded) -> None:
+    await session.execute(text("UPDATE agent_atom_registry SET is_active = false"))
+    for atom_id, tier in (("horizontal/t-vat", "horizontal"), ("vertical/t-bygg", "vertical"), ("vertical/t-it", "vertical"), ("modifier/t-eu", "modifier")):
+      await insert_atom(session, atom_id, tier, atom_id, f"Om {atom_id}")
+    await insert_row(session, "agent_profiles", company_id=tenant.company_id, vertical_atoms=["vertical/t-bygg"])
+    for i in range(13):
+      fact = {"kind": "fact", "content": f"Fakta {i}", "source": "user_taught", "relevance_score": i / 20, "is_pinned": i == 3}
+      await insert_row(session, "agent_memory", company_id=tenant.company_id, **fact)
+    await insert_row(session, "agent_memory", company_id=tenant.company_id, kind="fact", content="Dold", source="user_taught", is_active=False)
+
+    competence = await build_agent_competence(session, tenant.company_id)
+    assert {atom["id"]: atom["active"] for atom in competence["atoms"]} == {
+      "horizontal/t-vat": True,
+      "modifier/t-eu": False,
+      "vertical/t-bygg": True,
+      "vertical/t-it": False,
+    }
+    assert set(competence["atoms"][0]) == {"id", "tier", "title", "description", "active"}
+    assert [fact["content"] for fact in competence["facts"]] == ["Fakta 3", *(f"Fakta {i}" for i in range(12, 1, -1) if i != 3), "Fakta 1"]
+    assert set(competence["facts"][0]) == {"id", "kind", "content", "source", "is_pinned"}
+    assert competence["factsActiveTotal"] == 13
+
+
+class TestBuildDeepEntities:
+  async def test_says_which_kind_each_entity_is(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    found = Calls({"counterparty_entities": [{"name": "KLARNA AB"}], "supplier_entities": [{"name": "Telia"}]})
+    monkeypatch.setattr(ledger_context, "get_ledger_deep_context", found)
+    assert await build_deep_entities(session, tenant.company_id) == {
+      "counterparty_entities": [{"name": "KLARNA AB", "kind": "counterparty"}],
+      "supplier_entities": [{"name": "Telia", "kind": "supplier"}],
+    }
+    assert found.seen[0][0][1:] == (tenant.company_id, None)
+
+  async def test_raises_when_the_read_fails(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ledger_context, "get_ledger_deep_context", Calls(OperationalError("SELECT", {}, Exception("boom"))))
+    with pytest.raises(RuntimeError, match=r"ledger deep context failed: .*boom"):
+      await build_deep_entities(session, tenant.company_id)
+
+
+class TestWorklistCounts:
+  COUNTS: dict[str, Any] = {"counts": {"book_transaction": 3}, "total": 3, "overdueInvoices": None}
+
+  @pytest.fixture
+  def counts(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
+    fake = Calls(self.COUNTS)
+    monkeypatch.setattr(hem_inputs, "get_worklist_counts", fake)
+    return fake
+
+  async def test_401_when_not_authenticated(self, anonymous: httpx.AsyncClient, tenant: Seeded, counts: Calls) -> None:
+    assert (await anonymous.get("/worklist/counts")).status_code == 401
+    assert counts.seen == []
+
+  async def test_400_without_an_active_company(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, counts: Calls) -> None:
+    await leave_company(session, tenant)
+    assert (await client.get("/worklist/counts")).status_code == 400
+
+  async def test_counts_the_active_company_for_the_caller(self, client: httpx.AsyncClient, tenant: Seeded, counts: Calls) -> None:
+    response = await client.get("/worklist/counts")
+    assert (response.status_code, response.json()) == (200, {"data": self.COUNTS})
+    [(args, kwargs)] = counts.seen
+    assert (args[1], kwargs) == (tenant.company_id, {"user_id": tenant.user_id})

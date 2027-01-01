@@ -16,7 +16,7 @@ import re
 from collections.abc import Iterable, Sequence
 from typing import Any, NotRequired, TypedDict
 
-from api.agent import service as agent
+from api.agent.context import underlag_candidates
 from api.common.js_json import js_number
 from api.common.js_regex import js_re
 from api.documents.core_receipt_matcher import calculate_merchant_similarity, normalize_for_match
@@ -113,7 +113,7 @@ def select_proposals(
       continue
     scored = [
       c
-      for c in agent.score_underlag_candidates(tx, list(pool))
+      for c in underlag_candidates.score_underlag_candidates(tx, list(pool))
       if c.get("document_id") is not None
       # Never on the prominent-amounts fallback (non-invoice documents): the hunt's thresholds were calibrated for
       # invoice-style totals, and it scans outflows only.

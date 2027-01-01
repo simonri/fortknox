@@ -16,7 +16,7 @@ from pydantic import ConfigDict, Field
 from starlette.responses import JSONResponse, Response
 
 from api.agent import repository
-from api.agent.context import knowledge
+from api.agent.context import agent_competence, ledger_context, ledger_deep
 from api.agent.router import router
 from api.agent.skills import knowledge_choices, overview
 from api.agent.skills.community import CommunityFeedbackSchema, record_community_feedback
@@ -63,9 +63,9 @@ async def list_skills(request: Request, ctx: RouteContext) -> Response:
 async def get_knowledge(ctx: RouteContext) -> Response:
   """Derived per request from live bookings and never cached, so a fixed profile cannot go stale."""
   data = {
-    "context": await knowledge.build_ledger_context(ctx.session, ctx.company_id),
-    "deep": await knowledge.build_deep_entities(ctx.session, ctx.company_id),
-    "competence": await knowledge.build_agent_competence(ctx.session, ctx.company_id),
+    "context": await ledger_context.build_ledger_context(ctx.session, ctx.company_id),
+    "deep": await ledger_deep.build_deep_entities(ctx.session, ctx.company_id),
+    "competence": await agent_competence.build_agent_competence(ctx.session, ctx.company_id),
     "companyName": await get_company_display_name(ctx.session, ctx.company_id) or "",
   }
   return JSONResponse({"data": to_js_value(data)})

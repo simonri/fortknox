@@ -1191,6 +1191,9 @@ import type {
   GetOpenItemsData,
   GetOpenItemsErrors,
   GetOpenItemsResponses,
+  GetOperationData,
+  GetOperationErrors,
+  GetOperationResponses,
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
@@ -2736,6 +2739,8 @@ import type {
   WoocommerceCallbackResponses,
   WoocommerceReturnData,
   WoocommerceReturnResponses,
+  WorklistCountsData,
+  WorklistCountsResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
@@ -23360,3 +23365,31 @@ export const skillUsage = <ThrowOnError extends boolean = false>(
     url: "/skills/usage",
     ...options,
   });
+
+/**
+ * The company's pending-work counts
+ */
+export const worklistCounts = <ThrowOnError extends boolean = false>(
+  options?: Options<WorklistCountsData, ThrowOnError>,
+): RequestResult<WorklistCountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    WorklistCountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/worklist/counts",
+    ...options,
+  });
+
+/**
+ * Poll a long-running operation by id.
+ */
+export const getOperation = <ThrowOnError extends boolean = false>(
+  options: Options<GetOperationData, ThrowOnError>,
+): RequestResult<GetOperationResponses, GetOperationErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetOperationResponses,
+    GetOperationErrors,
+    ThrowOnError
+  >({ url: "/v1/operations/{id}", ...options });

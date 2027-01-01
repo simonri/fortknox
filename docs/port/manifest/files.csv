@@ -2499,8 +2499,8 @@ src/app/api/v1/companies/__tests__/route.test.ts,test,api,230,public_api,public_
 src/app/api/v1/companies/route.ts,route,api,436,public_api,public_api.api.11,todo,
 src/app/api/v1/health/route.ts,route,api,61,public_api,public_api.api.11,todo,
 src/app/api/v1/openapi.json/route.ts,route,api,23,public_api,public_api.api.11,todo,
-src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,api,227,agent,agent.api.02,todo,
-src/app/api/v1/operations/[id]/route.ts,route,api,162,agent,agent.api.02,todo,
+src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,api,227,agent,agent.api.02,done,"services/api/src/api/tests/operations/test_poll_operation.py; cases 11/11: 7 through the v1 wrapper or its operation helpers are needs_stub (run_v1, fail_abandoned_operation: public_api)"
+src/app/api/v1/operations/[id]/route.ts,route,api,162,agent,agent.api.02,done,services/api/src/api/operations/endpoints.py (GET /v1/operations/{id} and /api/v1/...; behind public_api's run_v1; get_operation and fail_abandoned_operation are stubs of public_api)
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,api,338,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/portfolio/overview/route.ts,route,api,309,tenancy,tenancy.api.02,done,"delta b0b481b9d..f55bc8614: +15/-30; services/api/src/api/teams/portfolio.py handle_portfolio_overview at the pin (scope.dormant, portfolio_row_to_wire with client_number); mounting under /api/v1 through withApiV1 (and its typed handles) is public_api's stub api.public_v1.service.with_api_v1"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,555,events,events.api.01,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
@@ -2550,7 +2550,7 @@ src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,api,94,agent,a
 src/app/api/wiki/records/[kind]/[id]/route.ts,route,api,48,agent,agent.api.15,todo,
 src/app/api/worklist/badges/__tests__/route.test.ts,test,api,60,agent,agent.api.15,todo,
 src/app/api/worklist/badges/route.ts,route,api,26,agent,agent.api.15,todo,
-src/app/api/worklist/counts/route.ts,route,api,21,agent,agent.api.02,todo,
+src/app/api/worklist/counts/route.ts,route,api,21,agent,agent.api.02,done,"services/api/src/api/agent/worklist_endpoints.py (the counts are the stub api.agent.hem_inputs.get_worklist_counts, agent.api.13)"
 src/app/attest/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,done,apps/web/src/routes/attest/$token.tsx (reads GET /attest/{token}; tests routes/-attest-pages.test.tsx)
 src/app/attest/layout.tsx,layout,web,12,purchasing,purchasing.web.05,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so AllMessagesProvider has nothing to add"
 src/app/attest/lista/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,done,apps/web/src/routes/attest/lista/$token.tsx (reads GET /attest/lista/{token}; tests routes/-attest-pages.test.tsx)
@@ -5089,7 +5089,7 @@ src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,api,32,agent,agen
 src/lib/agent/chat/__tests__/system-prompt.test.ts,test,api,192,agent,agent.api.04,todo,
 src/lib/agent/chat/read-only-tools.ts,lib,api,16,agent,agent.api.16,todo,
 src/lib/agent/chat/run-turn.ts,lib,api,1076,agent,agent.api.04,todo,
-src/lib/agent/chat/system-prompt.ts,lib,api,480,agent,agent.api.04,todo,
+src/lib/agent/chat/system-prompt.ts,lib,api,480,agent,agent.api.04,todo,flattenMemoryContent ported early by agent.api.02: services/api/src/api/agent/chat/system_prompt.py
 src/lib/agent/composer/__tests__/employee-facts.test.ts,test,api,121,agent,agent.api.05,todo,
 src/lib/agent/composer/__tests__/tic-fetch.test.ts,test,api,571,agent,agent.api.05,todo,
 src/lib/agent/composer/client.ts,lib,api,101,agent,agent.api.05,todo,
@@ -5148,40 +5148,40 @@ src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,api,210,agent,a
 src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,api,428,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/agent-picture.test.ts,test,api,1417,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/agent-work.test.ts,test,api,303,agent,agent.api.15,todo,
-src/lib/agent-context/__tests__/atom-labels.test.ts,test,api,14,agent,agent.api.02,todo,
-src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,api,105,agent,agent.api.02,todo,
+src/lib/agent-context/__tests__/atom-labels.test.ts,test,api,14,agent,agent.api.02,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
+src/lib/agent-context/__tests__/chat-clarifications.test.ts,test,api,105,agent,agent.api.02,done,services/api/src/api/tests/agent/test_chat_clarifications.py; cases 8/8
 src/lib/agent-context/__tests__/context-window.test.ts,test,api,174,agent,agent.api.15,todo,
-src/lib/agent-context/__tests__/ledger-context.test.ts,test,api,692,agent,agent.api.02,todo,
+src/lib/agent-context/__tests__/ledger-context.test.ts,test,api,692,agent,agent.api.02,done,services/api/src/api/tests/agent/test_build_ledger_context.py; cases 34/34
 src/lib/agent-context/__tests__/profile-line.test.ts,test,api,159,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
-src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,todo,
+src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 17/17
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,api,340,agent,agent.api.16,todo,
 src/lib/agent-context/agent-cards.ts,lib,api,244,agent,agent.api.15,todo,
-src/lib/agent-context/agent-competence.ts,lib,api,99,agent,agent.api.02,todo,
+src/lib/agent-context/agent-competence.ts,lib,api,99,agent,agent.api.02,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
 src/lib/agent-context/agent-picture-lines.ts,lib,api,164,agent,agent.api.15,todo,
 src/lib/agent-context/agent-picture-view.ts,lib,api,333,agent,agent.api.15,todo,
 src/lib/agent-context/agent-picture.ts,lib,api,1285,agent,agent.api.15,todo,
 src/lib/agent-context/agent-work.ts,lib,api,203,agent,agent.api.15,todo,
-src/lib/agent-context/atom-labels.ts,lib,api,42,agent,agent.api.02,todo,
-src/lib/agent-context/chat-clarifications.ts,lib,api,197,agent,agent.api.02,todo,
+src/lib/agent-context/atom-labels.ts,lib,api,42,agent,agent.api.02,done,apps/web/src/lib/agent-context/atom-labels.ts (verbatim; only the browser reads it)
+src/lib/agent-context/chat-clarifications.ts,lib,api,197,agent,agent.api.02,done,services/api/src/api/agent/context/chat_clarifications.py (flattenMemoryContent ported early into services/api/src/api/agent/chat/system_prompt.py)
 src/lib/agent-context/context-window.ts,lib,api,437,agent,agent.api.15,todo,
-src/lib/agent-context/ledger-context.ts,lib,api,506,agent,agent.api.02,todo,
-src/lib/agent-context/ledger-deep.ts,lib,api,70,agent,agent.api.02,todo,
+src/lib/agent-context/ledger-context.ts,lib,api,506,agent,agent.api.02,done,services/api/src/api/agent/context/ledger_context.py (the statistics are api.agent.ledger_context); also web: apps/web/src/lib/agent-context/ledger-context.ts (the types)
+src/lib/agent-context/ledger-deep.ts,lib,api,70,agent,agent.api.02,done,services/api/src/api/agent/context/ledger_deep.py; also web: apps/web/src/lib/agent-context/ledger-deep.ts (the types)
 src/lib/agent-context/profile-line.ts,lib,api,71,agent,agent.api.15,todo,
 src/lib/agent-context/remembered-facts.ts,lib,api,147,agent,agent.api.16,done,ported early by agent.api.01: services/api/src/api/agent/context/remembered_facts.py
-src/lib/agent-context/underlag-candidates.ts,lib,api,307,agent,agent.api.02,todo,
+src/lib/agent-context/underlag-candidates.ts,lib,api,307,agent,agent.api.02,done,services/api/src/api/agent/context/underlag_candidates.py
 src/lib/agent-context/vat-labels.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-load.ts,lib,api,91,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-record.ts,lib,api,363,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,todo,
-src/lib/agent-panel/__tests__/geometry.test.ts,test,api,265,agent,agent.api.02,todo,
-src/lib/agent-panel/__tests__/session-restore.test.ts,test,api,99,agent,agent.api.02,todo,
-src/lib/agent-panel/geometry.ts,lib,api,200,agent,agent.api.02,todo,
-src/lib/agent-panel/session-restore.ts,lib,api,82,agent,agent.api.02,todo,
+src/lib/agent-panel/__tests__/geometry.test.ts,test,api,265,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
+src/lib/agent-panel/__tests__/session-restore.test.ts,test,api,99,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
+src/lib/agent-panel/geometry.ts,lib,api,200,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.ts (verbatim; only the browser reads it)
+src/lib/agent-panel/session-restore.ts,lib,api,82,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.ts (verbatim; only the browser reads it)
 src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,api,393,agent,agent.api.02,todo,
 src/lib/agent-skills/__tests__/agents.test.ts,test,api,48,agent,agent.api.02,todo,
 src/lib/agent-skills/__tests__/analyses.test.ts,test,api,31,agent,agent.api.02,todo,

@@ -281,15 +281,6 @@ async def count_verifikat_missing_document(session: AsyncSession, company_id: UU
   raise PortStub("src/lib/worklist/categories.ts:countVerifikatMissingDocument")
 
 
-def score_underlag_candidates(transaction: Mapping[str, Any], items: list[Any]) -> list[dict[str, Any]]:
-  """src/lib/agent-context/underlag-candidates.ts scoreUnderlagCandidates: score unmatched inbox items against one
-  transaction through the shared receipt matcher and return the strongest few, best first (pure). Each candidate
-  {inbox_item_id, document_id, merchant_name, receipt_date, total_amount, vat_amount, currency, confidence,
-  amountSource 'total' | 'prominent', amountAgrees, matchReasons, channelContext}. Stub (PLAN 4.10), needed by
-  purchasing.api.01 (lib/receipt-hunt/select.ts, behind the receipt-hunt routes)."""
-  raise PortStub("src/lib/agent-context/underlag-candidates.ts:scoreUnderlagCandidates")
-
-
 def get_risk_level(operation_type: str) -> str:
   """src/lib/pending-operations/risk-tiers.ts getRiskLevel: the risk tier a staged pending operation of this type
   carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
@@ -582,13 +573,6 @@ async def stage_grant_revocation(session: AsyncSession, *, company_id: UUID | st
   """src/lib/grants/actions.ts stageGrantRevocation: stage a revoke_grant pending operation (`{ok, operationId}`).
   Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
   raise PortStub("src/lib/grants/actions.ts:stageGrantRevocation")
-
-
-async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str, transaction: Mapping[str, Any]) -> list[dict[str, Any]]:
-  """src/lib/agent-context/underlag-candidates.ts findUnderlagCandidates: the open inbox items whose document can
-  still go on a verifikat for the bank row (`{id, date, description, merchant_name, amount, currency}`), each with
-  its inbox_item_id. Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
-  raise PortStub("src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates")
 
 
 async def book_inbox_item_directly(ctx: Any, inbox_item_id: str, body: Mapping[str, Any], *, request_id: str | None) -> dict[str, Any]:

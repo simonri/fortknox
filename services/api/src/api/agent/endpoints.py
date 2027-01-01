@@ -10,6 +10,7 @@ from api.agent import (
   notices_endpoints,  # noqa: F401
   pending_operations_endpoints,  # noqa: F401
   skills_endpoints,  # noqa: F401
+  worklist_endpoints,  # noqa: F401
 )
 from api.agent.router import router
 

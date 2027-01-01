@@ -30,10 +30,10 @@ class V1RouteContext(Protocol):
   idempotency_key: str | None
   """The request's Idempotency-Key header, for a handler that claims the key itself (`handlerIdempotency`)."""
 
-  async def check_company_access(self, company_id: UUID) -> Response | None:
+  async def check_company_access(self, company_id: UUID, *, not_found_details: dict[str, Any] | None = None) -> Response | None:
     """The wrapper's company gate for a company the route resolved itself: membership, the key's company allowlist,
     and the write refusals for a viewer role or read-only key access. None when allowed, else the refusal (404 for a
-    company the caller may not see)."""
+    company the caller may not see, carrying `not_found_details`, so it reads like the route's own 404)."""
     ...
 
 
@@ -110,6 +110,18 @@ def ok(data: Any, *, request_id: str) -> Response:
   """The v1 success envelope `{ data, meta: { request_id, api_version } }` with status 200. Stub (PLAN 4.10), needed by
   events.api.01."""
   raise PortStub("src/lib/api/v1/response.ts:ok")
+
+
+async def get_operation(session: AsyncSession, operation_id: UUID, company_id: UUID) -> dict[str, Any] | None:
+  """src/lib/api/v1/operations.ts getOperation: the company's row in `operations` with its columns (timestamps as PostgREST
+  prints them), or None. Stub (PLAN 4.10), needed by agent.api.02 (GET /api/v1/operations/{id})."""
+  raise PortStub("src/lib/api/v1/operations.ts:getOperation")
+
+
+async def fail_abandoned_operation(session: AsyncSession, row: dict[str, Any], log: Logger) -> dict[str, Any]:
+  """src/lib/api/v1/operations.ts failAbandonedOperation: the row, written `failed` with OPERATION_ABANDONED first when it has
+  been `running` for more than 900 s. Stub (PLAN 4.10), needed by agent.api.02 (GET /api/v1/operations/{id})."""
+  raise PortStub("src/lib/api/v1/operations.ts:failAbandonedOperation")
 
 
 def generate_open_api_spec(base_url: str) -> dict[str, Any]:

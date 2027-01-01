@@ -12,6 +12,7 @@ from uuid import UUID
 
 import pytest
 from api.agent import service as agent
+from api.agent.context import underlag_candidates
 from api.expenses.receipt_hunt import hunt, select
 from api.mail import service as mail
 from api.models.user import User
@@ -48,7 +49,7 @@ def matcher(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     scored.extend(out)
     return out
 
-  monkeypatch.setattr(agent, "score_underlag_candidates", score)
+  monkeypatch.setattr(underlag_candidates, "score_underlag_candidates", score)
   monkeypatch.setattr(agent, "get_risk_level", lambda _t: "low")
   monkeypatch.setattr(mail, "mail_search_is_configured", lambda: False)
   monkeypatch.setattr(mail, "release_mail_search_cache", lambda: None)

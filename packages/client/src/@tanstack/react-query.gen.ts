@@ -479,6 +479,7 @@ import {
   getNeBilaga,
   getOpeningBalances,
   getOpenItems,
+  getOperation,
   getOrder,
   getOssUnderlag,
   getOssUnderlagXlsx,
@@ -1106,6 +1107,7 @@ import {
   withdrawNotMomsredovisning,
   woocommerceCallback,
   woocommerceReturn,
+  worklistCounts,
   yearEndExecute,
   yearEndPreview,
   zettleCallback,
@@ -1825,6 +1827,8 @@ import type {
   GetOpeningBalancesError,
   GetOpenItemsData,
   GetOpenItemsError,
+  GetOperationData,
+  GetOperationError,
   GetOrderData,
   GetOrderError,
   GetOssUnderlagData,
@@ -2746,6 +2750,7 @@ import type {
   WithdrawNotMomsredovisningData,
   WoocommerceCallbackData,
   WoocommerceReturnData,
+  WorklistCountsData,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
@@ -33988,4 +33993,54 @@ export const skillUsageOptions = (options?: Options<SkillUsageData>) =>
       return data;
     },
     queryKey: skillUsageQueryKey(options),
+  });
+
+export const worklistCountsQueryKey = (options?: Options<WorklistCountsData>) =>
+  createQueryKey("worklistCounts", options);
+
+/**
+ * The company's pending-work counts
+ */
+export const worklistCountsOptions = (options?: Options<WorklistCountsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof worklistCountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await worklistCounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: worklistCountsQueryKey(options),
+  });
+
+export const getOperationQueryKey = (options: Options<GetOperationData>) =>
+  createQueryKey("getOperation", options);
+
+/**
+ * Poll a long-running operation by id.
+ */
+export const getOperationOptions = (options: Options<GetOperationData>) =>
+  queryOptions<
+    unknown,
+    GetOperationError,
+    unknown,
+    ReturnType<typeof getOperationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOperation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOperationQueryKey(options),
   });

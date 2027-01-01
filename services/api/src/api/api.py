@@ -51,6 +51,8 @@ from api.kpi.endpoints import router as kpi_router
 from api.mcp.endpoints import router as mcp_router
 from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
+from api.operations.endpoints import api_v1_alias as operations_api_v1_alias
+from api.operations.endpoints import router as operations_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.reports import ar_ledger_endpoints as report_ar_ledger_endpoints  # noqa: F401 - registers on the reports router
@@ -182,3 +184,5 @@ router.include_router(kpi_router)
 router.include_router(corporate_router)
 router.include_router(signing_router)
 router.include_router(agent_router)
+router.include_router(operations_router)
+router.include_router(operations_api_v1_alias)

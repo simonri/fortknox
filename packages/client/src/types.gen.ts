@@ -23664,3 +23664,45 @@ export type SkillUsageResponses = {
    */
   200: unknown;
 };
+
+export type WorklistCountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/worklist/counts";
+};
+
+export type WorklistCountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOperationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/v1/operations/{id}";
+};
+
+export type GetOperationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetOperationError = GetOperationErrors[keyof GetOperationErrors];
+
+export type GetOperationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

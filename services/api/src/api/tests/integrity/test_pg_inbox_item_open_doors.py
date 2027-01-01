@@ -25,7 +25,8 @@ import httpx
 import pytest
 import pytest_asyncio
 import structlog
-from api.agent.service import count_inbox_documents, find_underlag_candidates, follow_invoice_with_receipt
+from api.agent.context.underlag_candidates import find_underlag_candidates
+from api.agent.service import count_inbox_documents, follow_invoice_with_receipt
 from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import list_inbox_items_page
 from api.documents.service import item_stage
@@ -233,7 +234,6 @@ class TestTheReadersThatOfferADocumentForAVerifikat:
     assert response.status_code == 200, response.text
     assert [world.name_of(row["inbox_item_id"]) for row in response.json()["data"]] == ["open"]
 
-  @pytest.mark.needs_stub("api.agent.service.find_underlag_candidates")
   async def test_the_agents_candidates_the_same(self, session: AsyncSession, world: World) -> None:
     candidates = await find_underlag_candidates(
       session,
