@@ -14,14 +14,14 @@ the kept enforce_company_writer_role trigger, the constraints and the keys decid
   5. the copy leaves with its document;
   6. only the decision that deleted an inbox item can carry one.
 
-The service cases (1-5) wait for agent.api.20, which ports src/lib/operations/inbox-restore.ts (needs_stub on
-api.agent.service.list_removed_inbox_items and restore_inbox_item), and for the documents.api.02 delta that brings
-api.documents.inbox_item_actions.delete_inbox_item to the pin: at the previous pin it deleted the row without writing
-the removed_item decision. Each TS call was its own transaction, and the list and the restore read the latest copy
-by created_at, so these cases run on a scratch database of the module's own and commit after every call; the race
-runs two restores on their own sessions. match on arrival's look in the bank (proposeBankMatchForInboxItem, mocked in
-the TS) is replaced by a recorder. The PostgREST shim the TS ran through has no counterpart: the services take the
-session. Case 6 runs against the kept schema today.
+The service cases (1-5) wait for agent.api.26: the deletion keeps the item through
+api.agent.service.record_inbox_decision, which records nothing until src/lib/suggestion-log/inbox.ts is ported (they pass
+with a stand-in that writes the row; tests/operations/test_inbox_operations.py runs the list and the restore over rows of
+its own). Each TS call was its own transaction, and the list and the restore read the latest copy by created_at, so these
+cases run on a scratch database of the module's own and commit after every call; the race runs two restores on their own
+sessions. match on arrival's look in the bank (proposeBankMatchForInboxItem, mocked in the TS) is replaced by a recorder.
+The PostgREST shim the TS ran through has no counterpart: the services take the session. Case 6 runs against the kept
+schema today.
 """
 
 import asyncio
@@ -49,7 +49,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RESTORE_STUB = pytest.mark.needs_stub("api.agent.service.restore_inbox_item")
+# The deletion's decision row, which keeps the item.
+DECISION_STUB = pytest.mark.needs_stub("api.agent.service.record_inbox_decision")
 
 # An e-invoice's reading lives on the item alone: its document carries none.
 READING = {
@@ -229,7 +230,7 @@ async def world(scratch_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) ->
     yield w
 
 
-@RESTORE_STUB
+@DECISION_STUB
 class TestADeletedInboxItemIsPutBackFromTheCopyItsDeletionKept:
   async def test_lists_it_with_its_file_reading_who_and_when_and_puts_it_back_as_it_was(self, world: World) -> None:
     w = world

@@ -390,18 +390,19 @@ async def check_never_checked_inbox_items(session: AsyncSession, company_id: UUI
 
 
 async def list_removed_inbox_items(ctx: Any) -> dict[str, Any]:
-  """src/lib/operations/inbox-restore.ts listRemovedInboxItems (ctx = OperationContext {session, company_id, user_id,
-  log}): Senast borttagna, the inbox items whose deletion kept a copy on its suggestion_log decision. Answers the
-  OperationOutcome `{ok, data: {removed_items}}`. Stub (PLAN 4.10), needed by platform.tests.12."""
-  raise PortStub("src/lib/operations/inbox-restore.ts:listRemovedInboxItems")
+  """listRemovedInboxItems (api.operations.inbox_restore): Senast borttagna, the deleted inbox items that can still be put back. Answers
+  the outcome `{ok, data: {removed_items}}`."""
+  from api.operations.inbox_restore import list_removed_inbox_items as port
+
+  return await port(ctx)
 
 
 async def restore_inbox_item(ctx: Any, inbox_item_id: UUID | str, *, dry_run: bool = False) -> dict[str, Any]:
-  """src/lib/operations/inbox-restore.ts restoreInboxItem: put a deleted inbox item back under its own id from the
-  copy its deletion kept. Answers `{ok, data: {id, document_id, restored}}` or `{ok: false, code, details?}`
-  (INBOX_ITEM_RESTORE_IN_INBOX, INBOX_ITEM_RESTORE_BOOKED, INBOX_ITEM_RESTORE_NOT_FOUND). Stub (PLAN 4.10), needed by
-  platform.tests.12."""
-  raise PortStub("src/lib/operations/inbox-restore.ts:restoreInboxItem")
+  """restoreInboxItem (api.operations.inbox_restore): put a deleted inbox item back under its own id from the copy its deletion kept.
+  Answers `{ok, data: {id, document_id, restored}}` or `{ok: false, code, details?}`."""
+  from api.operations.inbox_restore import restore_inbox_item as port
+
+  return await port(ctx, inbox_item_id, dry_run=dry_run)
 
 
 async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id: str, user_id: str, supplier_invoice_id: str) -> list[dict[str, Any]]:

@@ -324,7 +324,7 @@ class DetachedDocumentOutput(ZodModel):
 # ── Runs ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def _documents_context(ctx: OperationContext) -> DocumentContext:
+def documents_context(ctx: OperationContext) -> DocumentContext:
   # The documents services log through api.common.logger, whose calls a door's structlog logger refuses.
   log = create_logger("operations/documents", {"companyId": str(ctx.company_id), "userId": str(ctx.user_id)})
   return DocumentContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user_id, log=log)
@@ -334,7 +334,7 @@ def _transactions_context(ctx: OperationContext) -> TransactionContext:
   return TransactionContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user_id, log=ctx.log)
 
 
-def _outcome(answer: Fields) -> OperationOutcome:
+def documents_outcome(answer: Fields) -> OperationOutcome:
   """What api.documents.document_actions answers, in its TS shape."""
   error = answer.get("error")
   return OperationOutcome(
@@ -358,7 +358,7 @@ async def _list(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> Oper
   if input_.get("doc_type"):
     # types_for never refuses here: the input already holds the value to its list.
     filters["types"] = types_for(input_["doc_type"])
-  return _outcome(await list_documents_page(_documents_context(ctx), filters))
+  return documents_outcome(await list_documents_page(documents_context(ctx), filters))
 
 
 async def _get(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> OperationOutcome:
@@ -369,11 +369,11 @@ async def _get(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> Opera
   for key in ("from_page", "max_chars"):
     if key in input_:
       request[key] = input_[key]
-  return _outcome(await get_document_metadata(_documents_context(ctx), input_["document_id"], request))
+  return documents_outcome(await get_document_metadata(documents_context(ctx), input_["document_id"], request))
 
 
 async def _delete(ctx: OperationContext, input_: Fields, *, dry_run: bool) -> OperationOutcome:
-  outcome = _outcome(await remove_document(_documents_context(ctx), input_["document_id"], dry_run=dry_run))
+  outcome = documents_outcome(await remove_document(documents_context(ctx), input_["document_id"], dry_run=dry_run))
   if not outcome.ok or outcome.dry_run:
     return outcome
   return OperationOutcome(ok=True, data={"document_id": outcome.data["id"], "deleted": True})
@@ -408,7 +408,7 @@ async def _preview_set_type(ctx: OperationContext, document_id: str, doc_type: D
     {"id": document_id, "c": ctx.company_id},
   )
   if fetched.error is not None:
-    return _outcome({"ok": False, "code": "UNKNOWN_ERROR", "error": fetched.error})
+    return documents_outcome({"ok": False, "code": "UNKNOWN_ERROR", "error": fetched.error})
   row = fetched.first
   if row is None:
     return OperationOutcome(ok=False, code="DOC_NOT_FOUND")
