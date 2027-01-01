@@ -28,3 +28,4 @@ api.agent.skills.community_notify.notify_reviewers_of_submission,agent,agent.api
 api.agent.context.agent_picture.load_agent_activity,agent,agent.api.01,"src/lib/agent-context/agent-picture.ts:loadAgentActivity (agent.api.15; GET /wiki/picture/activity and two needs_stub cases of given-facts.test.ts in TestGivenFacts, tests/agent/test_memory_routes.py)"
 api.public_v1.service.get_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:getOperation (GET /api/v1/operations/{id})
 api.public_v1.service.fail_abandoned_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:failAbandonedOperation (GET /api/v1/operations/{id})
+api.agent.ask.ui_map.build_ui_grounding,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:buildUiGrounding (agent.api.16; behaving stub: '', the TS's answer when no map could be built)"

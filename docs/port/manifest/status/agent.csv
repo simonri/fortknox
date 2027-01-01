@@ -442,3 +442,34 @@ stubs,api.agent.skills.knowledge_choices.load_knowledge_options,done,services/ap
 stubs,api.agent.skills.knowledge_choices.agent_defaults,done,services/api/src/api/agent/skills/knowledge_choices.py
 stubs,agent:src/lib/agent-skills writers,done,"services/api/src/api/agent/skills/{company_skills,knowledge_choices}.py and the routes' require_write; services/api/src/api/tests/agent/test_skills_routes.py, test_knowledge_routes.py (a viewer changes nothing)"
 chunks,agent.api.03,done,all rows closed
+files,src/lib/agent/ask/ask-service.ts,done,services/api/src/api/agent/ask/service.py (the menu comes from the stub api.agent.ask.ui_map until agent.api.16)
+files,src/lib/agent/ask/ledger-tools.ts,done,services/api/src/api/agent/ask/ledger_tools.py
+files,src/lib/agent/ask/snapshot.ts,done,services/api/src/api/agent/ask/snapshot.py
+files,src/lib/agent/categorize/calibration.ts,done,services/api/src/api/agent/categorize/calibration.py
+files,src/lib/agent/categorize/candidates.ts,done,services/api/src/api/agent/categorize/candidates.py
+files,src/lib/agent/fiscal-years.ts,done,ported early by agent.api.04: services/api/src/api/agent/fiscal_years.py
+files,src/lib/agent/reply-language.ts,done,ported early by agent.api.04: services/api/src/api/agent/reply_language.py
+files,src/lib/agent/composer/employee-facts.ts,done,ported early by agent.api.04: services/api/src/api/agent/composer/employee_facts.py
+files,src/lib/agent/tools/registry.ts,done,ported early by agent.api.04: services/api/src/api/agent/tools/registry.py
+files,src/lib/agent/tools/types.ts,done,ported early by agent.api.04: services/api/src/api/agent/tools/types.py
+files,src/lib/agent/ask/__tests__/ask-service.test.ts,done,services/api/src/api/tests/agent/test_ask_service.py; cases 18/18
+tests,src/lib/agent/ask/__tests__/ask-service.test.ts,done,services/api/src/api/tests/agent/test_ask_service.py; cases 18/18
+files,src/lib/agent/ask/__tests__/ledger-tools.test.ts,done,services/api/src/api/tests/agent/test_ask_ledger_tools.py; cases 6/6
+tests,src/lib/agent/ask/__tests__/ledger-tools.test.ts,done,services/api/src/api/tests/agent/test_ask_ledger_tools.py; cases 6/6
+files,src/lib/agent/ask/__tests__/snapshot.test.ts,done,services/api/src/api/tests/agent/test_ask_snapshot.py; cases 13/13
+tests,src/lib/agent/ask/__tests__/snapshot.test.ts,done,services/api/src/api/tests/agent/test_ask_snapshot.py; cases 13/13
+files,src/lib/agent/categorize/__tests__/calibration.test.ts,done,services/api/src/api/tests/agent/test_categorize_calibration.py; cases 12/12
+tests,src/lib/agent/categorize/__tests__/calibration.test.ts,done,services/api/src/api/tests/agent/test_categorize_calibration.py; cases 12/12
+files,src/lib/agent/categorize/__tests__/candidates.test.ts,done,services/api/src/api/tests/agent/test_categorize_candidates.py; cases 6/6
+tests,src/lib/agent/categorize/__tests__/candidates.test.ts,done,services/api/src/api/tests/agent/test_categorize_candidates.py; cases 6/6
+files,src/lib/agent/__tests__/fiscal-years.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 4/4
+tests,src/lib/agent/__tests__/fiscal-years.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 4/4
+files,src/lib/agent/__tests__/reply-language.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py TestReplyLanguageRule; cases 3/3
+tests,src/lib/agent/__tests__/reply-language.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py TestReplyLanguageRule; cases 3/3
+files,src/lib/agent/composer/__tests__/employee-facts.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 9/9
+tests,src/lib/agent/composer/__tests__/employee-facts.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 9/9
+files,src/lib/agent/tools/__tests__/registry.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_tool_registry.py; cases 4/4
+tests,src/lib/agent/tools/__tests__/registry.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_tool_registry.py; cases 4/4
+stubs,api.agent.ask.service.answer_assistant_question,done,services/api/src/api/agent/ask/service.py
+stubs,api.agent.categorize.gather.gather_candidates,done,services/api/src/api/agent/categorize/candidates.py
+stubs,api.agent.service.candidate_from_proposal,done,services/api/src/api/agent/categorize/candidates.py
