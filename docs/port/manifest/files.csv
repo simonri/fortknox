@@ -8886,7 +8886,7 @@ src/lib/operations/access.ts,lib,api,49,agent,agent.api.06,done,services/api/src
 src/lib/operations/accounts.ts,lib,api,433,agent,agent.api.06,done,services/api/src/api/operations/accounts.py; parity tests/parity/agent/test_parity_agent_api06.py
 src/lib/operations/accrual-schedules.ts,lib,api,320,agent,agent.api.17,todo,
 src/lib/operations/agi-filings.ts,lib,api,163,agent,agent.api.17,todo,
-src/lib/operations/arsredovisning.ts,lib,api,804,agent,agent.api.07,todo,
+src/lib/operations/arsredovisning.ts,lib,api,804,agent,agent.api.07,done,services/api/src/api/operations/arsredovisning.py (books.py adapts the context and outcome of the bookkeeping services); parity tests/parity/agent/test_parity_agent_api07_part1.py; its door tests are public_api.api.03 and mcp.api.04
 src/lib/operations/bank-feed.ts,lib,api,564,agent,agent.api.17,todo,
 src/lib/operations/bankgiro-lookup.ts,lib,api,205,agent,agent.api.17,todo,
 src/lib/operations/bolaget-capital.ts,lib,api,557,agent,agent.api.18,todo,
@@ -8894,7 +8894,7 @@ src/lib/operations/bolaget-owner-tax.ts,lib,api,451,agent,agent.api.18,todo,
 src/lib/operations/bolaget.ts,lib,api,840,agent,agent.api.18,todo,
 src/lib/operations/budgets.ts,lib,api,587,agent,agent.api.18,todo,
 src/lib/operations/byra-tasks.ts,lib,api,378,agent,agent.api.18,todo,
-src/lib/operations/cash-accounts.ts,lib,api,456,agent,agent.api.07,todo,
+src/lib/operations/cash-accounts.ts,lib,api,456,agent,agent.api.07,done,services/api/src/api/operations/cash_accounts.py; parity tests/parity/agent/test_parity_agent_api07_part1.py; its door tests are public_api.api.01 and mcp.api.04
 src/lib/operations/cash-forecast.ts,lib,api,369,agent,agent.api.18,todo,
 src/lib/operations/collections-booking.ts,lib,api,541,agent,agent.api.19,todo,
 src/lib/operations/collections.ts,lib,api,565,agent,agent.api.19,todo,
@@ -8959,7 +8959,7 @@ src/lib/operations/salary-run-structure.ts,lib,api,947,agent,agent.api.10,todo,
 src/lib/operations/salary-vacation-liability.ts,lib,api,79,agent,agent.api.22,todo,
 src/lib/operations/session-route-parity.ts,lib,api,1214,agent,agent.api.10,todo,
 src/lib/operations/session.ts,lib,api,48,agent,agent.api.10,todo,
-src/lib/operations/signing-requests.ts,lib,api,386,agent,agent.api.23,todo,
+src/lib/operations/signing-requests.ts,lib,api,386,agent,agent.api.23,todo,"only SigningRequestCreatedOut is ported, by agent.api.07: services/api/src/api/operations/signing_requests.py"
 src/lib/operations/skattekonto-account.ts,lib,api,140,agent,agent.api.23,todo,
 src/lib/operations/skattekonto-file.ts,lib,api,105,agent,agent.api.10,todo,
 src/lib/operations/skatteverket-helpers.ts,lib,api,203,agent,agent.api.10,todo,

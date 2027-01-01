@@ -96,7 +96,8 @@ async def test_create_makes_a_company_card_on_a_liability_account(desk: Desk) ->
 async def test_update_changes_only_what_was_sent(desk: Desk) -> None:
   account = await desk.create()
   ref = {"cash_account_id": account["cash_account_id"]}
-  assert (await desk.run(cash_accounts.CASH_ACCOUNTS_UPDATE, {**ref, "voucher_series": "K"}, dry_run=True)).dry_run
+  preview = await desk.run(cash_accounts.CASH_ACCOUNTS_UPDATE, {**ref, "voucher_series": "K"}, dry_run=True)
+  assert (preview.dry_run, preview.preview) == (True, {**ref, "changes": {"voucher_series": "K"}})
   assert (await desk.stored())[account["cash_account_id"]].voucher_series is None
   changed = await desk.answer(cash_accounts.CASH_ACCOUNTS_UPDATE, {**ref, "voucher_series": "K"})
   assert changed == {**account, "voucher_series": "K"}

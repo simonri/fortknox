@@ -578,3 +578,9 @@ stubs,api.agent.hem_inputs.get_company_notices,done,services/api/src/api/agent/n
 stubs,web:apps/web/src/lib/notices/types.ts,done,apps/web/src/lib/notices/types.ts is the whole file at the pin
 stubs,agent:src/lib/operations/accounts.ts operations,done,services/api/src/api/operations/accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 chunks,agent.api.06,done,all rows closed
+files,src/lib/operations/arsredovisning.ts,done,services/api/src/api/operations/arsredovisning.py (books.py adapts the context and outcome of the bookkeeping services); parity tests/parity/agent/test_parity_agent_api07_part1.py; its door tests are public_api.api.03 and mcp.api.04
+files,src/lib/operations/cash-accounts.ts,done,services/api/src/api/operations/cash_accounts.py; parity tests/parity/agent/test_parity_agent_api07_part1.py; its door tests are public_api.api.01 and mcp.api.04
+files,src/lib/operations/signing-requests.ts,todo,"only SigningRequestCreatedOut is ported, by agent.api.07: services/api/src/api/operations/signing_requests.py"
+stubs,agent:src/lib/operations/arsredovisning.ts operations,done,services/api/src/api/operations/arsredovisning.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,agent:src/lib/operations/cash-accounts.ts operations,done,services/api/src/api/operations/cash_accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+stubs,agent:src/lib/operations/cash-accounts.ts reports operations,done,services/api/src/api/operations/cash_accounts.py (the tools themselves come with mcp.api.02's operation-tools.ts)

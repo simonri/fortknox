@@ -143,9 +143,7 @@ class BoardSignerInput(ZodModel):
   model_config = ConfigDict(extra="forbid")
 
   signature_id: _Uuid = Field(description="The signer slot id (signature_id from GET .../arsredovisning/signatures).")
-  email: _Email | None = Field(
-    None, description="Where the board member gets their link. Without one, the answer carries the link for you to hand over."
-  )
+  email: _Email | None = Field(None, description="Where the board member gets their link. Without one, the answer carries the link for you to hand over.")
   user_id: _Uuid | None = Field(None, description="The board member is a member of the company: they can sign in the app, locked to their own BankID.")
 
 
