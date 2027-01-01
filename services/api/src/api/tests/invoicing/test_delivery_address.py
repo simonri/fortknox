@@ -8,6 +8,7 @@ from uuid import UUID
 
 import pytest
 from api.agent.pending.build_staged_invoice import CreateInvoiceParamsSchema
+from api.agent.pending.schemas.update_invoice import UpdateInvoiceParamsSchema
 from api.common.api_schemas.invoices import CreateInvoiceSchema, UpdateInvoiceSchema
 from api.common.zod import parse, safe_parse, zod_output
 from api.invoices.delivery_address import DELIVERY_ADDRESS_MAX_LENGTH, InvoiceDeliveryAddressSchema, delivery_address_lines, normalize_delivery_address
@@ -64,11 +65,13 @@ class TestTheDeliveryAddressShape:
       assert not safe_parse(InvoiceDeliveryAddressSchema, {**ADDRESS, **change}).success, change
 
   def test_is_accepted_by_the_create_edit_and_staged_schemas_null_clearing(self) -> None:
-    # The staged edit schema (update-invoice.ts) comes with agent.api.13.
     for schema in (CreateInvoiceSchema, CreateInvoiceParamsSchema):
       created = read(schema, ADDRESS)
       assert (created["name"], created["city"], created["country"]) == ("Exempelbutiken Centrum", "Exempelstad", "SE")
     assert read(UpdateInvoiceSchema, None) is None
+    for address in (normalize_delivery_address(ADDRESS), None):
+      staged = parse(UpdateInvoiceParamsSchema, {"invoice_id": "11111111-1111-4111-8111-111111111111", "changes": {"delivery_address": address}})
+      assert zod_output(staged)["changes"] == {"delivery_address": address}
 
   def test_prints_name_street_postal_line_and_a_foreign_country_only(self) -> None:
     assert delivery_address_lines(ADDRESS) == ["Exempelbutiken Centrum", "Provgatan 12", "Lastkaj 3", "111 22 Exempelstad"]

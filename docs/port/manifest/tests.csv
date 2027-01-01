@@ -3895,17 +3895,17 @@ src/lib/pending-operations/__tests__/commit-duplicate-guard.test.ts,test,agent,8
 src/lib/pending-operations/__tests__/commit-order.test.ts,test,agent,5,54,done,services/api/src/api/tests/agent/test_pending_helpers.py TestCommitOrder; cases 5/5
 src/lib/pending-operations/__tests__/commit-unattended-limit.test.ts,test,agent,12,284,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 12/12 consolidated, on real rows"
 src/lib/pending-operations/__tests__/commit-web-only-approval.test.ts,test,agent,6,106,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 6/6 consolidated, on real rows"
-src/lib/pending-operations/__tests__/company-settings-executor.test.ts,test,agent,5,202,todo,
+src/lib/pending-operations/__tests__/company-settings-executor.test.ts,test,agent,5,202,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_registers.py; cases 5/5, consolidated on real rows"
 src/lib/pending-operations/__tests__/create-invoice-executor.test.ts,test,agent,16,568,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 16/16 consolidated, on real rows"
-src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.test.ts,test,agent,39,1851,todo,
+src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.test.ts,test,agent,39,1851,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_invoices.py; cases 39/39, consolidated on real rows"
 src/lib/pending-operations/__tests__/create-transaction-ingest.test.ts,test,agent,17,475,done,"services/api/src/api/tests/agent/test_commit_transactions.py; cases 17/17 consolidated, on real rows"
 src/lib/pending-operations/__tests__/credit-invoice-executor.test.ts,test,agent,7,172,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 7/7 consolidated, on real rows"
-src/lib/pending-operations/__tests__/customer-executor.test.ts,test,agent,16,581,todo,
+src/lib/pending-operations/__tests__/customer-executor.test.ts,test,agent,16,581,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_registers.py; cases 16/16, consolidated on real rows"
 src/lib/pending-operations/__tests__/daily-batches.test.ts,test,agent,2,18,todo,
 src/lib/pending-operations/__tests__/delete-draft-invoice-executor.test.ts,test,agent,7,201,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 7/7 consolidated, on real rows"
 src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,test,agent,3,39,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
 src/lib/pending-operations/__tests__/dimension-rule-executor.test.ts,test,agent,3,121,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 3/3 consolidated, on real rows"
-src/lib/pending-operations/__tests__/dimension-value-executor.test.ts,test,agent,7,193,todo,
+src/lib/pending-operations/__tests__/dimension-value-executor.test.ts,test,agent,7,193,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_registers.py; cases 7/7, consolidated on real rows"
 src/lib/pending-operations/__tests__/executors.test.ts,test,agent,93,2692,done,"services/api/src/api/tests/agent/test_commit_*.py (each case in the file of its executor); cases 93/93 consolidated, on real rows"
 src/lib/pending-operations/__tests__/failed-partial.test.ts,test,agent,4,286,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/filed-vat-note.test.ts,test,agent,45,1175,todo,
@@ -3913,7 +3913,7 @@ src/lib/pending-operations/__tests__/fixable-invoice-refusals.test.ts,test,agent
 src/lib/pending-operations/__tests__/fixable-refusals.test.ts,test,agent,3,37,todo,
 src/lib/pending-operations/__tests__/grant-executors.test.ts,test,agent,14,350,done,"services/api/src/api/tests/agent/test_commit_registers.py TestGrants; cases 14/14 consolidated, on real rows through create_company_grant and revoke_company_grant themselves"
 src/lib/pending-operations/__tests__/identical-proposal.test.ts,test,agent,5,90,todo,
-src/lib/pending-operations/__tests__/ignore-transaction-executor.test.ts,test,agent,15,287,todo,
+src/lib/pending-operations/__tests__/ignore-transaction-executor.test.ts,test,agent,15,287,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_transactions.py; cases 15/15, consolidated on real rows"
 src/lib/pending-operations/__tests__/inbox-link-status.pg.test.ts,pg_test,platform,8,249,done,services/api/src/api/tests/integrity/test_pg_inbox_link_status.py; cases 8/8
 src/lib/pending-operations/__tests__/invoice-issue-executors.test.ts,test,agent,16,513,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 16/16 consolidated, on real rows"
 src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,test,agent,17,506,done,"services/api/src/api/tests/agent/test_commit_cutoff.py; cases 17/17 consolidated, on real rows (the failed correction and the partial run are forced at the posting; the rest runs for real)"
@@ -3939,17 +3939,17 @@ src/lib/pending-operations/__tests__/reconciliation-match-executor.test.ts,test,
 src/lib/pending-operations/__tests__/reconciliation-residual-executor.test.ts,test,agent,4,117,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/record-app-approval.test.ts,test,agent,4,102,done,"services/api/src/api/tests/agent/test_pending_helpers.py test_an_approval_that_cannot_be_recorded_stands, services/api/src/api/tests/agent/test_pending_commit_routes.py; cases 4/4"
 src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,test,agent,15,418,done,"services/api/src/api/tests/agent/test_recover_stuck_committing.py; cases 15/15 consolidated, on real rows"
-src/lib/pending-operations/__tests__/recurring-schedule-executors.test.ts,test,agent,21,637,todo,
+src/lib/pending-operations/__tests__/recurring-schedule-executors.test.ts,test,agent,21,637,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_registers.py; cases 21/21, consolidated on real rows"
 src/lib/pending-operations/__tests__/refusal-answer.test.ts,test,agent,5,40,done,services/api/src/api/tests/agent/test_pending_helpers.py TestRefusalWording; cases 5/5
 src/lib/pending-operations/__tests__/register-booked-invoice-executor.test.ts,test,agent,4,157,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/register-booked-supplier-invoice-executor.test.ts,test,agent,4,172,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/registered-operation-executor.test.ts,test,agent,4,139,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/reject.test.ts,test,agent,8,236,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestReject, services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 8/8"
 src/lib/pending-operations/__tests__/resolve-handled.test.ts,test,agent,8,135,done,services/api/src/api/tests/agent/test_pending_helpers.py TestResolveHandled; cases 8/8
-src/lib/pending-operations/__tests__/retag-line-dimensions-executor.test.ts,test,agent,15,488,todo,
+src/lib/pending-operations/__tests__/retag-line-dimensions-executor.test.ts,test,agent,15,488,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_registers.py; cases 15/15, consolidated on real rows"
 src/lib/pending-operations/__tests__/revoke-service-account-executor.test.ts,test,agent,6,195,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 6/6 consolidated, on real rows"
 src/lib/pending-operations/__tests__/risk-tiers.test.ts,test,agent,14,121,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 14/14 consolidated
-src/lib/pending-operations/__tests__/sales-order-executors.test.ts,test,agent,14,412,todo,
+src/lib/pending-operations/__tests__/sales-order-executors.test.ts,test,agent,14,412,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_registers.py; cases 14/14, consolidated on real rows"
 src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts,test,agent,4,136,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,test,agent,5,340,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
 src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,test,agent,6,212,done,services/api/src/api/tests/agent/test_commit_transactions.py TestPurchaseCategory; cases 6/6 on real rows
@@ -3967,7 +3967,7 @@ src/lib/pending-operations/__tests__/tool-name.test.ts,test,agent,6,67,done,serv
 src/lib/pending-operations/__tests__/transaction-claims.test.ts,test,agent,23,303,todo,
 src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,agent,28,340,todo,
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.test.ts,test,agent,5,200,done,services/api/src/api/tests/agent/test_commit_engine_input.py; cases 5/5
-src/lib/pending-operations/__tests__/update-invoice-executor.test.ts,test,agent,13,493,todo,
+src/lib/pending-operations/__tests__/update-invoice-executor.test.ts,test,agent,13,493,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_invoices.py; cases 13/13, consolidated on real rows"
 src/lib/pending-operations/__tests__/vat-filing-executors.test.ts,test,agent,5,188,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 5/5 consolidated, on real rows"
 src/lib/pending-operations/__tests__/view-select.test.ts,test,agent,5,93,todo,
 src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,agent,56,1965,done,"services/api/src/api/tests/agent/test_commit_vouchers.py; cases 56/56 consolidated, on real rows"

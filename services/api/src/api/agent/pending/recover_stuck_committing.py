@@ -99,6 +99,11 @@ async def find_posted_evidence(session: AsyncSession, row: Mapping[str, Any]) ->
   return None
 
 
+CLOSED_UNKNOWN_NOTE = """\
+Operation was interrupted and no trace of posted side effects was found. \
+Closed without re-execution; verify the target entities manually before re-staging."""
+
+
 def build_recovery_update(row: Mapping[str, Any], evidence: PostedEvidence | None, swept_at: datetime) -> dict[str, Any]:
   recovery: dict[str, Any] = {
     "reason": "stuck_committing",
@@ -108,10 +113,7 @@ def build_recovery_update(row: Mapping[str, Any], evidence: PostedEvidence | Non
   }
   if evidence:
     return {"status": "committed", "resolved_at": swept_at, "result_data": {"recovered": True, "recovery": recovery}}
-  recovery["note"] = (
-    "Operation was interrupted and no trace of posted side effects was found. "
-    "Closed without re-execution; verify the target entities manually before re-staging."
-  )
+  recovery["note"] = CLOSED_UNKNOWN_NOTE
   return {"status": "unknown", "resolved_at": swept_at, "result_data": {"outcome_unknown": True, "reason": "stuck_committing", "recovery": recovery}}
 
 
