@@ -393,10 +393,10 @@ gnubok_get_late_payment_interest,src/lib/operations/late-payment-interest.ts,age
 gnubok_explain_measure,src/lib/operations/measures.ts,agent,,todo,
 gnubok_get_measure,src/lib/operations/measures.ts,agent,,todo,
 gnubok_list_measures,src/lib/operations/measures.ts,agent,,todo,
-gnubok_correct_opening_balances,src/lib/operations/opening-balances.ts,import_export,,todo,"blocked by open stub agent:src/lib/operations/opening-balances.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.09) over import_export's ported services (RULINGS 14)"
-gnubok_preview_opening_balance_split,src/lib/operations/opening-balances.ts,import_export,,todo,"blocked by open stub agent:src/lib/operations/opening-balances.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.09) over import_export's ported services (RULINGS 14)"
-gnubok_set_opening_balances_manual,src/lib/operations/opening-balances.ts,import_export,,todo,"blocked by open stub agent:src/lib/operations/opening-balances.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.09) over import_export's ported services (RULINGS 14)"
-gnubok_split_opening_balances_per_project,src/lib/operations/opening-balances.ts,import_export,,todo,"blocked by open stub agent:src/lib/operations/opening-balances.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.09) over import_export's ported services (RULINGS 14)"
+gnubok_correct_opening_balances,src/lib/operations/opening-balances.ts,import_export,,todo,"the operation is defined (services/api/src/api/operations/opening_balances.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+gnubok_preview_opening_balance_split,src/lib/operations/opening-balances.ts,import_export,,todo,"the operation is defined (services/api/src/api/operations/opening_balances.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+gnubok_set_opening_balances_manual,src/lib/operations/opening-balances.ts,import_export,,todo,"the operation is defined (services/api/src/api/operations/opening_balances.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
+gnubok_split_opening_balances_per_project,src/lib/operations/opening-balances.ts,import_export,,todo,"the operation is defined (services/api/src/api/operations/opening_balances.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_disable_package,src/lib/operations/packages.ts,agent,,todo,
 gnubok_enable_package,src/lib/operations/packages.ts,agent,,todo,
 gnubok_list_packages,src/lib/operations/packages.ts,agent,,todo,
@@ -409,12 +409,12 @@ gnubok_get_payments_verification,src/lib/operations/payment-orders.ts,agent,,tod
 gnubok_list_payment_orders,src/lib/operations/payment-orders.ts,agent,,todo,
 gnubok_prepare_payments,src/lib/operations/payment-orders.ts,agent,,todo,
 gnubok_request_payment_signature,src/lib/operations/payment-signing-links.ts,corporate,,todo,
-gnubok_get_invoice_peppol_readiness,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
+gnubok_get_invoice_peppol_readiness,src/lib/operations/peppol.ts,invoicing,,todo,"the operation is defined (services/api/src/api/operations/peppol.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_get_peppol_registration,src/lib/operations/peppol.ts,peppol,,todo,
-gnubok_list_invoice_peppol_deliveries,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
+gnubok_list_invoice_peppol_deliveries,src/lib/operations/peppol.ts,invoicing,,todo,"the operation is defined (services/api/src/api/operations/peppol.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_register_peppol_participant,src/lib/operations/peppol.ts,peppol,,todo,
 gnubok_request_peppol_access,src/lib/operations/peppol.ts,peppol,,todo,
-gnubok_send_invoice_peppol,src/lib/operations/peppol.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/peppol.ts operations (agent, wave 6): defined in src/lib/operations/peppol.ts (agent.api.09) over invoicing's ported peppol_send_service (RULINGS 14)"
+gnubok_send_invoice_peppol,src/lib/operations/peppol.ts,invoicing,,todo,"the operation is defined (services/api/src/api/operations/peppol.py, agent.api.09); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 gnubok_book_pos_sales_day,src/lib/operations/pos-sales.ts,agent,,todo,
 gnubok_connect_pos_venue,src/lib/operations/pos-sales.ts,mcp,,todo,
 gnubok_disconnect_pos_connection,src/lib/operations/pos-sales.ts,mcp,,todo,
