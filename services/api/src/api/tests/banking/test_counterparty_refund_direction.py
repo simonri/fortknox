@@ -102,7 +102,6 @@ class TestBuildCounterpartySuggestionOnARefund:
     assert why_key_for(refund) == {"key": "rec_why_counterparty_refund", "values": {"count": 9}}
     assert "troligen en återbetalning eller kreditering" in why_text_sv(refund)
 
-  @pytest.mark.needs_stub("api.agent.service.candidate_from_proposal")
   def test_says_why_to_the_assistants_slate(self) -> None:
     candidate = agent.candidate_from_proposal(refund_suggestion())
     assert "trolig återbetalning" in candidate["matchReason"]

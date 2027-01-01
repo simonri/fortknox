@@ -13,6 +13,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGORY_PACK
+from api.agent.categorize.candidates import candidate_from_proposal as candidate_from_proposal
 from api.agent.categorize.read import assistant_suggestion_from_read as assistant_suggestion_from_read
 from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
@@ -260,13 +261,6 @@ async def require_company_admin(session: AsyncSession, user_id: UUID, company_id
   if result.ok and result.role in COMPANY_ADMIN_ROLES:
     return None
   return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=message_sv, details={"required_roles": list(COMPANY_ADMIN_ROLES)})
-
-
-def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/agent/categorize/candidates.ts candidateFromProposal: a booking proposal as the account candidate the
-  tier-2 selector reasons over, `{account, label, vatTreatment, vatUnknown?, source, confidence, matchReason?}`. Stub
-  (PLAN 4.10), needed by banking.delta.12 (counterparty-refund-direction.test.ts)."""
-  raise PortStub("src/lib/agent/categorize/candidates.ts:candidateFromProposal")
 
 
 async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
