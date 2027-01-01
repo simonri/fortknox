@@ -1940,19 +1940,19 @@ src/lib/agent/categorize/__tests__/calibration.test.ts,test,agent,12,104,done,se
 src/lib/agent/categorize/__tests__/candidates.test.ts,test,agent,6,84,done,services/api/src/api/tests/agent/test_categorize_candidates.py; cases 6/6
 src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,agent,3,54,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
 src/lib/agent/categorize/__tests__/read.test.ts,test,agent,20,226,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
-src/lib/agent/categorize/__tests__/select-account.test.ts,test,agent,34,376,todo,
-src/lib/agent/categorize/__tests__/underlag.test.ts,test,agent,5,95,todo,
-src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,agent,7,39,todo,
+src/lib/agent/categorize/__tests__/select-account.test.ts,test,agent,34,376,done,services/api/src/api/tests/agent/test_select_account.py; cases 34/34
+src/lib/agent/categorize/__tests__/underlag.test.ts,test,agent,5,95,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
+src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,agent,7,39,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
 src/lib/agent/chat/__tests__/memory-flattening.test.ts,test,agent,11,94,todo,
-src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,agent,4,29,todo,
-src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,test,agent,7,169,todo,
-src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,test,agent,3,152,todo,
-src/lib/agent/chat/__tests__/run-turn-memory.test.ts,test,agent,4,327,todo,
-src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,test,agent,4,168,todo,
-src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,test,agent,3,161,todo,
-src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,test,agent,12,266,todo,
-src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,agent,6,162,todo,
-src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,agent,3,32,todo,
+src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,agent,4,29,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,test,agent,7,169,done,services/api/src/api/tests/agent/test_run_turn.py TestRepairDanglingToolUse; cases 7/7
+src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,test,agent,3,152,done,services/api/src/api/tests/agent/test_run_turn.py TestMaxTokensWithNoVisibleText; cases 3/3
+src/lib/agent/chat/__tests__/run-turn-memory.test.ts,test,agent,4,327,done,services/api/src/api/tests/agent/test_run_turn.py TestMemory; cases 4/4
+src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,test,agent,4,168,done,services/api/src/api/tests/agent/test_run_turn.py TestOnlyOfferedToolsRun; cases 4/4
+src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,test,agent,3,161,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
+src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,test,agent,12,266,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
+src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,agent,6,162,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,agent,3,32,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
 src/lib/agent/chat/__tests__/system-prompt.test.ts,test,agent,12,192,todo,
 src/lib/agent/composer/__tests__/employee-facts.test.ts,test,agent,9,121,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 9/9
 src/lib/agent/composer/__tests__/tic-fetch.test.ts,test,agent,22,571,todo,
@@ -3876,7 +3876,7 @@ src/lib/pdf/__tests__/bundled-fonts.test.ts,test,platform,1,30,done,services/api
 src/lib/pdf/__tests__/number-text.test.ts,test,platform,10,96,done,"delta b0b481b9d..f55bc8614: +53/-1; services/api/src/api/tests/platform/test_pdf_number_text.py; cases 10/10; pdfAmount's JS numbers are passed as the Decimal of their shortest repr, as the parity fixtures pass them"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,agent,19,422,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,17,334,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
-src/lib/pending-operations/__tests__/agent-reason.test.ts,test,agent,18,152,todo,
+src/lib/pending-operations/__tests__/agent-reason.test.ts,test,agent,18,152,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,agent,3,107,todo,
 src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,agent,11,87,todo,
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134,todo,

@@ -5066,33 +5066,33 @@ src/lib/agent/categorize/__tests__/calibration.test.ts,test,api,104,agent,agent.
 src/lib/agent/categorize/__tests__/candidates.test.ts,test,api,84,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_candidates.py; cases 6/6
 src/lib/agent/categorize/__tests__/plan-reads.test.ts,test,api,54,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_read.py TestPlanAssistantReads; cases 3/3
 src/lib/agent/categorize/__tests__/read.test.ts,test,api,226,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_read.py; cases 19/20 (the retry without the reverse_charge_kind column cannot happen here)
-src/lib/agent/categorize/__tests__/select-account.test.ts,test,api,376,agent,agent.api.04,todo,
-src/lib/agent/categorize/__tests__/underlag.test.ts,test,api,95,agent,agent.api.04,todo,
+src/lib/agent/categorize/__tests__/select-account.test.ts,test,api,376,agent,agent.api.04,done,services/api/src/api/tests/agent/test_select_account.py; cases 34/34
+src/lib/agent/categorize/__tests__/underlag.test.ts,test,api,95,agent,agent.api.04,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
 src/lib/agent/categorize/bank-reads.ts,lib,api,14,agent,agent.api.16,todo,
 src/lib/agent/categorize/calibration.ts,lib,api,175,agent,agent.api.04,done,services/api/src/api/agent/categorize/calibration.py
 src/lib/agent/categorize/candidates.ts,lib,api,63,agent,agent.api.04,done,services/api/src/api/agent/categorize/candidates.py
 src/lib/agent/categorize/read-shape.ts,lib,api,59,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read_shape.py
 src/lib/agent/categorize/read.ts,lib,api,274,agent,agent.api.04,done,ported early by agent.api.01: services/api/src/api/agent/categorize/read.py
-src/lib/agent/categorize/select-account.ts,lib,api,502,agent,agent.api.04,todo,
-src/lib/agent/categorize/underlag.ts,lib,api,122,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,api,39,agent,agent.api.04,todo,
+src/lib/agent/categorize/select-account.ts,lib,api,502,agent,agent.api.04,done,services/api/src/api/agent/categorize/select_account.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (400 seeded selections with prompt and schema)
+src/lib/agent/categorize/underlag.ts,lib,api,122,agent,agent.api.04,done,services/api/src/api/agent/categorize/underlag.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (300 seeded)
+src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,api,39,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
 src/lib/agent/chat/__tests__/memory-flattening.test.ts,test,api,94,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,api,29,agent,agent.api.16,todo,
-src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,test,api,169,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,test,api,152,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-memory.test.ts,test,api,327,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,test,api,168,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,test,api,161,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,test,api,266,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,api,162,agent,agent.api.04,todo,
-src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,api,32,agent,agent.api.04,todo,
+src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,api,29,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,test,api,169,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestRepairDanglingToolUse; cases 7/7
+src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,test,api,152,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestMaxTokensWithNoVisibleText; cases 3/3
+src/lib/agent/chat/__tests__/run-turn-memory.test.ts,test,api,327,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestMemory; cases 4/4
+src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,test,api,168,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestOnlyOfferedToolsRun; cases 4/4
+src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,test,api,161,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
+src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,test,api,266,agent,agent.api.04,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
+src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,api,162,agent,agent.api.04,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,api,32,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
 src/lib/agent/chat/__tests__/system-prompt.test.ts,test,api,192,agent,agent.api.04,todo,
-src/lib/agent/chat/read-only-tools.ts,lib,api,16,agent,agent.api.16,todo,
-src/lib/agent/chat/run-turn.ts,lib,api,1076,agent,agent.api.04,todo,
+src/lib/agent/chat/read-only-tools.ts,lib,api,16,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/agent/chat/read_only_tools.py
+src/lib/agent/chat/run-turn.ts,lib,api,1076,agent,agent.api.04,done,services/api/src/api/agent/chat/run_turn.py (the system prompt is the stub build_system_prompt until part 3)
 src/lib/agent/chat/system-prompt.ts,lib,api,480,agent,agent.api.04,todo,flattenMemoryContent ported early by agent.api.02: services/api/src/api/agent/chat/system_prompt.py
 src/lib/agent/composer/__tests__/employee-facts.test.ts,test,api,121,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 9/9
 src/lib/agent/composer/__tests__/tic-fetch.test.ts,test,api,571,agent,agent.api.05,todo,
-src/lib/agent/composer/client.ts,lib,api,101,agent,agent.api.05,todo,
+src/lib/agent/composer/client.ts,lib,api,101,agent,agent.api.05,done,"ported early by agent.api.04: services/api/src/api/agent/composer/client.py (OpenRouter's /messages, with the SDK's stream assembly and retries)"
 src/lib/agent/composer/employee-facts.ts,lib,api,98,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/agent/composer/employee_facts.py
 src/lib/agent/composer/tic-fetch.ts,lib,api,283,agent,agent.api.05,todo,
 src/lib/agent/fiscal-years.ts,lib,api,68,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/agent/fiscal_years.py
@@ -9180,7 +9180,7 @@ src/lib/pdf/logo.ts,lib,api,195,platform,platform.api.10,done,services/api/src/a
 src/lib/pdf/number-text.ts,lib,api,79,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +19/-0; services/api/src/api/common/pdf/number_text.py (formatDateSv's new Date() is V8's whole DateParser, the ES5 format and the legacy grammar, pinned against Node by tests/parity/platform format_date_sv and format_date_sv_legacy); at f55bc8614: pdf_text_deep (dicts and lists and tuples as plain report data, returned as a copy)"
 src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,api,422,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,platform,agent.api.11,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
-src/lib/pending-operations/__tests__/agent-reason.test.ts,test,api,152,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/agent-reason.test.ts,test,api,152,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,api,107,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,api,87,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,api,134,agent,agent.api.24,todo,
@@ -9278,7 +9278,7 @@ src/lib/pending-operations/__tests__/vat-filing-executors.test.ts,test,api,188,a
 src/lib/pending-operations/__tests__/view-select.test.ts,test,api,93,agent,agent.api.25,todo,
 src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,api,1965,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/withdraw.test.ts,test,api,188,agent,agent.api.25,todo,
-src/lib/pending-operations/agent-reason.ts,lib,api,136,agent,agent.api.24,todo,
+src/lib/pending-operations/agent-reason.ts,lib,api,136,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/agent/agent_reason.py
 src/lib/pending-operations/api-approval.ts,lib,api,171,agent,agent.api.24,todo,
 src/lib/pending-operations/approval-refusal.ts,lib,api,98,agent,agent.api.24,todo,
 src/lib/pending-operations/approval-verifikat.ts,lib,api,70,agent,agent.api.24,todo,

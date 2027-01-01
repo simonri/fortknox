@@ -473,3 +473,39 @@ tests,src/lib/agent/tools/__tests__/registry.test.ts,done,ported early by agent.
 stubs,api.agent.ask.service.answer_assistant_question,done,services/api/src/api/agent/ask/service.py
 stubs,api.agent.categorize.gather.gather_candidates,done,services/api/src/api/agent/categorize/candidates.py
 stubs,api.agent.service.candidate_from_proposal,done,services/api/src/api/agent/categorize/candidates.py
+files,src/lib/agent/categorize/select-account.ts,done,services/api/src/api/agent/categorize/select_account.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (400 seeded selections with prompt and schema)
+files,src/lib/agent/categorize/underlag.ts,done,services/api/src/api/agent/categorize/underlag.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (300 seeded)
+files,src/lib/agent/chat/run-turn.ts,done,services/api/src/api/agent/chat/run_turn.py (the system prompt is the stub build_system_prompt until part 3)
+files,src/lib/agent/chat/read-only-tools.ts,done,ported early by agent.api.04: services/api/src/api/agent/chat/read_only_tools.py
+files,src/lib/agent/composer/client.ts,done,"ported early by agent.api.04: services/api/src/api/agent/composer/client.py (OpenRouter's /messages, with the SDK's stream assembly and retries)"
+files,src/lib/pending-operations/agent-reason.ts,done,ported early by agent.api.04: services/api/src/api/agent/agent_reason.py
+files,src/lib/agent/categorize/__tests__/select-account.test.ts,done,services/api/src/api/tests/agent/test_select_account.py; cases 34/34
+tests,src/lib/agent/categorize/__tests__/select-account.test.ts,done,services/api/src/api/tests/agent/test_select_account.py; cases 34/34
+files,src/lib/agent/categorize/__tests__/underlag.test.ts,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
+tests,src/lib/agent/categorize/__tests__/underlag.test.ts,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
+files,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+tests,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+files,src/lib/pending-operations/__tests__/agent-reason.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
+tests,src/lib/pending-operations/__tests__/agent-reason.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
+files,src/lib/agent/chat/__tests__/friendly-model-error.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
+tests,src/lib/agent/chat/__tests__/friendly-model-error.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
+files,src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestRepairDanglingToolUse; cases 7/7
+tests,src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestRepairDanglingToolUse; cases 7/7
+files,src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestMaxTokensWithNoVisibleText; cases 3/3
+tests,src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestMaxTokensWithNoVisibleText; cases 3/3
+files,src/lib/agent/chat/__tests__/run-turn-memory.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestMemory; cases 4/4
+tests,src/lib/agent/chat/__tests__/run-turn-memory.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestMemory; cases 4/4
+files,src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestOnlyOfferedToolsRun; cases 4/4
+tests,src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestOnlyOfferedToolsRun; cases 4/4
+files,src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
+tests,src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
+files,src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
+tests,src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
+files,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+tests,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+files,src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
+tests,src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
+stubs,api.agent.categorize.select_account.select_account,done,services/api/src/api/agent/categorize/select_account.py
+stubs,api.agent.categorize.gather.gather_underlag,done,services/api/src/api/agent/categorize/underlag.py
+stubs,api.agent.chat.run_turn.run_chat_turn,done,services/api/src/api/agent/chat/run_turn.py
+stubs,api.agent.agent_reason.is_missing_column_error,done,services/api/src/api/agent/agent_reason.py

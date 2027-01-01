@@ -3,12 +3,11 @@
  * fetch, and the text gatherUnderlag renders from rows. Recorded by record_agent_api04.py.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import { gatherUnderlag } from "@/lib/agent/categorize/underlag";
 import {
-  selectAccount,
   type SelectAccountInput,
+  selectAccount,
 } from "@/lib/agent/categorize/select-account";
+import { gatherUnderlag } from "@/lib/agent/categorize/underlag";
 
 process.env.AI_PROVIDER = "anthropic";
 process.env.ANTHROPIC_API_KEY = "test";
@@ -46,14 +45,18 @@ globalThis.fetch = (async (_url: unknown, init: { body: string }) => {
 export const selected = async (input: SelectAccountInput, picks: unknown[]) => {
   answers = [...picks];
   const { model: _model, ...selection } = await selectAccount(input);
-  const body = sent as unknown as Record<string, never> | null;
-  const tool = (body?.tools as never as { input_schema: unknown }[])[0]!;
+  const body = sent as unknown as {
+    system: unknown;
+    messages: unknown;
+    max_tokens: number;
+    tools: [{ input_schema: unknown }];
+  };
   return {
     selection,
-    system: await sha(JSON.stringify(body?.system)),
-    message: body?.messages,
-    schema: tool.input_schema,
-    max_tokens: body?.max_tokens,
+    system: await sha(JSON.stringify(body.system)),
+    message: body.messages,
+    schema: body.tools[0].input_schema,
+    max_tokens: body.max_tokens,
   };
 };
 
@@ -67,19 +70,15 @@ export const underlag = (
     invoice_inbox_items: inbox,
   };
   const from = (table: string) => {
-    const chain = {
-      select: () => chain,
-      eq: () => chain,
-      maybeSingle: async () => ({ data: document }),
-      then: (resolve: (v: unknown) => unknown) =>
-        resolve({ data: rows[table] }),
-    };
+    const chain: unknown = Object.assign(
+      Promise.resolve({ data: rows[table] }),
+      {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: async () => ({ data: document }),
+      },
+    );
     return chain;
   };
-  return gatherUnderlag(
-    { from } as unknown as SupabaseClient,
-    "c",
-    "t",
-    "d",
-  );
+  return gatherUnderlag({ from } as unknown as SupabaseClient, "c", "t", "d");
 };

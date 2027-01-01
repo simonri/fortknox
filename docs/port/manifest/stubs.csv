@@ -1,6 +1,6 @@
 stub,owner_module,needed_by_chunk,ts_source,status,notes
 api.agent.ask.service.answer_assistant_question,agent,agent.api.01,src/lib/agent/ask/ask-service.ts:answerAssistantQuestion (POST /agent/ask; agent.api.04),done,services/api/src/api/agent/ask/service.py
-api.agent.chat.run_turn.run_chat_turn,agent,agent.api.01,src/lib/agent/chat/run-turn.ts:runChatTurn (POST /agent/invoke; agent.api.04; isProviderOverload and friendlyModelError are ported),todo,
+api.agent.chat.run_turn.run_chat_turn,agent,agent.api.01,src/lib/agent/chat/run-turn.ts:runChatTurn (POST /agent/invoke; agent.api.04; isProviderOverload and friendlyModelError are ported),done,services/api/src/api/agent/chat/run_turn.py
 api.agent.intents.registry.get_intent,agent,agent.api.01,src/lib/agent/intents/registry.ts:getIntent (POST /agent/invoke; agent.api.05),todo,
 api.agent.context.knowledge.build_ledger_context,agent,agent.api.01,src/lib/agent-context/ledger-context.ts:buildLedgerContext (GET /agent/knowledge),done,services/api/src/api/agent/context/ledger_context.py build_ledger_context
 api.agent.context.knowledge.build_deep_entities,agent,agent.api.01,src/lib/agent-context/ledger-deep.ts:buildDeepEntities (GET /agent/knowledge),done,services/api/src/api/agent/context/ledger_deep.py build_deep_entities
@@ -8,8 +8,8 @@ api.agent.context.knowledge.build_agent_competence,agent,agent.api.01,src/lib/ag
 api.agent.skills.overview.load_agents_overview,agent,agent.api.01,src/lib/agent-skills/agent-bundle.ts:loadAgentsOverview (GET /agents),done,services/api/src/api/agent/skills/agent_bundle.py load_agents_overview
 api.agent.skills.knowledge_choices.load_knowledge_options,agent,agent.api.01,"src/lib/agent-skills/knowledge-choices.ts:loadKnowledgeOptions (GET, PATCH /agents/knowledge; agent.api.03)",done,services/api/src/api/agent/skills/knowledge_choices.py
 api.agent.skills.knowledge_choices.agent_defaults,agent,agent.api.01,src/lib/agent-skills/knowledge-choices.ts:agentDefaults (PATCH /agents/knowledge; agent.api.03),done,services/api/src/api/agent/skills/knowledge_choices.py
-api.agent.categorize.select_account.select_account,agent,agent.api.01,src/lib/agent/categorize/select-account.ts:selectAccount (agent.api.04),todo,
-api.agent.categorize.gather.gather_underlag,agent,agent.api.01,src/lib/agent/categorize/underlag.ts:gatherUnderlag (agent.api.04),todo,
+api.agent.categorize.select_account.select_account,agent,agent.api.01,src/lib/agent/categorize/select-account.ts:selectAccount (agent.api.04),done,services/api/src/api/agent/categorize/select_account.py
+api.agent.categorize.gather.gather_underlag,agent,agent.api.01,src/lib/agent/categorize/underlag.ts:gatherUnderlag (agent.api.04),done,services/api/src/api/agent/categorize/underlag.py
 api.agent.categorize.gather.gather_candidates,agent,agent.api.01,src/lib/agent/categorize/candidates.ts:gatherCandidates (agent.api.04),done,services/api/src/api/agent/categorize/candidates.py
 api.agent.service.commit_pending_operation,agent,agent.api.01,"src/lib/pending-operations/commit.ts:commitPendingOperation (agent.api.12; with its app options: keep_fixable_refusals, duplicate_review, acknowledged_warnings, attest_decisions)",todo,
 api.agent.service.recover_stuck_committing_operations,agent,agent.api.01,src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations (agent.api.13; the actor operations.expire_pending),todo,
@@ -29,6 +29,7 @@ api.agent.context.agent_picture.load_agent_activity,agent,agent.api.01,"src/lib/
 api.public_v1.service.get_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:getOperation (GET /api/v1/operations/{id}),todo,
 api.public_v1.service.fail_abandoned_operation,public_api,agent.api.02,src/lib/api/v1/operations.ts:failAbandonedOperation (GET /api/v1/operations/{id}),todo,
 api.agent.ask.ui_map.build_ui_grounding,agent,agent.api.04,"src/lib/agent/ask/ui-map.ts:buildUiGrounding (agent.api.16; behaving stub: '', the TS's answer when no map could be built)",todo,
+api.agent.chat.system_prompt.build_system_prompt,agent,agent.api.04,src/lib/agent/chat/system-prompt.ts:buildSystemPrompt (the chat turn of POST /agent/invoke; agent.api.04 part 3),todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
@@ -2262,7 +2263,7 @@ api.signing.brand.SigningSenderBrand,corporate,platform.api.09,src/lib/signing/b
 api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing/brand.ts:signingSenderBrand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment,done,services/api/src/api/signing/format.py
 api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment,done,services/api/src/api/signing/format.py
-api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)",todo,
+api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)",done,services/api/src/api/agent/agent_reason.py
 api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link,done,ported: services/api/src/api/bookkeeping/kontantmetod_cutoff.py (bookkeeping.delta.27)
 api.bookkeeping.voucher_display_amount.voucher_display_amount,bookkeeping,platform.knowledge.09,src/lib/bookkeeping/voucher-display-amount.ts:voucherDisplayAmount (shownAmounts of tests/pg/shown-amount-order.ts),done,ported: services/api/src/api/bookkeeping/voucher_display_amount.py
 api.invoices.autogiro_service.save_autogiro_settings,invoicing,platform.tests.04,src/lib/invoices/autogiro/service.ts:saveAutogiroSettings (carries the autogiro_settings INSERT/UPDATE policies),done,implemented by invoicing.api.15 (part 1)

@@ -1,4 +1,4 @@
-"""The model's pick and what it is made from, until agent.api.04 ports them: fakes of api.agent.categorize's stubs."""
+"""Fakes of the model's pick and of what it is made from, for the tests of the routes and the read around them."""
 
 from dataclasses import dataclass
 from typing import Any
