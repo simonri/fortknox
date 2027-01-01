@@ -1,4 +1,4 @@
-"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 5 needs_stub).
+"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 3 needs_stub).
 
 The guard behind "off closes the start paths only": every write door of a switchable package (dashboard routes,
 extension routes, v1 endpoints, operations and the pending types approvals commit) is classified as start or continue
@@ -6,12 +6,12 @@ in api.companies.modules.package_doors, every start door is reached by a gate, a
 The MCP server's own tools are checked by the MCP module's port of its package-doors test.
 
 The cases that read the door table and the operations registry run now. The ones that compare it with the registries of
-the other doors wait for their owners (needs_stub, stubs/tenancy.csv): the dashboard route parity table and the
-pending operation types (agent) and the v1 endpoint registry (public_api). The route context that asks the gate is
+the other doors wait for their owners (needs_stub, stubs/tenancy.csv): the pending operation types (agent)
+and the v1 endpoint registry (public_api). The route context that asks the gate is
 platform's and runs: every ported start route must be wrapped, and the case is an xfail while later waves' start routes
 are still unported. Their registries are imported inside the test bodies, so the skipped cases collect before the owners land;
 wave 7 points the imports at the owners' names. The TS case "matches each start route by its concrete path, and no
-continue route at all" is split in two: its loop over the door table runs, its loop over every dashboard route waits.
+continue route at all" is split in two: one over the door table, one over every dashboard route.
 """
 
 import re
@@ -31,8 +31,8 @@ from api.companies.modules.package_doors import (
 )
 from api.companies.modules.packages import PACKAGES, package_for_module
 from api.companies.modules.resolve import module_for_operation_id, module_for_v1_path
+from api.operations.session_route_parity import SESSION_ROUTE_PARITY
 
-SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
 PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 
@@ -61,9 +61,7 @@ def concrete(key: str) -> tuple[str, str]:
 
 def session_doors() -> list[str]:
   """Dashboard write routes that are user doors (machine endpoints are not)."""
-  from api.agent.service import SESSION_ROUTE_PARITY as parity  # type: ignore[attr-defined]
-
-  return [key for key, entry in parity.items() if entry["status"] != "machine"]
+  return [key for key, entry in SESSION_ROUTE_PARITY.items() if entry["status"] != "machine"]
 
 
 def all_operations() -> list[Any]:
@@ -92,7 +90,6 @@ class TestPackageDoorClassification:
     assert sorted(PACKAGE_DOORS) == switchable
     assert sorted(packages_with_start_doors()) == switchable
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_places_every_dashboard_route_segment_and_every_extension_so_a_new_one_is_decided_before_it_ships(self) -> None:
     unplaced = []
     for key in session_doors():
@@ -105,7 +102,6 @@ class TestPackageDoorClassification:
     hint = "A dashboard route under a new /api/<segment> or a new extension: place it in SESSION_SEGMENT_PACKAGES or EXTENSION_PACKAGES"
     assert unplaced == [], f"{hint} (api.companies.modules.package_doors)."
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_classifies_every_dashboard_write_route_of_a_switchable_package_as_start_or_continue(self) -> None:
     missing = [key for key in session_doors() if package_for_session_route(key) is not None and key not in CLASSIFIED]
     assert missing == [], (
@@ -201,7 +197,6 @@ class TestPackageStartGatesReachEveryStartDoor:
       expected = pkg if kind == "start" else None
       assert start_package_for_session_request(method, pathname) == expected, key
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_matches_no_other_dashboard_route_bokforings_or_the_platforms(self) -> None:
     for key in session_doors():
       if key in CLASSIFIED and CLASSIFIED[key][2] == "start":

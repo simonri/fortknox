@@ -623,7 +623,7 @@ files,src/lib/operations/inbox-matches.ts,done,services/api/src/api/operations/i
 files,src/lib/operations/invoice-booking.ts,done,services/api/src/api/operations/invoice_booking.py; tests tests/operations/test_invoice_booking_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py
 files,src/lib/operations/inbox-restore.ts,done,"services/api/src/api/operations/inbox_restore.py; ported early by agent.api.08, whose inbox-items.list-removed and inbox-items.restore run it; its own test file stays agent.api.20"
 files,src/lib/operations/__tests__/imports-bank-undo.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-files,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS and SESSION_ROUTE_PARITY assertions of the contract case are needs_stub: agent.api.13, agent.api.10)"
+files,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)"
 files,src/lib/operations/__tests__/inbox-items-delete-title.test.ts,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
 files,src/lib/operations/__tests__/invoice-booking-title.test.ts,done,services/api/src/api/tests/operations/test_invoice_booking_operations.py; cases 3/3
 files,src/lib/operations/__tests__/staged-title-no-ids.test.ts,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
@@ -634,7 +634,7 @@ stubs,agent:src/lib/operations/imports.ts operations,done,services/api/src/api/o
 stubs,agent:src/lib/operations/invoice-booking.ts operations,done,services/api/src/api/operations/invoice_booking.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 mcp_tools,gnubok_delete_inbox_item,todo,"the operation is defined (services/api/src/api/operations/inbox_items.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 tests,src/lib/operations/__tests__/imports-bank-undo.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-tests,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS and SESSION_ROUTE_PARITY assertions of the contract case are needs_stub: agent.api.13, agent.api.10)"
+tests,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)"
 tests,src/lib/operations/__tests__/inbox-items-delete-title.test.ts,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
 tests,src/lib/operations/__tests__/invoice-booking-title.test.ts,done,services/api/src/api/tests/operations/test_invoice_booking_operations.py; cases 3/3
 tests,src/lib/operations/__tests__/staged-title-no-ids.test.ts,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
@@ -699,3 +699,14 @@ files,src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,done,ser
 tests,src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
 files,src/lib/pending-operations/errors.ts,done,ported early by agent.api.10: services/api/src/api/agent/pending/errors.py
 stubs,agent:src/lib/operations/salary-run-structure.ts operations,done,services/api/src/api/operations/salary_run_structure.py (the tools themselves come with mcp.api.02's operation-tools.ts)
+files,src/lib/operations/session.ts,done,services/api/src/api/operations/session.py; tests services/api/src/api/tests/operations/test_session_failure_response.py
+files,src/lib/operations/session-route-parity.ts,done,services/api/src/api/operations/session_route_parity.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
+files,src/lib/operations/skattekonto-file.ts,done,services/api/src/api/operations/skattekonto_file.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
+files,src/lib/operations/skatteverket-helpers.ts,done,services/api/src/api/operations/skatteverket_helpers.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
+files,src/lib/operations/__tests__/session-failure-response.test.ts,done,services/api/src/api/tests/operations/test_session_failure_response.py; cases 12/12
+files,src/lib/operations/__tests__/session-route-parity.test.ts,done,services/api/src/api/tests/operations/test_session_route_parity.py; cases 8/8 (the export parser is the reading of the app; the v1 endpoint half is needs_stub: public_api listEndpoints)
+tests,src/lib/operations/__tests__/session-failure-response.test.ts,done,services/api/src/api/tests/operations/test_session_failure_response.py; cases 12/12
+tests,src/lib/operations/__tests__/session-route-parity.test.ts,done,services/api/src/api/tests/operations/test_session_route_parity.py; cases 8/8 (the export parser is the reading of the app; the v1 endpoint half is needs_stub: public_api listEndpoints)
+stubs,api.agent.service.session_failure_response,done,"services/api/src/api/operations/session.py, re-exported from api.agent.service"
+stubs,api.agent.service.SESSION_ROUTE_PARITY,done,services/api/src/api/operations/session_route_parity.py; the tenancy and opening balance cases that waited for it run
+stubs,agent:src/lib/operations/skatteverket-helpers.ts operations,done,services/api/src/api/operations/skatteverket_helpers.py (the tool itself comes with mcp.api.02's operation-tools.ts)

@@ -31,6 +31,8 @@ from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, 
 from api.money import round_ore_double, to_double
 from api.operations.access import COMPANY_ADMIN_ROLES as COMPANY_ADMIN_ROLES
 from api.operations.access import require_company_admin as require_company_admin
+from api.operations.session import session_failure_response as session_failure_response
+from api.operations.session_route_parity import SESSION_ROUTE_PARITY as SESSION_ROUTE_PARITY
 from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 
 log = structlog.get_logger("agent")
@@ -176,44 +178,6 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "pos_daily_sales",
   "inbox_item",
 )
-
-
-def session_failure_response(outcome: Any, log: Any, request_id: str, *, write_failure_codes: Sequence[str] = ()) -> Any:
-  """src/lib/operations/session.ts sessionFailureResponse: an operation's failure in the dashboard's error envelope
-  (errorResponse for a thrown error, else errorResponseFromCode with its code, details and messageSv). A code in
-  `write_failure_codes` is a failed database write: its own envelope with the database reason under details.reason.
-
-  Ported ahead by tenancy.delta.02 (stubs/tenancy.csv): the settings save's BOOKKEEPING_LOCK_REOPENS_FILED_VAT refusal
-  answers through it. The outcome is any of the ports' outcome shapes (attributes or the TS keys)."""
-  from api.common.error_messages import get_error_message
-  from api.common.errors import error_response, error_response_from_code
-  from api.common.js_error import UNDEFINED
-
-  def field(*names: str) -> Any:
-    for name in names:
-      value = outcome.get(name) if isinstance(outcome, Mapping) else getattr(outcome, name, None)
-      if value is not None:
-        return value
-    return None
-
-  code = field("code")
-  error = field("error")
-  details = field("details")
-  message_sv = field("message_sv", "messageSv")
-  message_en = field("message_en", "messageEn")
-  if code in write_failure_codes:
-    return error_response_from_code(code, log, request_id=request_id, details={"reason": get_error_message(error)})
-  if error is not None:
-    return error_response(error, log, request_id=request_id, details=details if details is not None else UNDEFINED)
-  return error_response_from_code(
-    code,
-    log,
-    request_id=request_id,
-    details=details if details is not None else UNDEFINED,
-    message_sv=message_sv or None,
-    message_en=message_en if message_sv and message_en else None,
-    remediation=field("remediation") or None,
-  )
 
 
 async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:

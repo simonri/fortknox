@@ -1,5 +1,4 @@
-"""Port of src/lib/permissions/__tests__/preset-equivalence.test.ts at the f55bc8614 pin (3 cases, 3 ported; 3
-needs_stub).
+"""Port of src/lib/permissions/__tests__/preset-equivalence.test.ts at the f55bc8614 pin (3 cases, 3 ported).
 
 Preset equivalence: the role presets reproduce today's gates. For every dashboard write route the door catalog gives a
 permission, and for every role, "the role's preset holds the permission" equals "today's gate lets the role through",
@@ -17,8 +16,8 @@ gates and the presets meet.
 
 Where the TS read each Next.js route file's source for its withRouteContext options, this reads the Fortknox endpoint
 that serves the route (Accounted's path minus `/api`, `:param` as `{param}`) and the `@with_route_context(...)`
-decorator in its source. All three cases walk the dashboard route parity table (agent), so they wait for that owner (needs_stub,
-stubs/tenancy.csv); the walk is imported inside the bodies.
+decorator in its source. Accounted's hand-rolled gates of the
+payment packs and the MCP consent page are left out: Fortknox has neither route.
 """
 
 import inspect
@@ -26,13 +25,11 @@ import re
 from collections.abc import Callable
 from typing import Any, Literal
 
-import pytest
 from api.common.shared_types import CompanyRole
 from api.companies.member_permissions.doors import DoorClass, session_route_door
 from api.companies.member_permissions.preset_exceptions import PRESET_EXCEPTIONS
 from api.companies.member_permissions.presets import preset_has
-
-SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
+from api.operations.session_route_parity import SESSION_ROUTE_PARITY
 
 ROLES: list[CompanyRole] = ["owner", "admin", "member", "viewer", "invoicer"]
 EXT_PREFIX = "/api/extensions/ext/"
@@ -46,6 +43,9 @@ EXT_PREFIX = "/api/extensions/ext/"
 #   all     every role, the invoicer included
 type Gate = Literal["none", "write", "admin", "owner", "reader", "all"]
 
+# The exception list is Accounted's (tests/parity/tenancy/test_parity_permission_doors.py); Fortknox sells no payment packs (RULINGS 17).
+NO_SUCH_ROUTE = "POST /api/billing/payment-packs"
+
 # Routes whose handler checks a role itself, or whose wrapper the reader cannot read.
 HAND_ROLLED_GATES: dict[str, Gate] = {
   # The assistant: require_auth and a membership; the handler refuses only the invoicer.
@@ -53,8 +53,6 @@ HAND_ROLLED_GATES: dict[str, Gate] = {
   "POST /api/agent/invoke": "reader",
   # The handler refuses everyone but the owner.
   "POST /api/company/:id/delete": "owner",
-  # Bank payment packs charge the company's card: the handler refuses everyone but the owner.
-  "POST /api/billing/payment-packs": "owner",
   # require_write at the route; reset_company_for_migration refuses everyone but the owner.
   "POST /api/company/:id/migration-reset": "owner",
   # require_write at the route; loadMemberForManagement asks for the owner, as enforce_company_member_role_transitions
@@ -71,8 +69,6 @@ HAND_ROLLED_GATES: dict[str, Gate] = {
   "POST /api/settings/api-keys": "admin",
   # require_write at the route; invoice_payee_defaults' RLS write policy is user_is_company_admin.
   "PUT /api/cash-accounts/payee-defaults": "admin",
-  # The consent page: any member connects, the scopes capped by role (capScopesForRole).
-  "POST /api/mcp-oauth/authorize": "all",
   # registerParseRoute wraps with_route_context with no role option.
   "POST /api/import/customers/parse": "none",
   "POST /api/import/suppliers/parse": "none",
@@ -107,7 +103,7 @@ HAND_ROLLED_GATES: dict[str, Gate] = {
 
 def route_handlers() -> dict[str, Callable[..., Any]]:
   """The Fortknox endpoints by their Accounted route key ('POST /api/invoices/:id/convert'), v1 left out as the TS
-  left out app/api/v1."""
+  left out app/api/v1. Parameters are unnamed: Fortknox may call one otherwise than Accounted."""
   from api.app import app
   from fastapi.routing import APIRoute, iter_route_contexts
 
@@ -115,10 +111,14 @@ def route_handlers() -> dict[str, Callable[..., Any]]:
   for route in iter_route_contexts(app.routes):
     if not isinstance(route.original_route, APIRoute) or route.path.startswith(("/api/v1/", "/v1/")):
       continue
-    pattern = re.sub(r"\{([^}:]+)(?::path)?\}", lambda m: f":{m.group(1)}", route.path)
+    pattern = re.sub(r"\{[^}]+\}", ":_", route.path)
     for method in route.methods:
       out[f"{method} /api{pattern}"] = route.endpoint
   return out
+
+
+def unnamed(key: str) -> str:
+  return re.sub(r":\w+\*?", ":_", key)
 
 
 def handler_gate(handler: Callable[..., Any]) -> Gate | None:
@@ -168,6 +168,10 @@ class GateReader:
     self.handlers = route_handlers()
     self.extension_routes, self.loaded_extension_ids = extension_routes()
 
+  def is_ported(self, key: str) -> bool:
+    """Whether the app serves the route yet: tests/operations/test_session_route_parity.py names those it does not."""
+    return extension_id_of(key) is not None or unnamed(key) in self.handlers
+
   def today_gate(self, key: str) -> Gate | None | Literal[False]:
     """Today's gate of a route, None when it cannot be read, False when this build does not load its integration (the
     TS's undefined)."""
@@ -182,7 +186,7 @@ class GateReader:
         return None
       require_admin, require_write = route
       return "admin" if require_admin else "write" if require_write else "none"
-    handler = self.handlers.get(key)
+    handler = self.handlers.get(unnamed(key))
     return handler_gate(handler) if handler is not None else None
 
 
@@ -218,10 +222,8 @@ def preset_allows(door: DoorClass, role: CompanyRole) -> bool:
 
 
 def permission_routes() -> list[tuple[str, DoorClass]]:
-  from api.agent.service import SESSION_ROUTE_PARITY as parity  # type: ignore[attr-defined]
-
   out: list[tuple[str, DoorClass]] = []
-  for key, entry in parity.items():
+  for key, entry in SESSION_ROUTE_PARITY.items():
     if entry["status"] == "machine":
       continue
     door = session_route_door(key)
@@ -231,25 +233,24 @@ def permission_routes() -> list[tuple[str, DoorClass]]:
 
 
 class TestPresetEquivalenceWithTheRouteGatesOfToday:
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_reads_a_gate_for_every_route_the_door_catalog_gives_a_permission(self) -> None:
     reader = GateReader()
-    unread = [key for key, _ in permission_routes() if reader.today_gate(key) is None]
+    unread = [key for key, _ in permission_routes() if reader.today_gate(key) is None and reader.is_ported(key)]
     assert unread == [], "A route whose role check the test cannot read: add its gate to HAND_ROLLED_GATES with the reason."
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_names_only_live_routes_in_hand_rolled_gates(self) -> None:
     _, loaded = extension_routes()
     live = {key for key, _ in permission_routes()}
     stale = [key for key in HAND_ROLLED_GATES if key not in live and ((ext := extension_id_of(key)) is None or ext in loaded)]
     assert stale == []
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_agrees_with_every_gate_for_every_role_but_for_the_listed_exceptions(self) -> None:
     reader = GateReader()
     expected: dict[str, set[str]] = {}
     for exception in PRESET_EXCEPTIONS:
       for key in exception.routes:
+        if key == NO_SUCH_ROUTE:
+          continue
         extension_id = extension_id_of(key)
         if extension_id and extension_id not in reader.loaded_extension_ids:
           continue

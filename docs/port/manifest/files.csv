@@ -8831,7 +8831,7 @@ src/lib/operations/__tests__/customer-loss-operation.test.ts,test,api,70,agent,a
 src/lib/operations/__tests__/deadlines.test.ts,test,api,282,agent,agent.api.19,todo,
 src/lib/operations/__tests__/exchange-rates.test.ts,test,api,137,agent,agent.api.20,todo,
 src/lib/operations/__tests__/imports-bank-undo.test.ts,test,api,113,agent,agent.api.08,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,api,135,agent,agent.api.08,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS and SESSION_ROUTE_PARITY assertions of the contract case are needs_stub: agent.api.13, agent.api.10)"
+src/lib/operations/__tests__/imports-opening-balance-review.test.ts,test,api,135,agent,agent.api.08,done,services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)
 src/lib/operations/__tests__/inbox-bank-match.test.ts,test,api,212,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-book-direct-bank-link.test.ts,test,api,167,agent,agent.api.20,todo,
 src/lib/operations/__tests__/inbox-book-direct-busy-retry.test.ts,test,api,154,agent,agent.api.20,todo,
@@ -8870,8 +8870,8 @@ src/lib/operations/__tests__/salary-fora-report.test.ts,test,api,110,agent,agent
 src/lib/operations/__tests__/salary-payment-files.test.ts,test,api,118,agent,agent.api.09,done,services/api/src/api/tests/operations/test_salary_payment_files.py; cases 5/5 (on real archive rows)
 src/lib/operations/__tests__/salary-run-structure-dry-run.test.ts,test,api,138,agent,agent.api.10,done,services/api/src/api/tests/operations/test_salary_run_structure.py (TestDryRuns); cases 7/7 (it.each counted)
 src/lib/operations/__tests__/salary-run-structure.test.ts,test,api,818,agent,agent.api.10,done,services/api/src/api/tests/operations/test_salary_run_structure.py; cases 39/39 (on real rows; the comparison with the v1 endpoints is needs_stub: public_api listEndpoints)
-src/lib/operations/__tests__/session-failure-response.test.ts,test,api,315,agent,agent.api.10,todo,
-src/lib/operations/__tests__/session-route-parity.test.ts,test,api,199,agent,agent.api.10,todo,
+src/lib/operations/__tests__/session-failure-response.test.ts,test,api,315,agent,agent.api.10,done,services/api/src/api/tests/operations/test_session_failure_response.py; cases 12/12
+src/lib/operations/__tests__/session-route-parity.test.ts,test,api,199,agent,agent.api.10,done,services/api/src/api/tests/operations/test_session_route_parity.py; cases 8/8 (the export parser is the reading of the app; the v1 endpoint half is needs_stub: public_api listEndpoints)
 src/lib/operations/__tests__/stage-filed-vat-note.test.ts,test,api,114,agent,agent.api.23,todo,
 src/lib/operations/__tests__/stage-transaction-claims.test.ts,test,api,162,agent,agent.api.23,todo,
 src/lib/operations/__tests__/staged-title-no-ids.test.ts,test,api,29,agent,agent.api.08,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
@@ -8957,12 +8957,12 @@ src/lib/operations/salary-payment-files.ts,lib,api,134,agent,agent.api.09,done,s
 src/lib/operations/salary-run-lifecycle.ts,lib,api,378,agent,agent.api.09,done,services/api/src/api/operations/salary_run_lifecycle.py; tests tests/operations/test_salary_run_lifecycle_operations.py and parity tests/parity/agent/test_parity_agent_api09_part3.py; the price of a Kivra payslip is left out of the prose (RULINGS 17)
 src/lib/operations/salary-run-structure.ts,lib,api,947,agent,agent.api.10,done,services/api/src/api/operations/salary_run_structure.py; tests tests/operations/test_salary_run_structure.py and parity tests/parity/agent/test_parity_agent_api10_part1.py
 src/lib/operations/salary-vacation-liability.ts,lib,api,79,agent,agent.api.22,todo,
-src/lib/operations/session-route-parity.ts,lib,api,1214,agent,agent.api.10,todo,
-src/lib/operations/session.ts,lib,api,48,agent,agent.api.10,todo,
+src/lib/operations/session-route-parity.ts,lib,api,1214,agent,agent.api.10,done,services/api/src/api/operations/session_route_parity.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
+src/lib/operations/session.ts,lib,api,48,agent,agent.api.10,done,services/api/src/api/operations/session.py; tests services/api/src/api/tests/operations/test_session_failure_response.py
 src/lib/operations/signing-requests.ts,lib,api,386,agent,agent.api.23,todo,"only SigningRequestCreatedOut is ported, by agent.api.07: services/api/src/api/operations/signing_requests.py"
 src/lib/operations/skattekonto-account.ts,lib,api,140,agent,agent.api.23,todo,
-src/lib/operations/skattekonto-file.ts,lib,api,105,agent,agent.api.10,todo,
-src/lib/operations/skatteverket-helpers.ts,lib,api,203,agent,agent.api.10,todo,
+src/lib/operations/skattekonto-file.ts,lib,api,105,agent,agent.api.10,done,services/api/src/api/operations/skattekonto_file.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
+src/lib/operations/skatteverket-helpers.ts,lib,api,203,agent,agent.api.10,done,services/api/src/api/operations/skatteverket_helpers.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
 src/lib/operations/stage.ts,lib,api,201,agent,agent.api.23,todo,
 src/lib/operations/supplier-invoice-actions.ts,lib,api,427,agent,agent.api.10,todo,
 src/lib/operations/supplier-invoice-attest.ts,lib,api,612,agent,agent.api.23,todo,

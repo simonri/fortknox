@@ -57,5 +57,7 @@ def code_from_pg_error(error: Any) -> str | None:
 
 def service_failure_response(failure: ServiceResult, log: Any, request_id: str | None = None) -> Response:
   """respond.ts serviceFailureResponse: the failure on the canonical error envelope (session_failure_response)."""
-  outcome = {"code": "INTERNAL_ERROR", "error": failure.db_error} if failure.db_error is not None else {"code": failure.code, "details": failure.details}
+  outcome: dict[str, Any] = {"code": failure.code, "details": failure.details}
+  if failure.db_error is not None or failure.code is None:
+    outcome = {"code": "INTERNAL_ERROR", "error": failure.db_error or RuntimeError("unknown database error")}
   return operations.session_failure_response(outcome, log, request_id)

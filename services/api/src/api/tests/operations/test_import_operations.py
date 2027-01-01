@@ -11,6 +11,7 @@ from api.api_keys.scope_catalog import TOOL_SCOPE_MAP
 from api.common.zod import safe_parse
 from api.models.user import User
 from api.operations.imports import IMPORTS_BANK_UNDO, IMPORTS_OPENING_BALANCE_REVIEW_ACKNOWLEDGE, IMPORTS_SIE_RESUME, IMPORTS_SIE_UNDO
+from api.operations.session_route_parity import SESSION_ROUTE_PARITY
 from api.operations.types import OperationStage
 from api.tests.bookkeeping.sie_jobs import SieJob
 from api.tests.fixtures.pg import seed_company
@@ -27,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 __all__ = ["books", "company"]
 
 OPERATION_RISK_TIERS = "src/lib/pending-operations/risk-tiers.ts:OPERATION_RISK_TIERS"
-SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
 IMPORT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 TX_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 YEAR = "11111111-1111-4111-8111-111111111111"
@@ -136,13 +136,10 @@ class TestOpeningBalanceReviewContract:
 
     assert tiers["acknowledge_opening_balance_review"] == "low"
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_the_dashboards_route_is_covered_by_the_tool(self) -> None:
-    """Part of the contract case above: the parity table is agent.api.10's."""
-    from api.agent.service import SESSION_ROUTE_PARITY as parity  # type: ignore[attr-defined]
-
-    entry = parity["POST /api/bookkeeping/fiscal-periods/:id/opening-balance-review"]
-    assert (entry["status"], list(entry["by"])) == ("covered", ["gnubok_acknowledge_opening_balance_review"])
+    entry = SESSION_ROUTE_PARITY["POST /api/bookkeeping/fiscal-periods/:id/opening-balance-review"]
+    assert entry["status"] == "covered"
+    assert entry["by"] == ["gnubok_acknowledge_opening_balance_review"]
 
   def test_takes_the_year_and_optionally_the_review_and_ib_verifikat_it_pins(self) -> None:
     assert accepts(REVIEW, {"fiscal_period_id": YEAR})

@@ -1,12 +1,12 @@
-"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 11 wait in full on needs_stub, 3 are split).
+"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 7 wait in full on needs_stub, 3 are split).
 
 The door catalog's guard: every session write route, operation, v1 endpoint and pending type is classified exactly
 once, and every entry of the tables names a live door it changes the class of. The MCP server's tools are checked by
 the MCP module's port of its permission-doors test.
 
 The cases that read only the door tables, or every operation the registry has so far, run now. The ones that compare
-them with a registry whole wait for its owner (needs_stub, stubs/tenancy.csv): the dashboard route parity table, the
-operations agent has not ported yet, the pending operation types and their risk tiers (agent) and the v1 endpoint registry (public_api). Their
+them with a registry whole wait for its owner (needs_stub, stubs/tenancy.csv): the operations agent has not ported
+yet, the pending operation types and their risk tiers (agent) and the v1 endpoint registry (public_api). Their
 registries are imported inside the test bodies, so the skipped cases collect before the owners land; wave 7 points the
 imports at the owners' names. Three TS cases mix a table read with a registry read; each is split in two, its table
 half running now: "needs a person with settings to switch a package" (create_grant runs, enable_package waits) and the
@@ -43,8 +43,12 @@ from api.companies.member_permissions.doors import (
   session_rule_for_key,
   v1_endpoint_door,
 )
+from api.operations.session_route_parity import SESSION_ROUTE_PARITY
 
-SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE_PARITY"
+# The rules are Accounted's (tests/parity/tenancy/test_parity_permission_doors.py); Fortknox bills nothing (RULINGS 17) and its MCP OAuth is
+# Auth0's (PLAN 4.4).
+NO_SUCH_ROUTE = {"/api/billing", "POST /api/billing/payment-packs", "POST /api/billing/usage/requests", "POST /api/mcp-oauth/authorize"}
+
 ALL_OPERATIONS = "src/lib/operations/registry.ts:ALL_OPERATIONS"
 OPERATION_FOR_PENDING_TYPE = "src/lib/operations/registry.ts:operationForPendingType"
 PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
@@ -54,9 +58,7 @@ LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 
 def session_routes() -> list[str]:
   """Dashboard write routes that are user doors (machine endpoints answer to a secret or a signature, not a role)."""
-  from api.agent.service import SESSION_ROUTE_PARITY as parity  # type: ignore[attr-defined]
-
-  return [key for key, entry in parity.items() if entry["status"] != "machine"]
+  return [key for key, entry in SESSION_ROUTE_PARITY.items() if entry["status"] != "machine"]
 
 
 def all_operations() -> list[Any]:
@@ -115,7 +117,6 @@ class TestSessionRoutes:
     malformed = [key for key in SESSION_DOOR_RULES if not re.fullmatch(r"((POST|PUT|PATCH|DELETE) )?/api(/[^\s/]+)+", key)]
     assert malformed == []
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_classifies_every_dashboard_write_route(self) -> None:
     routes = session_routes()
     missing = [key for key in routes if session_route_door(key) is None]
@@ -124,13 +125,11 @@ class TestSessionRoutes:
       door = session_route_door(key)
       assert door is not None and well_formed(door), key
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_has_no_stale_rule_each_one_classifies_at_least_one_live_route(self) -> None:
     used = {session_rule_for_key(key) for key in session_routes()}
-    stale = [rule for rule in SESSION_DOOR_RULES if rule not in used]
+    stale = [rule for rule in SESSION_DOOR_RULES if rule not in used and rule not in NO_SUCH_ROUTE]
     assert stale == [], "SESSION_DOOR_RULES entries that classify no route: delete them."
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_classifies_a_concrete_request_as_its_route_key(self) -> None:
     for key in session_routes():
       method, pathname = concrete(key)
@@ -140,7 +139,6 @@ class TestSessionRoutes:
     for key in ("POST /api/pending-operations/:id/commit", "POST /api/pending-operations/bulk-commit"):
       assert session_route_door(key) == OutsideDoor("approval")
 
-  @pytest.mark.needs_stub(SESSION_ROUTE_PARITY)
   def test_stages_where_a_member_asks_and_an_owner_or_admin_decides_and_nowhere_else(self) -> None:
     staging = [key for key in session_routes() if isinstance(door := session_route_door(key), DoorClass) and door.stageable]
     assert sorted(staging) == ["POST /api/grants/:id/revoke", "POST /api/packages/:packageId"]
