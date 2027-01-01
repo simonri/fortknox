@@ -1,4 +1,4 @@
-import type { AgentPanelFloatRect, AgentPanelState } from '@/types'
+import type { AgentPanelFloatRect, AgentPanelState } from "@/types";
 
 /**
  * Pure geometry for the assistant panel (components/agent/AgentSheet).
@@ -14,36 +14,37 @@ import type { AgentPanelFloatRect, AgentPanelState } from '@/types'
  * (imperative style writes) and the persisted-preference path.
  */
 
-export const DOCK_WIDTH_DEFAULT = 480
-export const DOCK_WIDTH_MIN = 380
-export const DOCK_WIDTH_MAX = 800
+export const DOCK_WIDTH_DEFAULT = 480;
+export const DOCK_WIDTH_MIN = 380;
+export const DOCK_WIDTH_MAX = 800;
 /** Frame gutter added on top of the panel width when reserving page margin,
  *  so panel and page float side by side with the same 10px seam as the frame. */
-export const DOCK_GUTTER = 10
+export const DOCK_GUTTER = 10;
 /** The page keeps at least this much width before the docked panel stops growing. */
-export const MIN_PAGE_WIDTH = 480
+export const MIN_PAGE_WIDTH = 480;
 /** Ceiling for the expanded (focus) width; beyond this a chat column stops
  *  gaining readability. */
-export const EXPANDED_WIDTH_MAX = 1100
+export const EXPANDED_WIDTH_MAX = 1100;
 
-export const FLOAT_MIN_W = 360
-export const FLOAT_MIN_H = 400
-export const FLOAT_DEFAULT_W = 420
-export const FLOAT_DEFAULT_H = 640
+export const FLOAT_MIN_W = 360;
+export const FLOAT_MIN_H = 400;
+export const FLOAT_DEFAULT_W = 420;
+export const FLOAT_DEFAULT_H = 640;
 /** Gap kept between a freshly spawned floating panel and the viewport edge. */
-export const FLOAT_SPAWN_MARGIN = 24
+export const FLOAT_SPAWN_MARGIN = 24;
 /** At least this much of the panel stays inside the viewport, so the header
  *  (the drag surface) is always reachable to drag it back. */
-export const FLOAT_KEEP_ON_SCREEN = 48
+export const FLOAT_KEEP_ON_SCREEN = 48;
 
 /** Resolved, always-valid panel preferences (persisted shape is all-optional). */
 export interface ResolvedAgentPanelPrefs {
-  mode: 'docked' | 'floating'
-  dockWidth: number
-  float: AgentPanelFloatRect | null
+  mode: "docked" | "floating";
+  dockWidth: number;
+  float: AgentPanelFloatRect | null;
 }
 
-const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const finite = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
 
 /**
  * Normalize a persisted (or absent, or garbage) agent_panel value into a
@@ -53,20 +54,22 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export function resolveAgentPanelPrefs(
   raw: AgentPanelState | null | undefined,
 ): ResolvedAgentPanelPrefs {
-  const mode = raw?.mode === 'floating' ? 'floating' : 'docked'
+  const mode = raw?.mode === "floating" ? "floating" : "docked";
   const dockWidth = finite(raw?.dock_width)
     ? Math.min(Math.max(raw.dock_width, DOCK_WIDTH_MIN), DOCK_WIDTH_MAX)
-    : DOCK_WIDTH_DEFAULT
-  const f = raw?.float
+    : DOCK_WIDTH_DEFAULT;
+  const f = raw?.float;
   const float =
     f && finite(f.x) && finite(f.y) && finite(f.w) && finite(f.h)
       ? { x: f.x, y: f.y, w: f.w, h: f.h }
-      : null
-  return { mode, dockWidth, float }
+      : null;
+  return { mode, dockWidth, float };
 }
 
 /** Persisted wire shape (integers: the API schema rejects fractional pixels). */
-export function serializeAgentPanelPrefs(prefs: ResolvedAgentPanelPrefs): AgentPanelState {
+export function serializeAgentPanelPrefs(
+  prefs: ResolvedAgentPanelPrefs,
+): AgentPanelState {
   return {
     mode: prefs.mode,
     dock_width: Math.round(prefs.dockWidth),
@@ -80,10 +83,10 @@ export function serializeAgentPanelPrefs(prefs: ResolvedAgentPanelPrefs): AgentP
           },
         }
       : {}),
-  }
+  };
 }
 
-const PX_LENGTH_RE = /^\s*(\d+(?:\.\d+)?)px\s*$/
+const PX_LENGTH_RE = /^\s*(\d+(?:\.\d+)?)px\s*$/;
 
 /**
  * The nav column's width (the CSS --nav-w: where the page starts) from the
@@ -92,9 +95,13 @@ const PX_LENGTH_RE = /^\s*(\d+(?:\.\d+)?)px\s*$/
  * cannot parse, so the panel adds the same two instead of keeping a number of
  * its own beside the rail's. NaN when either is missing or not a pixel length.
  */
-export function navWidthFromParts(railWidth: string, sidebarWidth: string): number {
-  const px = (value: string) => Number(PX_LENGTH_RE.exec(value)?.[1] ?? NaN)
-  return px(railWidth) + px(sidebarWidth)
+export function navWidthFromParts(
+  railWidth: string,
+  sidebarWidth: string,
+): number {
+  const px = (value: string) =>
+    Number(PX_LENGTH_RE.exec(value)?.[1] ?? Number.NaN);
+  return px(railWidth) + px(sidebarWidth);
 }
 
 /**
@@ -102,10 +109,17 @@ export function navWidthFromParts(railWidth: string, sidebarWidth: string): numb
  * `navWidth` is the sidebar column (--nav-w); on viewports too small for
  * both minimums the panel floor wins (the md: margin is inert there anyway).
  */
-export function clampDockWidth(px: number, viewportW: number, navWidth: number): number {
-  const available = Math.max(DOCK_WIDTH_MIN, viewportW - navWidth - MIN_PAGE_WIDTH - DOCK_GUTTER)
-  const max = Math.min(DOCK_WIDTH_MAX, available)
-  return Math.round(Math.min(Math.max(px, DOCK_WIDTH_MIN), max))
+export function clampDockWidth(
+  px: number,
+  viewportW: number,
+  navWidth: number,
+): number {
+  const available = Math.max(
+    DOCK_WIDTH_MIN,
+    viewportW - navWidth - MIN_PAGE_WIDTH - DOCK_GUTTER,
+  );
+  const max = Math.min(DOCK_WIDTH_MAX, available);
+  return Math.round(Math.min(Math.max(px, DOCK_WIDTH_MIN), max));
 }
 
 /**
@@ -114,8 +128,10 @@ export function clampDockWidth(px: number, viewportW: number, navWidth: number):
  * old fixed 1100px overlay, this reserves page margin like the compact dock.
  */
 export function expandedDockWidth(viewportW: number, navWidth: number): number {
-  const available = viewportW - navWidth - MIN_PAGE_WIDTH - DOCK_GUTTER
-  return Math.round(Math.min(EXPANDED_WIDTH_MAX, Math.max(DOCK_WIDTH_DEFAULT, available)))
+  const available = viewportW - navWidth - MIN_PAGE_WIDTH - DOCK_GUTTER;
+  return Math.round(
+    Math.min(EXPANDED_WIDTH_MAX, Math.max(DOCK_WIDTH_DEFAULT, available)),
+  );
 }
 
 /** Keep a floating rect at legal size and reachably on screen. */
@@ -124,16 +140,28 @@ export function clampFloatRect(
   viewportW: number,
   viewportH: number,
 ): AgentPanelFloatRect {
-  const w = Math.round(Math.min(Math.max(rect.w, FLOAT_MIN_W), Math.max(FLOAT_MIN_W, viewportW)))
-  const h = Math.round(Math.min(Math.max(rect.h, FLOAT_MIN_H), Math.max(FLOAT_MIN_H, viewportH)))
+  const w = Math.round(
+    Math.min(Math.max(rect.w, FLOAT_MIN_W), Math.max(FLOAT_MIN_W, viewportW)),
+  );
+  const h = Math.round(
+    Math.min(Math.max(rect.h, FLOAT_MIN_H), Math.max(FLOAT_MIN_H, viewportH)),
+  );
   // Horizontally the panel may hang off either side as long as
   // FLOAT_KEEP_ON_SCREEN of it stays visible; vertically the header must
   // never go above the top edge (it is the only drag surface).
   const x = Math.round(
-    Math.min(Math.max(rect.x, FLOAT_KEEP_ON_SCREEN - w), viewportW - FLOAT_KEEP_ON_SCREEN),
-  )
-  const y = Math.round(Math.min(Math.max(rect.y, 0), Math.max(0, viewportH - FLOAT_KEEP_ON_SCREEN)))
-  return { x, y, w, h }
+    Math.min(
+      Math.max(rect.x, FLOAT_KEEP_ON_SCREEN - w),
+      viewportW - FLOAT_KEEP_ON_SCREEN,
+    ),
+  );
+  const y = Math.round(
+    Math.min(
+      Math.max(rect.y, 0),
+      Math.max(0, viewportH - FLOAT_KEEP_ON_SCREEN),
+    ),
+  );
+  return { x, y, w, h };
 }
 
 /**
@@ -151,28 +179,50 @@ export function containFloatRect(
   viewportW: number,
   viewportH: number,
 ): AgentPanelFloatRect {
-  const w = Math.round(Math.min(Math.max(rect.w, FLOAT_MIN_W), Math.max(FLOAT_MIN_W, viewportW)))
-  const h = Math.round(Math.min(Math.max(rect.h, FLOAT_MIN_H), Math.max(FLOAT_MIN_H, viewportH)))
-  const x = Math.round(Math.min(Math.max(rect.x, 0), Math.max(0, viewportW - w)))
-  const y = Math.round(Math.min(Math.max(rect.y, 0), Math.max(0, viewportH - h)))
-  return { x, y, w, h }
+  const w = Math.round(
+    Math.min(Math.max(rect.w, FLOAT_MIN_W), Math.max(FLOAT_MIN_W, viewportW)),
+  );
+  const h = Math.round(
+    Math.min(Math.max(rect.h, FLOAT_MIN_H), Math.max(FLOAT_MIN_H, viewportH)),
+  );
+  const x = Math.round(
+    Math.min(Math.max(rect.x, 0), Math.max(0, viewportW - w)),
+  );
+  const y = Math.round(
+    Math.min(Math.max(rect.y, 0), Math.max(0, viewportH - h)),
+  );
+  return { x, y, w, h };
 }
 
 /** First-undock placement: bottom-right, mirroring where the FAB lives. */
-export function defaultFloatRect(viewportW: number, viewportH: number): AgentPanelFloatRect {
-  const w = Math.min(FLOAT_DEFAULT_W, Math.max(FLOAT_MIN_W, viewportW - 2 * FLOAT_SPAWN_MARGIN))
-  const h = Math.min(FLOAT_DEFAULT_H, Math.max(FLOAT_MIN_H, viewportH - 2 * FLOAT_SPAWN_MARGIN))
+export function defaultFloatRect(
+  viewportW: number,
+  viewportH: number,
+): AgentPanelFloatRect {
+  const w = Math.min(
+    FLOAT_DEFAULT_W,
+    Math.max(FLOAT_MIN_W, viewportW - 2 * FLOAT_SPAWN_MARGIN),
+  );
+  const h = Math.min(
+    FLOAT_DEFAULT_H,
+    Math.max(FLOAT_MIN_H, viewportH - 2 * FLOAT_SPAWN_MARGIN),
+  );
   return clampFloatRect(
-    { x: viewportW - w - FLOAT_SPAWN_MARGIN, y: viewportH - h - FLOAT_SPAWN_MARGIN, w, h },
+    {
+      x: viewportW - w - FLOAT_SPAWN_MARGIN,
+      y: viewportH - h - FLOAT_SPAWN_MARGIN,
+      w,
+      h,
+    },
     viewportW,
     viewportH,
-  )
+  );
 }
 
 export interface ResizeEdges {
-  left?: boolean
-  right?: boolean
-  bottom?: boolean
+  left?: boolean;
+  right?: boolean;
+  bottom?: boolean;
 }
 
 /**
@@ -188,13 +238,16 @@ export function resizeFloatRect(
   viewportW: number,
   viewportH: number,
 ): AgentPanelFloatRect {
-  let w = base.w
-  if (edges.right) w = base.w + dx
-  if (edges.left) w = base.w - dx
-  const h = edges.bottom ? base.h + dy : base.h
+  let w = base.w;
+  if (edges.right) w = base.w + dx;
+  if (edges.left) w = base.w - dx;
+  const h = edges.bottom ? base.h + dy : base.h;
 
-  const clampedW = Math.min(Math.max(w, FLOAT_MIN_W), Math.max(FLOAT_MIN_W, viewportW))
-  const x = edges.left ? base.x + (base.w - clampedW) : base.x
+  const clampedW = Math.min(
+    Math.max(w, FLOAT_MIN_W),
+    Math.max(FLOAT_MIN_W, viewportW),
+  );
+  const x = edges.left ? base.x + (base.w - clampedW) : base.x;
 
-  return clampFloatRect({ x, y: base.y, w: clampedW, h }, viewportW, viewportH)
+  return clampFloatRect({ x, y: base.y, w: clampedW, h }, viewportW, viewportH);
 }

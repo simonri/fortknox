@@ -15,67 +15,70 @@
  * conversations API on restore, and a thread that no longer opens is dropped.
  */
 
-export const AGENT_SHEET_SESSION_KEY = 'accounted-agent-sheet'
+export const AGENT_SHEET_SESSION_KEY = "accounted-agent-sheet";
 
 export interface AgentSheetSession {
-  conversationId: string
-  intentId: string
-  contextRef: string | null
-  collapsed: boolean
+  conversationId: string;
+  intentId: string;
+  contextRef: string | null;
+  collapsed: boolean;
 }
 
 function storage(): Storage | null {
   try {
-    if (typeof window === 'undefined') return null
-    return window.sessionStorage
+    if (typeof window === "undefined") return null;
+    return window.sessionStorage;
   } catch {
     // Storage access can throw (privacy modes, sandboxed frames): then there
     // is simply nothing to remember.
-    return null
+    return null;
   }
 }
 
 export function readAgentSheetSession(): AgentSheetSession | null {
-  const store = storage()
-  if (!store) return null
+  const store = storage();
+  if (!store) return null;
   try {
-    const raw = store.getItem(AGENT_SHEET_SESSION_KEY)
-    if (!raw) return null
-    return parseAgentSheetSession(JSON.parse(raw))
+    const raw = store.getItem(AGENT_SHEET_SESSION_KEY);
+    if (!raw) return null;
+    return parseAgentSheetSession(JSON.parse(raw));
   } catch {
-    return null
+    return null;
   }
 }
 
 /** Validate an untrusted parsed value; anything malformed reads as "nothing stored". */
-export function parseAgentSheetSession(value: unknown): AgentSheetSession | null {
-  if (!value || typeof value !== 'object') return null
-  const v = value as Record<string, unknown>
-  if (typeof v.conversationId !== 'string' || v.conversationId.length === 0) return null
-  if (typeof v.intentId !== 'string' || v.intentId.length === 0) return null
+export function parseAgentSheetSession(
+  value: unknown,
+): AgentSheetSession | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.conversationId !== "string" || v.conversationId.length === 0)
+    return null;
+  if (typeof v.intentId !== "string" || v.intentId.length === 0) return null;
   return {
     conversationId: v.conversationId,
     intentId: v.intentId,
-    contextRef: typeof v.contextRef === 'string' ? v.contextRef : null,
+    contextRef: typeof v.contextRef === "string" ? v.contextRef : null,
     collapsed: v.collapsed === true,
-  }
+  };
 }
 
 export function writeAgentSheetSession(session: AgentSheetSession): void {
-  const store = storage()
-  if (!store) return
+  const store = storage();
+  if (!store) return;
   try {
-    store.setItem(AGENT_SHEET_SESSION_KEY, JSON.stringify(session))
+    store.setItem(AGENT_SHEET_SESSION_KEY, JSON.stringify(session));
   } catch {
     // Quota or privacy mode: a lost write only costs the reload convenience.
   }
 }
 
 export function clearAgentSheetSession(): void {
-  const store = storage()
-  if (!store) return
+  const store = storage();
+  if (!store) return;
   try {
-    store.removeItem(AGENT_SHEET_SESSION_KEY)
+    store.removeItem(AGENT_SHEET_SESSION_KEY);
   } catch {
     // ignored: see writeAgentSheetSession
   }
