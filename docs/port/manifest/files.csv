@@ -309,7 +309,7 @@ src/app/api/agent/invoke/route.ts,route,api,371,agent,agent.api.01,done,services
 src/app/api/agent/knowledge/__tests__/route.test.ts,test,api,88,agent,agent.api.01,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
 src/app/api/agent/knowledge/route.ts,route,api,30,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/knowledge)
 src/app/api/agent/memory/[id]/route.ts,route,api,94,agent,agent.api.01,done,services/api/src/api/agent/memory_endpoints.py (PATCH /agent/memory/{id})
-src/app/api/agent/memory/__tests__/given-facts.test.ts,test,api,128,agent,agent.api.01,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+src/app/api/agent/memory/__tests__/given-facts.test.ts,test,api,128,agent,agent.api.01,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 9/9 (the two agent-picture counts are needs_stub: loadAgentActivity, agent.api.15)"
 src/app/api/agent/memory/__tests__/route.test.ts,test,api,465,agent,agent.api.01,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
 src/app/api/agent/memory/route.ts,route,api,161,agent,agent.api.01,done,"services/api/src/api/agent/memory_endpoints.py (GET, POST /agent/memory)"
 src/app/api/agent/skills/route.ts,route,api,107,agent,agent.api.01,done,services/api/src/api/agent/knowledge_endpoints.py (GET /agent/skills); no TS test: tests/agent/test_knowledge_routes.py TestSkills
@@ -1766,7 +1766,7 @@ src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test
 src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,route,api,310,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/tax_payments.py build_tax_payment_file (route in endpoints.py)
 src/app/api/skatteverket/tax-payments/[period]/route.ts,route,api,157,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/tax_payments.py tax_payment_status (route in endpoints.py)
 src/app/api/skills/[id]/route.ts,route,api,73,agent,agent.api.01,done,"services/api/src/api/agent/skills_endpoints.py (PATCH, DELETE /skills/{id})"
-src/app/api/skills/__tests__/routes.test.ts,test,api,322,agent,agent.api.01,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+src/app/api/skills/__tests__/routes.test.ts,test,api,322,agent,agent.api.01,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 44/44
 src/app/api/skills/route.ts,route,api,59,agent,agent.api.01,done,"services/api/src/api/agent/skills_endpoints.py (GET, POST /skills); the catalogue is a stub (agent.api.02)"
 src/app/api/skills/usage/__tests__/route.test.ts,test,api,45,agent,agent.api.01,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
 src/app/api/skills/usage/route.ts,route,api,8,agent,agent.api.01,done,services/api/src/api/agent/skills_endpoints.py (GET /skills/usage)

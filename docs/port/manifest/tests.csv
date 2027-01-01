@@ -61,7 +61,7 @@ src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,tes
 src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,agent,4,61,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
 src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,agent,4,121,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
 src/app/api/agent/knowledge/__tests__/route.test.ts,test,agent,3,88,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
-src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 9/9 (the two agent-picture counts are needs_stub: loadAgentActivity, agent.api.15)"
 src/app/api/agent/memory/__tests__/route.test.ts,test,agent,24,465,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
 src/app/api/agents/__tests__/route.test.ts,test,agent,3,43,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
 src/app/api/agents/community/feedback/__tests__/route.test.ts,test,agent,5,61,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
@@ -698,7 +698,7 @@ src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skat
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,done,cases 28/28 (test_tax_payment_file_route.py)
-src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 44/44
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
 src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"

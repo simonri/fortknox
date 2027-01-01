@@ -9,7 +9,8 @@ from uuid import uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.agent.context.remembered_facts import load_remembered_facts
+from api.agent.context.agent_picture import load_agent_activity
+from api.agent.context.remembered_facts import GIVEN_FACTS, load_remembered_facts
 from api.agent.questions import fact_questions
 from api.companies import attribution
 from api.settings import settings
@@ -21,6 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 URL = "/agent/memory"
+AGENT_PICTURE = pytest.mark.needs_stub("api.agent.context.agent_picture.load_agent_activity (agent.api.15)")
+PICTURE_READ_AT = datetime(2026, 3, 4, 9, tzinfo=UTC)
 QUESTION = "Leverantören drog 4 990 kr den 3 november. Vad har ändrats?"
 
 
@@ -169,6 +172,25 @@ class TestGivenFacts:
     facts = (await load_remembered_facts(session, tenant.company_id)).facts
     assert [fact.fact_id for fact in facts] == [rows["newer"], rows["current"]]
     assert sorted(fact.fact_id for fact in facts) == sorted(row["id"] for row in await listed(client, given="true"))
+
+  async def test_a_count_read_through_the_rule_is_the_same_number(self, session: AsyncSession, tenant: Seeded, rows: dict[str, str]) -> None:
+    sql = f"SELECT count(*) FROM agent_memory WHERE company_id = :company_id AND {GIVEN_FACTS}"
+    assert await scalars(session, sql, company_id=tenant.company_id) == [2]
+
+  @AGENT_PICTURE
+  async def test_the_agent_picture_does_not_count_a_replaced_row(self, session: AsyncSession, tenant: Seeded, rows: dict[str, str]) -> None:
+    activity = await load_agent_activity(session, tenant.company_id, PICTURE_READ_AT)
+    assert activity.memory_facts == 2
+
+  @AGENT_PICTURE
+  async def test_the_agent_pictures_count_is_the_length_of_the_list_and_of_the_briefing(
+    self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, rows: dict[str, str]
+  ) -> None:
+    given = await listed(client, given="true")
+    facts = (await load_remembered_facts(session, tenant.company_id)).facts
+    activity = await load_agent_activity(session, tenant.company_id, PICTURE_READ_AT)
+    assert sorted(row["id"] for row in given) == sorted(fact.fact_id for fact in facts)
+    assert activity.memory_facts == len(given) == 2
 
 
 class TestAnsweredQuestion:

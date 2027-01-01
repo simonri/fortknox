@@ -115,8 +115,8 @@ files,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests
 tests,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
 files,src/app/api/agent/memory/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
 tests,src/app/api/agent/memory/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
-files,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
-tests,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
+files,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 9/9 (the two agent-picture counts are needs_stub: loadAgentActivity, agent.api.15)"
+tests,src/app/api/agent/memory/__tests__/given-facts.test.ts,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 9/9 (the two agent-picture counts are needs_stub: loadAgentActivity, agent.api.15)"
 files,src/app/api/agent/ask/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
 tests,src/app/api/agent/ask/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
 files,src/app/api/agent/categorize/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
@@ -252,8 +252,8 @@ files,src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,done,se
 tests,src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestBulkReject; cases 12/12
 files,src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestExpireCron; cases 6/7 (an actor has no caller to authorize)
 tests,src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestExpireCron; cases 6/7 (an actor has no caller to authorize)
-files,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
-tests,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+files,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 44/44
+tests,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 44/44
 files,src/app/api/skills/usage/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
 tests,src/app/api/skills/usage/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
 files,src/lib/pending-operations/period-lock.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/period_lock.py

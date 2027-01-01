@@ -25,6 +25,7 @@ api.agent.skills.community_review.approve_pending_item,agent,agent.api.01,src/li
 api.agent.skills.community_sync.sync_community_from_repo,agent,agent.api.01,src/lib/agent-skills/community-sync.ts:syncCommunityFromRepo (agent.api.02),todo,
 api.agent.skills.community_notify.notify_published_authors,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyPublishedAuthors (agent.api.02),todo,
 api.agent.skills.community_notify.notify_reviewers_of_submission,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyReviewersOfSubmission (agent.api.02),todo,
+api.agent.context.agent_picture.load_agent_activity,agent,agent.api.01,"src/lib/agent-context/agent-picture.ts:loadAgentActivity (agent.api.15; GET /wiki/picture/activity and two needs_stub cases of given-facts.test.ts in TestGivenFacts, tests/agent/test_memory_routes.py)",todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
