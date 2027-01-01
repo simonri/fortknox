@@ -1,7 +1,6 @@
-"""The params of a staged arkiv_propose_fact (src/lib/pending-operations/schemas/arkiv-propose-fact.ts, agent.api.13), ported ahead
-for arkiv's commit of it (an owner value, RULINGS 1; pinned to the TS by tests/parity/arkiv). An agent proposes a company
-fact with its evidence (gnubok_propose_fact); the person who approves becomes approved_by on the recorded fact. The
-predicate must be in the controlled vocabulary (api.arkiv.predicates), checked by the commit, not by this shape."""
+"""The params of a staged arkiv_propose_fact (port of src/lib/pending-operations/schemas/arkiv-propose-fact.ts). An agent proposes a company
+fact with its evidence (gnubok_propose_fact); the person who approves becomes approved_by on the recorded fact. The predicate must be in the
+controlled vocabulary (api.arkiv.predicates), checked by the commit, not by this shape."""
 
 from typing import Annotated, Any, Literal
 

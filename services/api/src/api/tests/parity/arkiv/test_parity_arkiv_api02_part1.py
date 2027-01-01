@@ -8,7 +8,7 @@ from dataclasses import asdict
 from decimal import Decimal
 from typing import Any
 
-from api.agent.arkiv_propose_fact_inputs import ArkivProposeFactParams
+from api.agent.pending.schemas.arkiv_propose_fact import ArkivProposeFactParams
 from api.arkiv.facts.derive import derive_facts
 from api.arkiv.facts.derive_company import CompanyFactInputs, Counterparty, LedgerLine, LoanBalance, company_facts_from
 from api.arkiv.graph.build import draw_company_graph

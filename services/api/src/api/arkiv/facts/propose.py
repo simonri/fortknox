@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent.arkiv_propose_fact_inputs import ArkivProposeFactParams
+from api.agent.pending.schemas.arkiv_propose_fact import ArkivProposeFactParams
 from api.arkiv import repository
 from api.arkiv.facts.store import RecordFactInput, record_fact
 from api.arkiv.numbers import json_ready, now_iso

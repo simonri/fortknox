@@ -9243,7 +9243,7 @@ src/lib/pending-operations/__tests__/period-lock.test.ts,test,api,187,agent,agen
 src/lib/pending-operations/__tests__/reconciliation-match-executor.test.ts,test,api,162,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/reconciliation-residual-executor.test.ts,test,api,117,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/record-app-approval.test.ts,test,api,102,agent,agent.api.24,done,"services/api/src/api/tests/agent/test_pending_helpers.py test_an_approval_that_cannot_be_recorded_stands, services/api/src/api/tests/agent/test_pending_commit_routes.py; cases 4/4"
-src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,test,api,418,agent,agent.api.13,todo,
+src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,test,api,418,agent,agent.api.13,done,"services/api/src/api/tests/agent/test_recover_stuck_committing.py; cases 15/15 consolidated, on real rows"
 src/lib/pending-operations/__tests__/recurring-schedule-executors.test.ts,test,api,637,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/refusal-answer.test.ts,test,api,40,agent,agent.api.24,done,services/api/src/api/tests/agent/test_pending_helpers.py TestRefusalWording; cases 5/5
 src/lib/pending-operations/__tests__/register-booked-invoice-executor.test.ts,test,api,157,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 4/4 consolidated, on real rows"
@@ -9253,7 +9253,7 @@ src/lib/pending-operations/__tests__/reject.test.ts,test,api,236,agent,agent.api
 src/lib/pending-operations/__tests__/resolve-handled.test.ts,test,api,135,agent,agent.api.24,done,services/api/src/api/tests/agent/test_pending_helpers.py TestResolveHandled; cases 8/8
 src/lib/pending-operations/__tests__/retag-line-dimensions-executor.test.ts,test,api,488,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/revoke-service-account-executor.test.ts,test,api,195,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 6/6 consolidated, on real rows"
-src/lib/pending-operations/__tests__/risk-tiers.test.ts,test,api,121,agent,agent.api.13,todo,
+src/lib/pending-operations/__tests__/risk-tiers.test.ts,test,api,121,agent,agent.api.13,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 14/14 consolidated
 src/lib/pending-operations/__tests__/sales-order-executors.test.ts,test,api,412,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts,test,api,136,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,test,api,340,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
@@ -9268,7 +9268,7 @@ src/lib/pending-operations/__tests__/staged-fx-batch.test.ts,test,api,310,agent,
 src/lib/pending-operations/__tests__/staged-fx-rates.test.ts,test,api,752,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 16/16 consolidated, on real rows"
 src/lib/pending-operations/__tests__/supersede.test.ts,test,api,103,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/task-state.test.ts,test,api,69,agent,agent.api.24,todo,
-src/lib/pending-operations/__tests__/tool-name.test.ts,test,api,67,agent,agent.api.13,todo,
+src/lib/pending-operations/__tests__/tool-name.test.ts,test,api,67,agent,agent.api.13,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 6/6 consolidated
 src/lib/pending-operations/__tests__/transaction-claims.test.ts,test,api,303,agent,agent.api.25,todo,
 src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,api,340,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.json,test,api,49,agent,agent.api.11,done,services/api/src/api/tests/agent/fixtures/uncategorize_executor.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
@@ -9301,30 +9301,30 @@ src/lib/pending-operations/operation-number-read.ts,lib,api,20,agent,agent.api.2
 src/lib/pending-operations/operation-number.ts,lib,api,25,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/operation_number.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
 src/lib/pending-operations/period-lock.ts,lib,api,142,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/period_lock.py
 src/lib/pending-operations/record-app-approval.ts,lib,api,62,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/record_app_approval.py
-src/lib/pending-operations/recover-stuck-committing.ts,lib,api,319,agent,agent.api.13,todo,
+src/lib/pending-operations/recover-stuck-committing.ts,lib,api,319,agent,agent.api.13,done,services/api/src/api/agent/pending/recover_stuck_committing.py (findPostedEvidence's transactions and links probes are one query)
 src/lib/pending-operations/refusal-answer.ts,lib,api,49,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/approval_refusal.py (commit_refusal_answer)
 src/lib/pending-operations/reject.ts,lib,api,174,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject.py
 src/lib/pending-operations/rejection-categories.ts,lib,api,22,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending_operation_limits.py
 src/lib/pending-operations/resolve-handled.ts,lib,api,145,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/resolve_handled.py
 src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/risk_tiers.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
 src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,api,104,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
-src/lib/pending-operations/schemas/arkiv-propose-fact.ts,lib,api,26,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/arkiv-propose-fact.ts,lib,api,26,agent,agent.api.13,done,"services/api/src/api/agent/pending/schemas/arkiv_propose_fact.py (ported ahead by arkiv.api.02, moved here); parity tests/parity/arkiv/propose_fact_params"
 src/lib/pending-operations/schemas/company-settings.ts,lib,api,107,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
-src/lib/pending-operations/schemas/dimension-value.ts,lib,api,71,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/ignore-transaction.ts,lib,api,46,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/recurring-schedule.ts,lib,api,41,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/dimension-value.ts,lib,api,71,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/dimension_value.py
+src/lib/pending-operations/schemas/ignore-transaction.ts,lib,api,46,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/ignore_transaction.py
+src/lib/pending-operations/schemas/recurring-schedule.ts,lib,api,41,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/recurring_schedule.py
 src/lib/pending-operations/schemas/retag-line-dimensions.ts,lib,api,86,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/retag_line_dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py
-src/lib/pending-operations/schemas/sales-order.ts,lib,api,35,agent,agent.api.13,todo,
-src/lib/pending-operations/schemas/update-invoice.ts,lib,api,54,agent,agent.api.13,todo,
+src/lib/pending-operations/schemas/sales-order.ts,lib,api,35,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/sales_order.py
+src/lib/pending-operations/schemas/update-invoice.ts,lib,api,54,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/update_invoice.py
 src/lib/pending-operations/shared-acknowledgment.ts,lib,api,174,agent,agent.api.24,todo,
-src/lib/pending-operations/skatteverket-commit.ts,lib,api,127,agent,agent.api.13,todo,
+src/lib/pending-operations/skatteverket-commit.ts,lib,api,127,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/skatteverket_commit.py (the service interfaces are its docstring: api.integrations registers untyped services)
 src/lib/pending-operations/stage.ts,lib,api,121,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/stage.py
 src/lib/pending-operations/staged-advisories.ts,lib,api,27,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/staged_advisories.py; its test stays with agent.api.24
 src/lib/pending-operations/staged-booking-review.ts,lib,api,125,agent,agent.api.24,todo,
 src/lib/pending-operations/staging-pii-guard.ts,lib,api,87,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/staging-pii-guard.ts (b0b481b9d..f55bc8614, similarity 91%)"
 src/lib/pending-operations/supersede.ts,lib,api,58,agent,agent.api.24,todo,
 src/lib/pending-operations/task-state.ts,lib,api,83,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/task_state.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
-src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,todo,
+src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,done,services/api/src/api/agent/pending/tool_name.py
 src/lib/pending-operations/transaction-claims.ts,lib,api,311,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/transaction_claims.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.25
 src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/pending/unattended_limit.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
 src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/view.py (the select and its retry without operation_number are PENDING_OPERATION_VIEW_COLUMNS); parity tests/parity/agent/test_parity_agent_api11_staging.py

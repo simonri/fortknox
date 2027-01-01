@@ -623,7 +623,7 @@ files,src/lib/operations/inbox-matches.ts,done,services/api/src/api/operations/i
 files,src/lib/operations/invoice-booking.ts,done,services/api/src/api/operations/invoice_booking.py; tests tests/operations/test_invoice_booking_operations.py and parity tests/parity/agent/test_parity_agent_api08_part2.py
 files,src/lib/operations/inbox-restore.ts,done,"services/api/src/api/operations/inbox_restore.py; ported early by agent.api.08, whose inbox-items.list-removed and inbox-items.restore run it; its own test file stays agent.api.20"
 files,src/lib/operations/__tests__/imports-bank-undo.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-files,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)"
+files,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)
 files,src/lib/operations/__tests__/inbox-items-delete-title.test.ts,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
 files,src/lib/operations/__tests__/invoice-booking-title.test.ts,done,services/api/src/api/tests/operations/test_invoice_booking_operations.py; cases 3/3
 files,src/lib/operations/__tests__/staged-title-no-ids.test.ts,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
@@ -634,7 +634,7 @@ stubs,agent:src/lib/operations/imports.ts operations,done,services/api/src/api/o
 stubs,agent:src/lib/operations/invoice-booking.ts operations,done,services/api/src/api/operations/invoice_booking.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 mcp_tools,gnubok_delete_inbox_item,todo,"the operation is defined (services/api/src/api/operations/inbox_items.py, agent.api.08); waits for mcp.api.02, which turns operations into tools (src/extensions/general/mcp-server/operation-tools.ts) (RULINGS 14)"
 tests,src/lib/operations/__tests__/imports-bank-undo.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 6/6
-tests,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,"services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)"
+tests,src/lib/operations/__tests__/imports-opening-balance-review.test.ts,done,services/api/src/api/tests/operations/test_import_operations.py; cases 9/9 (the OPERATION_RISK_TIERS assertion of the contract case is needs_stub: agent.api.13)
 tests,src/lib/operations/__tests__/inbox-items-delete-title.test.ts,done,services/api/src/api/tests/operations/test_inbox_operations.py; cases 5/5
 tests,src/lib/operations/__tests__/invoice-booking-title.test.ts,done,services/api/src/api/tests/operations/test_invoice_booking_operations.py; cases 3/3
 tests,src/lib/operations/__tests__/staged-title-no-ids.test.ts,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
@@ -715,7 +715,7 @@ stubs,agent:src/lib/operations/supplier-invoice-actions.ts operations,done,servi
 files,src/lib/operations/supplier-payment-batches.ts,done,services/api/src/api/operations/supplier_payment_batches.py; tests services/api/src/api/tests/operations/test_supplier_payment_batch_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part3.py
 stubs,agent:src/lib/operations/supplier-payment-batches.ts operations,done,services/api/src/api/operations/supplier_payment_batches.py (the tools themselves come with mcp.api.02's operation-tools.ts)
 chunks,agent.api.10,done,all rows closed
-files,src/lib/operations/transactions.ts,done,"services/api/src/api/operations/transactions.py; parity tests/parity/agent/test_parity_agent_api11_part1.py; runs on real rows in tests/operations/test_transaction_operations.py; its door tests are public_api's v1 routes and the mcp chunks"
+files,src/lib/operations/transactions.ts,done,services/api/src/api/operations/transactions.py; parity tests/parity/agent/test_parity_agent_api11_part1.py; runs on real rows in tests/operations/test_transaction_operations.py; its door tests are public_api's v1 routes and the mcp chunks
 files,src/lib/operations/__tests__/match-batch-bank-payment.test.ts,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
 tests,src/lib/operations/__tests__/match-batch-bank-payment.test.ts,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
 files,src/lib/operations/__tests__/v1-stage.test.ts,done,services/api/src/api/tests/operations/test_v1_stage.py; cases 25/25 (6 needs_stub public_api's with_api_v1 and generate_open_api_spec)
@@ -882,3 +882,20 @@ stubs,api.agent.service.grant_counterparty_key,done,services/api/src/api/bookkee
 stubs,api.companies.service.create_company_grant,done,duplicate stub removed: the one implementation is services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
 stubs,api.companies.package_choice.set_company_package_choice,done,duplicate stub removed: the one implementation is services/api/src/api/agent/suggestions/package_choice.py (ported early by agent.api.12)
 mcp_tools,gnubok_set_inbox_purchase_category,todo,"the operation is defined (services/api/src/api/operations/inbox_purchase_category.py, agent.api.12); waits for mcp.api.02, which turns operations into tools"
+files,src/lib/pending-operations/recover-stuck-committing.ts,done,services/api/src/api/agent/pending/recover_stuck_committing.py (findPostedEvidence's transactions and links probes are one query)
+files,src/lib/pending-operations/tool-name.ts,done,services/api/src/api/agent/pending/tool_name.py
+files,src/lib/pending-operations/schemas/arkiv-propose-fact.ts,done,"services/api/src/api/agent/pending/schemas/arkiv_propose_fact.py (ported ahead by arkiv.api.02, moved here); parity tests/parity/arkiv/propose_fact_params"
+files,src/lib/pending-operations/schemas/dimension-value.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/dimension_value.py
+files,src/lib/pending-operations/schemas/ignore-transaction.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/ignore_transaction.py
+files,src/lib/pending-operations/schemas/recurring-schedule.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/recurring_schedule.py
+files,src/lib/pending-operations/schemas/sales-order.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/sales_order.py
+files,src/lib/pending-operations/schemas/update-invoice.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/update_invoice.py
+files,src/lib/pending-operations/skatteverket-commit.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/skatteverket_commit.py (the service interfaces are its docstring: api.integrations registers untyped services)
+files,src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,done,"services/api/src/api/tests/agent/test_recover_stuck_committing.py; cases 15/15 consolidated, on real rows"
+tests,src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,done,"services/api/src/api/tests/agent/test_recover_stuck_committing.py; cases 15/15 consolidated, on real rows"
+files,src/lib/pending-operations/__tests__/risk-tiers.test.ts,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 14/14 consolidated
+tests,src/lib/pending-operations/__tests__/risk-tiers.test.ts,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 14/14 consolidated
+files,src/lib/pending-operations/__tests__/tool-name.test.ts,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 6/6 consolidated
+tests,src/lib/pending-operations/__tests__/tool-name.test.ts,done,services/api/src/api/tests/agent/test_risk_tiers.py; cases 6/6 consolidated
+stubs,api.agent.service.recover_stuck_committing_operations,done,"services/api/src/api/agent/pending/recover_stuck_committing.py, exported by api.agent.service"
+stubs,api.agent.arkiv_propose_fact_inputs.ArkivProposeFactParams,done,moved to api.agent.pending.schemas.arkiv_propose_fact

@@ -21,6 +21,7 @@ from api.agent.composer.tic_fetch import TicSnapshotResult as TicSnapshotResult
 from api.agent.composer.tic_fetch import ensure_tic_snapshot as ensure_tic_snapshot
 from api.agent.grants.decisions import create_company_grant as create_company_grant
 from api.agent.grants.decisions import revoke_company_grant as revoke_company_grant
+from api.agent.pending.recover_stuck_committing import recover_stuck_committing_operations as recover_stuck_committing_operations
 from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
 from api.agent.risk_tiers import OPERATION_RISK_TIERS as OPERATION_RISK_TIERS
 from api.agent.risk_tiers import PENDING_OPERATION_TYPES as PENDING_OPERATION_TYPES
@@ -57,15 +58,6 @@ class ExpensePayoutDue(TypedDict):
   claim_ids: list[str]  # the registered claims behind the total, in expense_date order
   total_sek: float
   oldest_expense_date: str  # ISO date of the oldest unpaid claim
-
-
-async def recover_stuck_committing_operations(
-  session: AsyncSession, *, log: Any = None, now: datetime | None = None, failure_level: Literal["warn", "error"] = "error"
-) -> dict[str, int]:
-  """src/lib/pending-operations/recover-stuck-committing.ts recoverStuckCommittingOperations: resolve the approvals left
-  in 'committing' for more than 15 minutes, across companies. Answers `scanned`, `committed`, `unknown` and `skipped`;
-  `failure_level` is the log level of a row skipped because its probe or write failed."""
-  raise PortStub("src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations")
 
 
 async def _count_request(session: AsyncSession, user_id: UUID | str, kind: str, key: str) -> int:
