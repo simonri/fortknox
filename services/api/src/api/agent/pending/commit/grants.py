@@ -48,11 +48,11 @@ async def commit_revoke_service_account(approval: Approval) -> ExecutorResult:
   account = result.value
   return {
     "data": {
-      "service_account_id": account["id"],
-      "name": account["name"],
-      "status": account["status"],
-      "revoked_at": account["revoked_at"],
-      "revoked_by": account["revoked_by"],
+      "service_account_id": account.id,
+      "name": account.name,
+      "status": account.status,
+      "revoked_at": account.revoked_at,
+      "revoked_by": account.revoked_by,
     }
   }
 

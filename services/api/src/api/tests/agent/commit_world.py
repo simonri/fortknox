@@ -12,7 +12,7 @@ from api.models.user import User
 from api.reconciliation import db
 from api.tests.agent.rows import insert_row, pending_operation, scalars
 from api.tests.banking import match_fakes
-from api.tests.fixtures.pg import Seeded, insert_transaction
+from api.tests.fixtures.pg import Seeded, insert_document, insert_transaction
 from api.tests.invoicing.conftest import upsert_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -94,7 +94,12 @@ class CommitWorld:
       )
 
   async def transaction(self, amount: Any = -100, day: date = date(2026, 6, 1), **columns: Any) -> str:
-    return str(await insert_transaction(self.session, self.company, self.tenant.user_id, amount=Decimal(str(amount)), transaction_date=day, **columns))
+    """An open bank row; `columns` are what insert_transaction takes, or any other column."""
+    own = {name: columns.pop(name) for name in ("description", "journal_entry_id", "cash_account_id") if name in columns}
+    row = await insert_transaction(self.session, self.company, self.tenant.user_id, amount=Decimal(str(amount)), transaction_date=day, **own)
+    for name, value in columns.items():
+      await self.execute(f"UPDATE transactions SET {name} = :value WHERE id = :id", value=value, id=row)
+    return str(row)
 
   async def customer(self, **columns: Any) -> str:
     return await insert_row(
@@ -150,6 +155,18 @@ class CommitWorld:
       },
     )
     return str(entry["id"] if isinstance(entry, dict) else entry.id)
+
+  async def document(self, entry_id: str | None = None) -> str:
+    return str(await insert_document(self.session, self.tenant, UUID(entry_id) if entry_id else None))
+
+  async def inbox_item(self, **columns: Any) -> str:
+    return await insert_row(
+      self.session, "invoice_inbox_items", **{"company_id": self.company, "user_id": self.tenant.user_id, "status": "received", **columns}
+    )
+
+  async def lock(self) -> None:
+    """Lock the fiscal year."""
+    await self.execute("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id", id=self.tenant.fiscal_period_id)
 
   # Reads.
 

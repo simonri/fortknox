@@ -776,6 +776,49 @@ def _staged_as_moved(preview: Any) -> bool:
   return isinstance(correction, dict) and isinstance(correction.get("entry_date"), str)
 
 
+async def _correct(approval: Approval, original: dict[str, Any], lines: list[LineInput]) -> Any:
+  """The reversal and the corrected verifikat, or the refusal of a pair that moved since the staging."""
+  session, company_id, params = approval.session, approval.company_id, approval.params
+  entry_id = params["entry_id"]
+  # The period was locked after the staging: the pair would now land in the first open one, and when it changes VAT the approver never saw
+  # which momsperiod the error belongs to. Refused before anything is written, so it is staged again with that advice.
+  if not _staged_as_moved(approval.operation.get("preview_data")):
+    original["lines"] = await db.rows(
+      session,
+      "SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid) ORDER BY sort_order",
+      {"id": original["id"]},
+    )
+    landing = await correction_landing(session, company_id, original, lines)
+    if landing["target"]["moved"] and landing["vatWarning"]:
+      return registry_refusal(
+        "CORRECTION_MOVED_SINCE_STAGED",
+        status=409,
+        fallback="Rättelsen ändrar momsen och skulle nu bokföras i första öppna period. Inget har bokförts.",
+        data={"entry_date": landing["target"]["date"], "vat_warning": landing["vatWarning"]},
+      )
+  description = params.get("description")
+  result = await posting_port.correct_journal_entry(
+    session,
+    company_id,
+    approval.user_id,
+    entry_id=entry_id,
+    **correction_business_events(entry_id=entry_id, occurred_on=today_iso_stockholm, link_basis=lambda: link_basis_columns("user_created")),
+    correction={
+      "lines": lines,
+      "options": {
+        # Staged when the agent overrode the chain-depth guard, which checks again here.
+        "allow_deep_chain": params.get("allow_deep_chain") is True,
+        "description": description if isinstance(description, str) else None,
+        # Without it a correction that negates the original is refused here too (crm#1397).
+        **({"sides_swapped": True} if params.get("sides_swapped") is True else {}),
+        "in_first_open_period_when_locked": True,
+      },
+    },
+  )
+  await link_open_bank_rows_to_corrected_voucher(session, company_id, approval.user_id, result["corrected"]["id"], log)
+  return result
+
+
 async def commit_correct_entry(approval: Approval) -> ExecutorResult:
   """The storno + rättelse of a posted verifikat. Where the pair lands is correct_entry's own check: on the original's date in an open year, else
   in the first open period after it."""
@@ -794,45 +837,12 @@ async def commit_correct_entry(approval: Approval) -> ExecutorResult:
       "status": 409,
     }
   try:
-    # The period was locked after the staging: the pair would now land in the first open one, and when it changes VAT the approver never saw
-    # which momsperiod the error belongs to. Refused before anything is written, so it is staged again with that advice.
-    if not _staged_as_moved(approval.operation.get("preview_data")):
-      original["lines"] = await db.rows(
-        session,
-        "SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid) ORDER BY sort_order",
-        {"id": original["id"]},
-      )
-      landing = await correction_landing(session, company_id, original, lines)
-      if landing["target"]["moved"] and landing["vatWarning"]:
-        return registry_refusal(
-          "CORRECTION_MOVED_SINCE_STAGED",
-          status=409,
-          fallback="Rättelsen ändrar momsen och skulle nu bokföras i första öppna period. Inget har bokförts.",
-          data={"entry_date": landing["target"]["date"], "vat_warning": landing["vatWarning"]},
-        )
-    description = params.get("description")
-    result = await posting_port.correct_journal_entry(
-      session,
-      company_id,
-      approval.user_id,
-      entry_id=entry_id,
-      **correction_business_events(entry_id=entry_id, occurred_on=today_iso_stockholm, link_basis=lambda: link_basis_columns("user_created")),
-      correction={
-        "lines": lines,
-        "options": {
-          # Staged when the agent overrode the chain-depth guard, which checks again here.
-          "allow_deep_chain": params.get("allow_deep_chain") is True,
-          "description": description if isinstance(description, str) else None,
-          # Without it a correction that negates the original is refused here too (crm#1397).
-          **({"sides_swapped": True} if params.get("sides_swapped") is True else {}),
-          "in_first_open_period_when_locked": True,
-        },
-      },
-    )
-    reversal, corrected = result["reversal"], result["corrected"]
-    await link_open_bank_rows_to_corrected_voucher(session, company_id, approval.user_id, corrected["id"], log)
+    result = await in_savepoint(approval, _correct(approval, original, lines))
   except Exception as err:
     return fail_unless_bookkeeping_error(err, "Failed to correct entry", 500)
+  if "error" in result:
+    return result
+  reversal, corrected = result["reversal"], result["corrected"]
   landed = str(reversal["entry_date"]) if reversal.get("entry_date") else None
   moved = bool(original["entry_date"] and landed and landed != original["entry_date"])
   return {
@@ -885,15 +895,18 @@ async def commit_reverse_entry(approval: Approval) -> ExecutorResult:
   if period.status in ("locked", "closed"):
     return {"error": _PERIOD_LOCKED, "status": 409}
   try:
-    reversal = await posting_port.reverse_journal_entry(
-      session,
-      company_id,
-      approval.user_id,
-      entry_id=entry_id,
-      reversal_date=staged_date if isinstance(staged_date, str) else None,
-      options={"allowDeepChain": params.get("allow_deep_chain") is True},
-      event=lambda: voucher_storno_business_event(entry_id=entry_id, occurred_on=today_iso_stockholm(), link_basis=link_basis_columns("user_created")),
-      role="reversal",
+    reversal = await in_savepoint(
+      approval,
+      posting_port.reverse_journal_entry(
+        session,
+        company_id,
+        approval.user_id,
+        entry_id=entry_id,
+        reversal_date=staged_date if isinstance(staged_date, str) else None,
+        options={"allowDeepChain": params.get("allow_deep_chain") is True},
+        event=lambda: voucher_storno_business_event(entry_id=entry_id, occurred_on=today_iso_stockholm(), link_basis=link_basis_columns("user_created")),
+        role="reversal",
+      ),
     )
   except Exception as err:
     return fail_unless_bookkeeping_error(err, "Failed to reverse entry", 500)
