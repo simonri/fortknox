@@ -16,6 +16,7 @@ from api.accounts.bas_data.purchase_category_accounts import SE_PURCHASE_CATEGOR
 from api.agent.categorize.read import assistant_suggestion_from_read as assistant_suggestion_from_read
 from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
+from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
 from api.common.dates import today_iso_stockholm
@@ -529,20 +530,33 @@ async def apply_company_grant(session: AsyncSession, input_: Mapping[str, Any]) 
 
 
 async def commit_pending_operation(
-  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  operation: Mapping[str, Any],
+  *,
+  commit_method: str,
+  actor: Mapping[str, Any],
+  user_email: str | None = None,
+  keep_fixable_refusals: bool = False,
+  acknowledged_warnings: Sequence[str] | None = None,
+  duplicate_review: Mapping[str, str] | None = None,
+  attest_decisions: Any = None,
 ) -> dict[str, Any]:
-  """src/lib/pending-operations/commit.ts commitPendingOperation: the executor every approval door ends in. Answers
-  `{status: 'committed', data}` or `{status: 'failed', code, operation_status}`. Stub (PLAN 4.10), needed by
-  platform.tests.07 (grants exit check)."""
+  """src/lib/pending-operations/commit.ts commitPendingOperation: the executor every approval door ends in. Answers the TS's
+  CommitResult: `{status: 'committed' | 'rejected' | 'failed', data?, error?, http_status?, auto_rejected?, code?,
+  account_numbers?, operation_status?}`. `keep_fixable_refusals` hands an operation the person can fix back to 'pending';
+  `duplicate_review` (`{}`, or `{expected_journal_entry_id}` for a reviewed duplicate) does so for a possible duplicate;
+  `attest_decisions` is a bulk approval's AttestDecisionBatch, flushed by the caller. Stub (PLAN 4.10), needed by
+  platform.tests.07 (grants exit check) and agent.api.01 (the approval routes)."""
   raise PortStub("src/lib/pending-operations/commit.ts:commitPendingOperation")
 
 
-async def reject_pending_operations(session: AsyncSession, request: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/pending-operations/reject.ts rejectPendingOperations: the shared reject write of every door. `request` (the TS's input) is
-  `{companyId, ids, category?, reason?, actor: {userId, type, id?, label?}, channel, withdrawn?}`; answers `{ok: true,
-  outcomes: [{id, outcome}]}` or `{ok: false, stage, error}`. Stub (PLAN 4.10), needed by platform.tests.12
-  (suggestions exit check)."""
-  raise PortStub("src/lib/pending-operations/reject.ts:rejectPendingOperations")
+async def run_scheduled_suggestions(session: AsyncSession, log: Any) -> dict[str, Any]:
+  """src/lib/suggestions/sweep.ts runScheduledSuggestions: the detectors that run on a schedule stage their proposals, across
+  companies. Answers `{ran, companies, staged, skipped_full, stopped_early}`. Stub (PLAN 4.10), needed by agent.api.01 (the
+  actor operations.expire_pending; agent.api.27)."""
+  raise PortStub("src/lib/suggestions/sweep.ts:runScheduledSuggestions")
 
 
 async def list_open_suggestions(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:

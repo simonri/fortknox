@@ -219,3 +219,54 @@ async def company_tax_facts(session: AsyncSession, company_id: str) -> tuple[str
     )
   ).one()
   return row.entity_type, bool(row.vat_registered)
+
+
+async def dismiss_notice(session: AsyncSession, company_id: UUID, user_id: UUID, notice_id: str) -> None:
+  await session.execute(
+    text("""
+      INSERT INTO notice_dismissals (company_id, user_id, notice_id, dismissed_at) VALUES (:company_id, :user_id, :notice_id, now())
+      ON CONFLICT (company_id, user_id, notice_id) DO UPDATE SET dismissed_at = excluded.dismissed_at
+    """),
+    {"company_id": company_id, "user_id": user_id, "notice_id": notice_id},
+  )
+
+
+async def pending_operation(session: AsyncSession, company_id: UUID, operation_id: str) -> dict[str, Any] | None:
+  return await db.one(
+    session,
+    "SELECT * FROM pending_operations WHERE id = CAST(:id AS uuid) AND company_id = :company_id",
+    {"id": operation_id, "company_id": company_id},
+  )
+
+
+async def pending_operations_by_id(session: AsyncSession, company_id: UUID, ids: list[str]) -> dict[str, dict[str, Any]]:
+  rows = await db.rows(
+    session,
+    "SELECT * FROM pending_operations WHERE id = ANY (CAST(CAST(:ids AS text[]) AS uuid[])) AND company_id = :company_id",
+    {"ids": ids, "company_id": company_id},
+  )
+  return {row["id"]: row for row in rows}
+
+
+async def list_pending_operations(
+  session: AsyncSession, company_id: UUID, statuses: list[str], *, by_resolution: bool, ascending: bool, limit: int, offset: int
+) -> list[dict[str, Any]]:
+  """One page. Offset paging needs a total order: a bulk reject or a stuck-commit sweep stamps one resolved_at on the whole
+  batch, and rows tied on it could repeat or vanish between pages, so the id breaks the tie."""
+  column, direction = "resolved_at" if by_resolution else "created_at", "ASC" if ascending else "DESC"
+  return await db.rows(
+    session,
+    f"""
+    SELECT * FROM pending_operations WHERE company_id = :company_id AND status = ANY (:statuses)
+     ORDER BY {column} {direction} NULLS LAST, id {direction} LIMIT :limit OFFSET :offset
+    """,
+    {"company_id": company_id, "statuses": statuses, "limit": limit, "offset": offset},
+  )
+
+
+async def count_pending_operations(session: AsyncSession, company_id: UUID) -> dict[str, int]:
+  """How many operations the company has per stored status; a status nothing has is absent."""
+  rows = await db.rows(
+    session, "SELECT status, count(*) AS count FROM pending_operations WHERE company_id = :company_id GROUP BY status", {"company_id": company_id}
+  )
+  return {row["status"]: row["count"] for row in rows}

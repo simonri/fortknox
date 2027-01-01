@@ -625,6 +625,8 @@ class Settings(BaseSettings):
   ASSISTANT_READS_PER_COMPANY: int = 8
   ASSISTANT_READS_WINDOW_DAYS: int = 45
   ASSISTANT_READS_SAMPLES: int = 2
+  # Comma-separated user ids that review shared instructions; empty closes the review queue.
+  COMMUNITY_REVIEWER_USER_IDS: str = ""
   SIGNING_SEAL_P12_BASE64: str = ""
   SIGNING_SEAL_P12_PASSWORD: str = ""
   SIGNING_SEAL_TSA_URLS: str = ""
