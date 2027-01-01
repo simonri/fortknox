@@ -161,7 +161,8 @@ class TestAnApprovalTheDatabaseRefusesForABlock:
         text("""
           INSERT INTO pending_operations (company_id, user_id, operation_type, status, title, params, preview_data, actor_type,
                                           actor_label, risk_level)
-          VALUES (:c, :u, 'book_supplier_invoice', 'pending', 'Bokför leverantörsfaktura', '{"supplier_invoice_id": "3f1c2b7e-4a7d-4f4e-9d59-0b6c1d2e3f40"}', '{}',
+          VALUES (:c, :u, 'book_supplier_invoice', 'pending', 'Bokför leverantörsfaktura',
+                  '{"supplier_invoice_id": "3f1c2b7e-4a7d-4f4e-9d59-0b6c1d2e3f40"}', '{}',
                   'mcp_oauth', 'Claude', 'high')
           RETURNING id
         """),

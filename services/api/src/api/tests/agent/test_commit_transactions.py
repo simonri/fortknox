@@ -481,13 +481,14 @@ class TestMatchBatch:
 
   async def test_vouchers_that_already_add_up_to_the_row_stop_it(self, world: CommitWorld) -> None:
     params = await self.batch(world)
-    for amount in (1200, 800):
-      await world.voucher(("1930", amount, 0), ("3001", 0, amount), day="2026-06-10")
+    entries = [await world.voucher(("1930", amount, 0), ("3001", 0, amount), day="2026-06-10") for amount in (1200, 800)]
     before = await world.count("journal_entries")
     approved = await world.approve("match_batch_allocate", params)
     assert approved.refusal == (409, "BATCH_TX_POSSIBLE_DUPLICATE", "rejected")
     stale = await world.approve("match_batch_allocate", {**params, "force": True, "expected_journal_entry_ids": [str(uuid4())]})
     assert (stale.row["status"], await world.count("journal_entries")) == ("rejected", before)
+    await world.done("match_batch_allocate", {**params, "force": True, "expected_journal_entry_ids": entries})
+    assert await world.count("journal_entries") == before + 1
 
   async def test_refuses_unbooked_invoices_under_kontantmetoden(self, world: CommitWorld) -> None:
     params = await self.batch(world)

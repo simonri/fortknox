@@ -6,9 +6,11 @@ from typing import Any
 import pytest
 from api.agent.pending.commit import dispatch, invoices, registers, salary, transactions, vouchers
 from api.invoices.apply_recurring_schedule_update import ApplyRecurringScheduleUpdateResult
+from api.operations import imports
 from api.salary.agi.generate_declaration import AgiDeclarationResult
 from api.tests.agent.commit_world import CommitWorld
-from api.tests.agent.conftest import Calls
+from api.tests.agent.conftest import Calls, set_role
+from api.tests.agent.rows import insert_row
 
 pytestmark = pytest.mark.asyncio
 
@@ -99,3 +101,35 @@ class TestDailyBatches:
     monkeypatch.setattr(invoices, "commit_reminder_daily_batch", Calls(refusal))
     approved = await world.approve("reminder_daily_batch", {})
     assert approved.refusal[1:] == ("REMINDER_BATCH_EMPTY", "rejected")
+
+
+class TestUndoSieImport:
+  """undo_sie_import has no executor of its own: the operation imports.sie.undo queues the storno after the owner/admin gate."""
+
+  async def approve(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Any, Calls]:
+    started = Calls(None)
+    monkeypatch.setattr(imports.sie, "run_sie_worker_after_commit", lambda import_id: started.seen.append(((import_id,), {})))
+    job = {
+      "filename": "bokforing.se",
+      "sie_type": 4,
+      "file_hash": "h",
+      "status": "completed",
+      "job_state": "completed",
+      "job_kind": "import",
+      "job_phase": "finalize",
+    }
+    row = {"company_id": world.company, "user_id": world.tenant.user_id, "fiscal_period_id": world.tenant.fiscal_period_id}
+    import_id = str(await insert_row(world.session, "sie_imports", **row, **job))
+    return import_id, await world.approve("undo_sie_import", {"import_id": import_id}), started
+
+  async def test_queues_the_undo(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    import_id, approved, started = await self.approve(world, monkeypatch)
+    data = approved.result["data"]
+    assert (str(data["import_id"]), data["action"], data["state"], data["accepted"]) == (import_id, "undo", "undoing", True)
+    assert (approved.row["status"], (await world.row("sie_imports", import_id))["job_state"], len(started.seen)) == ("committed", "undoing", 1)
+
+  async def test_refuses_an_approver_who_is_not_owner_or_admin(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    await set_role(world.session, world.tenant, "member")
+    import_id, approved, started = await self.approve(world, monkeypatch)
+    assert (approved.result["code"], approved.result["status"]) == ("FORBIDDEN", "failed")
+    assert ((await world.row("sie_imports", import_id))["job_state"], started.seen) == ("completed", [])

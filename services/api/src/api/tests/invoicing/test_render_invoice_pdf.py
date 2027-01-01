@@ -269,8 +269,7 @@ API = Path(render_module.__file__).resolve().parents[1]
 ENTRY_POINT = API / "invoices" / "render_invoice_pdf.py"
 TEMPLATE = API / "invoices" / "pdf_template.py"
 
-# Every ported surface that produces an invoice PDF (the TS list's send routes, the v1 routes and the pending-operations
-# commit land with their own chunks).
+# Every ported surface that produces an invoice PDF (the v1 routes land with their own chunk).
 RENDER_SITES = [
   "invoices/pdf_endpoints.py",  # [id]/pdf, preview-pdf, [id]/send-payment-confirmation
   "invoices/send_endpoints.py",
@@ -278,6 +277,7 @@ RENDER_SITES = [
   "invoices/recurring_schedule_service.py",
   "invoices/collections_case_document.py",
   "invoices/stored_invoice_pdf.py",
+  "agent/pending/commit/invoice_send.py",
 ]
 
 
