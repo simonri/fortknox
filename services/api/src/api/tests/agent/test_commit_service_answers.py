@@ -1,12 +1,15 @@
 """What an approval answers for services whose own behaviour is tested elsewhere (year-end, arkiv facts, the matched-inbox batch, AGI, the
 schedule update), from the parts of src/lib/pending-operations/commit.ts that Accounted's executor suites leave to them."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
 from api.agent.pending.commit import dispatch, invoices, registers, salary, transactions, vouchers
 from api.invoices.apply_recurring_schedule_update import ApplyRecurringScheduleUpdateResult
 from api.operations import imports
+from api.operations.registry import operation_for_pending_type
+from api.operations.types import OperationOutcome
 from api.salary.agi.generate_declaration import AgiDeclarationResult
 from api.tests.agent.commit_world import CommitWorld
 from api.tests.agent.conftest import Calls, set_role
@@ -133,3 +136,31 @@ class TestUndoSieImport:
     import_id, approved, started = await self.approve(world, monkeypatch)
     assert (approved.result["code"], approved.result["status"]) == ("FORBIDDEN", "failed")
     assert ((await world.row("sie_imports", import_id))["job_state"], started.seen) == ("completed", [])
+
+
+class TestRegisteredOperation:
+  @pytest.mark.parametrize(
+    ("data", "answered"),
+    [
+      ({}, {"warnings": ["nytt"]}),
+      ({"id": "a"}, {"id": "a", "warnings": ["nytt"]}),
+      ({"warnings": ["eget"]}, {"warnings": ["eget"]}),
+      ([], []),
+      (None, None),
+    ],
+  )
+  async def test_keeps_the_writes_warnings_beside_its_data(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch, data: Any, answered: Any) -> None:
+    operation = operation_for_pending_type("unlock_period")
+    assert operation is not None
+    run = Calls(OperationOutcome(ok=True, data=data, warnings=["nytt"]))
+    monkeypatch.setattr(dispatch, "operation_for_pending_type", lambda _type: replace(operation, run=run))
+    assert await world.done("unlock_period", {"fiscal_period_id": MISSING}) == answered
+
+  async def test_what_no_path_names_is_said_as_accounted_says_it(self, world: CommitWorld) -> None:
+    """`join('.') ?? 'params'` leaves an empty path empty; `join('.') || 'params'` does not."""
+    staged = {
+      "revoke_grant": {"grant_id": MISSING, "unknown": 1},
+      "update_customer": {"customer_id": MISSING, "changes": {"name": "x", "unknown": 1}},
+    }
+    errors = {kind: (await world.approve(kind, params)).result["error"] for kind, params in staged.items()}
+    assert errors == {"revoke_grant": 'Invalid : Unrecognized key: "unknown"', "update_customer": 'Invalid params: Unrecognized key: "unknown"'}

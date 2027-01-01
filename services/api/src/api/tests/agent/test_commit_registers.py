@@ -4,18 +4,18 @@ revoke-service-account-executor,grant-executors,reconciliation-match-executor,re
 part of executors.test.ts; the recurring, order and article executors have no suite of their own in Accounted."""
 
 from copy import deepcopy
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.agent import service
 from api.agent.pending.commit import reconciliation
 from api.reconciliation.actions import MatchPairsResult
 from api.reconciliation.residual import ReconciliationResidualError
 from api.settings import settings
 from api.tests.agent.commit_world import KEY, PERSON, CommitWorld
-from api.tests.agent.conftest import Calls, scalars, set_role
+from api.tests.agent.conftest import Calls, insert_row, scalars, set_role
 from api.tests.auth.test_service_accounts import insert_account
 from api.tests.fixtures.pg import insert_cash_account
 
@@ -324,56 +324,66 @@ def changed(rule: dict[str, Any], pattern: dict[str, Any] | None = None, **top: 
 
 
 class TestGrants:
-  """create_company_grant and revoke_company_grant are agent.api.17's: what they are handed, and what their answer becomes."""
-
-  CREATED = {"ok": True, "grant_id": MISSING, "version": 1, "superseded_grant_id": None, "valid_from": "2026-10-16T10:00:00Z"}
-
-  @pytest.fixture(autouse=True)
-  def create(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
-    create = Calls(self.CREATED)
-    monkeypatch.setattr(service, "create_company_grant", create)
+  @pytest_asyncio.fixture(autouse=True)
+  async def _ground(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Grants on, and the accounts, the supplier and the key the rules name."""
     monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", True)
-    return create
+    await world.chart("1930", "2440", "2641", "5420", "6212")
+    own = {"company_id": world.company, "user_id": world.tenant.user_id}
+    await insert_row(world.session, "suppliers", id=SUPPLIER_RULE["supplier_id"], name="Telia Company AB", supplier_type="swedish_business", **own)
+    key = {"id": SUPPLIER_RULE["credential"]["api_key_id"], "key_hash": "0" * 64, "key_prefix": "gnubok_sk_test", "name": "Agent"}
+    await insert_row(world.session, "api_keys", **key, **own)
 
-  async def test_a_bank_line_rule_accepted_by_a_person(self, world: CommitWorld, create: Calls) -> None:
+  async def grant(self, world: CommitWorld, data: dict[str, Any]) -> dict[str, Any]:
+    return await world.row("company_grants", data["grant_id"])
+
+  async def test_a_bank_line_rule_accepted_by_a_person(self, world: CommitWorld) -> None:
     approved = await world.approve("create_grant", BANK_RULE)
     assert approved.data == {
-      "grant_id": MISSING,
+      "grant_id": approved.data["grant_id"],
       "version": 1,
       "superseded_grant_id": None,
       "counterparty_label": "Spotify AB",
       "amount_limit_sek": 200,
-      "valid_from": "2026-10-16T10:00:00Z",
+      "valid_from": approved.data["valid_from"],
     }
-    ((_, args),) = create.seen
-    assert (args["decided_by"], args["actor_type"], args["actor_label"], str(args["pending_operation_id"])) == (
+    grant = await self.grant(world, approved.data)
+    assert (UUID(str(grant["accepted_by"])), grant["accepted_actor_type"], grant["accepted_actor_label"], str(grant["pending_operation_id"])) == (
       world.tenant.user_id,
       *PERSON.values(),
       approved.id,
     )
-    assert (args["counterparty_key"], args["direction"], args["account_number"], args["credential_scope"]) == ("spotify", "out", "5420", "any")
-    assert "supplier_id" not in args
+    assert (grant["counterparty_key"], grant["direction"], grant["account_number"], grant["credential_scope"]) == ("spotify", "out", "5420", "any")
+    assert (grant["supplier_id"], float(grant["amount_limit_sek"]), grant["line_accounts"]) == (None, 200, ["1930", "2641", "5420"])
+    # A second decision on the counterparty supersedes the rule.
+    second = await world.done("create_grant", {**BANK_RULE, "amount_limit_sek": 300})
+    assert (second["version"], str(second["superseded_grant_id"])) == (2, approved.data["grant_id"])
+    assert (await self.grant(world, approved.data))["revoked_reason"] == "superseded"
 
-  async def test_a_supplier_rule_accepted_by_a_person(self, world: CommitWorld, create: Calls) -> None:
-    await world.done("create_grant", SUPPLIER_RULE)
-    ((_, args),) = create.seen
+  async def test_a_supplier_rule_accepted_by_a_person(self, world: CommitWorld) -> None:
+    grant = await self.grant(world, await world.done("create_grant", SUPPLIER_RULE))
     supplier = SUPPLIER_RULE["supplier_id"]
-    assert (args["counterparty_key"], args["supplier_id"], args["item_lines"], args["direction"]) == (f"supplier:{supplier}", supplier, ["6212:25"], "out")
-    assert (args["category"], args["account_number"], args["credential_scope"]) == (None, None, "api_key")
-    assert args["credential_id"] == SUPPLIER_RULE["credential"]["api_key_id"]
+    assert (grant["counterparty_key"], str(grant["supplier_id"]), grant["item_lines"], grant["direction"]) == (
+      f"supplier:{supplier}",
+      supplier,
+      ["6212:25"],
+      "out",
+    )
+    assert (grant["category"], grant["account_number"], grant["credential_scope"]) == (None, None, "api_key")
+    assert str(grant["credential_id"]) == SUPPLIER_RULE["credential"]["api_key_id"]
 
   @pytest.mark.parametrize("rule", [BANK_RULE, SUPPLIER_RULE])
-  async def test_no_agent_ever_accepts_one(self, world: CommitWorld, create: Calls, rule: dict[str, Any]) -> None:
+  async def test_no_agent_ever_accepts_one(self, world: CommitWorld, rule: dict[str, Any]) -> None:
     for actor in (*({"type": kind} for kind in ("api_key", "mcp_oauth", "agent_chat", "service_account")), None):
       approved = await world.approve("create_grant", rule, commit_method="api_key", actor=actor)
       assert approved.refusal == (403, "GRANT_NEEDS_PERSON", "pending"), actor
-    assert create.seen == []
+    assert await world.count("company_grants") == 0
 
   @pytest.mark.parametrize("rule", [BANK_RULE, SUPPLIER_RULE])
-  async def test_none_while_grants_are_off(self, world: CommitWorld, create: Calls, monkeypatch: pytest.MonkeyPatch, rule: dict[str, Any]) -> None:
+  async def test_none_while_grants_are_off(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch, rule: dict[str, Any]) -> None:
     monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", False)
     assert (await world.approve("create_grant", rule)).refusal == (409, "GRANTS_SWITCHED_OFF", "rejected")
-    assert create.seen == []
+    assert await world.count("company_grants") == 0
 
   @pytest.mark.parametrize(
     "rule",
@@ -387,31 +397,37 @@ class TestGrants:
       changed(SUPPLIER_RULE, {"vat_treatment": "reverse_charge"}),
     ],
   )
-  async def test_refuses_tampered_params(self, world: CommitWorld, create: Calls, rule: dict[str, Any]) -> None:
+  async def test_refuses_tampered_params(self, world: CommitWorld, rule: dict[str, Any]) -> None:
     assert (await world.approve("create_grant", rule)).refusal == (400, None, "rejected")
-    assert create.seen == []
+    assert await world.count("company_grants") == 0
 
-  async def test_the_databases_refusal_decides_what_becomes_of_the_proposal(self, world: CommitWorld, create: Calls) -> None:
-    create.result = {"ok": False, "code": "GRANT_ADMIN_REQUIRED"}
-    assert (await world.approve("create_grant", BANK_RULE)).refusal == (403, "GRANT_ADMIN_REQUIRED", "pending")
-    create.result = {"ok": False, "code": "GRANT_INVALID"}
-    approved = await world.approve("create_grant", SUPPLIER_RULE)
+  async def test_the_databases_refusal_decides_what_becomes_of_the_proposal(self, world: CommitWorld) -> None:
+    # Representation passes the params' own rules; the decision refuses it.
+    lines = {"item_lines": ["6071:25"], "line_accounts": ["2440", "2641", "6071"]}
+    approved = await world.approve("create_grant", changed(SUPPLIER_RULE, lines))
     assert (approved.result["code"], approved.row["status"]) == ("GRANT_INVALID", "rejected")
+    await set_role(world.session, world.tenant, "member")
+    assert (await world.approve("create_grant", BANK_RULE)).refusal == (403, "GRANT_ADMIN_REQUIRED", "pending")
+    assert await world.count("company_grants") == 0
 
   @pytest.mark.parametrize("how", [{}, {"commit_method": "api_key", "actor": KEY}])
   async def test_anyone_may_revoke_also_while_grants_are_off(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch, how: dict[str, Any]) -> None:
+    grant = (await world.done("create_grant", BANK_RULE))["grant_id"]
+    entry = await world.voucher(("5420", 99, 0), ("1930", 0, 99))
+    use = {"company_id": world.company, "grant_id": grant, "grant_version": 1, "amount_sek": 99, "entry_date": date(2026, 6, 1), "journal_entry_id": entry}
+    use |= {"api_key_id": SUPPLIER_RULE["credential"]["api_key_id"], "transaction_id": await world.transaction(-99)}
+    operation = await world.stage("categorize_transaction", {})
+    await insert_row(world.session, "company_grant_uses", pending_operation_id=operation, status="committed", committed_at=datetime.now(UTC), **use)
     monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", False)
-    posting = {"journal_entry_id": "je-1", "amount_sek": 99}
-    revoked = {"ok": True, "grant_id": MISSING, "version": 2, "counterparty_label": "Spotify AB", "revoked_at": "2026-10-17", "postings": [posting]}
-    revoke = Calls(revoked)
-    monkeypatch.setattr(service, "revoke_company_grant", revoke)
-    data = await world.done("revoke_grant", {"grant_id": MISSING}, **how)
-    assert (data["grant_id"], data["changed"], data["postings"], data["postings_count"]) == (MISSING, True, [posting], 1)
-    assert data["operation_type"] == "categorize_transaction"
-    assert revoke.seen[0][0][1:4] == (world.company, MISSING, world.tenant.user_id)
+    data = await world.done("revoke_grant", {"grant_id": grant}, **how)
+    assert (data["grant_id"], data["changed"], data["postings_count"], data["operation_type"]) == (grant, True, 1, "categorize_transaction")
+    (posting,) = data["postings"]
+    assert (str(posting["journal_entry_id"]), float(posting["amount_sek"]), posting["voucher"]) == (entry, 99, "A1")
+    revoked = await world.row("company_grants", grant)
+    assert (revoked["revoked_reason"], UUID(str(revoked["revoked_by"]))) == ("revoked", world.tenant.user_id)
+    assert (await world.done("revoke_grant", {"grant_id": grant}))["changed"] is False
 
-  async def test_a_revoke_of_no_grant_is_rejected(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "revoke_company_grant", Calls({"ok": False, "code": "GRANT_NOT_FOUND"}))
+  async def test_a_revoke_of_no_grant_is_rejected(self, world: CommitWorld) -> None:
     approved = await world.approve("revoke_grant", {"grant_id": MISSING})
     assert (approved.result["status"], approved.refusal) == ("rejected", (404, "GRANT_NOT_FOUND", "rejected"))
 

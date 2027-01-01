@@ -2,6 +2,8 @@
 update_run, payslip_lines, absence, book_run, employee_commands, ...) have their own suites under tests/salary; here the executors run them on
 real rows, and a stand-in answers where the service needs a whole payroll."""
 
+import json
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -9,10 +11,14 @@ import pytest
 import pytest_asyncio
 from api.agent.pending.commit import salary
 from api.salary.agi.generate_declaration import AgiDeclarationResult
+from api.salary.employee_update_rules import SAMMALONEREGELN_DEGREE_CHANGED
+from api.salary.jamkning_rules import JAMKNING_ROW_INCOMPLETE
 from api.salary.salary_entries import SalaryRunPartiallyBookedError
 from api.tests.agent.commit_world import CommitWorld
 from api.tests.agent.conftest import Calls, scalars
+from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.salary.conftest import insert_employee, insert_line_item, insert_run, insert_run_employee
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -27,6 +33,12 @@ async def employee(world: CommitWorld) -> UUID:
 @pytest_asyncio.fixture
 async def run(world: CommitWorld) -> UUID:
   return await insert_run(world.session, world.company, world.tenant.user_id)
+
+
+async def before(world: CommitWorld, event: str, table: str, body: str) -> None:
+  """A trigger of this test's transaction: what another request or the database does in the middle of a write."""
+  await world.execute(f"CREATE FUNCTION meddle() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN {body} END $$")
+  await world.execute(f"CREATE TRIGGER aaa_meddle BEFORE {event} ON {table} FOR EACH ROW EXECUTE FUNCTION meddle()")
 
 
 class TestCreateRun:
@@ -62,6 +74,28 @@ class TestEditRun:
     assert approved.row["status"] == "rejected"
     assert (await world.approve("update_salary_run", {"salary_run_id": MISSING, "patch": {"notes": "x"}})).refusal[0::2] == (404, "rejected")
     assert (await world.approve("update_salary_run", {"salary_run_id": str(booked)})).refusal == (400, None, "rejected")
+
+  async def test_a_date_set_again_clears_the_calculation_again(self, world: CommitWorld, run: UUID, employee: UUID) -> None:
+    """A retry after a partial failure finds the date already there; the clear follows the date being given, not its being new."""
+    on_run = await insert_run_employee(world.session, world.company, run, employee, calculation_breakdown=json.dumps({"steps": []}))
+    stored = str((await world.row("salary_runs", run))["payment_date"])
+    await world.done("update_salary_run", {"salary_run_id": str(run), "patch": {"payment_date": stored}})
+    assert (await world.row("salary_run_employees", on_run))["calculation_breakdown"] is None
+
+  async def test_no_date_is_set_while_the_calculation_stands(self, world: CommitWorld, run: UUID, employee: UUID) -> None:
+    on_run = await insert_run_employee(world.session, world.company, run, employee, calculation_breakdown=json.dumps({"steps": []}))
+    stored = (await world.row("salary_runs", run))["payment_date"]
+    await before(world, "UPDATE", "salary_run_employees", "RAISE EXCEPTION 'connection reset';")
+    approved = await world.approve("update_salary_run", {"salary_run_id": str(run), "patch": {"payment_date": "2026-08-24"}})
+    assert (approved.result["status"], approved.result["http_status"]) == ("failed", 500)
+    assert (await world.row("salary_runs", run))["payment_date"] == stored
+    assert (await world.row("salary_run_employees", on_run))["calculation_breakdown"] is not None
+
+  async def test_a_run_that_advances_during_the_write_is_no_draft(self, world: CommitWorld, run: UUID) -> None:
+    await before(world, "UPDATE", "salary_runs", "RETURN NULL;")
+    approved = await world.approve("update_salary_run", {"salary_run_id": str(run), "patch": {"notes": "x"}})
+    assert (approved.result["status"], "utkast" in approved.result["error"]) == ("failed", True)
+    assert (await world.row("salary_runs", run))["notes"] is None
 
   async def test_sets_one_employees_salary_for_the_month(self, world: CommitWorld, run: UUID, employee: UUID) -> None:
     await insert_run_employee(world.session, world.company, run, employee)
@@ -105,6 +139,29 @@ class TestEmployees:
     assert (await world.approve("update_employee", {"employee_id": MISSING, "patch": {"first_name": "x"}})).refusal[0::2] == (404, "rejected")
     assert (await world.approve("update_employee", {"employee_id": str(employee)})).refusal == (400, None, "rejected")
 
+  async def test_a_check_constraint_another_update_trips_is_a_validation_failure(self, world: CommitWorld, employee: UUID) -> None:
+    await before(world, "UPDATE", "employees", "NEW.jamkning_valid_to := NULL; RETURN NEW;")
+    patch = {"jamkning_percentage": 15, "jamkning_valid_from": "2026-01-01", "jamkning_valid_to": "2026-12-31"}
+    approved = await world.approve("update_employee", {"employee_id": str(employee), "patch": patch})
+    assert (approved.result["error"], approved.result["http_status"]) == (JAMKNING_ROW_INCOMPLETE, 400)
+    assert (await world.row("employees", employee))["jamkning_percentage"] is None
+
+  async def test_a_sammaloneregel_degree_change_needs_the_kollektivavtal_confirmation(self, world: CommitWorld, employee: UUID) -> None:
+    await world.execute("UPDATE employees SET vacation_rule = 'sammaloneregeln', employment_degree = 100 WHERE id = :id", id=employee)
+    params = {"employee_id": str(employee), "patch": {"employment_degree": 80}}
+    refused = await world.approve("update_employee", params)
+    assert (refused.result["error"], refused.result["http_status"]) == (SAMMALONEREGELN_DEGREE_CHANGED, 400)
+    assert float((await world.row("employees", employee))["employment_degree"]) == 100
+    bypasses = "action = 'GUARD_BYPASSED' AND table_name = 'employees'"
+    assert await world.count("audit_log", bypasses) == 0
+
+    params["patch"] |= {"sammaloneregeln_kollektivavtal_confirmed": True}
+    await world.done("update_employee", params, actor={"type": "mcp_oauth", "label": "Agent"})
+    assert float((await world.row("employees", employee))["employment_degree"]) == 80
+    assert await world.count("audit_log", bypasses) == 1
+    sql = f"SELECT concat_ws(' ', user_id, record_id, actor_type, actor_label) FROM audit_log WHERE company_id = :c AND {bypasses}"
+    assert await scalars(world.session, sql, c=world.company) == [f"{world.tenant.user_id} {employee} mcp_oauth Agent"]
+
   async def test_creates_one_from_what_staging_encrypted(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
     create = Calls({"ok": True, "data": {"employee_id": "e1", "row": {"bank_account_number": "1"}}})
     monkeypatch.setattr(salary, "create_employee", create)
@@ -138,6 +195,34 @@ class TestAbsence:
     approved = await world.approve("register_absence", span)
     assert approved.refusal == (409, "SALARY_REGISTER_DATES_LOCKED_BY_RUN", "rejected")
     assert approved.result["error"] == "Lönekörningen juni (run-1) har läst dagarna."
+
+  async def test_more_than_24_hours_on_a_day_is_a_conflict(self, world: CommitWorld, employee: UUID) -> None:
+    span = {"employee_id": str(employee), "from": "2026-06-01", "to": "2026-06-01"}
+    await world.done("register_absence", {**span, "absence_type": "sick", "hours_per_day": 16})
+    approved = await world.approve("register_absence", {**span, "absence_type": "vab", "hours_per_day": 16})
+    assert (approved.result["status"], approved.refusal[0::2]) == ("rejected", (409, "rejected"))
+    assert await scalars(world.session, "SELECT count(*) FROM salary_absence_days WHERE employee_id = :e", e=employee) == [1]
+
+  @pytest.mark.parametrize(
+    ("operation_type", "event", "raised", "code"),
+    [
+      ("register_absence", "INSERT", "RAISE insufficient_privilege USING MESSAGE = 'row-level security: salary_absence';", "DB_PERMISSION_DENIED"),
+      ("delete_absence", "DELETE", "RAISE query_canceled USING MESSAGE = 'statement timeout: salary_absence';", "INTERNAL_ERROR"),
+    ],
+  )
+  async def test_a_database_failure_is_logged_and_only_its_code_is_stored(
+    self, world: CommitWorld, employee: UUID, operation_type: str, event: str, raised: str, code: str
+  ) -> None:
+    span = {"employee_id": str(employee), "from": "2026-06-01", "to": "2026-06-02", "absence_type": "sick"}
+    await world.done("register_absence", {**span, "to": "2026-06-01"})
+    await before(world, event, "salary_absence_days", raised)
+    with capture_logs() as records:
+      approved = await world.approve(operation_type, {**span, "from": "2026-06-02"} if event == "INSERT" else span)
+    stored = approved.row["result_data"]
+    assert (approved.result["status"], approved.result["code"], stored["error_code"], stored["http_status"]) == ("failed", code, code, 500)
+    assert "salary_absence" not in json.dumps([stored, approved.result], default=str)
+    assert "salary_absence" in str(records)
+    assert await scalars(world.session, "SELECT count(*) FROM salary_absence_days WHERE employee_id = :e", e=employee) == [1]
 
 
 class TestBookRun:
@@ -209,6 +294,15 @@ class TestOpeningBalancesAndVacationYear:
     await world.done("vacation_year_close", {"vacation_year_start": "2025-04-01", "book_adjustment": False})
     assert [call[1]["book_adjustment"] for call in close.seen] == [True, False]
     assert (await world.approve("vacation_year_close", {})).refusal == (400, None, "rejected")
+
+  async def test_a_vacation_year_closed_already_is_a_conflict(self, world: CommitWorld) -> None:
+    await world.settings(salary_vacation_year_basis="calendar")
+    year = {"period_start": date(2025, 1, 1), "period_end": date(2025, 12, 31), "name": "2025"}
+    await insert_fiscal_period(world.session, world.tenant.user_id, world.company, **year)
+    first = await world.approve("vacation_year_close", {"vacation_year_start": "2025-01-01"})
+    assert first.result["status"] == "committed", first.result
+    replay = await world.approve("vacation_year_close", {"vacation_year_start": "2025-01-01"})
+    assert replay.refusal[0::2] == (409, "rejected")
 
 
 class TestMileage:

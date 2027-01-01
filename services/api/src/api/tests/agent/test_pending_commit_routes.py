@@ -15,6 +15,7 @@ import pytest_asyncio
 from api.agent import pending_operations_endpoints as endpoints
 from api.agent import repository, service
 from api.agent.pending import bulk_commit_budget
+from api.agent.pending.commit import transactions
 from api.common.structured_errors import get_error_entry
 from api.models.user import User
 from api.reconciliation import db
@@ -300,7 +301,10 @@ class TestExecutor:
     _, response = await self.approve(client, session, tenant, "create_invoice", params={**params, "customer_id": MISSING})
     assert (response.status_code, response.json()["error"]) == (404, "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan.")
 
-  async def test_a_transaction_keeps_to_its_accounts_currency(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
+  async def test_a_transaction_keeps_to_its_accounts_currency(
+    self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(transactions, "fetch_exchange_rate", Calls({"rate": 11.5, "date": "2026-11-20"}))
     account = await self.account(session, tenant, "1948", currency="EUR")
     operation_id, response = await self.approve(client, session, tenant, "create_transaction", **self.row(ledger_account="1948", currency="GBP"))
     error = response.json()["error"]
@@ -355,22 +359,22 @@ class TestExecutor:
       "source": "suggestion",
       "suggestion_key": "create_grant:cp-0123456789abcdef",
     }
-    calls: list[dict[str, Any]] = []
-
-    # The create_company_grant RPC is agent.api.17's.
-    async def create_company_grant(_session: AsyncSession, **args: Any) -> dict[str, Any]:
-      calls.append(args)
-      return {"ok": True, "grant_id": MISSING, "version": 1, "superseded_grant_id": None, "valid_from": "2026-10-16T10:00:00Z"}
-
-    monkeypatch.setattr(service, "create_company_grant", create_company_grant)
+    sql = "SELECT id::text, accepted_by, accepted_actor_type FROM company_grants WHERE company_id = :c"
+    await session.execute(
+      text("""INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_type, normal_balance)
+        VALUES (:u, :c, '5420', 'Programvaror', 5, 'expense', 'debit')"""),
+      {"u": tenant.user_id, "c": tenant.company_id},
+    )
     monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", True)
     _, response = await self.approve(client, session, tenant, "create_grant", params=params, risk_level="high")
-    assert (response.status_code, response.json()["data"]["grant_id"], response.json()["data"]["version"]) == (200, MISSING, 1)
-    assert [(call["decided_by"], call["actor_type"]) for call in calls] == [(tenant.user_id, "user")]
+    data = response.json()["data"]
+    grants = (await session.execute(text(sql), {"c": tenant.company_id})).all()
+    assert (response.status_code, data["version"]) == (200, 1)
+    assert [tuple(grant) for grant in grants] == [(data["grant_id"], tenant.user_id, "user")]
 
     monkeypatch.setattr(settings, "GRANT_SUGGESTIONS", False)
     _, response = await self.approve(client, session, tenant, "create_grant", params=params, risk_level="high")
-    assert (response.status_code, len(calls)) == (409, 1)
+    assert (response.status_code, len((await session.execute(text(sql), {"c": tenant.company_id})).all())) == (409, 1)
 
   async def document(self, session: AsyncSession, tenant: Seeded, company_id: UUID) -> str:
     return await insert_row(

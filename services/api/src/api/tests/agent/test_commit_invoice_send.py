@@ -152,7 +152,9 @@ class TestMailbox:
     assert (approved.row["status"], approved.row["result_data"]["posted_ids"]) == ("failed_partial", {"journal_entry_id": "je-1"})
 
   async def test_refuses_a_tampered_channel(self, world: CommitWorld) -> None:
-    assert (await world.approve("send_invoice", {**self.PARAMS, "channel": "fax"})).refusal == (400, "VALIDATION_ERROR", "rejected")
+    for channel in ("fax", "", 0, False):
+      approved = await world.approve("send_invoice", {**self.PARAMS, "channel": channel})
+      assert (approved.refusal, approved.result["error"]) == ((400, "VALIDATION_ERROR", "rejected"), "Invalid channel"), channel
 
 
 class TestPaymentLink:

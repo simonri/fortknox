@@ -131,6 +131,20 @@ class TestVoucherFromTheInbox:
     assert str((await world.row("invoice_inbox_items", item))["created_journal_entry_id"]) == data["journal_entry_id"]
     assert str((await world.row("document_attachments", document))["journal_entry_id"]) == data["journal_entry_id"]
 
+  async def test_the_receipt_the_invoice_came_with_follows_onto_the_verifikat(self, world: CommitWorld) -> None:
+    reading = {"supplier": {"name": "X Corp."}, "invoice": {"invoiceNumber": "J-3", "invoiceDate": "2026-06-01", "currency": "SEK"}, "totals": {"total": 1250}}
+    halves = {}
+    for kind in ("supplier_invoice", "receipt"):
+      document = await world.document()
+      halves[kind] = (await world.inbox_item(document_id=document, resend_email_id="mail-x", extracted_data={**reading, "documentKind": kind}), document)
+    (invoice, document), (receipt, receipt_document) = halves["supplier_invoice"], halves["receipt"]
+    entry = (await world.done("create_voucher", voucher(inbox_item_id=invoice, document_id=document)))["journal_entry_id"]
+    assert str((await world.row("invoice_inbox_items", receipt))["created_journal_entry_id"]) == entry
+    assert str((await world.row("document_attachments", receipt_document))["journal_entry_id"]) == entry
+    # Its other half is booked now: no second verifikat on the receipt.
+    assert (await world.approve("create_voucher", voucher(inbox_item_id=receipt))).refusal[0] == 409
+    assert await world.count("journal_entries") == 1
+
   async def test_without_a_document_links_the_item_only(self, world: CommitWorld) -> None:
     item = await world.inbox_item()
     data = await world.done("create_voucher", voucher(inbox_item_id=item))

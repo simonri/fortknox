@@ -17,6 +17,7 @@ from api.companies.modules.package_gate import package_off_refusal
 from api.reconciliation import db
 from api.tests.agent.commit_world import KEY, PERSON, CommitWorld
 from api.tests.agent.conftest import Calls, set_role
+from api.tests.salary.conftest import insert_run
 
 pytestmark = pytest.mark.asyncio
 
@@ -454,53 +455,62 @@ class TestPackageStartGate:
 
 
 class TestPackageSwitch:
-  """enable_package and disable_package; set_company_package_choice is agent.api.17's."""
-
-  DECIDED = {"ok": True, "unchanged": False, "capability_config_id": "cfg-1", "decided_at": "2026-10-16T10:00:00Z"}
-
-  @pytest.fixture
-  def choice(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
-    choice = Calls(self.DECIDED)
-    monkeypatch.setattr(service, "set_company_package_choice", choice)
-    return choice
+  """enable_package and disable_package."""
 
   def params(self, direction: str = "enable") -> dict[str, Any]:
     return {"package_id": "payroll", "source": "suggestion", "suggestion_key": f"{direction}_package:payroll"}
 
-  async def test_switches_the_package_on_as_the_approver_and_the_credential(self, world: CommitWorld, choice: Calls) -> None:
+  async def choice(self, world: CommitWorld) -> dict[str, Any]:
+    sql = "SELECT * FROM company_capability_config WHERE company_id = :c AND capability_key = 'package:payroll'"
+    return await db.one(world.session, sql, {"c": world.company}) or {}
+
+  async def test_switches_the_package_on_as_the_approver_and_the_credential(self, world: CommitWorld) -> None:
     approved = await world.approve("enable_package", self.params(), commit_method="api_key", actor={"type": "api_key", "label": "Claude"})
+    stored = await self.choice(world)
     assert approved.data == {
       "package_id": "payroll",
       "package_name": "Lön",
       "enabled": True,
       "changed": True,
-      "capability_config_id": "cfg-1",
-      "decided_at": "2026-10-16T10:00:00Z",
+      "capability_config_id": UUID(str(stored["id"])),
+      "decided_at": approved.data["decided_at"],
       "winding_down": False,
       "open_obligations": [],
     }
-    ((args, _),) = choice.seen
-    assert args[1:] == (world.company, "payroll", True, "suggestion", world.tenant.user_id, "api_key", "Claude", UUID(approved.id))
+    assert (stored["enabled"], stored["source"], UUID(str(stored["decided_by"]))) == (True, "suggestion", world.tenant.user_id)
+    assert (stored["decided_actor_type"], stored["decided_actor_label"], str(stored["pending_operation_id"])) == ("api_key", "Claude", approved.id)
     assert approved.row["status"] == "committed"
+    # The same choice once more writes nothing.
+    assert (await world.done("enable_package", self.params()))["changed"] is False
+    assert await world.count("audit_log", "table_name = 'company_capability_config'") == 1
 
-  async def test_refuses_to_switch_off_while_something_is_open(self, world: CommitWorld, choice: Calls) -> None:
-    choice.result = {"ok": False, "code": "PACKAGE_HAS_OPEN_OBLIGATIONS", "obligations": ["active_employees"]}
+  async def test_switches_off_with_something_open_and_names_it(self, world: CommitWorld) -> None:
+    await insert_run(world.session, world.company, world.tenant.user_id)
+    data = await world.done("disable_package", self.params("disable"))
+    assert (data["enabled"], data["winding_down"], data["open_obligations"]) == (False, True, ["open_salary_runs"])
+    assert (await self.choice(world))["enabled"] is False
+
+  async def test_a_refusal_for_what_is_open_says_so(self, world: CommitWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No rule refuses for it since packages wind down; the answer's handling is kept, as Accounted keeps it."""
+    refusal = {"ok": False, "code": "PACKAGE_HAS_OPEN_OBLIGATIONS", "obligations": ["active_employees"]}
+    monkeypatch.setattr(service, "set_company_package_choice", Calls(refusal))
     approved = await world.approve("disable_package", self.params("disable"))
     assert (approved.result["status"], approved.refusal) == ("rejected", (409, "PACKAGE_HAS_OPEN_OBLIGATIONS", "rejected"))
     assert approved.result["error"] == "Lön kan inte stängas av medan det finns aktiva anställda."
     assert approved.data == {"obligations": ["active_employees"]}
     assert approved.row["rejection_category"] == "failed"
 
-  async def test_hands_a_non_admins_approval_back(self, world: CommitWorld, choice: Calls) -> None:
-    choice.result = {"ok": False, "code": "PACKAGE_SWITCH_ADMIN_REQUIRED"}
+  async def test_hands_a_non_admins_approval_back(self, world: CommitWorld) -> None:
+    await set_role(world.session, world.tenant, "member")
     assert (await world.approve("enable_package", self.params())).refusal == (403, "PACKAGE_SWITCH_ADMIN_REQUIRED", "pending")
+    assert await self.choice(world) == {}
 
-  async def test_never_lets_a_service_accounts_own_key_decide(self, world: CommitWorld, choice: Calls) -> None:
+  async def test_never_lets_a_service_accounts_own_key_decide(self, world: CommitWorld) -> None:
     approved = await world.approve("enable_package", self.params(), commit_method="api_key", actor={"type": "service_account", "label": "Nattlig synk"})
     assert approved.refusal == (403, "PACKAGE_SWITCH_NEEDS_PERSON", "pending")
-    assert choice.seen == []
+    assert await self.choice(world) == {}
 
-  async def test_refuses_a_package_that_is_not_switchable(self, world: CommitWorld, choice: Calls) -> None:
+  async def test_refuses_a_package_that_is_not_switchable(self, world: CommitWorld) -> None:
     approved = await world.approve("disable_package", {"package_id": "bookkeeping"})
     assert (approved.result["status"], approved.result["http_status"], approved.row["status"]) == ("failed", 400, "rejected")
-    assert choice.seen == []
+    assert await world.count("company_capability_config", "capability_key LIKE 'package:%'") == 0
