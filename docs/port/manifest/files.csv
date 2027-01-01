@@ -298,11 +298,11 @@ src/app/api/agent/categorize/cron/route.ts,route,api,62,agent,agent.api.01,repla
 src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,api,139,agent,agent.api.01,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
 src/app/api/agent/categorize/outcome/route.ts,route,api,95,agent,agent.api.01,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize/outcome)
 src/app/api/agent/categorize/route.ts,route,api,137,agent,agent.api.01,done,services/api/src/api/agent/categorize_endpoints.py (POST /agent/categorize)
-src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,api,85,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,api,85,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
 src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,api,61,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
 src/app/api/agent/conversations/[id]/reject-pending/route.ts,route,api,50,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/conversations/{id}/reject-pending)
 src/app/api/agent/conversations/[id]/route.ts,route,api,177,agent,agent.api.01,done,"services/api/src/api/agent/conversations_endpoints.py (GET, PATCH /agent/conversations/{id})"
-src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,api,121,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,api,121,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
 src/app/api/agent/conversations/route.ts,route,api,71,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (GET /agent/conversations)
 src/app/api/agent/feedback/route.ts,route,api,101,agent,agent.api.01,done,services/api/src/api/agent/conversations_endpoints.py (POST /agent/feedback)
 src/app/api/agent/invoke/route.ts,route,api,371,agent,agent.api.01,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/invoke)

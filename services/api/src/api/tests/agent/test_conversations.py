@@ -1,6 +1,6 @@
 """The assistant's conversations (agent.api.01): ports of src/app/api/agent/__tests__/conversations.test.ts,
 conversations/__tests__/detail-staged.test.ts and conversations/[id]/__tests__/{get-staged-operations,reject-pending}.test.ts,
-over real rows. detail-staged's case of a missing operation_number column has no counterpart: the migration always has it."""
+over real rows. get-staged-operations' case of a missing operation_number column has no counterpart: the migration always has it."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any

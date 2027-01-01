@@ -53,6 +53,10 @@ async def ask(client: httpx.AsyncClient, **over: Any) -> httpx.Response:
   return await client.post(URL, json={"question": "Hur gick juli?", **over})
 
 
+def refusal(response: httpx.Response) -> tuple[int, Any]:
+  return response.status_code, response.json()
+
+
 def asked(answer: Calls) -> AskRequest:
   return answer.seen[-1][0][0]
 
@@ -103,9 +107,9 @@ class TestRefusals:
     self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, answer: Calls
   ) -> None:
     outside = await second_company(session, tenant, role=None)
-    assert (await ask(client, company_id=str(outside))).status_code == 403
+    assert refusal(await ask(client, company_id=str(outside))) == (403, {"error": "Forbidden"})
     invoicer = await second_company(session, tenant, role="invoicer")
-    assert (await ask(client, company_id=str(invoicer))).status_code == 403
+    assert refusal(await ask(client, company_id=str(invoicer))) == (403, {"error": "Forbidden"})
     assert answer.seen == []
 
   async def test_400_without_an_active_company(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:

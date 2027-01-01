@@ -101,10 +101,10 @@ routes,src/app/api/agent/categorize/cron/route.ts,replaced,"actor agent.categori
 crons,/api/agent/categorize/cron,replaced,"actor agent.categorize, */10 * * * * UTC (services/api/src/api/agent/jobs.py read_unbooked_transactions)"
 files,src/app/api/agent/__tests__/conversations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
 tests,src/app/api/agent/__tests__/conversations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
-files,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
-tests,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
-files,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
-tests,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+files,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+tests,src/app/api/agent/conversations/__tests__/detail-staged.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+files,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+tests,src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
 files,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
 tests,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
 files,src/app/api/agent/__tests__/feedback.test.ts,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8

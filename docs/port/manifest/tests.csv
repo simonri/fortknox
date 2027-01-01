@@ -57,9 +57,9 @@ src/app/api/agent/ask/__tests__/route.test.ts,test,agent,29,410,done,services/ap
 src/app/api/agent/categorize/__tests__/route.test.ts,test,agent,13,162,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCategorize; cases 13/13
 src/app/api/agent/categorize/cron/__tests__/route.test.ts,test,agent,4,84,done,services/api/src/api/tests/agent/test_categorize_routes.py TestCron; cases 3/4 (an actor has no caller to authorize)
 src/app/api/agent/categorize/outcome/__tests__/route.test.ts,test,agent,10,139,done,services/api/src/api/tests/agent/test_categorize_routes.py TestOutcome; cases 10/10
-src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,agent,5,85,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
+src/app/api/agent/conversations/[id]/__tests__/get-staged-operations.test.ts,test,agent,5,85,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
 src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,test,agent,4,61,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
-src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,agent,4,121,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/5 (the missing operation_number column cannot happen here)
+src/app/api/agent/conversations/__tests__/detail-staged.test.ts,test,agent,4,121,done,services/api/src/api/tests/agent/test_conversations.py TestDetail; cases 4/4
 src/app/api/agent/knowledge/__tests__/route.test.ts,test,agent,3,88,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
 src/app/api/agent/memory/__tests__/given-facts.test.ts,test,agent,9,128,done,"services/api/src/api/tests/agent/test_memory_routes.py TestGivenFacts; cases 7/9 (the two agent-picture counts are agent.api.16, loadAgentActivity)"
 src/app/api/agent/memory/__tests__/route.test.ts,test,agent,24,465,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
