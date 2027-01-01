@@ -1,10 +1,12 @@
 """Port of src/lib/agent-context/__tests__/underlag-candidates.test.ts. find_underlag_candidates over real rows is in
 tests/integrity/test_pg_inbox_item_open_doors.py."""
 
+import math
 from typing import Any
 
 import pytest
 from api.agent.context.underlag_candidates import CANDIDATE_MIN_CONFIDENCE, score_underlag_candidates
+from api.common.js_json import js_stringify
 
 
 def extraction(
@@ -70,6 +72,18 @@ class TestScoreUnderlagCandidates:
     # A total resolved into kronor is compared, within the rate spread.
     [found] = score_underlag_candidates({**TX, "amount": -2100}, [{**euros, "sek_total": 2050}])
     assert (found["total_amount"], found["currency"], found["amountAgrees"]) == (184, "EUR", True)
+
+  @pytest.mark.parametrize(
+    ("supplier", "total", "agrees"), [("Espresso House", 184, True), ("Okänd", 184, True), ("Okänd", 186, False), ("Okänd", 9000, False)]
+  )
+  def test_offers_every_receipt_whose_date_does_not_parse_as_accounted_does(self, supplier: str, total: float, agrees: bool) -> None:
+    [found] = score_underlag_candidates(TX, [item("unread", extraction(supplier, "12 maj 2026", total))])
+    assert math.isnan(found["confidence"])
+    assert found["amountAgrees"] is agrees
+    assert '"confidence":null' in js_stringify(found)
+
+  def test_a_date_that_does_not_parse_keeps_the_prominent_amounts_out(self) -> None:
+    assert score_underlag_candidates(AVGIFT, [item("avtal", extraction("SEB", "26 augusti", prominent=[{"amount": 2500, "label": "Pris"}]))]) == []
 
   def test_skips_extractions_with_no_usable_signal(self) -> None:
     assert score_underlag_candidates(TX, [item("4", extraction("Espresso House"))]) == []

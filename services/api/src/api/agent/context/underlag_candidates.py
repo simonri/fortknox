@@ -10,6 +10,7 @@ The scores and the amounts they compare are doubles, as in the receipt matcher (
 
 import math
 from collections.abc import Mapping, Sequence
+from functools import cmp_to_key
 from typing import Any, Final
 from uuid import UUID
 
@@ -60,8 +61,15 @@ def _extraction_signals(extracted: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _days_apart(document_date: str | None, row_ms: int | None) -> float:
-  document_ms = js_date_parse_ms(document_date) if document_date else None
-  return math.inf if document_ms is None or row_ms is None else abs(document_ms - row_ms) / _DAY_MS
+  """Infinity without a document date, NaN for a date that does not parse (the subtraction of an Invalid Date)."""
+  if not document_date:
+    return math.inf
+  document_ms = js_date_parse_ms(document_date)
+  return math.nan if document_ms is None or row_ms is None else abs(document_ms - row_ms) / _DAY_MS
+
+
+def _by_confidence(a: Mapping[str, Any], b: Mapping[str, Any]) -> float:
+  return b["confidence"] - a["confidence"]
 
 
 def score_underlag_candidates(tx: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -70,7 +78,10 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: Sequence[Mapping[str
   `tx` is {date, description, merchant_name, amount, currency, amount_sek, exchange_rate}; an item is {id, document_id,
   extracted_data, channel_context, sek_total}, where sek_total is the receipt's total in kronor when the caller resolved a rate for
   it. A candidate tells `amountSource` ('prominent' is weaker evidence than 'total') and `amountAgrees` (the document's amount is the
-  row's own sum, not merely near it); a consumer that acts with little human scrutiny takes only the strong kind of both."""
+  row's own sum, not merely near it); a consumer that acts with little human scrutiny takes only the strong kind of both.
+
+  As in Accounted, a receipt date that does not parse makes `confidence` NaN, which passes the floor and keeps its place in the sort
+  whatever the amounts and names say. api.common.js_json writes it as null, as JSON.stringify does."""
   if tx.get("amount") is None or not tx.get("date"):
     return []
   amount = to_double(tx["amount"])
@@ -82,7 +93,7 @@ def score_underlag_candidates(tx: Mapping[str, Any], items: Sequence[Mapping[str
   # A document whose amount is the row's own sum wins over one that is only near it, whatever the dates and names add to the near
   # one's score, and the near one is not offered beside it (crm#1962).
   ranked = [candidate for candidate in scored if candidate["amountAgrees"]] or scored
-  return sorted(ranked, key=lambda candidate: -candidate["confidence"])[:CANDIDATE_LIMIT]
+  return sorted(ranked, key=cmp_to_key(_by_confidence))[:CANDIDATE_LIMIT]
 
 
 def _score(item: Mapping[str, Any], *, amount: float, currency: str, sek: float, row_ms: int | None, merchant: str) -> dict[str, Any] | None:
@@ -126,6 +137,7 @@ def _score(item: Mapping[str, Any], *, amount: float, currency: str, sek: float,
     label = f" ({fallback.label})" if fallback.label else ""
     figure = f" i dokumentet: {intl_decimal(fallback.amount)} {document_currency}{label}"
     reasons = [reason + figure if reason.startswith(("Exakt belopp", "Belopp ±")) else reason for reason in reasons]
+  # Written as the TS writes it: a NaN confidence is not below the floor.
   if confidence < CANDIDATE_MIN_CONFIDENCE:
     return None
   compared, compared_sek = (total, sek_total) if fallback is None else (fallback.amount, None)

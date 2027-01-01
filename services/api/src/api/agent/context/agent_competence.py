@@ -17,7 +17,7 @@ _FACTS_LIMIT: Final = 12
 async def build_agent_competence(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
   """buildAgentCompetence: {atoms, facts, factsActiveTotal}. A horizontal atom is active for every company, a vertical or modifier
   one only when the composer chose it. factsActiveTotal counts past the overview's cap, so the number is honest. A failed read of
-  the atoms or the facts raises; a failed read of the profile shows its atoms dormant."""
+  the atoms or the facts raises; a failed count answers the number of facts listed, a failed read of the profile shows its atoms dormant."""
   try:
     async with session.begin_nested():
       atoms = await repository.list_skills(session)
@@ -26,9 +26,9 @@ async def build_agent_competence(session: AsyncSession, company_id: UUID) -> dic
   try:
     async with session.begin_nested():
       facts = await repository.list_memory(session, company_id, include_dismissed=False, given=False, kind=None, limit=_FACTS_LIMIT)
-      total = await repository.count_active_memory(session, company_id)
   except SQLAlchemyError as error:
     raise RuntimeError(f"agent memory failed: {error}") from error
+  total = await db.guarded(session, lambda: repository.count_active_memory(session, company_id), len(facts))
   chosen = await db.guarded(session, lambda: repository.profile_atoms(session, company_id), set())
   return {
     "atoms": [{**atom, "active": atom["tier"] == "horizontal" or atom["id"] in chosen} for atom in atoms],

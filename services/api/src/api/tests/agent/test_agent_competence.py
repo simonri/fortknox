@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 import pytest
-from api.agent import hem_inputs, ledger_context
+from api.agent import hem_inputs, ledger_context, repository
 from api.agent.context.agent_competence import build_agent_competence
 from api.agent.context.ledger_deep import build_deep_entities
 from api.tests.agent.conftest import Calls, insert_row, leave_company
@@ -40,6 +40,18 @@ class TestBuildAgentCompetence:
     assert [fact["content"] for fact in competence["facts"]] == ["Fakta 3", *(f"Fakta {i}" for i in range(12, 1, -1) if i != 3), "Fakta 1"]
     assert set(competence["facts"][0]) == {"id", "kind", "content", "source", "is_pinned"}
     assert competence["factsActiveTotal"] == 13
+
+  async def test_a_failed_count_answers_the_number_of_facts_listed(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    for content in ("Ett", "Två"):
+      await insert_row(session, "agent_memory", company_id=tenant.company_id, kind="fact", content=content, source="user_taught")
+    monkeypatch.setattr(repository, "count_active_memory", Calls(OperationalError("SELECT", {}, Exception("boom"))))
+    competence = await build_agent_competence(session, tenant.company_id)
+    assert (len(competence["facts"]), competence["factsActiveTotal"]) == (2, 2)
+
+  async def test_raises_when_the_facts_cannot_be_read(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(repository, "list_memory", Calls(OperationalError("SELECT", {}, Exception("boom"))))
+    with pytest.raises(RuntimeError, match=r"agent memory failed: .*boom"):
+      await build_agent_competence(session, tenant.company_id)
 
 
 class TestBuildDeepEntities:

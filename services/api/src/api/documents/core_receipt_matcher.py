@@ -280,7 +280,8 @@ def calculate_match_confidence(
   total_weight = 0.0
   weighted = 0.0
 
-  date_score = max(0.0, 1 - date_variance / date_tolerance)
+  # A NaN variance stays NaN, as in Math.max (Python's max answers the 0.0): a document date that does not parse gives a NaN confidence.
+  date_score = math.nan if math.isnan(date_variance) else max(0.0, 1 - date_variance / date_tolerance)
   if date_score >= 0.8:
     reasons.append("Exakt datum" if date_variance == 0 else f"Datum ±{_js_int(date_variance)} dagar")
   weighted += date_score * 0.25

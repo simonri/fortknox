@@ -1,4 +1,4 @@
-"""Record the agent.api.02 (part 2) fixtures from Accounted (PLAN §6.2), on seeded cases.
+"""Record the agent.api.02 fixtures from Accounted (PLAN §6.2), on seeded cases.
 
 docs/port/tools/parity/setup.sh                          # once: the Accounted copy and its node_modules
 python3 docs/port/tools/parity/record_agent_api02.py     # writes tests/parity/agent/*.expected.json.gz"""
@@ -182,10 +182,54 @@ def parsed_cases() -> list[list[str]]:
   return files + [[slug, skill_md({"name": slug}, "a")] for slug in ["X", "-a", "a_b", "swedish-vat", "a" * 100, "a" * 101, "åa", "1"]]
 
 
-def record(tmp: Path, export: str, name: str, cases: Iterable[list[Any]]) -> None:
+def underlag_cases() -> list[list[Any]]:
+  """[tx, items]: receipts whose date does not parse, alone and among dated ones (the order of a sort that compares NaN)."""
+  row = {"id": "tx", "date": "2026-05-12", "description": "ESPRESSO HOUSE", "merchant_name": None, "amount": -184, "currency": "SEK"}
+
+  def item(
+    item_id: str, supplier: str | None, date: str | None, total: float | None, prominent: list[Any] | None = None, currency: str = "SEK"
+  ) -> dict[str, Any]:
+    extracted = {
+      "supplier": {"name": supplier},
+      "invoice": {"invoiceDate": date, "currency": currency},
+      "totals": {"total": total, "vatAmount": None},
+      "prominentAmounts": prominent,
+    }
+    return {"id": item_id, "document_id": f"doc-{item_id}", "extracted_data": extracted, "channel_context": None}
+
+  unparseable = "12 maj 2026"
+  alone = [
+    item("seller", "Espresso House", unparseable, 184),
+    item("other", "Okänd", unparseable, 184),
+    item("near", "Okänd", unparseable, 186),
+    item("far", "Okänd", unparseable, 9000),
+    item("nameless", None, unparseable, 184),
+    item("euros", "Espresso House", unparseable, 184, currency="EUR"),
+    item("printed", "Espresso House", unparseable, None, [{"amount": 184, "label": "Belopp"}]),
+    item("blank", "Espresso House", "", 184),
+    item("dateless", "Espresso House", None, 184),
+  ]
+  cases: list[list[Any]] = [[row, [one]] for one in alone]
+  cases += [[row, alone], [row, alone[::-1]], [row, [alone[3], item("dated", "Okänd", "2026-05-12", 186)]]]
+  rng = random.Random(2026)
+  for _ in range(300):
+    items = [
+      item(
+        str(i),
+        rng.choice(["Espresso House", "Okänd", None]),
+        rng.choice([unparseable, "okänt", "2026-05-12", "2026-05-13", "2026-05-16", "2026-05-18", None]),
+        rng.choice([184, 184, 184.5, 186, 190]),
+      )
+      for i in range(rng.choice([2, 3, 4, 6, 12, 50]))
+    ]
+    cases.append([row, items if rng.random() < 0.5 else [one for one in items if one["extracted_data"]["totals"]["total"] == 184]])
+  return cases
+
+
+def record(tmp: Path, export: str, name: str, cases: Iterable[list[Any]], module: str = "parity:agent_skills_oracle.ts") -> None:
   inputs = tmp / f"{name}.input.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  command = ["node", str(HERE / "run.mjs"), "parity:agent_skills_oracle.ts", export, str(inputs), "--out", str(OUT / f"{name}.expected.json.gz")]
+  command = ["node", str(HERE / "run.mjs"), module, export, str(inputs), "--out", str(OUT / f"{name}.expected.json.gz")]
   subprocess.run([*command, "--conditions", "react-server"], check=True, env={**os.environ, "TZ": "UTC"})
 
 
@@ -202,6 +246,7 @@ def main() -> None:
     written = [[value, value, "# A\n\ntext"] for value in SCALARS]
     record(tmp, "written", "community_written", [*written, *([text(rng)[:100], text(rng)[:400], text(rng)] for _ in range(150))])
     record(tmp, "parsed", "community_parsed", parsed_cases())
+    record(tmp, "scoreUnderlagCandidates", "underlag_candidates", underlag_cases(), "src/lib/agent-context/underlag-candidates.ts")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,13 @@
-"""Parity of agent.api.02 (part 2) with Accounted: the instructions the server ships, the agents that carry them, and a shared
-instruction written out as a SKILL.md and read back.
+"""Parity of agent.api.02 with Accounted: the instructions the server ships, the agents that carry them, a shared instruction
+written out as a SKILL.md and read back, and the probable underlag of a bank row when receipt dates do not parse.
 docs/port/tools/parity/record_agent_api02.py records the fixtures."""
 
 import dataclasses
+import math
 import re
 from typing import Any
 
+from api.agent.context.underlag_candidates import score_underlag_candidates
 from api.agent.skills.agents import AGENTS
 from api.agent.skills.atoms import to_summary
 from api.agent.skills.community_repo import (
@@ -21,6 +23,7 @@ from api.agent.skills.community_repo import (
   to_community_skill_md,
 )
 from api.agent.skills.workflows import kvittojakten_skills, workflow_skills
+from api.money import from_double
 from api.tests.parity.conftest import ParityCase, load_parity, parity_diff
 
 # What RULINGS 17 leaves out: Accounted sells Peppol with its paid plans.
@@ -111,3 +114,13 @@ def test_a_file_from_the_repository() -> None:
     assert not parity_diff(ours, case.result, repr(case.args))
     errors.add(ours.get("error", "").split(":")[0])
   assert errors == {"", "missing frontmatter", "folder name", "frontmatter", "frontmatter is not valid YAML", "name must match the folder name", "body"}
+
+
+def test_the_probable_underlag_when_receipt_dates_do_not_parse() -> None:
+  nan_beside_a_number = 0
+  for index, case in enumerate(_cases("underlag_candidates")):
+    ours = score_underlag_candidates(*case.args)
+    exact = [{**candidate, "confidence": from_double(candidate["confidence"])} for candidate in ours]
+    assert not parity_diff(exact, case.result, f"case {index}")
+    nan_beside_a_number += len({math.isnan(candidate["confidence"]) for candidate in ours}) == 2
+  assert nan_beside_a_number > 20
