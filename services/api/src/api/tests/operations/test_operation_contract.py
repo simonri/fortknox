@@ -17,7 +17,6 @@ from api.operations.types import Operation, OperationMcpBinding, OperationStage
 
 WEB = Path(__file__).resolve().parents[6] / "apps/web/src"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
-OPERATION_RISK_TIERS = "src/lib/pending-operations/risk-tiers.ts:OPERATION_RISK_TIERS"
 VOCABULARY = "web:apps/web/src/components/pending-operations/vocabulary.ts SINGLE_ACTION_WARNING_KEYS"
 
 TOOLS: list[tuple[Operation, OperationMcpBinding]] = [(operation, operation.mcp) for operation in ALL_OPERATIONS if operation.mcp is not None]
@@ -123,10 +122,9 @@ class TestTheContract:
         for catalog in (sv, en):
           assert any(catalog[key] for key in catalog if key.startswith(f"warning_{type_}")), f"{type_}: pending.warning_{type_}"
 
-  @pytest.mark.needs_stub(OPERATION_RISK_TIERS)
   def test_the_approval_is_tiered_like_the_operation(self) -> None:
     """Part of the case above: the tier table is agent.api.13's."""
-    from api.agent.service import OPERATION_RISK_TIERS as tiers  # type: ignore[attr-defined]
+    from api.agent.service import OPERATION_RISK_TIERS as tiers
 
     for operation, stage in STAGED:
       assert tiers.get(stage.pending_type) == operation.risk, f"{stage.pending_type}: OPERATION_RISK_TIERS"

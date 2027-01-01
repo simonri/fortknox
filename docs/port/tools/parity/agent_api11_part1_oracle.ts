@@ -51,9 +51,7 @@ export const staged = (
 };
 
 export const upgraded = (id: string, params: Record<string, unknown>) =>
-  JSON.parse(
-    JSON.stringify(operation(id).mcp!.stage!.upgradeParams!(params)),
-  );
+  JSON.parse(JSON.stringify(operation(id).mcp!.stage!.upgradeParams!(params)));
 
 /** The error a refused staging reaches the agent as; null keeps the registry sentence. */
 export const refusal = (

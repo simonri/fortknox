@@ -3774,7 +3774,7 @@ src/lib/operations/__tests__/stage-transaction-claims.test.ts,test,agent,6,162,t
 src/lib/operations/__tests__/staged-title-no-ids.test.ts,test,agent,3,29,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
 src/lib/operations/__tests__/supplier-invoice-attest.test.ts,test,agent,8,160,todo,
 src/lib/operations/__tests__/tax-loss-carryforwards.test.ts,test,agent,4,78,todo,
-src/lib/operations/__tests__/v1-stage.test.ts,test,agent,25,652,todo,
+src/lib/operations/__tests__/v1-stage.test.ts,test,agent,25,652,done,services/api/src/api/tests/operations/test_v1_stage.py; cases 25/25 (6 needs_stub public_api's with_api_v1 and generate_open_api_spec)
 src/lib/operations/__tests__/vat-check-reviews.test.ts,test,agent,6,105,todo,
 src/lib/operations/__tests__/vat-momsredovisning-marks.test.ts,test,agent,9,125,todo,
 src/lib/operations/__tests__/webshop-orders-bank-row.test.ts,test,agent,7,236,todo,

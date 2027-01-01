@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["books", "company"]
 
-OPERATION_RISK_TIERS = "src/lib/pending-operations/risk-tiers.ts:OPERATION_RISK_TIERS"
 IMPORT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 TX_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 YEAR = "11111111-1111-4111-8111-111111111111"
@@ -129,10 +128,9 @@ class TestOpeningBalanceReviewContract:
     assert description.startswith("Stage ")
     assert len(description) <= 280
 
-  @pytest.mark.needs_stub(OPERATION_RISK_TIERS)
   def test_the_approval_is_tiered_low_like_the_operation(self) -> None:
     """Part of the contract case above: the tier table is agent.api.13's."""
-    from api.agent.service import OPERATION_RISK_TIERS as tiers  # type: ignore[attr-defined]
+    from api.agent.service import OPERATION_RISK_TIERS as tiers
 
     assert tiers["acknowledge_opening_balance_review"] == "low"
 

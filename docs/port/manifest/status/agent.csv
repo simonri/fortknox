@@ -603,7 +603,7 @@ files,src/lib/pending-operations/schemas/retag-line-dimensions.ts,done,ported ea
 files,src/lib/operations/documents.ts,done,services/api/src/api/operations/documents.py (document_type_names_sv.py holds the Swedish type names of the approval card); parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api's v1 routes and mcp.api.04
 files,src/lib/operations/errors.ts,done,services/api/src/api/operations/errors.py; parity tests/parity/agent/test_parity_agent_api07_part3.py
 files,src/lib/operations/expense-claims.ts,done,services/api/src/api/operations/expense_claims.py; parity tests/parity/agent/test_parity_agent_api07_part3.py; its door tests are public_api.api.01 and mcp.api.04
-files,src/lib/operations/v1.ts,todo,"only v1OutcomeResponse is ported, by agent.api.07: services/api/src/api/operations/v1.py"
+files,src/lib/operations/v1.ts,done,"services/api/src/api/operations/v1.py (the handler body is answer_v1_operation, so it runs without withApiV1); tests/operations/test_v1_stage.py"
 files,src/lib/operations/__tests__/outcome-failure-doors.test.ts,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 tests,src/lib/operations/__tests__/outcome-failure-doors.test.ts,done,services/api/src/api/tests/operations/test_outcome_failure_doors.py; cases 4/4 (the two v1 envelope cases needs_stub public_api's v1_error_response_from_code)
 stubs,agent:src/lib/operations/documents.ts operations,done,services/api/src/api/operations/documents.py (the tools themselves come with mcp.api.02's operation-tools.ts)
@@ -718,3 +718,22 @@ chunks,agent.api.10,done,all rows closed
 files,src/lib/operations/transactions.ts,done,"services/api/src/api/operations/transactions.py; parity tests/parity/agent/test_parity_agent_api11_part1.py; runs on real rows in tests/operations/test_transaction_operations.py; its door tests are public_api's v1 routes and the mcp chunks"
 files,src/lib/operations/__tests__/match-batch-bank-payment.test.ts,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
 tests,src/lib/operations/__tests__/match-batch-bank-payment.test.ts,done,services/api/src/api/tests/operations/test_match_batch_bank_payment.py; cases 9/9
+files,src/lib/operations/__tests__/v1-stage.test.ts,done,services/api/src/api/tests/operations/test_v1_stage.py; cases 25/25 (6 needs_stub public_api's with_api_v1 and generate_open_api_spec)
+tests,src/lib/operations/__tests__/v1-stage.test.ts,done,services/api/src/api/tests/operations/test_v1_stage.py; cases 25/25 (6 needs_stub public_api's with_api_v1 and generate_open_api_spec)
+files,src/lib/operations/stage.ts,done,ported early by agent.api.11: services/api/src/api/operations/stage.py; its test stage-transaction-claims.test.ts stays with agent.api.23
+files,src/lib/operations/preview-token.ts,done,ported early by agent.api.11: services/api/src/api/agent/preview_token.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.22
+files,src/lib/pending-operations/stage.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/stage.py
+files,src/lib/pending-operations/staged-advisories.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/staged_advisories.py; its test stays with agent.api.24
+files,src/lib/pending-operations/task-state.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/task_state.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
+files,src/lib/pending-operations/operation-number.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/operation_number.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
+files,src/lib/pending-operations/transaction-claims.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/transaction_claims.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.25
+files,src/lib/pending-operations/view.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/view.py (the select and its retry without operation_number are PENDING_OPERATION_VIEW_COLUMNS); parity tests/parity/agent/test_parity_agent_api11_staging.py
+files,src/lib/pending-operations/risk-tiers.ts,done,ported early by agent.api.11: services/api/src/api/agent/risk_tiers.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
+files,src/lib/pending-operations/unattended-limit.ts,done,ported early by agent.api.11: services/api/src/api/agent/pending/unattended_limit.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
+stubs,api.agent.service.insert_staged_operation,done,agent.api.11: api.agent.pending.stage
+stubs,api.agent.service.stage_operation,done,agent.api.11: api.operations.stage
+stubs,api.agent.service.get_risk_level,done,agent.api.11: api.agent.risk_tiers
+stubs,api.agent.service.PENDING_OPERATION_TYPES,done,agent.api.11: api.agent.risk_tiers
+stubs,api.agent.service.OPERATION_RISK_TIERS,done,agent.api.11: api.agent.risk_tiers
+stubs,api.agent.risk_tiers.PendingOperationType,done,agent.api.11: api.agent.risk_tiers
+stubs,api.agent.preview_token,done,agent.api.11: the whole file is ported

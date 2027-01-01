@@ -6,8 +6,7 @@ in api.companies.modules.package_doors, every start door is reached by a gate, a
 The MCP server's own tools are checked by the MCP module's port of its package-doors test.
 
 The cases that read the door table and the operations registry run now. The ones that compare it with the registries of
-the other doors wait for their owners (needs_stub, stubs/tenancy.csv): the pending operation types (agent)
-and the v1 endpoint registry (public_api). The route context that asks the gate is
+the other doors wait for the v1 endpoint registry (needs_stub, stubs/tenancy.csv: public_api). The route context that asks the gate is
 platform's and runs: every ported start route must be wrapped, and the case is an xfail while later waves' start routes
 are still unported. Their registries are imported inside the test bodies, so the skipped cases collect before the owners land;
 wave 7 points the imports at the owners' names. The TS case "matches each start route by its concrete path, and no
@@ -33,7 +32,6 @@ from api.companies.modules.packages import PACKAGES, package_for_module
 from api.companies.modules.resolve import module_for_operation_id, module_for_v1_path
 from api.operations.session_route_parity import SESSION_ROUTE_PARITY
 
-PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 
 ROUTE_KEY = re.compile(r"^(POST|PUT|PATCH|DELETE) /api/")
@@ -135,9 +133,9 @@ class TestPackageDoorClassification:
         missing.append(op.id)
     assert missing == []
 
-  @pytest.mark.needs_stub(PENDING_OPERATION_TYPES)
+  @pytest.mark.needs_stub(LIST_ENDPOINTS)
   def test_has_no_stale_entry_every_key_names_a_live_door(self) -> None:
-    from api.agent.service import PENDING_OPERATION_TYPES as pending_operation_types  # type: ignore[attr-defined]
+    from api.agent.service import PENDING_OPERATION_TYPES as pending_operation_types
 
     session_keys = set(session_doors())
     v1_keys = {f"{e.method} {e.path}" for e in list_endpoints()}

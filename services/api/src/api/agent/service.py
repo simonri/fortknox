@@ -20,6 +20,9 @@ from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
 from api.agent.composer.tic_fetch import TicSnapshotResult as TicSnapshotResult
 from api.agent.composer.tic_fetch import ensure_tic_snapshot as ensure_tic_snapshot
 from api.agent.pending.reject import reject_pending_operations as reject_pending_operations
+from api.agent.risk_tiers import OPERATION_RISK_TIERS as OPERATION_RISK_TIERS
+from api.agent.risk_tiers import PENDING_OPERATION_TYPES as PENDING_OPERATION_TYPES
+from api.agent.risk_tiers import get_risk_level as get_risk_level
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.result_account_ranges import is_bas_result_account
@@ -187,13 +190,6 @@ async def count_verifikat_missing_document(session: AsyncSession, company_id: UU
   raise PortStub("src/lib/worklist/categories.ts:countVerifikatMissingDocument")
 
 
-def get_risk_level(operation_type: str) -> str:
-  """src/lib/pending-operations/risk-tiers.ts getRiskLevel: the risk tier a staged pending operation of this type
-  carries. Stub (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts staging
-  attach_document_to_transaction)."""
-  raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
-
-
 def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:
   raise PortStub("src/lib/worklist/resume.ts:isSalaryRunLate")
 
@@ -305,10 +301,14 @@ REPLAN_NEEDS_A_CHANGE = {"error": "Ange ett nytt slutdatum, en ny bokföringsdag
 ACCRUAL_SCHEDULES_CANCEL = OperationStub("accrual-schedules.cancel", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCancel")
 
 
-async def stage_operation(op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool) -> Any:
-  """src/lib/operations/stage.ts stageOperation (agent.api.23): the operation's dry run, then a pending_operations row
-  for an approver. Answers {ok: false, outcome} | {ok: true, dryRun: true, plan} | {ok: true, dryRun: false, plan, row}."""
-  raise PortStub("src/lib/operations/stage.ts:stageOperation")
+async def stage_operation(
+  op: Any, ctx: Any, input_: Any, actor: Mapping[str, Any], *, dry_run: bool, preview_token: str | None = None, agent_reason: str | None = None
+) -> dict[str, Any]:
+  """stageOperation (api.operations.stage): the operation's dry run, then a pending_operations row for an approver. Answers {ok: False,
+  outcome} | {ok: True, dryRun: True, plan, ...} | {ok: True, dryRun: False, plan, row, ...}."""
+  from api.operations.stage import stage_operation as stage
+
+  return await stage(op, ctx, input_, actor, dry_run=dry_run, preview_token=preview_token, agent_reason=agent_reason)
 
 
 async def staged_filed_vat_note(
@@ -369,11 +369,10 @@ async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id:
 
 
 async def insert_staged_operation(session: AsyncSession, input_: Mapping[str, Any], log: Any = None) -> dict[str, Any]:
-  """src/lib/pending-operations/stage.ts insertStagedOperation: a pending_operations row outside MCP's staging path.
-  `input_` is the TS's StagedOperationInsert in snake_case (company_id, user_id, operation_type, title, params,
-  preview_data, actor: {type, id?, label?}, date_for_period_check?, compliance_note?, agent_reason?); answers
-  `{row, periodStatus?}`. Stub (PLAN 4.10), needed by bookkeeping.api.13 (booking_review_stage)."""
-  raise PortStub("src/lib/pending-operations/stage.ts:insertStagedOperation")
+  """insertStagedOperation (api.agent.pending.stage): a pending_operations row outside MCP's staging path, as `{row, periodStatus?}`."""
+  from api.agent.pending.stage import insert_staged_operation as insert
+
+  return await insert(session, input_, log)
 
 
 async def staged_booking_review(session: AsyncSession, company_id: UUID | str, op: Mapping[str, Any]) -> Any:

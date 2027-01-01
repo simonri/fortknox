@@ -1,7 +1,7 @@
 """Public v1 API services. Stubs for the parts other modules need before public_api (wave 6) ports src/lib/api/v1
 (PLAN 4.10)."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 from uuid import UUID
@@ -123,10 +123,28 @@ def ok(data: Any, *, request_id: str, status: int = 200, warnings: list[dict[str
   raise PortStub("src/lib/api/v1/response.ts:ok")
 
 
-def dry_run_preview(preview: Any, *, request_id: str, log: Logger) -> Response:
-  """src/lib/api/v1/dry-run.ts dryRunPreview: the preview in the v1 envelope, `data: {dry_run: true, preview}`. Stub (PLAN 4.10), needed
-  by agent.api.07."""
+def dry_run_preview(preview: Any, *, request_id: str, log: Logger, preview_token: str | None = None) -> Response:
+  """src/lib/api/v1/dry-run.ts dryRunPreview: the preview in the v1 envelope, `data: {dry_run: true, preview, preview_token?}`. Stub (PLAN
+  4.10), needed by agent.api.07."""
   raise PortStub("src/lib/api/v1/dry-run.ts:dryRunPreview")
+
+
+def register_endpoint(definition: Mapping[str, Any]) -> None:
+  """src/lib/api/v1/registry.ts registerEndpoint: publish an endpoint in the OpenAPI document. `definition` is the TS's EndpointDefinition
+  in snake_case, its schemas pydantic models. Stub (PLAN 4.10), needed by agent.api.11 (api.operations.v1)."""
+  raise PortStub("src/lib/api/v1/registry.ts:registerEndpoint")
+
+
+def data_envelope(schema: Any) -> Any:
+  """src/lib/api/v1/registry.ts dataEnvelope: the success response's schema, `{data: schema, meta}`. Stub (PLAN 4.10), needed by
+  agent.api.11 (api.operations.v1)."""
+  raise PortStub("src/lib/api/v1/registry.ts:dataEnvelope")
+
+
+def add_handles(data: Any, *, resource: str, id_field: str = "id", at: str | None = None) -> Any:
+  """src/lib/api/v1/handles.ts addHandles: `data` with the typed `handle` (pop_...) stamped on its resource objects, per the declaration
+  `{type: resource, idField, at}`. Stub (PLAN 4.10), needed by agent.api.11 (the staged write's 202, STAGED_PENDING_OPERATION_HANDLES)."""
+  raise PortStub("src/lib/api/v1/handles.ts:addHandles")
 
 
 async def get_operation(session: AsyncSession, operation_id: UUID, company_id: UUID) -> dict[str, Any] | None:
@@ -153,10 +171,20 @@ def webhooks_md() -> str:
   raise PortStub("src/lib/docs/content/webhooks.ts:WEBHOOKS_MD")
 
 
-def with_api_v1(operation: str) -> Any:
+def with_api_v1(
+  operation: str,
+  handler: V1Handler,
+  *,
+  require_scope: str | None = None,
+  door_operation: Any = None,
+  require_idempotency_key: bool = False,
+  read_only: bool = False,
+) -> V1Handler:
   """src/lib/api/v1/with-api-v1.ts withApiV1: the v1 door around a handler (API-key auth, the registered scope, MFA
   and rate limits, the v1 envelopes); the handler receives the v1 context (session, user_id, request_id,
-  allowed_company_ids). Mounts e.g. api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview."""
+  allowed_company_ids). Mounts e.g. api.teams.portfolio.handle_portfolio_overview as GET /api/v1/portfolio/overview.
+  An operation's handler (api.operations.v1, whose V1OperationContext it reads) is called as `handler(request, ctx, params)`;
+  `door_operation` is the operation behind the door, for the member permission check."""
   raise PortStub("src/lib/api/v1/with-api-v1.ts:withApiV1")
 
 

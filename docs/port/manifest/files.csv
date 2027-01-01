@@ -8877,7 +8877,7 @@ src/lib/operations/__tests__/stage-transaction-claims.test.ts,test,api,162,agent
 src/lib/operations/__tests__/staged-title-no-ids.test.ts,test,api,29,agent,agent.api.08,done,services/api/src/api/tests/operations/test_staged_title_no_ids.py and test_import_operations.py; cases 3/3 (1 runs; the 2 POS day cases are marked needs_stub until agent.api.22 ports pos-sales.ts)
 src/lib/operations/__tests__/supplier-invoice-attest.test.ts,test,api,160,agent,agent.api.23,todo,
 src/lib/operations/__tests__/tax-loss-carryforwards.test.ts,test,api,78,agent,agent.api.23,todo,
-src/lib/operations/__tests__/v1-stage.test.ts,test,api,652,agent,agent.api.11,todo,
+src/lib/operations/__tests__/v1-stage.test.ts,test,api,652,agent,agent.api.11,done,services/api/src/api/tests/operations/test_v1_stage.py; cases 25/25 (6 needs_stub public_api's with_api_v1 and generate_open_api_spec)
 src/lib/operations/__tests__/vat-check-reviews.test.ts,test,api,105,agent,agent.api.23,todo,
 src/lib/operations/__tests__/vat-momsredovisning-marks.test.ts,test,api,125,agent,agent.api.23,todo,
 src/lib/operations/__tests__/webshop-orders-bank-row.test.ts,test,api,236,agent,agent.api.23,todo,
@@ -8949,7 +8949,7 @@ src/lib/operations/payment-orders.ts,lib,api,1384,agent,agent.api.22,todo,
 src/lib/operations/payment-signing-links.ts,lib,api,133,agent,agent.api.22,todo,
 src/lib/operations/peppol.ts,lib,api,684,agent,agent.api.09,done,services/api/src/api/operations/peppol.py; tests tests/operations/test_peppol_operations.py and parity tests/parity/agent/test_parity_agent_api09_part1.py; the paid-plan prose is left out (RULINGS 17)
 src/lib/operations/pos-sales.ts,lib,api,720,agent,agent.api.22,todo,
-src/lib/operations/preview-token.ts,lib,api,158,agent,agent.api.22,todo,
+src/lib/operations/preview-token.ts,lib,api,158,agent,agent.api.22,done,ported early by agent.api.11: services/api/src/api/agent/preview_token.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.22
 src/lib/operations/registry.ts,lib,api,652,agent,agent.api.09,done,services/api/src/api/operations/registry.py: every operation ported so far; agent.api.09 to .23 each add theirs (tests/parity/agent/test_parity_agent_api09_part2.py fails for one that is defined and not listed)
 src/lib/operations/salary-employee-setup.ts,lib,api,1114,agent,agent.api.09,done,services/api/src/api/operations/salary_employee_setup.py; tests tests/operations/test_salary_employee_setup.py and parity tests/parity/agent/test_parity_agent_api09_part2.py
 src/lib/operations/salary-fora-report.ts,lib,api,129,agent,agent.api.22,todo,
@@ -8963,7 +8963,7 @@ src/lib/operations/signing-requests.ts,lib,api,386,agent,agent.api.23,todo,"only
 src/lib/operations/skattekonto-account.ts,lib,api,140,agent,agent.api.23,todo,
 src/lib/operations/skattekonto-file.ts,lib,api,105,agent,agent.api.10,done,services/api/src/api/operations/skattekonto_file.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
 src/lib/operations/skatteverket-helpers.ts,lib,api,203,agent,agent.api.10,done,services/api/src/api/operations/skatteverket_helpers.py; tests services/api/src/api/tests/operations/test_skatteverket_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part2.py
-src/lib/operations/stage.ts,lib,api,201,agent,agent.api.23,todo,
+src/lib/operations/stage.ts,lib,api,201,agent,agent.api.23,done,ported early by agent.api.11: services/api/src/api/operations/stage.py; its test stage-transaction-claims.test.ts stays with agent.api.23
 src/lib/operations/supplier-invoice-actions.ts,lib,api,427,agent,agent.api.10,done,services/api/src/api/operations/supplier_invoice_actions.py; tests services/api/src/api/tests/operations/test_supplier_invoice_action_operations.py and parity services/api/src/api/tests/parity/agent/test_parity_agent_api10_part3.py
 src/lib/operations/supplier-invoice-attest.ts,lib,api,612,agent,agent.api.23,todo,
 src/lib/operations/supplier-payees.ts,lib,api,98,agent,agent.api.23,todo,
@@ -8973,7 +8973,7 @@ src/lib/operations/tax-loss-carryforwards.ts,lib,api,251,agent,agent.api.23,todo
 src/lib/operations/transactions.ts,lib,api,1076,agent,agent.api.11,done,services/api/src/api/operations/transactions.py; parity tests/parity/agent/test_parity_agent_api11_part1.py; runs on real rows in tests/operations/test_transaction_operations.py; its door tests are public_api's v1 routes and the mcp chunks
 src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,done,ported early by agent.api.06: services/api/src/api/operations/types.py
 src/lib/operations/unexplained.ts,lib,api,450,agent,agent.api.23,todo,
-src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,todo,"only v1OutcomeResponse is ported, by agent.api.07: services/api/src/api/operations/v1.py"
+src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,done,"services/api/src/api/operations/v1.py (the handler body is answer_v1_operation, so it runs without withApiV1); tests/operations/test_v1_stage.py"
 src/lib/operations/vat-check-reviews.ts,lib,api,133,agent,agent.api.23,todo,
 src/lib/operations/vat-filings.ts,lib,api,301,agent,agent.api.11,todo,
 src/lib/operations/vat-momsredovisning-marks.ts,lib,api,170,agent,agent.api.23,todo,
@@ -9298,7 +9298,7 @@ src/lib/pending-operations/fixable-refusals.ts,lib,api,94,agent,agent.api.24,tod
 src/lib/pending-operations/handled-elsewhere.ts,lib,api,14,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/handled_elsewhere.py
 src/lib/pending-operations/identical-proposal.ts,lib,api,120,agent,agent.api.24,todo,
 src/lib/pending-operations/operation-number-read.ts,lib,api,20,agent,agent.api.24,replaced,ported early by agent.api.01: the read without operation_number has no counterpart: the migration always has the column
-src/lib/pending-operations/operation-number.ts,lib,api,25,agent,agent.api.24,todo,
+src/lib/pending-operations/operation-number.ts,lib,api,25,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/operation_number.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
 src/lib/pending-operations/period-lock.ts,lib,api,142,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/period_lock.py
 src/lib/pending-operations/record-app-approval.ts,lib,api,62,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/record_app_approval.py
 src/lib/pending-operations/recover-stuck-committing.ts,lib,api,319,agent,agent.api.13,todo,
@@ -9306,7 +9306,7 @@ src/lib/pending-operations/refusal-answer.ts,lib,api,49,agent,agent.api.24,done,
 src/lib/pending-operations/reject.ts,lib,api,174,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject.py
 src/lib/pending-operations/rejection-categories.ts,lib,api,22,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending_operation_limits.py
 src/lib/pending-operations/resolve-handled.ts,lib,api,145,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/resolve_handled.py
-src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,todo,
+src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/risk_tiers.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
 src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,api,104,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
 src/lib/pending-operations/schemas/arkiv-propose-fact.ts,lib,api,26,agent,agent.api.13,todo,
 src/lib/pending-operations/schemas/company-settings.ts,lib,api,107,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
@@ -9318,16 +9318,16 @@ src/lib/pending-operations/schemas/sales-order.ts,lib,api,35,agent,agent.api.13,
 src/lib/pending-operations/schemas/update-invoice.ts,lib,api,54,agent,agent.api.13,todo,
 src/lib/pending-operations/shared-acknowledgment.ts,lib,api,174,agent,agent.api.24,todo,
 src/lib/pending-operations/skatteverket-commit.ts,lib,api,127,agent,agent.api.13,todo,
-src/lib/pending-operations/stage.ts,lib,api,121,agent,agent.api.24,todo,
-src/lib/pending-operations/staged-advisories.ts,lib,api,27,agent,agent.api.24,todo,
+src/lib/pending-operations/stage.ts,lib,api,121,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/stage.py
+src/lib/pending-operations/staged-advisories.ts,lib,api,27,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/staged_advisories.py; its test stays with agent.api.24
 src/lib/pending-operations/staged-booking-review.ts,lib,api,125,agent,agent.api.24,todo,
 src/lib/pending-operations/staging-pii-guard.ts,lib,api,87,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/staging-pii-guard.ts (b0b481b9d..f55bc8614, similarity 91%)"
 src/lib/pending-operations/supersede.ts,lib,api,58,agent,agent.api.24,todo,
-src/lib/pending-operations/task-state.ts,lib,api,83,agent,agent.api.24,todo,
+src/lib/pending-operations/task-state.ts,lib,api,83,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/task_state.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
 src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,todo,
-src/lib/pending-operations/transaction-claims.ts,lib,api,311,agent,agent.api.25,todo,
-src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,todo,
-src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,todo,
+src/lib/pending-operations/transaction-claims.ts,lib,api,311,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/transaction_claims.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.25
+src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/pending/unattended_limit.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
+src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/view.py (the select and its retry without operation_number are PENDING_OPERATION_VIEW_COLUMNS); parity tests/parity/agent/test_parity_agent_api11_staging.py
 src/lib/pending-operations/withdraw.ts,lib,api,115,agent,agent.api.25,todo,
 src/lib/permissions/__tests__/decide.test.ts,test,api,126,tenancy,tenancy.api.07,done,services/api/src/api/tests/tenancy/test_permission_decide.py (people from effective_person_permissions as in the TS); cases 6/6 (38 parametrized rows)
 src/lib/permissions/__tests__/doors.test.ts,test,api,281,tenancy,tenancy.api.08,done,"services/api/src/api/tests/tenancy/test_permission_doors.py; cases 20/20 (11 needs_stub on the route parity table, operations, pending types, risk tiers and v1 registry; 3 split with their table half running)"

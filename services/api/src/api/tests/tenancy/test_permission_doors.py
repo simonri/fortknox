@@ -1,4 +1,4 @@
-"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 7 wait in full on needs_stub, 3 are split).
+"""Port of src/lib/permissions/__tests__/doors.test.ts at the f55bc8614 pin (20 cases, 20 ported; 5 wait in full on needs_stub, 4 are split).
 
 The door catalog's guard: every session write route, operation, v1 endpoint and pending type is classified exactly
 once, and every entry of the tables names a live door it changes the class of. The MCP server's tools are checked by
@@ -6,10 +6,11 @@ the MCP module's port of its permission-doors test.
 
 The cases that read only the door tables, or every operation the registry has so far, run now. The ones that compare
 them with a registry whole wait for its owner (needs_stub, stubs/tenancy.csv): the operations agent has not ported
-yet, the pending operation types and their risk tiers (agent) and the v1 endpoint registry (public_api). Their
+yet and the v1 endpoint registry (public_api). Their
 registries are imported inside the test bodies, so the skipped cases collect before the owners land; wave 7 points the
-imports at the owners' names. Three TS cases mix a table read with a registry read; each is split in two, its table
-half running now: "needs a person with settings to switch a package" (create_grant runs, enable_package waits) and the
+imports at the owners' names. Four TS cases mix a table read with a registry read; each is split in two,
+its table half running now: "has no stale entry" of the pending types, "needs
+a person with settings to switch a package" (create_grant runs, enable_package waits) and the
 two Bolaget cases (the session routes run, the operations wait). The table values themselves are pinned to the TS by
 tests/parity/tenancy/test_parity_permission_doors.py.
 """
@@ -51,8 +52,6 @@ NO_SUCH_ROUTE = {"/api/billing", "POST /api/billing/payment-packs", "POST /api/b
 
 ALL_OPERATIONS = "src/lib/operations/registry.ts:ALL_OPERATIONS"
 OPERATION_FOR_PENDING_TYPE = "src/lib/operations/registry.ts:operationForPendingType"
-PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
-OPERATION_RISK_TIERS = "src/lib/pending-operations/risk-tiers.ts:OPERATION_RISK_TIERS"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
 
 
@@ -78,7 +77,7 @@ def operation_for_pending_type(pending_type: str) -> Any:
 
 
 def pending_operation_types() -> list[str]:
-  from api.agent.service import PENDING_OPERATION_TYPES as types  # type: ignore[attr-defined]
+  from api.agent.service import PENDING_OPERATION_TYPES as types
 
   return list(types)
 
@@ -214,7 +213,6 @@ def staged_types() -> set[str]:
 
 
 class TestPendingOperationTypes:
-  @pytest.mark.needs_stub(PENDING_OPERATION_TYPES)
   @pytest.mark.needs_stub(OPERATION_FOR_PENDING_TYPE)
   def test_classifies_every_pending_type_exactly_once_by_its_operation_or_in_pending_type_doors(self) -> None:
     staged = staged_types()
@@ -232,16 +230,18 @@ class TestPendingOperationTypes:
     assert missing == [], "a pending type no operation stages: add it to PENDING_TYPE_DOORS"
     assert twice == [], "a pending type an operation stages: delete it from PENDING_TYPE_DOORS"
 
-  @pytest.mark.needs_stub(PENDING_OPERATION_TYPES)
   def test_has_no_stale_entry(self) -> None:
     live = set(pending_operation_types())
     assert [t for t in PENDING_TYPE_DOORS if t not in live] == []
+
+  @pytest.mark.needs_stub(ALL_OPERATIONS)
+  def test_an_approval_door_is_for_an_operation_staged_type(self) -> None:
+    """Part of the case above."""
     staged = staged_types()
     assert [t for t in PENDING_APPROVAL_DOORS if t not in staged] == [], "PENDING_APPROVAL_DOORS is for operation-staged types"
 
-  @pytest.mark.needs_stub(OPERATION_RISK_TIERS)
   def test_has_a_risk_tier_for_every_classified_type_so_the_seam_can_ask_decide_about_high_risk(self) -> None:
-    from api.agent.service import OPERATION_RISK_TIERS as tiers  # type: ignore[attr-defined]
+    from api.agent.service import OPERATION_RISK_TIERS as tiers
 
     for pending_type in pending_operation_types():
       assert tiers.get(pending_type) is not None, pending_type

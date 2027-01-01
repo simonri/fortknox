@@ -13,22 +13,12 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent.pending.unattended_limit import unattended_ceiling
 from api.bookkeeping.actor_context import CommitActor, get_actor
 from api.bookkeeping.service import UnattendedCommitLimitExceededError
 from api.money import round_ore, to_double
 
-_KEY_CREDENTIALS = ("api_key", "mcp_oauth", "service_account")
 _CURRENT = object()
-
-
-def _unattended_ceiling(actor_type: str | None, limit: Any) -> Decimal | None:
-  """unattendedCeiling (src/lib/pending-operations/unattended-limit.ts, owned by the pending-operations port): the
-  limit of a key credential, None for any other actor or a missing, non-finite or non-positive limit."""
-  if limit is None or isinstance(limit, bool) or not isinstance(limit, int | float | Decimal):
-    return None
-  if not math.isfinite(to_double(limit)) or limit <= 0:
-    return None
-  return Decimal(limit) if actor_type in _KEY_CREDENTIALS else None
 
 
 def _actor(actor: Any) -> CommitActor | None:
@@ -38,7 +28,7 @@ def _actor(actor: Any) -> CommitActor | None:
 def actor_unattended_ceiling(actor: Any = _CURRENT) -> Decimal | None:
   """The SEK ceiling the acting credential may commit without a person, or None when nothing limits it."""
   current = _actor(actor)
-  return _unattended_ceiling(current.type if current else None, current.unattended_commit_limit if current else None)
+  return unattended_ceiling(current.type if current else None, current.unattended_commit_limit if current else None)
 
 
 def unattended_ceiling_refusal(amount: Any, actor: Any = _CURRENT) -> UnattendedCommitLimitExceededError | None:
