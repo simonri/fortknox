@@ -61,7 +61,12 @@ async def build_ledger_tools(
   actor = AgentActorContext(type="agent_chat", id=conversation_id or None)
 
   def bound(tool: AgentTool) -> Callable[[dict[str, Any]], Awaitable[Any]]:
-    return lambda args: tool.execute(args, company_id, user_id, session, actor)
+    async def execute(args: dict[str, Any]) -> Any:
+      # In a savepoint: the model reads a failed tool's error and goes on, so the next tool needs a usable transaction.
+      async with session.begin_nested():
+        return await tool.execute(args, company_id, user_id, session, actor)
+
+    return execute
 
   return [
     AiToolDef(name=tool.name, description=tool.description, json_schema=dict(tool.input_schema), execute=bound(tool))

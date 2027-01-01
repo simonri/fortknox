@@ -1,21 +1,29 @@
 """Port of src/lib/agent/ask/__tests__/ledger-tools.test.ts, over the real registry."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
+import httpx
 import pytest
+from api.agent import chat_endpoints
+from api.agent.ask import service as ask_service
 from api.agent.ask.ledger_tools import LEDGER_READ_TOOLS, build_ledger_tools
 from api.agent.tools.registry import agent_tool_registry
 from api.agent.tools.types import AgentActorContext, AgentTool, AgentToolAnnotations
+from api.ai.types import AiUsage, GenerateTextRequest, GenerateTextResult
+from api.settings import settings
 from api.tests.agent.conftest import Calls
+from api.tests.fixtures.pg import Seeded
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 COMPANY, USER = uuid4(), uuid4()
 SCHEMA: dict[str, Any] = {"type": "object", "properties": {}}
 
 
-def tool(name: str, execute: Calls | None = None, **hints: bool) -> AgentTool:
+def tool(name: str, execute: Any = None, **hints: bool) -> AgentTool:
   return AgentTool(
     name=name,
     description=f"desc {name}",
@@ -68,6 +76,48 @@ class TestBuildLedgerTools:
 
   async def test_returns_nothing_when_the_registry_is_empty(self, session: AsyncSession) -> None:
     assert await build_ledger_tools(session, COMPANY, USER) == []
+
+
+class ToolCallingModel:
+  """Calls every tool in turn, reads a failed one's error and answers anyway, as the AI service's loop does."""
+
+  def __init__(self) -> None:
+    self.outputs: list[Any] = []
+
+  async def generate_text(self, request: GenerateTextRequest) -> GenerateTextResult:
+    for definition in request.tools or []:
+      try:
+        self.outputs.append(await definition.execute({}))
+      except Exception as err:
+        self.outputs.append(err)
+    return GenerateTextResult(text="Svar", model="qwen3.8", usage=AiUsage())
+
+
+@pytest.mark.asyncio
+async def test_a_tool_that_fails_in_the_database_costs_neither_the_next_tool_nor_the_answer(
+  client: httpx.AsyncClient, tenant: Seeded, monkeypatch: pytest.MonkeyPatch, ai_status: Callable[..., Any]
+) -> None:
+  def query(sql: str) -> Any:
+    async def execute(args: dict[str, Any], company_id: UUID, user_id: UUID, session: AsyncSession, actor: AgentActorContext) -> Any:
+      return (await session.execute(text(sql))).scalar_one()
+
+    return execute
+
+  failing, working = LEDGER_READ_TOOLS[:2]
+  agent_tool_registry.register_many(
+    [tool(failing, query("SELECT CAST('not-a-uuid' AS uuid)"), read_only_hint=True), tool(working, query("SELECT 1"), read_only_hint=True)]
+  )
+  model = ToolCallingModel()
+  monkeypatch.setattr(ask_service, "get_ai_service", lambda: model)
+  monkeypatch.setattr(chat_endpoints, "get_ai_status", ai_status(configured=True, assistant_available=False))
+  monkeypatch.setattr(settings, "ASSISTANT_CHAT_ENABLED", "")
+
+  response = await client.post("/agent/ask", json={"question": "Hur gick juli?"})
+
+  assert (response.status_code, response.json()) == (200, {"data": {"answer": "Svar", "model": "qwen3.8"}})
+  error, result = model.outputs
+  assert isinstance(error, DBAPIError)
+  assert result == 1
 
 
 def test_never_lists_a_write_or_memory_write_tool_on_the_whitelist() -> None:
