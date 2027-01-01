@@ -3882,7 +3882,7 @@ src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,agent,11,87,t
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134,todo,
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,agent,2,108,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,agent,14,378,todo,
-src/lib/pending-operations/__tests__/batch-context.test.ts,test,agent,4,52,todo,
+src/lib/pending-operations/__tests__/batch-context.test.ts,test,agent,4,52,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
 src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,agent,2,27,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
 src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,agent,9,189,todo,
 src/lib/pending-operations/__tests__/commit-authorization-recoverable.test.ts,test,agent,3,169,todo,
@@ -3903,7 +3903,7 @@ src/lib/pending-operations/__tests__/credit-invoice-executor.test.ts,test,agent,
 src/lib/pending-operations/__tests__/customer-executor.test.ts,test,agent,16,581,todo,
 src/lib/pending-operations/__tests__/daily-batches.test.ts,test,agent,2,18,todo,
 src/lib/pending-operations/__tests__/delete-draft-invoice-executor.test.ts,test,agent,7,201,todo,
-src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,test,agent,3,39,todo,
+src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,test,agent,3,39,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
 src/lib/pending-operations/__tests__/dimension-rule-executor.test.ts,test,agent,3,121,todo,
 src/lib/pending-operations/__tests__/dimension-value-executor.test.ts,test,agent,7,193,todo,
 src/lib/pending-operations/__tests__/executors.test.ts,test,agent,93,2692,todo,
@@ -3930,7 +3930,7 @@ src/lib/pending-operations/__tests__/match-transaction-invoice-fail-closed.test.
 src/lib/pending-operations/__tests__/match-transaction-invoice-sale-first.test.ts,test,agent,8,324,todo,
 src/lib/pending-operations/__tests__/match-transaction-invoice-settlement-account.test.ts,test,agent,19,1109,todo,
 src/lib/pending-operations/__tests__/operation-number.test.ts,test,agent,4,30,todo,
-src/lib/pending-operations/__tests__/operation-row-double.ts,test,agent,0,30,todo,
+src/lib/pending-operations/__tests__/operation-row-double.ts,test,agent,0,30,replaced,"test helper (one pending_operations row behind a Supabase mock): the Python suites insert real rows, where Postgres answers the compare-and-set"
 src/lib/pending-operations/__tests__/package-start-gate.test.ts,test,agent,3,80,todo,
 src/lib/pending-operations/__tests__/package-switch-executor.test.ts,test,agent,5,179,todo,
 src/lib/pending-operations/__tests__/payroll-executors.test.ts,test,agent,54,1600,todo,

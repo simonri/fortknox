@@ -46,6 +46,8 @@ from api.operations.supplier_invoice_actions import SUPPLIER_INVOICE_ACTION_OPER
 from api.operations.supplier_payment_batches import SUPPLIER_PAYMENT_BATCH_OPERATIONS
 from api.operations.transactions import TRANSACTION_OPERATIONS
 from api.operations.types import Operation
+from api.operations.vat_filings import VAT_FILING_OPERATIONS
+from api.operations.vat_settlement import VAT_SETTLEMENT_OPERATIONS
 
 CORE_OPERATIONS: tuple[Operation, ...] = (
   *DIMENSION_OPERATIONS,
@@ -79,6 +81,9 @@ CORE_OPERATIONS: tuple[Operation, ...] = (
   *SKATTEKONTO_FILE_OPERATIONS,
   *JOURNAL_ENTRY_OPERATIONS,
   *FILING_REPORT_OPERATIONS,
+  *VAT_SETTLEMENT_OPERATIONS,
+  # MCP only: the v1 doors are the hand-written filings route.
+  *VAT_FILING_OPERATIONS,
   *ARSREDOVISNING_OPERATIONS,
   *SKATTEVERKET_HELPER_OPERATIONS,
 )

@@ -110,11 +110,9 @@ class CreateDeadlineSchema(ZodModel):
 
 
 class _VatFilingPeriod(ZodModel):
-  # The momsperiod length; yearly is helårsmoms, one period per räkenskapsår.
-  period_type: Literal["monthly", "quarterly", "yearly"]
-  # Calendar year of the period; for yearly, the year the räkenskapsår ends.
-  year: Annotated[ZCoerceInt, gte(2000), lte(2100)]
-  period: Annotated[ZCoerceInt, gte(1), lte(12)]
+  period_type: Literal["monthly", "quarterly", "yearly"] = Field(description="The momsperiod length; yearly is helårsmoms, one period per räkenskapsår.")
+  year: Annotated[ZCoerceInt, gte(2000), lte(2100)] = Field(description="Calendar year of the period; for yearly, the year the räkenskapsår ends.")
+  period: Annotated[ZCoerceInt, gte(1), lte(12)] = Field(description="1-12 monthly, 1-4 quarterly, 1 yearly.")
 
   @zod_refine
   def _refine_period(self) -> Any:
@@ -138,10 +136,10 @@ class VatSettlementPeriodSchema(_VatFilingPeriod):
 
 
 class MarkVatFilingSchema(_VatFilingPeriod):
-  # Swedish calendar date the declaration was filed.
-  filed_on: SaneIsoDate
-  # Skatteverket's reference (kvittensnummer); omit to keep a stored one, null to clear it.
-  reference: Annotated[ZString, trim(), max_len(200)] | None = None
+  filed_on: SaneIsoDate = Field(description="Swedish calendar date the declaration was filed (YYYY-MM-DD): after the period ended, not in the future.")
+  reference: Annotated[ZString, trim(), max_len(200)] | None = Field(
+    None, description="Skatteverket's reference (kvittensnummer). Omit to keep a stored one, null to clear it."
+  )
 
 
 class VatCheckReviewTargetSchema(_VatFilingPeriod):

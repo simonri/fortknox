@@ -737,3 +737,16 @@ stubs,api.agent.service.PENDING_OPERATION_TYPES,done,agent.api.11: api.agent.ris
 stubs,api.agent.service.OPERATION_RISK_TIERS,done,agent.api.11: api.agent.risk_tiers
 stubs,api.agent.risk_tiers.PendingOperationType,done,agent.api.11: api.agent.risk_tiers
 stubs,api.agent.preview_token,done,agent.api.11: the whole file is ported
+files,src/lib/operations/vat-filings.ts,done,services/api/src/api/operations/vat_filings.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/operations/test_vat_operations.py
+files,src/lib/operations/vat-settlement.ts,done,services/api/src/api/operations/vat_settlement.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/operations/test_vat_operations.py
+files,src/lib/pending-operations/batch-context.ts,done,services/api/src/api/agent/pending/batch_context.py
+files,src/lib/pending-operations/build-staged-invoice.ts,done,services/api/src/api/agent/pending/build_staged_invoice.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/agent/test_build_staged_invoice.py
+files,src/lib/pending-operations/__tests__/batch-context.test.ts,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
+files,src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
+files,src/lib/pending-operations/__tests__/ledger-executors.engine-input.json,done,services/api/src/api/tests/agent/fixtures/ledger_executors.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
+files,src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.json,done,services/api/src/api/tests/agent/fixtures/uncategorize_executor.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
+files,src/lib/pending-operations/__tests__/operation-row-double.ts,replaced,"test helper (one pending_operations row behind a Supabase mock): the Python suites insert real rows, where Postgres answers the compare-and-set"
+tests,src/lib/pending-operations/__tests__/batch-context.test.ts,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
+tests,src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
+tests,src/lib/pending-operations/__tests__/operation-row-double.ts,replaced,"test helper (one pending_operations row behind a Supabase mock): the Python suites insert real rows, where Postgres answers the compare-and-set"
+chunks,agent.api.11,done,all rows closed

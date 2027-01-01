@@ -8975,9 +8975,9 @@ src/lib/operations/types.ts,lib,api,283,agent,agent.api.11,done,ported early by 
 src/lib/operations/unexplained.ts,lib,api,450,agent,agent.api.23,todo,
 src/lib/operations/v1.ts,lib,api,379,agent,agent.api.11,done,"services/api/src/api/operations/v1.py (the handler body is answer_v1_operation, so it runs without withApiV1); tests/operations/test_v1_stage.py"
 src/lib/operations/vat-check-reviews.ts,lib,api,133,agent,agent.api.23,todo,
-src/lib/operations/vat-filings.ts,lib,api,301,agent,agent.api.11,todo,
+src/lib/operations/vat-filings.ts,lib,api,301,agent,agent.api.11,done,services/api/src/api/operations/vat_filings.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/operations/test_vat_operations.py
 src/lib/operations/vat-momsredovisning-marks.ts,lib,api,170,agent,agent.api.23,todo,
-src/lib/operations/vat-settlement.ts,lib,api,258,agent,agent.api.11,todo,
+src/lib/operations/vat-settlement.ts,lib,api,258,agent,agent.api.11,done,services/api/src/api/operations/vat_settlement.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/operations/test_vat_operations.py
 src/lib/operations/webshop-orders.ts,lib,api,718,agent,agent.api.23,todo,
 src/lib/packs/__tests__/fixtures/seeded-system-templates.json,test,api,630,bookkeeping,bookkeeping.api.12,done,services/api/src/api/tests/bookkeeping/fixtures/seeded-system-templates.json (copied verbatim)
 src/lib/packs/__tests__/port-is-lossless.test.ts,test,api,191,bookkeeping,bookkeeping.api.12,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 3): services/api/src/api/tests/bookkeeping/test_packs.py; cases 8/8; upstream changed a comment text only
@@ -9186,7 +9186,7 @@ src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,api,87,agent,
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,api,134,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,api,108,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,378,agent,agent.api.12,todo,
-src/lib/pending-operations/__tests__/batch-context.test.ts,test,api,52,agent,agent.api.11,todo,
+src/lib/pending-operations/__tests__/batch-context.test.ts,test,api,52,agent,agent.api.11,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
 src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,api,27,agent,agent.api.24,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
 src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,api,189,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/commit-authorization-recoverable.test.ts,test,api,169,agent,agent.api.12,todo,
@@ -9207,7 +9207,7 @@ src/lib/pending-operations/__tests__/credit-invoice-executor.test.ts,test,api,17
 src/lib/pending-operations/__tests__/customer-executor.test.ts,test,api,581,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/daily-batches.test.ts,test,api,18,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/delete-draft-invoice-executor.test.ts,test,api,201,agent,agent.api.12,todo,
-src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,test,api,39,agent,agent.api.11,todo,
+src/lib/pending-operations/__tests__/describe-invoice-build-refusal.test.ts,test,api,39,agent,agent.api.11,done,services/api/src/api/tests/agent/test_build_staged_invoice.py; cases 3/3
 src/lib/pending-operations/__tests__/dimension-rule-executor.test.ts,test,api,121,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/dimension-value-executor.test.ts,test,api,193,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/executors.test.ts,test,api,2692,agent,agent.api.12,todo,
@@ -9221,7 +9221,7 @@ src/lib/pending-operations/__tests__/ignore-transaction-executor.test.ts,test,ap
 src/lib/pending-operations/__tests__/inbox-link-status.pg.test.ts,pg_test,api,249,platform,agent.api.11,done,services/api/src/api/tests/integrity/test_pg_inbox_link_status.py; cases 8/8
 src/lib/pending-operations/__tests__/invoice-issue-executors.test.ts,test,api,513,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/kontantmetod-cutoff-executor.test.ts,test,api,506,agent,agent.api.12,todo,
-src/lib/pending-operations/__tests__/ledger-executors.engine-input.json,test,api,516,agent,agent.api.11,todo,
+src/lib/pending-operations/__tests__/ledger-executors.engine-input.json,test,api,516,agent,agent.api.11,done,services/api/src/api/tests/agent/fixtures/ledger_executors.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
 src/lib/pending-operations/__tests__/ledger-executors.engine-input.test.ts,test,api,421,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/link-documents-copy-executor.test.ts,test,api,158,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/link-invoice-voucher-share.test.ts,test,api,170,agent,agent.api.12,todo,
@@ -9235,7 +9235,7 @@ src/lib/pending-operations/__tests__/match-transaction-invoice-fail-closed.test.
 src/lib/pending-operations/__tests__/match-transaction-invoice-sale-first.test.ts,test,api,324,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/match-transaction-invoice-settlement-account.test.ts,test,api,1109,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/operation-number.test.ts,test,api,30,agent,agent.api.24,todo,
-src/lib/pending-operations/__tests__/operation-row-double.ts,test,api,30,agent,agent.api.11,todo,
+src/lib/pending-operations/__tests__/operation-row-double.ts,test,api,30,agent,agent.api.11,replaced,"test helper (one pending_operations row behind a Supabase mock): the Python suites insert real rows, where Postgres answers the compare-and-set"
 src/lib/pending-operations/__tests__/package-start-gate.test.ts,test,api,80,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/package-switch-executor.test.ts,test,api,179,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/payroll-executors.test.ts,test,api,1600,agent,agent.api.12,todo,
@@ -9271,7 +9271,7 @@ src/lib/pending-operations/__tests__/task-state.test.ts,test,api,69,agent,agent.
 src/lib/pending-operations/__tests__/tool-name.test.ts,test,api,67,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/transaction-claims.test.ts,test,api,303,agent,agent.api.25,todo,
 src/lib/pending-operations/__tests__/unattended-limit.test.ts,test,api,340,agent,agent.api.13,todo,
-src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.json,test,api,49,agent,agent.api.11,todo,
+src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.json,test,api,49,agent,agent.api.11,done,services/api/src/api/tests/agent/fixtures/uncategorize_executor.engine-input.json (verbatim); read by the engine-input test port (agent.api.12)
 src/lib/pending-operations/__tests__/uncategorize-executor.engine-input.test.ts,test,api,200,agent,agent.api.12,todo,
 src/lib/pending-operations/__tests__/update-invoice-executor.test.ts,test,api,493,agent,agent.api.13,todo,
 src/lib/pending-operations/__tests__/vat-filing-executors.test.ts,test,api,188,agent,agent.api.12,todo,
@@ -9282,8 +9282,8 @@ src/lib/pending-operations/agent-reason.ts,lib,api,136,agent,agent.api.24,done,p
 src/lib/pending-operations/api-approval.ts,lib,api,171,agent,agent.api.24,todo,
 src/lib/pending-operations/approval-refusal.ts,lib,api,98,agent,agent.api.24,todo,
 src/lib/pending-operations/approval-verifikat.ts,lib,api,70,agent,agent.api.24,todo,
-src/lib/pending-operations/batch-context.ts,lib,api,73,agent,agent.api.11,todo,
-src/lib/pending-operations/build-staged-invoice.ts,lib,api,197,agent,agent.api.11,todo,
+src/lib/pending-operations/batch-context.ts,lib,api,73,agent,agent.api.11,done,services/api/src/api/agent/pending/batch_context.py
+src/lib/pending-operations/build-staged-invoice.ts,lib,api,197,agent,agent.api.11,done,services/api/src/api/agent/pending/build_staged_invoice.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/agent/test_build_staged_invoice.py
 src/lib/pending-operations/built-at-approval.ts,lib,api,52,agent,agent.api.24,todo,
 src/lib/pending-operations/bulk-commit-budget.ts,lib,api,40,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/bulk_commit_budget.py
 src/lib/pending-operations/bulk-commit-run.ts,lib,api,155,agent,agent.api.24,todo,
