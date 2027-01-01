@@ -33011,52 +33011,6 @@ export const verifySignedCopyMutation = (
 };
 
 /**
- * Ask the assistant one question
- */
-export const askMutation = (
-  options?: Partial<Options<AskData>>,
-): UseMutationOptions<unknown, DefaultError, Options<AskData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<AskData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await ask({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * One streamed turn of the assistant chat
- */
-export const invokeMutation = (
-  options?: Partial<Options<InvokeData>>,
-): UseMutationOptions<unknown, DefaultError, Options<InvokeData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<InvokeData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await invoke({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
  * The assistant's booking proposal for one transaction
  */
 export const categorizeMutation = (
@@ -33099,6 +33053,52 @@ export const categorizeOutcomeMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await categorizeOutcome({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ask the assistant one question
+ */
+export const askMutation = (
+  options?: Partial<Options<AskData>>,
+): UseMutationOptions<unknown, DefaultError, Options<AskData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AskData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await ask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * One streamed turn of the assistant chat
+ */
+export const invokeMutation = (
+  options?: Partial<Options<InvokeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InvokeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvokeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoke({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -33232,83 +33232,6 @@ export const createFeedbackMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createFeedback({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const listMemoryQueryKey = (options?: Options<ListMemoryData>) =>
-  createQueryKey("listMemory", options);
-
-/**
- * What the assistant remembers about the company
- *
- * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
- */
-export const listMemoryOptions = (options?: Options<ListMemoryData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listMemoryQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listMemory({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listMemoryQueryKey(options),
-  });
-
-/**
- * Save something for the assistant to remember
- */
-export const createMemoryMutation = (
-  options?: Partial<Options<CreateMemoryData>>,
-): UseMutationOptions<unknown, DefaultError, Options<CreateMemoryData>> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<CreateMemoryData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await createMemory({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Edit, pin or hide something the assistant remembers
- */
-export const updateMemoryMutation = (
-  options?: Partial<Options<UpdateMemoryData>>,
-): UseMutationOptions<
-  unknown,
-  UpdateMemoryError,
-  Options<UpdateMemoryData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    UpdateMemoryError,
-    Options<UpdateMemoryData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await updateMemory({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -33508,3 +33431,80 @@ export const listAiConnectionsOptions = (
     },
     queryKey: listAiConnectionsQueryKey(options),
   });
+
+export const listMemoryQueryKey = (options?: Options<ListMemoryData>) =>
+  createQueryKey("listMemory", options);
+
+/**
+ * What the assistant remembers about the company
+ *
+ * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
+ */
+export const listMemoryOptions = (options?: Options<ListMemoryData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listMemoryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMemory({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMemoryQueryKey(options),
+  });
+
+/**
+ * Save something for the assistant to remember
+ */
+export const createMemoryMutation = (
+  options?: Partial<Options<CreateMemoryData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateMemoryData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateMemoryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createMemory({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Edit, pin or hide something the assistant remembers
+ */
+export const updateMemoryMutation = (
+  options?: Partial<Options<UpdateMemoryData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateMemoryError,
+  Options<UpdateMemoryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateMemoryError,
+    Options<UpdateMemoryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMemory({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

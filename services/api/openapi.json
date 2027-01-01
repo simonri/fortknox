@@ -36939,44 +36939,6 @@
         }
       }
     },
-    "/agent/ask": {
-      "post": {
-        "tags": [
-          "agent"
-        ],
-        "summary": "Ask the assistant one question",
-        "operationId": "ask",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/agent/invoke": {
-      "post": {
-        "tags": [
-          "agent"
-        ],
-        "summary": "One streamed turn of the assistant chat",
-        "operationId": "invoke",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/agent/categorize": {
       "post": {
         "tags": [
@@ -37012,6 +36974,44 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/agent/ask": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Ask the assistant one question",
+        "operationId": "ask",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/invoke": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "One streamed turn of the assistant chat",
+        "operationId": "invoke",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           }
         }
       }
@@ -37198,98 +37198,6 @@
         ]
       }
     },
-    "/agent/memory": {
-      "get": {
-        "tags": [
-          "agent"
-        ],
-        "summary": "What the assistant remembers about the company",
-        "description": "A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.",
-        "operationId": "list_memory",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "agent"
-        ],
-        "summary": "Save something for the assistant to remember",
-        "operationId": "create_memory",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/agent/memory/{id}": {
-      "patch": {
-        "tags": [
-          "agent"
-        ],
-        "summary": "Edit, pin or hide something the assistant remembers",
-        "operationId": "update_memory",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/agent/skills": {
       "get": {
         "tags": [
@@ -37458,6 +37366,98 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/agent/memory": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "What the assistant remembers about the company",
+        "description": "A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.",
+        "operationId": "list_memory",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Save something for the assistant to remember",
+        "operationId": "create_memory",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/agent/memory/{id}": {
+      "patch": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Edit, pin or hide something the assistant remembers",
+        "operationId": "update_memory",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

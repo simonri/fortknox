@@ -23010,34 +23010,6 @@ export type VerifySignedCopyResponses = {
   200: unknown;
 };
 
-export type AskData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/agent/ask";
-};
-
-export type AskResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type InvokeData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/agent/invoke";
-};
-
-export type InvokeResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type CategorizeData = {
   body?: never;
   path?: never;
@@ -23068,6 +23040,34 @@ export type CategorizeOutcomeResponses = {
 
 export type CategorizeOutcomeResponse =
   CategorizeOutcomeResponses[keyof CategorizeOutcomeResponses];
+
+export type AskData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/ask";
+};
+
+export type AskResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InvokeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/invoke";
+};
+
+export type InvokeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
 
 export type ListConversationsData = {
   body?: never;
@@ -23183,62 +23183,6 @@ export type CreateFeedbackResponses = {
   200: unknown;
 };
 
-export type ListMemoryData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/agent/memory";
-};
-
-export type ListMemoryResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type CreateMemoryData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/agent/memory";
-};
-
-export type CreateMemoryResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type UpdateMemoryData = {
-  body?: never;
-  path: {
-    /**
-     * Id
-     */
-    id: string;
-  };
-  query?: never;
-  url: "/agent/memory/{id}";
-};
-
-export type UpdateMemoryErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type UpdateMemoryError = UpdateMemoryErrors[keyof UpdateMemoryErrors];
-
-export type UpdateMemoryResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ListSkillsData = {
   body?: never;
   path?: never;
@@ -23331,6 +23275,62 @@ export type ListAiConnectionsData = {
 };
 
 export type ListAiConnectionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListMemoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/memory";
+};
+
+export type ListMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateMemoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/agent/memory";
+};
+
+export type CreateMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateMemoryData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/agent/memory/{id}";
+};
+
+export type UpdateMemoryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMemoryError = UpdateMemoryErrors[keyof UpdateMemoryErrors];
+
+export type UpdateMemoryResponses = {
   /**
    * Successful Response
    */

@@ -11,12 +11,13 @@ GET   /ai/connections             the person's connected AI clients
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from pydantic import ConfigDict, Field
 from starlette.responses import JSONResponse, Response
 
 from api.agent import repository
 from api.agent.context import knowledge
+from api.agent.router import router
 from api.agent.skills import knowledge_choices, overview
 from api.agent.skills.community import CommunityFeedbackSchema, record_community_feedback
 from api.common.http import PRIVATE_NO_STORE_HEADERS
@@ -26,8 +27,6 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len, regex
 from api.companies.context import get_company_display_name
 from api.onboarding import hem_inputs
-
-router = APIRouter(tags=["agent"])
 
 _AGENT_ID = r"^(own\/[0-9a-f-]{36}|[a-z0-9][a-z0-9-]{0,63})$"
 

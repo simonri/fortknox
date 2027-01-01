@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
@@ -25,6 +25,7 @@ from api.agent.chat import run_turn
 from api.agent.chat.run_turn import ChatTurn
 from api.agent.intents import registry
 from api.agent.intents.registry import AgentIntent, CaptureContext, PromptTemplateInput
+from api.agent.router import router
 from api.ai import get_ai_status
 from api.ai.types import AiChatTurn
 from api.common.dates import today_iso_stockholm
@@ -43,8 +44,6 @@ from api.onboarding import service as onboarding
 from api.postgres import DBSession
 from api.rate_limit.agent import agent_rate_limit_response_body, check_agent_rate_limit
 from api.supplier_invoices.inbox_common import own_sessions
-
-router = APIRouter(tags=["agent"])
 
 _ask_log = structlog.get_logger("api.agent.ask")
 _invoke_log = structlog.get_logger("api.agent.invoke")

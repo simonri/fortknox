@@ -13,11 +13,12 @@ PATCH /agent/memory/{id}  edit its text, pin it, hide it or show it again
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from starlette.responses import JSONResponse, Response
 
 from api.agent import repository
 from api.agent.questions.fact_questions import answered_questions_of_facts
+from api.agent.router import router
 from api.auth.service import read_only_response
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import to_js_value
@@ -25,8 +26,6 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, RefineCtx, ZBool, ZCoerceInt, ZNumber, ZodModel, ZString, gte, lte, max_len, min_len, uuid, zod_refine
 from api.companies.attribution import creator_of, resolve_creators
-
-router = APIRouter(tags=["agent"])
 
 
 class MemoryQuery(ZodModel):

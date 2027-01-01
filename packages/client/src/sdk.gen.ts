@@ -22735,28 +22735,6 @@ export const verifySignedCopy = <ThrowOnError extends boolean = false>(
   >({ url: "/verifiera", ...options });
 
 /**
- * Ask the assistant one question
- */
-export const ask = <ThrowOnError extends boolean = false>(
-  options?: Options<AskData, ThrowOnError>,
-): RequestResult<AskResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<AskResponses, unknown, ThrowOnError>({
-    url: "/agent/ask",
-    ...options,
-  });
-
-/**
- * One streamed turn of the assistant chat
- */
-export const invoke = <ThrowOnError extends boolean = false>(
-  options?: Options<InvokeData, ThrowOnError>,
-): RequestResult<InvokeResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<InvokeResponses, unknown, ThrowOnError>({
-    url: "/agent/invoke",
-    ...options,
-  });
-
-/**
  * The assistant's booking proposal for one transaction
  */
 export const categorize = <ThrowOnError extends boolean = false>(
@@ -22782,6 +22760,28 @@ export const categorizeOutcome = <ThrowOnError extends boolean = false>(
     unknown,
     ThrowOnError
   >({ url: "/agent/categorize/outcome", ...options });
+
+/**
+ * Ask the assistant one question
+ */
+export const ask = <ThrowOnError extends boolean = false>(
+  options?: Options<AskData, ThrowOnError>,
+): RequestResult<AskResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<AskResponses, unknown, ThrowOnError>({
+    url: "/agent/ask",
+    ...options,
+  });
+
+/**
+ * One streamed turn of the assistant chat
+ */
+export const invoke = <ThrowOnError extends boolean = false>(
+  options?: Options<InvokeData, ThrowOnError>,
+): RequestResult<InvokeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<InvokeResponses, unknown, ThrowOnError>({
+    url: "/agent/invoke",
+    ...options,
+  });
 
 /**
  * List the caller's assistant conversations
@@ -22870,52 +22870,6 @@ export const createFeedback = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/agent/feedback",
-    ...options,
-  });
-
-/**
- * What the assistant remembers about the company
- *
- * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
- */
-export const listMemory = <ThrowOnError extends boolean = false>(
-  options?: Options<ListMemoryData, ThrowOnError>,
-): RequestResult<ListMemoryResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<ListMemoryResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/agent/memory",
-    ...options,
-  });
-
-/**
- * Save something for the assistant to remember
- */
-export const createMemory = <ThrowOnError extends boolean = false>(
-  options?: Options<CreateMemoryData, ThrowOnError>,
-): RequestResult<CreateMemoryResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    CreateMemoryResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/agent/memory",
-    ...options,
-  });
-
-/**
- * Edit, pin or hide something the assistant remembers
- */
-export const updateMemory = <ThrowOnError extends boolean = false>(
-  options: Options<UpdateMemoryData, ThrowOnError>,
-): RequestResult<UpdateMemoryResponses, UpdateMemoryErrors, ThrowOnError> =>
-  (options.client ?? client).patch<
-    UpdateMemoryResponses,
-    UpdateMemoryErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/agent/memory/{id}",
     ...options,
   });
 
@@ -23027,5 +22981,51 @@ export const listAiConnections = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/ai/connections",
+    ...options,
+  });
+
+/**
+ * What the assistant remembers about the company
+ *
+ * A row that answered a question carries `answered_question` ({question, answer as the person gave it}); null on others.
+ */
+export const listMemory = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMemoryData, ThrowOnError>,
+): RequestResult<ListMemoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListMemoryResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory",
+    ...options,
+  });
+
+/**
+ * Save something for the assistant to remember
+ */
+export const createMemory = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateMemoryData, ThrowOnError>,
+): RequestResult<CreateMemoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateMemoryResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory",
+    ...options,
+  });
+
+/**
+ * Edit, pin or hide something the assistant remembers
+ */
+export const updateMemory = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMemoryData, ThrowOnError>,
+): RequestResult<UpdateMemoryResponses, UpdateMemoryErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateMemoryResponses,
+    UpdateMemoryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/agent/memory/{id}",
     ...options,
   });

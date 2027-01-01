@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse, Response
@@ -18,6 +18,7 @@ from api.agent import repository
 from api.agent.access import ai_unconfigured, assistant_company, assistant_member, refused
 from api.agent.categorize import read as assistant_read
 from api.agent.categorize.read_shape import read_is_fresh
+from api.agent.router import router
 from api.ai import get_ai_status
 from api.common.error_messages import get_error_message
 from api.common.js_json import json_parse, to_js_value
@@ -33,8 +34,6 @@ from api.onboarding import service as onboarding
 from api.postgres import DBSession
 from api.rate_limit.agent import agent_rate_limit_response_body, check_agent_rate_limit
 from api.workspace.data_choices import is_pooling_on
-
-router = APIRouter(tags=["agent"])
 
 
 class CategorizeBody(ZodModel):

@@ -13,12 +13,13 @@ Conversations are the person's own within a company: one member never sees anoth
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import JSONResponse, Response
 
 from api.agent import repository
 from api.agent.pending.reject_conversation import reject_pending_for_conversation
+from api.agent.router import router
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import to_js_value
 from api.common.route_context import RouteContext, with_route_context
@@ -26,8 +27,6 @@ from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZBool, ZCoerceInt, ZInt, ZodModel, ZString, gte, js_trim, lte, max_len, min_len, uuid
 from api.events.bus import event_bus
 from api.events.types import AgentFeedback, event
-
-router = APIRouter(tags=["agent"])
 
 
 class ListQuery(ZodModel):
