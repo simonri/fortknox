@@ -4,7 +4,7 @@ tier 'community' atoms. The author says what kind of item it is when creating it
 """
 
 from collections.abc import Sequence
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, TypedDict
 from uuid import UUID
 
 from pydantic import ConfigDict
@@ -12,9 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent import service
+from api.agent.skills.types import CommunityKind
 from api.common.zod import ZBool, ZodModel, ZString, regex
-
-type CommunityKind = Literal["workflow", "rules", "analysis"]
 
 
 class CommunityMeta(TypedDict):

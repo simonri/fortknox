@@ -627,6 +627,8 @@ class Settings(BaseSettings):
   ASSISTANT_READS_SAMPLES: int = 2
   # Comma-separated user ids that review shared instructions; empty closes the review queue.
   COMMUNITY_REVIEWER_USER_IDS: str = ""
+  # A GitHub token for the hourly read of the community repository; empty reads it anonymously (a lower request limit).
+  GITHUB_TOKEN: str = ""
   SIGNING_SEAL_P12_BASE64: str = ""
   SIGNING_SEAL_P12_PASSWORD: str = ""
   SIGNING_SEAL_TSA_URLS: str = ""

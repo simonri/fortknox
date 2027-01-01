@@ -1,0 +1,3 @@
+   - When the invoice has a download address that opens without the portal's session (Stripe-hosted invoice links do), fetch it in the shell with curl. Otherwise download the PDF in the browser (it asks the user to allow it).
+   - Upload the saved file exactly as in "Transport" above: `gnubok_create_document_upload`, PUT the bytes with curl and `upload_headers`, `gnubok_complete_document_upload`.
+   - If the download is refused or the file never appears, give the user the invoice's place in the portal and ask them to drop the PDF into the Fortknox inbox.

@@ -18,7 +18,7 @@ from starlette.responses import JSONResponse, Response
 from api.agent import repository
 from api.agent.context import agent_competence, ledger_context, ledger_deep
 from api.agent.router import router
-from api.agent.skills import knowledge_choices, overview
+from api.agent.skills import agent_bundle, knowledge_choices
 from api.agent.skills.community import CommunityFeedbackSchema, record_community_feedback
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.js_json import to_js_value
@@ -84,7 +84,7 @@ async def list_agents(request: Request, ctx: RouteContext) -> Response:
     query = validate_query(request.query_params, AgentsQuery)
   except ValidationFailed as failed:
     return failed.response
-  agents = await overview.load_agents_overview(ctx.session, ctx.company_id, query.client or "claude")
+  agents = await agent_bundle.load_agents_overview(ctx.session, ctx.company_id, query.client or "claude")
   return JSONResponse({"data": to_js_value(agents)}, headers=PRIVATE_NO_STORE_HEADERS)
 
 

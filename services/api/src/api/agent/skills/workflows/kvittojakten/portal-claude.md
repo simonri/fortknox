@@ -1,0 +1,6 @@
+   - Find the address of the invoice PDF, usually a link on the invoice's row. When the button opens a popup or a new tab instead, read the address it requests (the page's network requests show it) rather than clicking again.
+   - Call `gnubok_create_document_upload({ file_name })` right before you need it (the URL is short-lived).
+   - If you have a shell and the address is a hosted invoice link that opens without the portal's session (Stripe's do), download the PDF there and PUT the file to `upload_url` with the headers in `upload_headers` (`curl -X PUT -H "Authorization: <upload_headers.Authorization>" --data-binary @file "<upload_url>"`).
+   - Otherwise, in the portal tab, run JavaScript that fetches the invoice PDF with the page's own session (`fetch(pdfUrl, { credentials: "include" })`) and PUTs the bytes unchanged to `upload_url` with its `Content-Type` and the headers in `upload_headers`.
+   - Check that the PUT answered 200 (a 400 naming the token means `upload_headers` was not sent), then call `gnubok_complete_document_upload` with the same `upload_id` and `file_name`.
+   - If the portal blocks the fetch or the PUT, do not work around it: no other sites, no pasting file contents or base64 into a tool call. Give the user the invoice's place in the portal and ask them to drop the PDF into the Fortknox inbox.

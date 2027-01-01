@@ -5,12 +5,14 @@ A statement keeps the predicate of the table's policy for it: an owner, admin or
 team owner or admin the firm's. A row the caller may not change is left alone and answered as None.
 """
 
+from collections.abc import Mapping
 from typing import Any, Final, Literal, TypedDict, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.agent.skills.community import CommunityKind
+from api.agent.skills.types import CommunityKind, Skill
+from api.companies.attribution import Creator, creator_of
 from api.reconciliation import db
 
 # The company_skills_update and company_skills_delete policies.
@@ -19,6 +21,11 @@ _WRITABLE: Final = f"""(app.current_user_id() IS NULL
   OR team_id IN (SELECT tm.team_id FROM team_members tm WHERE tm.user_id = app.current_user_id() AND tm.role IN ('owner', 'admin')))"""
 
 _EDITABLE_COLUMNS: Final = frozenset({"name", "description", "body", "share_status", "author_handle", "share_confirmed_at", "kind", "draft", "review_note"})
+
+
+class CreatedBy(TypedDict, total=False):
+  # Who saved an own item: never an e-mail.
+  createdBy: dict[str, Any] | None
 
 
 class CompanySkillRow(TypedDict):
@@ -162,3 +169,29 @@ async def delete_knowledge_choices(session: AsyncSession, row: CompanySkillRow) 
       """,
       {"agent_id": f"own/{row['id']}", "company_id": None if row["team_id"] else row["company_id"]},
     )
+
+
+def creator_json(row: CompanySkillRow, creators: Mapping[str, Creator] | None) -> CreatedBy:
+  """`createdBy` when the creators were read; without them a skill carries none."""
+  if creators is None:
+    return {}
+  creator = creator_of(creators, row["created_by"])
+  return {"createdBy": {"name": creator.name, "deleted": creator.deleted} if creator else None}
+
+
+def own_skill(row: CompanySkillRow, creators: Mapping[str, Creator] | None = None) -> Skill | None:
+  """The row as a skill an AI may load; None for an installed pack and for a draft no person has added."""
+  if row["atom_id"] or row["draft"] or not row["name"] or not row["body"]:
+    return None
+  return {
+    "slug": f"own/{row['id']}",
+    "name": row["name"],
+    "summary": row["description"] or "",
+    "body": row["body"],
+    "tags": ["own"],
+    "tier": "own",
+    "source": "own",
+    "reviewedAt": row["reviewed_at"],
+    "itemKind": row["kind"],
+    **creator_json(row, creators),
+  }

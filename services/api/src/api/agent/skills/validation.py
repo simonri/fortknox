@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field
 
-from api.agent.skills.community import CommunityKind
+from api.agent.skills.types import CommunityKind
 from api.common.js_regex import js_re
 from api.common.zod import OMIT, RefineCtx, ZodModel, ZString, ZTrue, js_trim, max_len, min_len, refine, regex, trim
 
