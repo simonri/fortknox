@@ -33,11 +33,76 @@ BLOCKS = [
 SCALARS = [
   *("yes", "No", "on", "n", "y", "off", "true", "True", "tRue", "null", "~", "Null", "1", "1_000", "-12", "+1", "0x1F", "0o17", "017", "0b11", "1.5", ".5"),
   *("1e3", "1.", "-.5", "+.5", ".inf", "-.Inf", ".nan", "1:30", "12:30:45.5", "2026-01-31", "2026-1-3", "2026-1-3 10:11:12", "2026-01-31T10:11:12Z"),
-  *("2026-01-31 10:11:12 +1", "<<", "=", "a: b", "a:b", "a #b", "a#b", "a:", "# a", "- a", "-a", "-", "?", "? a", "?a", ": a", ":a", "[a]", "{a}", "a, b", "'a'"),
-  *('"a"', "it's", "a's: b", "&a", "*a", "!a", "%a", "@a", "`a`", "|", "> a", " a", "a ", "a\tb", "\ta", "a\nb", "a\nb\n", "a\n\n", "\na", "\n a", " a\nb", "\n"),
-  *("a\n  b\n", "a\n\n\nb", "a\r\nb", "\x07bell", "\x1b", "a\x85b", "a\u00a0b", "a\u2028b", "\ufeff", "é", "😀", "\ue000", "\x7f", "åäö: moms", "...", "---", "--- a"),
+  *(
+    "2026-01-31 10:11:12 +1",
+    "<<",
+    "=",
+    "a: b",
+    "a:b",
+    "a #b",
+    "a#b",
+    "a:",
+    "# a",
+    "- a",
+    "-a",
+    "-",
+    "?",
+    "? a",
+    "?a",
+    ": a",
+    ":a",
+    "[a]",
+    "{a}",
+    "a, b",
+    "'a'",
+  ),
+  *(
+    '"a"',
+    "it's",
+    "a's: b",
+    "&a",
+    "*a",
+    "!a",
+    "%a",
+    "@a",
+    "`a`",
+    "|",
+    "> a",
+    " a",
+    "a ",
+    "a\tb",
+    "\ta",
+    "a\nb",
+    "a\nb\n",
+    "a\n\n",
+    "\na",
+    "\n a",
+    " a\nb",
+    "\n",
+  ),
+  *(
+    "a\n  b\n",
+    "a\n\n\nb",
+    "a\r\nb",
+    "\x07bell",
+    "\x1b",
+    "a\x85b",
+    "a\u00a0b",
+    "a\u2028b",
+    "\ufeff",
+    "é",
+    "😀",
+    "\ue000",
+    "\x7f",
+    "åäö: moms",
+    "...",
+    "---",
+    "--- a",
+  ),
   *("x" * 200, "ett " * 60 + "slut", '\\"', "a\\b", "a\x07\\\"b\nc"),
 ]
+# One character inside and outside the longest GitHub URL.
+URL_LIMIT = ["a" * 7405, "a" * 7406]
 GOOD = {"name": "x", "description": "d", "title": "T", "kind": "workflow", "author": "Anna-B", "industries": "[]", "language": "sv"}
 EDITS: list[dict[str, str | None]] = [
   {},
@@ -105,7 +170,14 @@ def text(rng: random.Random) -> str:
 def parsed_cases() -> list[list[str]]:
   files = [["x", skill_md(edit, BODIES[0])] for edit in EDITS]
   files += [["x", skill_md({"title": None}, body)] for body in BODIES]
-  files += [["x", skill_md({}, BODIES[0], "\r\n")], ["x", "text"], ["x", "---\n---\n"], ["x", "---\n\n---\n"], ["x", "---\n# bara\n---\n"], ["x", "---\n- a\n---\nb"]]
+  files += [
+    ["x", skill_md({}, BODIES[0], "\r\n")],
+    ["x", "text"],
+    ["x", "---\n---\n"],
+    ["x", "---\n\n---\n"],
+    ["x", "---\n# bara\n---\n"],
+    ["x", "---\n- a\n---\nb"],
+  ]
   files += [["x", skill_md({}, "a" * 32_768)], ["x", "\ufeff" + skill_md({}, "a")], ["x", skill_md({}, "a").rstrip("\n") + "\n---\nb"]]
   return files + [[slug, skill_md({"name": slug}, "a")] for slug in ["X", "-a", "a_b", "swedish-vat", "a" * 100, "a" * 101, "åa", "1"]]
 
@@ -124,7 +196,9 @@ def main() -> None:
     tmp = Path(directory)
     record(tmp, "skills", "workflow_skills", [["workflow"], ["kvittojakten"]])
     record(tmp, "agents", "agents", [[]])
-    record(tmp, "repoText", "community_text", [*([word] for word in [*WORDS, *BLOCKS, *SCALARS, "", "å" * 1300]), *([text(rng)] for _ in range(300))])
+    record(
+      tmp, "repoText", "community_text", [*([word] for word in [*WORDS, *BLOCKS, *SCALARS, "", "å" * 1300, *URL_LIMIT]), *([text(rng)] for _ in range(300))]
+    )
     written = [[value, value, "# A\n\ntext"] for value in SCALARS]
     record(tmp, "written", "community_written", [*written, *([text(rng)[:100], text(rng)[:400], text(rng)] for _ in range(150))])
     record(tmp, "parsed", "community_parsed", parsed_cases())

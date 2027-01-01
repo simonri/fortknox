@@ -335,3 +335,80 @@ stubs,web:apps/web/src/lib/agent-context/atom-labels.ts atomLabel,done,apps/web/
 stubs,web:apps/web/src/lib/agent-context/agent-competence.ts types,done,apps/web/src/lib/agent-context/agent-competence.ts
 stubs,web:apps/web/src/lib/agent-panel/geometry.ts navWidthFromParts,done,apps/web/src/lib/agent-panel/geometry.ts
 files,src/lib/agent/chat/system-prompt.ts,todo,flattenMemoryContent ported early by agent.api.02: services/api/src/api/agent/chat/system_prompt.py
+files,src/lib/agent-skills/agent-bundle.ts,done,services/api/src/api/agent/skills/agent_bundle.py
+files,src/lib/agent-skills/agents.ts,done,services/api/src/api/agent/skills/agents.py
+files,src/lib/agent-skills/analyses.ts,done,services/api/src/api/agent/skills/workflows/__init__.py and workflows/analyses/*.md
+files,src/lib/agent-skills/applicability.ts,done,services/api/src/api/agent/skills/applicability.py
+files,src/lib/agent-skills/areas.ts,done,services/api/src/api/agent/skills/areas.py
+files,src/lib/agent-skills/atoms.ts,done,services/api/src/api/agent/skills/atoms.py
+files,src/lib/agent-skills/catalog.ts,done,services/api/src/api/agent/skills/catalog.py
+files,src/lib/agent-skills/community-notify.ts,done,services/api/src/api/agent/skills/community_notify.py
+files,src/lib/agent-skills/community-repo.ts,done,services/api/src/api/agent/skills/community_repo.py
+files,src/lib/agent-skills/community-review.ts,done,services/api/src/api/agent/skills/community_review.py
+files,src/lib/agent-skills/community-sync.ts,done,services/api/src/api/agent/skills/community_sync.py
+files,src/lib/agent-skills/community-repo-name.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/community_repo.py
+files,src/lib/agent-skills/registry.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/registry.py
+files,src/lib/agent-skills/types.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/types.py
+files,src/lib/agent-skills/workflows/index.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/__init__.py
+files,src/lib/agent-skills/workflows/bank-reconciliation.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/bank-reconciliation.md
+files,src/lib/agent-skills/workflows/bookkeep.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/bookkeep.md
+files,src/lib/agent-skills/workflows/company-facts-import.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/company-facts-import.md
+files,src/lib/agent-skills/workflows/create-skill.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/create-skill.md
+files,src/lib/agent-skills/workflows/customer-onboarding.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/customer-onboarding.md
+files,src/lib/agent-skills/workflows/invoicing-rules.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/invoicing-rules.md
+files,src/lib/agent-skills/workflows/kreditfaktura-process.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/kreditfaktura-process.md
+files,src/lib/agent-skills/workflows/month-end-close.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/month-end-close.md
+files,src/lib/agent-skills/workflows/onboarding.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/onboarding.md
+files,src/lib/agent-skills/workflows/payroll-monthly.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/payroll-monthly.md
+files,src/lib/agent-skills/workflows/quarterly-vat-review.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/quarterly-vat-review.md
+files,src/lib/agent-skills/workflows/reconcile-month.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/reconcile-month.md
+files,src/lib/agent-skills/workflows/start-company.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/start-company.md
+files,src/lib/agent-skills/workflows/tax-planning.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/tax-planning.md
+files,src/lib/agent-skills/workflows/year-end-close.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/year-end-close.md
+files,src/lib/agent-skills/workflows/kvittojakten.ts,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/__init__.py and workflows/kvittojakten/*.md
+files,src/lib/agent-skills/__tests__/agent-bundle.test.ts,done,services/api/src/api/tests/agent/test_agent_bundle.py; cases 20/20
+tests,src/lib/agent-skills/__tests__/agent-bundle.test.ts,done,services/api/src/api/tests/agent/test_agent_bundle.py; cases 20/20
+files,src/lib/agent-skills/__tests__/agents.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestAgentsManifest; cases 5/5
+tests,src/lib/agent-skills/__tests__/agents.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestAgentsManifest; cases 5/5
+files,src/lib/agent-skills/__tests__/analyses.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestAnalyses; cases 3/3
+tests,src/lib/agent-skills/__tests__/analyses.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestAnalyses; cases 3/3
+files,src/lib/agent-skills/__tests__/applicability.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestSkillAppliesToCompany; cases 9/9
+tests,src/lib/agent-skills/__tests__/applicability.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestSkillAppliesToCompany; cases 9/9
+files,src/lib/agent-skills/__tests__/catalog.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestCatalog; cases 4/4
+tests,src/lib/agent-skills/__tests__/catalog.test.ts,done,services/api/src/api/tests/agent/test_agent_skills.py TestCatalog; cases 4/4
+files,src/lib/agent-skills/__tests__/community-repo.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityRepo; cases 9/9
+tests,src/lib/agent-skills/__tests__/community-repo.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityRepo; cases 9/9
+files,src/lib/agent-skills/__tests__/community-review.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
+tests,src/lib/agent-skills/__tests__/community-review.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
+files,src/lib/agent-skills/__tests__/community-sync.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
+tests,src/lib/agent-skills/__tests__/community-sync.test.ts,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
+files,src/lib/agent-skills/__tests__/community-notify.test.ts,done,"services/api/src/api/tests/agent/test_community_items.py TestNotifyPublishedAuthors, TestNotifyReviewers; cases 10/10"
+tests,src/lib/agent-skills/__tests__/community-notify.test.ts,done,"services/api/src/api/tests/agent/test_community_items.py TestNotifyPublishedAuthors, TestNotifyReviewers; cases 10/10"
+files,src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestBankReconciliationSkill; cases 2/2
+tests,src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestBankReconciliationSkill; cases 2/2
+files,src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestReconcileMonthSkill; cases 4/4
+tests,src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestReconcileMonthSkill; cases 4/4
+files,src/lib/agent-skills/__tests__/registry.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestRegistry; cases 6/6
+tests,src/lib/agent-skills/__tests__/registry.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestRegistry; cases 6/6
+files,src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 3/3
+tests,src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 3/3
+files,src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 2/2
+tests,src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 2/2
+files,src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
+tests,src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
+files,src/lib/agent-skills/__tests__/start-company-skill.test.ts,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
+tests,src/lib/agent-skills/__tests__/start-company-skill.test.ts,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
+files,src/lib/agent-skills/knowledge-list.ts,todo,chosenKnowledge and isActiveKnowledge ported early by agent.api.02: services/api/src/api/agent/skills/knowledge_list.py
+files,src/lib/agent-context/wiki-views.ts,todo,MEMORY_PLACE_IN_APP ported early by agent.api.02: services/api/src/api/agent/context/wiki_views.py
+stubs,api.agent.skills.overview.load_agents_overview,done,services/api/src/api/agent/skills/agent_bundle.py load_agents_overview
+stubs,api.agent.skills.catalog.load_skill_catalog,done,services/api/src/api/agent/skills/catalog.py
+stubs,api.agent.skills.catalog.load_catalog_skill,done,services/api/src/api/agent/skills/catalog.py
+stubs,api.agent.skills.community_review.load_submissions_for_review,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_review.load_pending_items,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_review.load_withdrawn_items,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_review.send_back_submission,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_review.approve_submission,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_review.approve_pending_item,done,services/api/src/api/agent/skills/community_review.py
+stubs,api.agent.skills.community_sync.sync_community_from_repo,done,services/api/src/api/agent/skills/community_sync.py
+stubs,api.agent.skills.community_notify.notify_published_authors,done,services/api/src/api/agent/skills/community_notify.py
+stubs,api.agent.skills.community_notify.notify_reviewers_of_submission,done,services/api/src/api/agent/skills/community_notify.py

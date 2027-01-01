@@ -1993,18 +1993,18 @@ src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,todo,
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,agent,35,340,todo,
 src/lib/agent-panel/__tests__/geometry.test.ts,test,agent,34,265,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,agent,5,99,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
-src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,agent,20,393,todo,
-src/lib/agent-skills/__tests__/agents.test.ts,test,agent,5,48,todo,
-src/lib/agent-skills/__tests__/analyses.test.ts,test,agent,3,31,todo,
-src/lib/agent-skills/__tests__/applicability.test.ts,test,agent,9,92,todo,
-src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,test,agent,2,28,todo,
-src/lib/agent-skills/__tests__/catalog.test.ts,test,agent,4,59,todo,
+src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,agent,20,393,done,services/api/src/api/tests/agent/test_agent_bundle.py; cases 20/20
+src/lib/agent-skills/__tests__/agents.test.ts,test,agent,5,48,done,services/api/src/api/tests/agent/test_agent_skills.py TestAgentsManifest; cases 5/5
+src/lib/agent-skills/__tests__/analyses.test.ts,test,agent,3,31,done,services/api/src/api/tests/agent/test_agent_skills.py TestAnalyses; cases 3/3
+src/lib/agent-skills/__tests__/applicability.test.ts,test,agent,9,92,done,services/api/src/api/tests/agent/test_agent_skills.py TestSkillAppliesToCompany; cases 9/9
+src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,test,agent,2,28,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestBankReconciliationSkill; cases 2/2
+src/lib/agent-skills/__tests__/catalog.test.ts,test,agent,4,59,done,services/api/src/api/tests/agent/test_agent_skills.py TestCatalog; cases 4/4
 src/lib/agent-skills/__tests__/community-approved.test.ts,test,agent,4,38,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
-src/lib/agent-skills/__tests__/community-notify.test.ts,test,agent,10,116,todo,
-src/lib/agent-skills/__tests__/community-repo.test.ts,test,agent,9,70,todo,
-src/lib/agent-skills/__tests__/community-review.test.ts,test,agent,6,83,todo,
-src/lib/agent-skills/__tests__/community-sync.test.ts,test,agent,10,151,todo,
-src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,agent,1,17,todo,
+src/lib/agent-skills/__tests__/community-notify.test.ts,test,agent,10,116,done,"services/api/src/api/tests/agent/test_community_items.py TestNotifyPublishedAuthors, TestNotifyReviewers; cases 10/10"
+src/lib/agent-skills/__tests__/community-repo.test.ts,test,agent,9,70,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityRepo; cases 9/9
+src/lib/agent-skills/__tests__/community-review.test.ts,test,agent,6,83,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
+src/lib/agent-skills/__tests__/community-sync.test.ts,test,agent,10,151,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
+src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,agent,1,17,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
 src/lib/agent-skills/__tests__/company-skills.test.ts,test,agent,5,48,todo,
 src/lib/agent-skills/__tests__/flag.test.ts,test,agent,10,99,todo,
 src/lib/agent-skills/__tests__/front-matter.test.ts,test,agent,12,99,todo,
@@ -2013,14 +2013,14 @@ src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,agent,22,270,todo,
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,agent,16,137,todo,
 src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,agent,15,129,todo,
 src/lib/agent-skills/__tests__/provenance.test.ts,test,agent,2,23,todo,
-src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,test,agent,4,37,todo,
-src/lib/agent-skills/__tests__/registry.test.ts,test,agent,6,34,todo,
+src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,test,agent,4,37,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestReconcileMonthSkill; cases 4/4
+src/lib/agent-skills/__tests__/registry.test.ts,test,agent,6,34,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestRegistry; cases 6/6
 src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,agent,4,46,todo,
 src/lib/agent-skills/__tests__/routine.test.ts,test,agent,16,142,todo,
-src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,agent,4,36,todo,
+src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,agent,4,36,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
 src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
-src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,agent,3,52,todo,
-src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,agent,2,22,todo,
+src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,agent,3,52,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 3/3
+src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,agent,2,22,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 2/2
 src/lib/ai/__tests__/anthropic-family-progress.test.ts,test,platform,8,204,done,"services/api/src/api/tests/platform/test_ai_openrouter_progress.py; cases 8/8 (effort as OpenRouter verbosity, cache_control on content parts, onProgress as an SSE stream of the same body plus stream: true)"
 src/lib/ai/__tests__/anthropic-family.test.ts,test,platform,30,626,done,"services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 30/30 (request shapes as OpenRouter chat-completions literals; stop reasons from native_finish_reason; a signal aborts the request, never a body field)"
 src/lib/ai/__tests__/call-limit.test.ts,test,platform,17,249,done,ported early by platform.delta.01: services/api/src/api/tests/platform/test_ai_call_limit.py; cases 17/17 (FakeClock for vi.useFakeTimers; the classifyExtractionError assertions split into one needs_stub case on api.documents.service.classify_extraction_error)

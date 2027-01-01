@@ -1,6 +1,6 @@
 """What the company's agents know (agent.api.01): ports of src/app/api/agent/knowledge, agents, agents/knowledge,
 agents/community/feedback and ai/connections __tests__/route.test.ts, and tests of GET /agent/skills, which has none in the
-TS. The builders the routes call are stubs of agent.api.02-03 and are faked as the TS mocked them; the knowledge
+TS. The builders the routes call are agent.api.02-03's and are faked as the TS mocked them; the knowledge
 options' own rules (the legal form, own knowledge) are in tests marked with those stubs."""
 
 from typing import Any

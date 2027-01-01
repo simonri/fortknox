@@ -5177,23 +5177,23 @@ src/lib/agent-context/vat-labels.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-load.ts,lib,api,91,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-record.ts,lib,api,363,agent,agent.api.16,todo,
-src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,todo,
+src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,todo,MEMORY_PLACE_IN_APP ported early by agent.api.02: services/api/src/api/agent/context/wiki_views.py
 src/lib/agent-panel/__tests__/geometry.test.ts,test,api,265,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,api,99,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
 src/lib/agent-panel/geometry.ts,lib,api,200,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.ts (verbatim; only the browser reads it)
 src/lib/agent-panel/session-restore.ts,lib,api,82,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.ts (verbatim; only the browser reads it)
-src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,api,393,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/agents.test.ts,test,api,48,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/analyses.test.ts,test,api,31,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/applicability.test.ts,test,api,92,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,test,api,28,agent,agent.api.03,todo,
-src/lib/agent-skills/__tests__/catalog.test.ts,test,api,59,agent,agent.api.02,todo,
+src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,api,393,agent,agent.api.02,done,services/api/src/api/tests/agent/test_agent_bundle.py; cases 20/20
+src/lib/agent-skills/__tests__/agents.test.ts,test,api,48,agent,agent.api.02,done,services/api/src/api/tests/agent/test_agent_skills.py TestAgentsManifest; cases 5/5
+src/lib/agent-skills/__tests__/analyses.test.ts,test,api,31,agent,agent.api.02,done,services/api/src/api/tests/agent/test_agent_skills.py TestAnalyses; cases 3/3
+src/lib/agent-skills/__tests__/applicability.test.ts,test,api,92,agent,agent.api.02,done,services/api/src/api/tests/agent/test_agent_skills.py TestSkillAppliesToCompany; cases 9/9
+src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,test,api,28,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestBankReconciliationSkill; cases 2/2
+src/lib/agent-skills/__tests__/catalog.test.ts,test,api,59,agent,agent.api.02,done,services/api/src/api/tests/agent/test_agent_skills.py TestCatalog; cases 4/4
 src/lib/agent-skills/__tests__/community-approved.test.ts,test,api,38,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
-src/lib/agent-skills/__tests__/community-notify.test.ts,test,api,116,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/community-repo.test.ts,test,api,70,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/community-review.test.ts,test,api,83,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/community-sync.test.ts,test,api,151,agent,agent.api.02,todo,
-src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,api,17,agent,agent.api.16,todo,
+src/lib/agent-skills/__tests__/community-notify.test.ts,test,api,116,agent,agent.api.02,done,"services/api/src/api/tests/agent/test_community_items.py TestNotifyPublishedAuthors, TestNotifyReviewers; cases 10/10"
+src/lib/agent-skills/__tests__/community-repo.test.ts,test,api,70,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityRepo; cases 9/9
+src/lib/agent-skills/__tests__/community-review.test.ts,test,api,83,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_items.py TestCommunityReview; cases 6/6
+src/lib/agent-skills/__tests__/community-sync.test.ts,test,api,151,agent,agent.api.02,done,services/api/src/api/tests/agent/test_community_items.py TestCommunitySync; cases 10/10
+src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,api,17,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
 src/lib/agent-skills/__tests__/company-skills.test.ts,test,api,48,agent,agent.api.02,todo,
 src/lib/agent-skills/__tests__/flag.test.ts,test,api,99,agent,agent.api.02,todo,
 src/lib/agent-skills/__tests__/front-matter.test.ts,test,api,99,agent,agent.api.16,todo,
@@ -5202,62 +5202,62 @@ src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,api,270,agent,agen
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,api,137,agent,agent.api.16,todo,
 src/lib/agent-skills/__tests__/own-skill-body.test.ts,test,api,129,agent,agent.api.03,todo,
 src/lib/agent-skills/__tests__/provenance.test.ts,test,api,23,agent,agent.api.03,todo,
-src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,test,api,37,agent,agent.api.03,todo,
-src/lib/agent-skills/__tests__/registry.test.ts,test,api,34,agent,agent.api.03,todo,
+src/lib/agent-skills/__tests__/reconcile-month-skill.test.ts,test,api,37,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestReconcileMonthSkill; cases 4/4
+src/lib/agent-skills/__tests__/registry.test.ts,test,api,34,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestRegistry; cases 6/6
 src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,api,46,agent,agent.api.03,todo,
 src/lib/agent-skills/__tests__/routine.test.ts,test,api,142,agent,agent.api.03,todo,
-src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,api,36,agent,agent.api.16,todo,
+src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,api,36,agent,agent.api.16,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
 src/lib/agent-skills/__tests__/validation.test.ts,test,api,34,agent,agent.api.03,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
-src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,api,52,agent,agent.api.03,todo,
-src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,api,22,agent,agent.api.03,todo,
-src/lib/agent-skills/agent-bundle.ts,lib,api,440,agent,agent.api.02,todo,
-src/lib/agent-skills/agents.ts,lib,api,171,agent,agent.api.02,todo,
-src/lib/agent-skills/analyses.ts,lib,api,122,agent,agent.api.02,todo,
-src/lib/agent-skills/applicability.ts,lib,api,67,agent,agent.api.02,todo,
-src/lib/agent-skills/areas.ts,lib,api,23,agent,agent.api.02,todo,
-src/lib/agent-skills/atoms.ts,lib,api,182,agent,agent.api.02,todo,
-src/lib/agent-skills/catalog.ts,lib,api,79,agent,agent.api.02,todo,
+src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,api,52,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 3/3
+src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,api,22,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestYearEndCloseSkill; cases 2/2
+src/lib/agent-skills/agent-bundle.ts,lib,api,440,agent,agent.api.02,done,services/api/src/api/agent/skills/agent_bundle.py
+src/lib/agent-skills/agents.ts,lib,api,171,agent,agent.api.02,done,services/api/src/api/agent/skills/agents.py
+src/lib/agent-skills/analyses.ts,lib,api,122,agent,agent.api.02,done,services/api/src/api/agent/skills/workflows/__init__.py and workflows/analyses/*.md
+src/lib/agent-skills/applicability.ts,lib,api,67,agent,agent.api.02,done,services/api/src/api/agent/skills/applicability.py
+src/lib/agent-skills/areas.ts,lib,api,23,agent,agent.api.02,done,services/api/src/api/agent/skills/areas.py
+src/lib/agent-skills/atoms.ts,lib,api,182,agent,agent.api.02,done,services/api/src/api/agent/skills/atoms.py
+src/lib/agent-skills/catalog.ts,lib,api,79,agent,agent.api.02,done,services/api/src/api/agent/skills/catalog.py
 src/lib/agent-skills/community-approval.ts,lib,api,10,agent,agent.api.02,done,ported early by agent.api.01: services/api/src/api/agent/skills/community_approved.py
 src/lib/agent-skills/community-approved.ts,lib,api,35,agent,agent.api.02,done,ported early by agent.api.01: services/api/src/api/agent/skills/community_approved.py
-src/lib/agent-skills/community-notify.ts,lib,api,111,agent,agent.api.02,todo,
-src/lib/agent-skills/community-repo-name.ts,lib,api,6,agent,agent.api.16,todo,
-src/lib/agent-skills/community-repo.ts,lib,api,196,agent,agent.api.02,todo,
-src/lib/agent-skills/community-review.ts,lib,api,190,agent,agent.api.02,todo,
-src/lib/agent-skills/community-sync.ts,lib,api,155,agent,agent.api.02,todo,
+src/lib/agent-skills/community-notify.ts,lib,api,111,agent,agent.api.02,done,services/api/src/api/agent/skills/community_notify.py
+src/lib/agent-skills/community-repo-name.ts,lib,api,6,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/agent/skills/community_repo.py
+src/lib/agent-skills/community-repo.ts,lib,api,196,agent,agent.api.02,done,services/api/src/api/agent/skills/community_repo.py
+src/lib/agent-skills/community-review.ts,lib,api,190,agent,agent.api.02,done,services/api/src/api/agent/skills/community_review.py
+src/lib/agent-skills/community-sync.ts,lib,api,155,agent,agent.api.02,done,services/api/src/api/agent/skills/community_sync.py
 src/lib/agent-skills/community.ts,lib,api,112,agent,agent.api.02,done,ported early by agent.api.01: services/api/src/api/agent/skills/community.py
 src/lib/agent-skills/company-skills.ts,lib,api,61,agent,agent.api.02,todo,
 src/lib/agent-skills/creator-chat.ts,lib,api,27,agent,agent.api.02,todo,
 src/lib/agent-skills/flag.ts,lib,api,47,agent,agent.api.02,todo,
 src/lib/agent-skills/front-matter.ts,lib,api,38,agent,agent.api.16,todo,
 src/lib/agent-skills/knowledge-choices.ts,lib,api,152,agent,agent.api.03,todo,
-src/lib/agent-skills/knowledge-list.ts,lib,api,93,agent,agent.api.16,todo,
+src/lib/agent-skills/knowledge-list.ts,lib,api,93,agent,agent.api.16,todo,chosenKnowledge and isActiveKnowledge ported early by agent.api.02: services/api/src/api/agent/skills/knowledge_list.py
 src/lib/agent-skills/own-skill-body.ts,lib,api,145,agent,agent.api.03,todo,
 src/lib/agent-skills/provenance.ts,lib,api,34,agent,agent.api.03,todo,
-src/lib/agent-skills/registry.ts,lib,api,68,agent,agent.api.03,todo,
+src/lib/agent-skills/registry.ts,lib,api,68,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/registry.py
 src/lib/agent-skills/retrieved-skills.ts,lib,api,49,agent,agent.api.03,todo,
 src/lib/agent-skills/reviewer-mfa.ts,lib,api,70,agent,agent.api.16,done,ported early by agent.api.01: services/api/src/api/agent/skills/reviewers.py
 src/lib/agent-skills/reviewers.ts,lib,api,15,agent,agent.api.03,done,ported early by agent.api.01: services/api/src/api/agent/skills/reviewers.py
 src/lib/agent-skills/routine.ts,lib,api,131,agent,agent.api.03,todo,
-src/lib/agent-skills/types.ts,lib,api,102,agent,agent.api.03,todo,
+src/lib/agent-skills/types.ts,lib,api,102,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/types.py
 src/lib/agent-skills/usage.ts,lib,api,32,agent,agent.api.03,done,ported early by agent.api.01: services/api/src/api/agent/skills/usage.py
 src/lib/agent-skills/validation.ts,lib,api,67,agent,agent.api.03,done,ported early by agent.api.01: services/api/src/api/agent/skills/validation.py
-src/lib/agent-skills/workflows/bank-reconciliation.ts,lib,api,151,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/bookkeep.ts,lib,api,219,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/company-facts-import.ts,lib,api,91,agent,agent.api.16,todo,
-src/lib/agent-skills/workflows/create-skill.ts,lib,api,81,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/customer-onboarding.ts,lib,api,137,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/index.ts,lib,api,26,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/invoicing-rules.ts,lib,api,225,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/kreditfaktura-process.ts,lib,api,164,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/kvittojakten.ts,lib,api,233,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/month-end-close.ts,lib,api,211,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/onboarding.ts,lib,api,320,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/payroll-monthly.ts,lib,api,206,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/quarterly-vat-review.ts,lib,api,263,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/reconcile-month.ts,lib,api,215,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/start-company.ts,lib,api,305,agent,agent.api.16,todo,
-src/lib/agent-skills/workflows/tax-planning.ts,lib,api,162,agent,agent.api.03,todo,
-src/lib/agent-skills/workflows/year-end-close.ts,lib,api,244,agent,agent.api.03,todo,
+src/lib/agent-skills/workflows/bank-reconciliation.ts,lib,api,151,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/bank-reconciliation.md
+src/lib/agent-skills/workflows/bookkeep.ts,lib,api,219,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/bookkeep.md
+src/lib/agent-skills/workflows/company-facts-import.ts,lib,api,91,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/company-facts-import.md
+src/lib/agent-skills/workflows/create-skill.ts,lib,api,81,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/create-skill.md
+src/lib/agent-skills/workflows/customer-onboarding.ts,lib,api,137,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/customer-onboarding.md
+src/lib/agent-skills/workflows/index.ts,lib,api,26,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/__init__.py
+src/lib/agent-skills/workflows/invoicing-rules.ts,lib,api,225,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/invoicing-rules.md
+src/lib/agent-skills/workflows/kreditfaktura-process.ts,lib,api,164,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/kreditfaktura-process.md
+src/lib/agent-skills/workflows/kvittojakten.ts,lib,api,233,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/__init__.py and workflows/kvittojakten/*.md
+src/lib/agent-skills/workflows/month-end-close.ts,lib,api,211,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/month-end-close.md
+src/lib/agent-skills/workflows/onboarding.ts,lib,api,320,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/onboarding.md
+src/lib/agent-skills/workflows/payroll-monthly.ts,lib,api,206,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/payroll-monthly.md
+src/lib/agent-skills/workflows/quarterly-vat-review.ts,lib,api,263,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/quarterly-vat-review.md
+src/lib/agent-skills/workflows/reconcile-month.ts,lib,api,215,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/reconcile-month.md
+src/lib/agent-skills/workflows/start-company.ts,lib,api,305,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/start-company.md
+src/lib/agent-skills/workflows/tax-planning.ts,lib,api,162,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/tax-planning.md
+src/lib/agent-skills/workflows/year-end-close.ts,lib,api,244,agent,agent.api.03,done,ported early by agent.api.02: services/api/src/api/agent/skills/workflows/year-end-close.md
 src/lib/ai/__tests__/anthropic-family-progress.test.ts,test,api,204,platform,platform.delta.01,done,"services/api/src/api/tests/platform/test_ai_openrouter_progress.py; cases 8/8 (effort as OpenRouter verbosity, cache_control on content parts, onProgress as an SSE stream of the same body plus stream: true)"
 src/lib/ai/__tests__/anthropic-family.test.ts,test,api,626,platform,platform.api.01,done,"services/api/src/api/tests/platform/test_ai_openrouter_service.py; cases 30/30 (request shapes as OpenRouter chat-completions literals; stop reasons from native_finish_reason; a signal aborts the request, never a body field)"
 src/lib/ai/__tests__/call-limit.test.ts,test,api,249,platform,platform.api.09,done,ported early by platform.delta.01: services/api/src/api/tests/platform/test_ai_call_limit.py; cases 17/17 (FakeClock for vi.useFakeTimers; the classifyExtractionError assertions split into one needs_stub case on api.documents.service.classify_extraction_error)
