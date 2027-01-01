@@ -17,6 +17,7 @@ from api.operations.peppol import PEPPOL_OPERATIONS
 from api.operations.types import Operation
 from api.tests.parity.conftest import load_parity, parity_diff
 from pydantic import BaseModel, TypeAdapter
+from pydantic.fields import FieldInfo
 
 ALL = (*OPENING_BALANCE_OPERATIONS, *PEPPOL_OPERATIONS)
 OPERATIONS = {operation.id: operation for operation in ALL}
@@ -124,10 +125,18 @@ def _object(tp: Any) -> type[BaseModel] | None:
   return held[0] if len(held) == 1 else None
 
 
+def _description(field: FieldInfo) -> str | None:
+  """What a field says of itself, or the named type it holds: both reach the JSON Schema an agent reads."""
+  held = getattr(field.annotation, "__value__", None)
+  return field.description or next((info.description for info in getattr(held, "__metadata__", ()) if isinstance(info, FieldInfo)), None)
+
+
 def _outline(model: type[BaseModel] | None) -> dict[str, Any] | None:
   if model is None:
     return None
-  return {field.alias or name: {"description": field.description, "fields": _outline(_object(field.annotation))} for name, field in model.model_fields.items()}
+  return {
+    field.alias or name: {"description": _description(field), "fields": _outline(_object(field.annotation))} for name, field in model.model_fields.items()
+  }
 
 
 @pytest.mark.parametrize("side", ["input", "output"])

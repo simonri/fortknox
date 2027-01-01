@@ -8,13 +8,13 @@ neither paid nor declared (api.salary.late_days). A write a draft run reads clea
 (api.salary.invalidate_calculation). Results are `{"ok": True, "data": ...}` or `{"ok": False, "code", "details"?}`.
 """
 
-from datetime import date
 from typing import Annotated, Any
 
 from pydantic import Field
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import days_between_iso
 from api.common.zod import OMIT, RefineCtx, ZNumber, ZodModel, ZString, gt, lte, max_len, min_len, regex, zod_refine
 from api.money import to_double
 from api.salary.invalidate_calculation import WorkedDays, invalidate_run_calculation
@@ -45,14 +45,10 @@ def to_worked_day_resource(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def worked_days_range_span(from_: str, to: str) -> int | None:
-  """Inclusive day count of [from, to], or None when unparseable or inverted."""
-  try:
-    start, end = date.fromisoformat(from_), date.fromisoformat(to)
-  except ValueError:
-    return None
-  if start > end:
-    return None
-  return (end - start).days + 1
+  """Inclusive day count of [from, to], or None when unparseable or inverted. A day past its month's end counts from the next month, as
+  Date.parse reads it."""
+  days = days_between_iso(from_, to)
+  return int(days) + 1 if days >= 0 else None
 
 
 # API request contract. The v1 route and the MCP operations (lib/operations/salary-employee-setup.ts) validate with

@@ -31,6 +31,6 @@ class Door:
       return outcome
     data = json.loads(json.dumps(outcome.data, default=_json))
     # The parse drops a field the contract does not name, so it is told here.
-    assert set(data) <= set(operation.output.model_fields), operation.id
+    assert set(data) <= {field.alias or name for name, field in operation.output.model_fields.items()}, operation.id
     parse(operation.output, data)
     return replace(outcome, data=data)

@@ -11,12 +11,13 @@ Results are `{"ok": True, "data": ...}` or `{"ok": False, "code", "details"?}`.
 
 import math
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.api_schemas.salary import BENEFIT_PERIOD_ORDER_MESSAGE
+from api.common.api_schemas.salary import BENEFIT_PERIOD_ORDER_MESSAGE, EmployeeBenefitTypeSchema
+from api.common.zod import ZBool, ZMoney, ZodModel, ZString, uuid
 from api.salary.benefits import calculate_bike_benefit
 from api.salary.invalidate_calculation import invalidate_run_calculation
 from api.salary.rows import attempt, db_message, insert_returning, json_rows, sqlstate, update_returning
@@ -247,6 +248,22 @@ async def delete_employee_benefit(session: AsyncSession, *, company_id: Any, emp
 
 
 # ── v1 wire shape ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class EmployeeBenefitResourceSchema(ZodModel):
+  employee_benefit_id: Annotated[ZString, uuid()]
+  benefit_type: EmployeeBenefitTypeSchema
+  description: ZString
+  # Monthly taxable förmånsvärde in SEK, the amount the engine derives per run.
+  monthly_value: ZMoney
+  # Bike only: the annual market value the monthly value was derived from.
+  annual_market_value: ZMoney | None
+  valid_from: ZString
+  valid_to: ZString | None
+  is_active: ZBool
+  metadata: dict[ZString, Any]
+  created_at: ZString
+  updated_at: ZString
 
 
 def _stored_annual_market_value(metadata: dict[str, Any] | None) -> Any:

@@ -558,8 +558,9 @@ class CreateEmployeeRecurringLineSchema(ZodModel):
   # A text row has no amount: omitted means 0 (lib/salary/text-rows.ts).
   amount: ZMoney = OMIT
   account_number: AccountNumber = OMIT
-  # net_deduction_benefit_payment only: the benefit this payment is for.
-  benefit_type: EmployeeBenefitTypeSchema = OMIT
+  benefit_type: EmployeeBenefitTypeSchema = Field(
+    OMIT, description="net_deduction_benefit_payment only: the benefit this payment is for. Required when the employee has several benefit types."
+  )
   valid_from: IsoDate
   valid_to: IsoDate = OMIT
   metadata: dict[ZString, Any] = OMIT
