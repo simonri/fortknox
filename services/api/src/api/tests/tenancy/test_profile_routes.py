@@ -7,9 +7,7 @@ from uuid import UUID
 
 import httpx
 import pytest
-import pytest_asyncio
 from api.agent import service as agent
-from api.common.port_stub import PortStub
 from api.models.user import User
 from api.tests.tenancy.owner_fakes import owner_fakes  # noqa: F401 - fixture
 from api.tests.tenancy.test_settings_core_routes import anonymous

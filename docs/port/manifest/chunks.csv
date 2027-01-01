@@ -256,7 +256,7 @@ agent.api.01,agent,api,6,38,3643,src/app/api/agent/ask/route.ts,src/app/api/skil
 agent.api.02,agent,api,6,27,3714,src/app/api/v1/operations/[id]/route.ts,src/lib/agent-skills/flag.ts,done,
 agent.api.03,agent,api,6,25,3652,src/lib/agent-skills/knowledge-choices.ts,src/lib/agent-skills/workflows/year-end-close.ts,done,all rows closed
 agent.api.04,agent,api,6,13,3520,src/lib/agent/ask/ask-service.ts,src/lib/agent/chat/system-prompt.ts,done,all rows closed
-agent.api.05,agent,api,6,19,3561,src/lib/agent/composer/atom-selection.ts,src/lib/agent/intents/route-mapping.ts,todo,
+agent.api.05,agent,api,6,19,3561,src/lib/agent/composer/atom-selection.ts,src/lib/agent/intents/route-mapping.ts,done,all rows closed; twelve rows of agent.api.06 ported early
 agent.api.06,agent,api,6,19,3432,src/lib/agent/intents/settings-help.ts,src/lib/operations/accounts.ts,todo,
 agent.api.07,agent,api,6,9,3793,src/lib/operations/arsredovisning.ts,src/lib/operations/expense-claims.ts,todo,
 agent.api.08,agent,api,6,7,3980,src/lib/operations/filing-reports.ts,src/lib/operations/journal-entries.ts,todo,

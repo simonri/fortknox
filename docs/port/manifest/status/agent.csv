@@ -109,8 +109,8 @@ files,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done
 tests,src/app/api/agent/conversations/[id]/__tests__/reject-pending.test.ts,done,services/api/src/api/tests/agent/test_conversations.py TestRejectPending; cases 4/4
 files,src/app/api/agent/__tests__/feedback.test.ts,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
 tests,src/app/api/agent/__tests__/feedback.test.ts,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
-files,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
-tests,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+files,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked)
+tests,src/app/api/agent/__tests__/invoke.test.ts,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked)
 files,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
 tests,src/app/api/agent/__tests__/memory.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
 files,src/app/api/agent/memory/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 24/24
@@ -129,8 +129,8 @@ files,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/
 tests,src/app/api/agent/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentKnowledge; cases 3/3
 files,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
 tests,src/app/api/agents/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgents; cases 3/3
-files,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9"
-tests,src/app/api/agents/knowledge/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9"
+files,src/app/api/agents/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9
+tests,src/app/api/agents/knowledge/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAgentsKnowledge; cases 9/9
 files,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
 tests,src/app/api/agents/community/feedback/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestCommunityFeedback; cases 5/5
 files,src/app/api/ai/connections/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_knowledge_routes.py TestAiConnections; cases 4/4
@@ -483,8 +483,8 @@ files,src/lib/agent/categorize/__tests__/select-account.test.ts,done,services/ap
 tests,src/lib/agent/categorize/__tests__/select-account.test.ts,done,services/api/src/api/tests/agent/test_select_account.py; cases 34/34
 files,src/lib/agent/categorize/__tests__/underlag.test.ts,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
 tests,src/lib/agent/categorize/__tests__/underlag.test.ts,done,services/api/src/api/tests/agent/test_categorize_underlag.py; cases 5/5
-files,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
-tests,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+files,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4
+tests,src/lib/agent/chat/__tests__/read-only-tools.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4
 files,src/lib/pending-operations/__tests__/agent-reason.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 tests,src/lib/pending-operations/__tests__/agent-reason.test.ts,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 files,src/lib/agent/chat/__tests__/friendly-model-error.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
@@ -501,8 +501,8 @@ files,src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,done,services/api/src
 tests,src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
 files,src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
 tests,src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
-files,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
-tests,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+files,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6"
+tests,src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6"
 files,src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
 tests,src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
 stubs,api.agent.categorize.select_account.select_account,done,services/api/src/api/agent/categorize/select_account.py
@@ -515,3 +515,47 @@ files,src/lib/agent/chat/__tests__/memory-flattening.test.ts,done,services/api/s
 tests,src/lib/agent/chat/__tests__/memory-flattening.test.ts,done,services/api/src/api/tests/agent/test_system_prompt.py TestFlattenMemoryContent; cases 11/11
 stubs,api.agent.chat.system_prompt.build_system_prompt,done,services/api/src/api/agent/chat/system_prompt.py
 chunks,agent.api.04,done,all rows closed
+files,src/lib/agent/composer/tic-fetch.ts,done,services/api/src/api/agent/composer/tic_fetch.py
+files,src/lib/agent/intents/bokslut-step.ts,done,services/api/src/api/agent/intents/bokslut_step.py
+files,src/lib/agent/intents/general-help.ts,done,services/api/src/api/agent/intents/general_help.py
+files,src/lib/agent/intents/inbox-bulk-book.ts,done,services/api/src/api/agent/intents/inbox_bulk_book.py
+files,src/lib/agent/intents/invoice-draft.ts,done,services/api/src/api/agent/intents/invoice_draft.py
+files,src/lib/agent/intents/kpi-explain.ts,done,services/api/src/api/agent/intents/kpi_explain.py
+files,src/lib/agent/intents/onboarding-empty.ts,done,services/api/src/api/agent/intents/onboarding_empty.py
+files,src/lib/agent/intents/registry.ts,done,services/api/src/api/agent/intents/registry.py
+files,src/lib/agent/intents/route-mapping.ts,done,apps/web/src/lib/agent/route-mapping.ts (only web components read it)
+files,src/lib/agent/intents/settings-help.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/settings_help.py
+files,src/lib/agent/intents/shared-rules.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/shared_rules.py
+files,src/lib/agent/intents/supplier-invoice-review.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/supplier_invoice_review.py
+files,src/lib/agent/intents/transaction-categorization.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/transaction_categorization.py
+files,src/lib/agent/intents/types.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/types.py
+files,src/lib/agent/intents/vat-review.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/vat_review.py
+files,src/lib/agent/intents/verifikation-draft.ts,done,ported early by agent.api.05: services/api/src/api/agent/intents/verifikation_draft.py
+files,src/lib/agent/composer/__tests__/tic-fetch.test.ts,done,services/api/src/api/tests/agent/test_tic_fetch.py; cases 22/22
+tests,src/lib/agent/composer/__tests__/tic-fetch.test.ts,done,services/api/src/api/tests/agent/test_tic_fetch.py; cases 22/22
+files,src/lib/agent/intents/__tests__/bokslut-step.test.ts,done,"services/api/src/api/tests/agent/test_intents.py TestBokslutCapture, TestBokslutPrompt; cases 10/10"
+tests,src/lib/agent/intents/__tests__/bokslut-step.test.ts,done,"services/api/src/api/tests/agent/test_intents.py TestBokslutCapture, TestBokslutPrompt; cases 10/10"
+files,src/lib/agent/intents/__tests__/general-help.test.ts,done,services/api/src/api/tests/agent/test_intents.py TestGeneralHelp; cases 3/3
+tests,src/lib/agent/intents/__tests__/general-help.test.ts,done,services/api/src/api/tests/agent/test_intents.py TestGeneralHelp; cases 3/3
+files,src/lib/agent/intents/__tests__/registry.test.ts,done,services/api/src/api/tests/agent/test_intents.py TestRegistry; cases 2/2
+tests,src/lib/agent/intents/__tests__/registry.test.ts,done,services/api/src/api/tests/agent/test_intents.py TestRegistry; cases 2/2
+files,src/lib/agent/intents/__tests__/inbox-bulk-book.test.ts,done,services/api/src/api/tests/agent/test_inbox_bulk_book.py; cases 6/6
+tests,src/lib/agent/intents/__tests__/inbox-bulk-book.test.ts,done,services/api/src/api/tests/agent/test_inbox_bulk_book.py; cases 6/6
+files,src/lib/agent/intents/__tests__/inbox-bulk-book-large-selection.test.ts,done,"services/api/src/api/tests/agent/test_inbox_bulk_book.py TestLargeSelection; cases 4/4 (one statement, so the rows are checked and not the slice counts)"
+tests,src/lib/agent/intents/__tests__/inbox-bulk-book-large-selection.test.ts,done,"services/api/src/api/tests/agent/test_inbox_bulk_book.py TestLargeSelection; cases 4/4 (one statement, so the rows are checked and not the slice counts)"
+files,src/lib/agent/intents/__tests__/route-mapping.test.ts,done,apps/web/src/lib/agent/__tests__/route-mapping.test.ts; cases 21/21
+tests,src/lib/agent/intents/__tests__/route-mapping.test.ts,done,apps/web/src/lib/agent/__tests__/route-mapping.test.ts; cases 21/21
+files,src/lib/agent/intents/__tests__/shared-rules.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_intents.py TestGroundRules; cases 5/5
+tests,src/lib/agent/intents/__tests__/shared-rules.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_intents.py TestGroundRules; cases 5/5
+files,src/lib/agent/intents/__tests__/supplier-invoice-review.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_supplier_invoice_review.py; cases 10/10
+tests,src/lib/agent/intents/__tests__/supplier-invoice-review.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_supplier_invoice_review.py; cases 10/10
+files,src/lib/agent/intents/__tests__/transaction-categorization.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py; cases 24/24
+tests,src/lib/agent/intents/__tests__/transaction-categorization.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py; cases 24/24
+files,src/lib/agent/intents/__tests__/transaction-categorization-candidates.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py TestCapture; cases 6/6
+tests,src/lib/agent/intents/__tests__/transaction-categorization-candidates.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py TestCapture; cases 6/6
+files,src/lib/agent/intents/__tests__/verifikation-draft.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_verifikation_draft.py; cases 20/20
+tests,src/lib/agent/intents/__tests__/verifikation-draft.test.ts,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_verifikation_draft.py; cases 20/20
+stubs,api.agent.intents.registry.get_intent,done,services/api/src/api/agent/intents/registry.py
+stubs,api.agent.service.ensure_tic_snapshot,done,services/api/src/api/agent/composer/tic_fetch.py
+stubs,api.agent.service.vat_review_capture,done,services/api/src/api/agent/intents/vat_review.py vat_review.capture
+chunks,agent.api.05,done,all rows closed; twelve rows of agent.api.06 ported early

@@ -6,9 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-import pytest_asyncio
 from api.agent import service as agent
-from api.common.port_stub import PortStub
 from api.companies.tic_refresh import REFRESH_TIMEOUT_MS, refresh_company_profile
 from api.models.user import User
 from api.tests.fixtures.pg import insert_user

@@ -14,20 +14,20 @@
 // routes as more intents land.
 
 export interface RouteIntent {
-  intentId: string
-  intentArgs: Record<string, unknown>
+  intentId: string;
+  intentArgs: Record<string, unknown>;
   // Persisted on agent_conversations.context_ref so /chat can back-link.
-  contextRef?: string
+  contextRef?: string;
   // Short suffix appended to the FAB label ("Fråga [namn] om denna faktura").
   // null → just "Fråga [namn]".
-  labelSuffix: string | null
+  labelSuffix: string | null;
 }
 
 const GENERAL_HELP = (route: string | null): RouteIntent => ({
-  intentId: 'general.help',
+  intentId: "general.help",
   intentArgs: { route: route ?? undefined },
   labelSuffix: null,
-})
+});
 
 export interface RouteIntentOptions {
   /**
@@ -37,60 +37,60 @@ export interface RouteIntentOptions {
    * serve. When false, every route dispatches to general.help so the trigger
    * keeps working instead of opening a chat that 503s (#2204). Omitted = true.
    */
-  assistantAvailable?: boolean
+  assistantAvailable?: boolean;
 }
 
 export function routeToIntent(
   pathname: string | null | undefined,
   options: RouteIntentOptions = {},
 ): RouteIntent {
-  if (!pathname) return GENERAL_HELP(null)
-  if (options.assistantAvailable === false) return GENERAL_HELP(pathname)
+  if (!pathname) return GENERAL_HELP(null);
+  if (options.assistantAvailable === false) return GENERAL_HELP(pathname);
 
-  const segments = pathname.split('/').filter(Boolean)
-  const [first, second] = segments
+  const segments = pathname.split("/").filter(Boolean);
+  const [first, second] = segments;
 
   // /invoices/new: drafting a brand-new invoice (no entity id yet).
-  if (first === 'invoices' && second === 'new') {
+  if (first === "invoices" && second === "new") {
     return {
-      intentId: 'invoice.draft',
+      intentId: "invoice.draft",
       intentArgs: {},
-      labelSuffix: 'om denna faktura',
-    }
+      labelSuffix: "om denna faktura",
+    };
   }
 
   // /invoices/[id] and /invoices/[id]/credit: entity in focus.
-  if (first === 'invoices' && second && second !== 'new') {
+  if (first === "invoices" && second && second !== "new") {
     return {
-      intentId: 'invoice.draft',
+      intentId: "invoice.draft",
       intentArgs: { invoice_id: second },
       contextRef: `invoice:${second}`,
-      labelSuffix: 'om denna faktura',
-    }
+      labelSuffix: "om denna faktura",
+    };
   }
 
   // /supplier-invoices/[id]: review/attest flow.
   // /supplier-invoices/new has no entity to review yet: fall through to
   // general.help so the agent doesn't load a heavy Opus intent on an empty
   // capture.
-  if (first === 'supplier-invoices' && second && second !== 'new') {
+  if (first === "supplier-invoices" && second && second !== "new") {
     return {
-      intentId: 'supplier_invoice.review',
+      intentId: "supplier_invoice.review",
       intentArgs: { supplier_invoice_id: second },
       contextRef: `supplier_invoice:${second}`,
-      labelSuffix: 'om denna leverantörsfaktura',
-    }
+      labelSuffix: "om denna leverantörsfaktura",
+    };
   }
 
   // /bookkeeping/year-end: the bokslut wizard. The FAB opens bokslut.step here
   // instead of general.help; the wizard has no assistant button of its own.
-  if (first === 'bookkeeping' && second === 'year-end') {
+  if (first === "bookkeeping" && second === "year-end") {
     return {
-      intentId: 'bokslut.step',
+      intentId: "bokslut.step",
       intentArgs: { step_id: null },
-      contextRef: 'bokslut:overview',
-      labelSuffix: 'om bokslutet',
-    }
+      contextRef: "bokslut:overview",
+      labelSuffix: "om bokslutet",
+    };
   }
 
   // /bookkeeping/[id] (single verifikation) is intentionally NOT mapped
@@ -100,13 +100,13 @@ export function routeToIntent(
 
   // /kpi: nyckeltal dashboard. The FAB opens kpi.explain; the page has no
   // assistant button of its own.
-  if (first === 'kpi') {
+  if (first === "kpi") {
     return {
-      intentId: 'kpi.explain',
-      intentArgs: { kpi_key: 'översikt' },
-      contextRef: 'kpi:översikt',
-      labelSuffix: 'om nyckeltalen',
-    }
+      intentId: "kpi.explain",
+      intentArgs: { kpi_key: "översikt" },
+      contextRef: "kpi:översikt",
+      labelSuffix: "om nyckeltalen",
+    };
   }
 
   // Note: /transactions and /reports intentionally fall through to general.help.
@@ -117,15 +117,15 @@ export function routeToIntent(
   // /settings/<panel>[/...]: settings.help captures which panel is active.
   // Uses the second segment as panel slug so /settings/invoicing/templates
   // still surfaces panel=invoicing.
-  if (first === 'settings' && second) {
+  if (first === "settings" && second) {
     return {
-      intentId: 'settings.help',
+      intentId: "settings.help",
       intentArgs: { panel: second },
       labelSuffix: null,
-    }
+    };
   }
 
-  return GENERAL_HELP(pathname)
+  return GENERAL_HELP(pathname);
 }
 
 /**
@@ -143,40 +143,45 @@ export function routeToIntent(
  */
 export interface ContextRefTarget {
   /** Human noun for the thing, already in Swedish. */
-  label: string
+  label: string;
   /** Where to go to look at it, or null when there is no stable page. */
-  href: string | null
+  href: string | null;
 }
 
-export function contextRefToTarget(ref: string | null | undefined): ContextRefTarget | null {
-  if (!ref) return null
-  const separator = ref.indexOf(':')
-  if (separator <= 0) return null
-  const kind = ref.slice(0, separator)
-  const id = ref.slice(separator + 1)
-  if (!id) return null
+export function contextRefToTarget(
+  ref: string | null | undefined,
+): ContextRefTarget | null {
+  if (!ref) return null;
+  const separator = ref.indexOf(":");
+  if (separator <= 0) return null;
+  const kind = ref.slice(0, separator);
+  const id = ref.slice(separator + 1);
+  if (!id) return null;
 
   switch (kind) {
-    case 'invoice':
-      return { label: 'Faktura', href: `/invoices/${encodeURIComponent(id)}` }
-    case 'supplier_invoice':
-      return { label: 'Leverantörsfaktura', href: `/supplier-invoices/${encodeURIComponent(id)}` }
+    case "invoice":
+      return { label: "Faktura", href: `/invoices/${encodeURIComponent(id)}` };
+    case "supplier_invoice":
+      return {
+        label: "Leverantörsfaktura",
+        href: `/supplier-invoices/${encodeURIComponent(id)}`,
+      };
     // No /transactions/[id] route exists: the list is the only page that can
     // show it, so that is where the chip goes rather than a link that 404s.
-    case 'transaction':
-      return { label: 'Transaktion', href: '/transactions' }
-    case 'verifikation':
-      return { label: 'Verifikation', href: '/bookkeeping' }
-    case 'bokslut':
-      return { label: 'Bokslut', href: '/bookkeeping/year-end' }
-    case 'kpi':
-      return { label: 'Nyckeltal', href: '/kpi' }
+    case "transaction":
+      return { label: "Transaktion", href: "/transactions" };
+    case "verifikation":
+      return { label: "Verifikation", href: "/bookkeeping" };
+    case "bokslut":
+      return { label: "Bokslut", href: "/bookkeeping/year-end" };
+    case "kpi":
+      return { label: "Nyckeltal", href: "/kpi" };
     // The document inbox is an extension, mounted under /e/[sector]. Core must
     // not import from @/extensions or hardcode a route that only exists when
     // the extension is enabled, so this names the context without linking it.
-    case 'inbox':
-      return { label: 'Dokumentinkorgen', href: null }
+    case "inbox":
+      return { label: "Dokumentinkorgen", href: null };
     default:
-      return null
+      return null;
   }
 }

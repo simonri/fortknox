@@ -288,7 +288,7 @@ src/app/api/account/password/__tests__/route.test.ts,test,api,698,auth,auth.api.
 src/app/api/account/password/route.ts,route,api,306,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +201/-14; services/api/src/api/users/account.py set_password, POST /account/password (user_has_password; every other session revoked at the identity provider, three attempts 150/500 ms apart, PASSWORD_CHANGED_REVOCATION_UNCONFIRMED otherwise; DECISIONS auth.delta.01)"
 src/app/api/agent/__tests__/conversations.test.ts,test,api,176,agent,agent.api.01,done,services/api/src/api/tests/agent/test_conversations.py; cases 7/7
 src/app/api/agent/__tests__/feedback.test.ts,test,api,184,agent,agent.api.01,done,services/api/src/api/tests/agent/test_feedback_route.py; cases 8/8
-src/app/api/agent/__tests__/invoke.test.ts,test,api,482,agent,agent.api.01,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked until agent.api.04 and 05)
+src/app/api/agent/__tests__/invoke.test.ts,test,api,482,agent,agent.api.01,done,services/api/src/api/tests/agent/test_invoke_route.py; cases 23/23 (the turn and the intents faked)
 src/app/api/agent/__tests__/memory.test.ts,test,api,158,agent,agent.api.01,done,services/api/src/api/tests/agent/test_memory_routes.py; cases 9/9
 src/app/api/agent/ask/__tests__/route.test.ts,test,api,410,agent,agent.api.01,done,services/api/src/api/tests/agent/test_ask_route.py; cases 29/30 (no function budget to declare)
 src/app/api/agent/ask/route.ts,route,api,234,agent,agent.api.01,done,services/api/src/api/agent/chat_endpoints.py (POST /agent/ask)
@@ -5077,51 +5077,51 @@ src/lib/agent/categorize/select-account.ts,lib,api,502,agent,agent.api.04,done,s
 src/lib/agent/categorize/underlag.ts,lib,api,122,agent,agent.api.04,done,services/api/src/api/agent/categorize/underlag.py; parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (300 seeded)
 src/lib/agent/chat/__tests__/friendly-model-error.test.ts,test,api,39,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestFriendlyModelError; cases 7/7
 src/lib/agent/chat/__tests__/memory-flattening.test.ts,test,api,94,agent,agent.api.04,done,services/api/src/api/tests/agent/test_system_prompt.py TestFlattenMemoryContent; cases 11/11
-src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,api,29,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4 (one needs_stub get_intent)
+src/lib/agent/chat/__tests__/read-only-tools.test.ts,test,api,29,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_read_only_tools.py; cases 4/4
 src/lib/agent/chat/__tests__/run-turn-dangling-tools.test.ts,test,api,169,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestRepairDanglingToolUse; cases 7/7
 src/lib/agent/chat/__tests__/run-turn-empty-max-tokens.test.ts,test,api,152,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestMaxTokensWithNoVisibleText; cases 3/3
 src/lib/agent/chat/__tests__/run-turn-memory.test.ts,test,api,327,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestMemory; cases 4/4
 src/lib/agent/chat/__tests__/run-turn-offered-tools.test.ts,test,api,168,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestOnlyOfferedToolsRun; cases 4/4
 src/lib/agent/chat/__tests__/run-turn-shadow.test.ts,test,api,161,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestPermissionShadow; cases 3/3
 src/lib/agent/chat/__tests__/run-turn-stream-retry.test.ts,test,api,266,agent,agent.api.04,done,"services/api/src/api/tests/agent/test_run_turn.py TestTransientStreamRetry, TestIsTransientStreamError, TestIsProviderOverload; cases 12/12"
-src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,api,162,agent,agent.api.04,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6 (bokslut.step needs_stub get_intent)"
+src/lib/agent/chat/__tests__/run-turn-thinking.test.ts,test,api,162,agent,agent.api.04,done,"services/api/src/api/tests/agent/test_run_turn.py TestExtendedThinking, TestStripThinking; cases 6/6"
 src/lib/agent/chat/__tests__/run-turn-tool-bounds.test.ts,test,api,32,agent,agent.api.04,done,services/api/src/api/tests/agent/test_run_turn.py TestBoundToolResultText; cases 3/3
 src/lib/agent/chat/__tests__/system-prompt.test.ts,test,api,192,agent,agent.api.04,done,services/api/src/api/tests/agent/test_system_prompt.py TestTheUiItNamesExists to TestAnswerLanguage; cases 12/12
 src/lib/agent/chat/read-only-tools.ts,lib,api,16,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/agent/chat/read_only_tools.py
 src/lib/agent/chat/run-turn.ts,lib,api,1076,agent,agent.api.04,done,services/api/src/api/agent/chat/run_turn.py
 src/lib/agent/chat/system-prompt.ts,lib,api,480,agent,agent.api.04,done,services/api/src/api/agent/chat/system_prompt.py (the English label glossary comes from the stub api.agent.ask.ui_map until agent.api.16); parity services/api/src/api/tests/parity/agent/test_parity_agent_api04.py (150 identity blocks; 200 skill blocks; 400 memories)
 src/lib/agent/composer/__tests__/employee-facts.test.ts,test,api,121,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_prompt_facts.py; cases 9/9
-src/lib/agent/composer/__tests__/tic-fetch.test.ts,test,api,571,agent,agent.api.05,todo,
+src/lib/agent/composer/__tests__/tic-fetch.test.ts,test,api,571,agent,agent.api.05,done,services/api/src/api/tests/agent/test_tic_fetch.py; cases 22/22
 src/lib/agent/composer/client.ts,lib,api,101,agent,agent.api.05,done,"ported early by agent.api.04: services/api/src/api/agent/composer/client.py (OpenRouter's /messages, with the SDK's stream assembly and retries)"
 src/lib/agent/composer/employee-facts.ts,lib,api,98,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/agent/composer/employee_facts.py
-src/lib/agent/composer/tic-fetch.ts,lib,api,283,agent,agent.api.05,todo,
+src/lib/agent/composer/tic-fetch.ts,lib,api,283,agent,agent.api.05,done,services/api/src/api/agent/composer/tic_fetch.py
 src/lib/agent/fiscal-years.ts,lib,api,68,agent,agent.api.05,done,ported early by agent.api.04: services/api/src/api/agent/fiscal_years.py
-src/lib/agent/intents/__tests__/bokslut-step.test.ts,test,api,215,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/general-help.test.ts,test,api,53,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/inbox-bulk-book-large-selection.test.ts,test,api,121,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/inbox-bulk-book.test.ts,test,api,192,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/registry.test.ts,test,api,18,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/route-mapping.test.ts,test,api,201,agent,agent.api.05,todo,
-src/lib/agent/intents/__tests__/shared-rules.test.ts,test,api,73,agent,agent.api.06,todo,
-src/lib/agent/intents/__tests__/supplier-invoice-review.test.ts,test,api,342,agent,agent.api.06,todo,
-src/lib/agent/intents/__tests__/transaction-categorization-candidates.test.ts,test,api,188,agent,agent.api.06,todo,
-src/lib/agent/intents/__tests__/transaction-categorization.test.ts,test,api,366,agent,agent.api.06,todo,
-src/lib/agent/intents/__tests__/verifikation-draft.test.ts,test,api,360,agent,agent.api.06,todo,
-src/lib/agent/intents/bokslut-step.ts,lib,api,189,agent,agent.api.05,todo,
-src/lib/agent/intents/general-help.ts,lib,api,141,agent,agent.api.05,todo,
-src/lib/agent/intents/inbox-bulk-book.ts,lib,api,264,agent,agent.api.05,todo,
-src/lib/agent/intents/invoice-draft.ts,lib,api,246,agent,agent.api.05,todo,
-src/lib/agent/intents/kpi-explain.ts,lib,api,81,agent,agent.api.05,todo,
-src/lib/agent/intents/onboarding-empty.ts,lib,api,79,agent,agent.api.05,todo,
-src/lib/agent/intents/registry.ts,lib,api,40,agent,agent.api.05,todo,
-src/lib/agent/intents/route-mapping.ts,lib,api,182,agent,agent.api.05,todo,
-src/lib/agent/intents/settings-help.ts,lib,api,54,agent,agent.api.06,todo,
-src/lib/agent/intents/shared-rules.ts,lib,api,90,agent,agent.api.06,todo,
-src/lib/agent/intents/supplier-invoice-review.ts,lib,api,474,agent,agent.api.06,todo,
-src/lib/agent/intents/transaction-categorization.ts,lib,api,488,agent,agent.api.06,todo,
-src/lib/agent/intents/types.ts,lib,api,70,agent,agent.api.06,todo,
-src/lib/agent/intents/vat-review.ts,lib,api,132,agent,agent.api.06,todo,
-src/lib/agent/intents/verifikation-draft.ts,lib,api,325,agent,agent.api.06,todo,
+src/lib/agent/intents/__tests__/bokslut-step.test.ts,test,api,215,agent,agent.api.05,done,"services/api/src/api/tests/agent/test_intents.py TestBokslutCapture, TestBokslutPrompt; cases 10/10"
+src/lib/agent/intents/__tests__/general-help.test.ts,test,api,53,agent,agent.api.05,done,services/api/src/api/tests/agent/test_intents.py TestGeneralHelp; cases 3/3
+src/lib/agent/intents/__tests__/inbox-bulk-book-large-selection.test.ts,test,api,121,agent,agent.api.05,done,"services/api/src/api/tests/agent/test_inbox_bulk_book.py TestLargeSelection; cases 4/4 (one statement, so the rows are checked and not the slice counts)"
+src/lib/agent/intents/__tests__/inbox-bulk-book.test.ts,test,api,192,agent,agent.api.05,done,services/api/src/api/tests/agent/test_inbox_bulk_book.py; cases 6/6
+src/lib/agent/intents/__tests__/registry.test.ts,test,api,18,agent,agent.api.05,done,services/api/src/api/tests/agent/test_intents.py TestRegistry; cases 2/2
+src/lib/agent/intents/__tests__/route-mapping.test.ts,test,api,201,agent,agent.api.05,done,apps/web/src/lib/agent/__tests__/route-mapping.test.ts; cases 21/21
+src/lib/agent/intents/__tests__/shared-rules.test.ts,test,api,73,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_intents.py TestGroundRules; cases 5/5
+src/lib/agent/intents/__tests__/supplier-invoice-review.test.ts,test,api,342,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_supplier_invoice_review.py; cases 10/10
+src/lib/agent/intents/__tests__/transaction-categorization-candidates.test.ts,test,api,188,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py TestCapture; cases 6/6
+src/lib/agent/intents/__tests__/transaction-categorization.test.ts,test,api,366,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_transaction_categorization.py; cases 24/24
+src/lib/agent/intents/__tests__/verifikation-draft.test.ts,test,api,360,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/tests/agent/test_verifikation_draft.py; cases 20/20
+src/lib/agent/intents/bokslut-step.ts,lib,api,189,agent,agent.api.05,done,services/api/src/api/agent/intents/bokslut_step.py
+src/lib/agent/intents/general-help.ts,lib,api,141,agent,agent.api.05,done,services/api/src/api/agent/intents/general_help.py
+src/lib/agent/intents/inbox-bulk-book.ts,lib,api,264,agent,agent.api.05,done,services/api/src/api/agent/intents/inbox_bulk_book.py
+src/lib/agent/intents/invoice-draft.ts,lib,api,246,agent,agent.api.05,done,services/api/src/api/agent/intents/invoice_draft.py
+src/lib/agent/intents/kpi-explain.ts,lib,api,81,agent,agent.api.05,done,services/api/src/api/agent/intents/kpi_explain.py
+src/lib/agent/intents/onboarding-empty.ts,lib,api,79,agent,agent.api.05,done,services/api/src/api/agent/intents/onboarding_empty.py
+src/lib/agent/intents/registry.ts,lib,api,40,agent,agent.api.05,done,services/api/src/api/agent/intents/registry.py
+src/lib/agent/intents/route-mapping.ts,lib,api,182,agent,agent.api.05,done,apps/web/src/lib/agent/route-mapping.ts (only web components read it)
+src/lib/agent/intents/settings-help.ts,lib,api,54,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/settings_help.py
+src/lib/agent/intents/shared-rules.ts,lib,api,90,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/shared_rules.py
+src/lib/agent/intents/supplier-invoice-review.ts,lib,api,474,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/supplier_invoice_review.py
+src/lib/agent/intents/transaction-categorization.ts,lib,api,488,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/transaction_categorization.py
+src/lib/agent/intents/types.ts,lib,api,70,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/types.py
+src/lib/agent/intents/vat-review.ts,lib,api,132,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/vat_review.py
+src/lib/agent/intents/verifikation-draft.ts,lib,api,325,agent,agent.api.06,done,ported early by agent.api.05: services/api/src/api/agent/intents/verifikation_draft.py
 src/lib/agent/pending/__tests__/reject-conversation-pending.test.ts,test,api,49,agent,agent.api.06,done,services/api/src/api/tests/agent/test_ask_persist.py TestRejectPendingForConversation; cases 2/2
 src/lib/agent/pending/reject-conversation-pending.ts,lib,api,33,agent,agent.api.06,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject_conversation.py
 src/lib/agent/reply-language.ts,lib,api,21,agent,agent.api.16,done,ported early by agent.api.04: services/api/src/api/agent/reply_language.py

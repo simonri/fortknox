@@ -14,9 +14,11 @@ one of the 23 TS cases has its counterpart.
 import sys
 import time
 from collections.abc import Iterator
+from contextlib import nullcontext
 from datetime import UTC, date, datetime
 from typing import Any
 from unittest.mock import AsyncMock
+from uuid import UUID, uuid4
 
 import pytest
 from api.common import dates
@@ -107,6 +109,9 @@ class RecordingSession:
   def __init__(self) -> None:
     self.calls: list[tuple[str, dict[str, Any]]] = []
 
+  def begin_nested(self) -> Any:
+    return nullcontext()
+
   async def execute(self, statement: Any, params: dict[str, Any] | None = None) -> _Result:
     self.calls.append((str(statement), dict(params or {})))
     return _Result()
@@ -150,6 +155,7 @@ class TestThisYear:
     issues = [] if parsed.success else [issue.path[0] if issue.path else None for issue in parsed.error.issues]
     assert "cutover_date" not in issues
 
+  @pytest.mark.asyncio
   async def test_the_vat_review_of_no_period_names_is_of_the_swedish_year(self) -> None:
     from api.agent.intents.types import CaptureContext
     from api.agent.intents.vat_review import vat_review
