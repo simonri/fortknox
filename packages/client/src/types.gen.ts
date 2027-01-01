@@ -23069,6 +23069,120 @@ export type InvokeResponses = {
   200: unknown;
 };
 
+export type ApprovedCommunityItemsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/community/approved";
+};
+
+export type ApprovedCommunityItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSubmissionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/community/submissions";
+};
+
+export type ListSubmissionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ApproveSubmissionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/community/submissions/{id}/approve";
+};
+
+export type ApproveSubmissionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApproveSubmissionError =
+  ApproveSubmissionErrors[keyof ApproveSubmissionErrors];
+
+export type ApproveSubmissionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SendBackSubmissionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/community/submissions/{id}/send-back";
+};
+
+export type SendBackSubmissionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SendBackSubmissionError =
+  SendBackSubmissionErrors[keyof SendBackSubmissionErrors];
+
+export type SendBackSubmissionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ApproveItemData = {
+  body?: never;
+  path: {
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/community/items/{slug}/approve";
+};
+
+export type ApproveItemErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApproveItemError = ApproveItemErrors[keyof ApproveItemErrors];
+
+export type ApproveItemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListConversationsData = {
   body?: never;
   path?: never;
@@ -23331,6 +23445,220 @@ export type UpdateMemoryErrors = {
 export type UpdateMemoryError = UpdateMemoryErrors[keyof UpdateMemoryErrors];
 
 export type UpdateMemoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DismissNoticeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/notices/dismiss";
+};
+
+export type DismissNoticeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPendingOperationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pending-operations";
+};
+
+export type ListPendingOperationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CommitPendingOperationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/pending-operations/{id}/commit";
+};
+
+export type CommitPendingOperationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CommitPendingOperationError =
+  CommitPendingOperationErrors[keyof CommitPendingOperationErrors];
+
+export type CommitPendingOperationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RejectPendingOperationData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/pending-operations/{id}/reject";
+};
+
+export type RejectPendingOperationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RejectPendingOperationError =
+  RejectPendingOperationErrors[keyof RejectPendingOperationErrors];
+
+export type RejectPendingOperationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkCommitPendingOperationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pending-operations/bulk-commit";
+};
+
+export type BulkCommitPendingOperationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BulkRejectPendingOperationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pending-operations/bulk-reject";
+};
+
+export type BulkRejectPendingOperationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListCompanySkillsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/skills";
+};
+
+export type ListCompanySkillsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateCompanySkillData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/skills";
+};
+
+export type CreateCompanySkillResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeleteCompanySkillData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/skills/{id}";
+};
+
+export type DeleteCompanySkillErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteCompanySkillError =
+  DeleteCompanySkillErrors[keyof DeleteCompanySkillErrors];
+
+export type DeleteCompanySkillResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateCompanySkillData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/skills/{id}";
+};
+
+export type UpdateCompanySkillErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateCompanySkillError =
+  UpdateCompanySkillErrors[keyof UpdateCompanySkillErrors];
+
+export type UpdateCompanySkillResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SkillUsageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/skills/usage";
+};
+
+export type SkillUsageResponses = {
   /**
    * Successful Response
    */

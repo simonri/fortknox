@@ -188,3 +188,114 @@ stubs,api.agent.support_inputs.is_ai_provider_unavailable,done,services/api/src/
 stubs,api.agent.questions.rows.read_question,done,services/api/src/api/agent/questions/rows.py
 stubs,api.worker.cron_placeholders.agent_categorize,done,services/api/src/api/agent/jobs.py
 stubs,test:services/api/src/api/tests/workspace/test_legal_disclosures.py outcome route,done,marker removed
+files,src/app/api/community/approved/route.ts,done,services/api/src/api/agent/community_endpoints.py (GET /community/approved)
+routes,src/app/api/community/approved/route.ts,done,services/api/src/api/agent/community_endpoints.py (GET /community/approved)
+files,src/app/api/community/submissions/route.ts,done,services/api/src/api/agent/community_endpoints.py (GET /community/submissions)
+routes,src/app/api/community/submissions/route.ts,done,services/api/src/api/agent/community_endpoints.py (GET /community/submissions)
+files,src/app/api/community/submissions/[id]/approve/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/approve)
+routes,src/app/api/community/submissions/[id]/approve/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/approve)
+files,src/app/api/community/submissions/[id]/send-back/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/send-back)
+routes,src/app/api/community/submissions/[id]/send-back/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/send-back)
+files,src/app/api/community/items/[slug]/approve/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/items/{slug}/approve)
+routes,src/app/api/community/items/[slug]/approve/route.ts,done,services/api/src/api/agent/community_endpoints.py (POST /community/items/{slug}/approve)
+files,src/app/api/notices/dismiss/route.ts,done,services/api/src/api/agent/notices_endpoints.py (POST /notices/dismiss)
+routes,src/app/api/notices/dismiss/route.ts,done,services/api/src/api/agent/notices_endpoints.py (POST /notices/dismiss)
+files,src/app/api/pending-operations/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (GET /pending-operations)
+routes,src/app/api/pending-operations/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (GET /pending-operations)
+files,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
+routes,src/app/api/pending-operations/[id]/commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
+files,src/app/api/pending-operations/[id]/reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
+routes,src/app/api/pending-operations/[id]/reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
+files,src/app/api/pending-operations/bulk-commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-commit)
+routes,src/app/api/pending-operations/bulk-commit/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-commit)
+files,src/app/api/pending-operations/bulk-reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-reject)
+routes,src/app/api/pending-operations/bulk-reject/route.ts,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-reject)
+files,src/app/api/skills/route.ts,done,"services/api/src/api/agent/skills_endpoints.py (GET, POST /skills); the catalogue is a stub (agent.api.02)"
+routes,src/app/api/skills/route.ts,done,"services/api/src/api/agent/skills_endpoints.py (GET, POST /skills); the catalogue is a stub (agent.api.02)"
+files,src/app/api/skills/[id]/route.ts,done,"services/api/src/api/agent/skills_endpoints.py (PATCH, DELETE /skills/{id})"
+routes,src/app/api/skills/[id]/route.ts,done,"services/api/src/api/agent/skills_endpoints.py (PATCH, DELETE /skills/{id})"
+files,src/app/api/skills/usage/route.ts,done,services/api/src/api/agent/skills_endpoints.py (GET /skills/usage)
+routes,src/app/api/skills/usage/route.ts,done,services/api/src/api/agent/skills_endpoints.py (GET /skills/usage)
+files,src/app/api/pending-operations/expire/cron/route.ts,replaced,"actor operations.expire_pending, 30 2 * * * UTC (services/api/src/api/agent/jobs.py sweep_pending_operations)"
+routes,src/app/api/pending-operations/expire/cron/route.ts,replaced,"actor operations.expire_pending, 30 2 * * * UTC (services/api/src/api/agent/jobs.py sweep_pending_operations)"
+crons,/api/pending-operations/expire/cron,replaced,"actor operations.expire_pending, 30 2 * * * UTC (services/api/src/api/agent/jobs.py sweep_pending_operations)"
+files,src/app/api/community/sync/cron/route.ts,replaced,"actor agent.community_sync, 23 * * * * UTC (services/api/src/api/agent/jobs.py sync_community)"
+routes,src/app/api/community/sync/cron/route.ts,replaced,"actor agent.community_sync, 23 * * * * UTC (services/api/src/api/agent/jobs.py sync_community)"
+crons,/api/community/sync/cron,replaced,"actor agent.community_sync, 23 * * * * UTC (services/api/src/api/agent/jobs.py sync_community)"
+files,src/app/api/community/approved/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
+tests,src/app/api/community/approved/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
+files,src/app/api/community/submissions/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestReview; cases 9/9
+tests,src/app/api/community/submissions/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestReview; cases 9/9
+files,src/app/api/community/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestCommunitySyncCron; cases 1/2 (an actor has no caller to authorize)
+tests,src/app/api/community/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestCommunitySyncCron; cases 1/2 (an actor has no caller to authorize)
+files,src/app/api/notices/dismiss/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice; cases 4/4
+tests,src/app/api/notices/dismiss/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice; cases 4/4
+files,src/app/api/pending-operations/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
+tests,src/app/api/pending-operations/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
+files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3 (needs_stub on commit_pending_operation, agent.api.12)"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3 (needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4 (needs_stub on commit_pending_operation, agent.api.12)"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4 (needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
+tests,src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
+files,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11 (the six that reach the executor are needs_stub on commit_pending_operation, agent.api.12)"
+tests,src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11 (the six that reach the executor are needs_stub on commit_pending_operation, agent.api.12)"
+files,src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
+tests,src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
+files,src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
+tests,src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
+files,src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestBulkReject; cases 12/12
+tests,src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestBulkReject; cases 12/12
+files,src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestExpireCron; cases 6/7 (an actor has no caller to authorize)
+tests,src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestExpireCron; cases 6/7 (an actor has no caller to authorize)
+files,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+tests,src/app/api/skills/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+files,src/app/api/skills/usage/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
+tests,src/app/api/skills/usage/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
+files,src/lib/pending-operations/period-lock.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/period_lock.py
+files,src/lib/pending-operations/resolve-handled.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/resolve_handled.py
+files,src/lib/pending-operations/handled-elsewhere.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/handled_elsewhere.py
+files,src/lib/pending-operations/reject.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject.py
+files,src/lib/pending-operations/rejection-categories.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending_operation_limits.py
+files,src/lib/pending-operations/record-app-approval.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/record_app_approval.py
+files,src/lib/pending-operations/refusal-answer.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/approval_refusal.py (commit_refusal_answer)
+files,src/lib/pending-operations/commit-order.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/commit_order.py
+files,src/lib/pending-operations/bulk-commit-budget.ts,done,ported early by agent.api.01: services/api/src/api/agent/pending/bulk_commit_budget.py
+files,src/lib/agent-skills/usage.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/usage.py
+files,src/lib/agent-skills/validation.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/validation.py
+files,src/lib/agent-skills/reviewers.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/reviewers.py
+files,src/lib/agent-skills/reviewer-mfa.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/reviewers.py
+files,src/lib/agent-skills/community-approval.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/community_approved.py
+files,src/lib/agent-skills/community-approved.ts,done,ported early by agent.api.01: services/api/src/api/agent/skills/community_approved.py
+files,src/lib/api/v1/security-headers.ts,done,ported early by agent.api.01: services/api/src/api/public_v1/security_headers.py
+files,src/lib/pending-operations/__tests__/period-lock.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestPeriodLock, services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 13/13"
+tests,src/lib/pending-operations/__tests__/period-lock.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestPeriodLock, services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 13/13"
+files,src/lib/pending-operations/__tests__/resolve-handled.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestResolveHandled; cases 8/8
+tests,src/lib/pending-operations/__tests__/resolve-handled.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestResolveHandled; cases 8/8
+files,src/lib/pending-operations/__tests__/reject.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestReject, services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 8/8"
+tests,src/lib/pending-operations/__tests__/reject.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestReject, services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 8/8"
+files,src/lib/pending-operations/__tests__/record-app-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py test_an_approval_that_cannot_be_recorded_stands, services/api/src/api/tests/agent/test_pending_commit_routes.py; cases 4/4"
+tests,src/lib/pending-operations/__tests__/record-app-approval.test.ts,done,"services/api/src/api/tests/agent/test_pending_helpers.py test_an_approval_that_cannot_be_recorded_stands, services/api/src/api/tests/agent/test_pending_commit_routes.py; cases 4/4"
+files,src/lib/pending-operations/__tests__/refusal-answer.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestRefusalWording; cases 5/5
+tests,src/lib/pending-operations/__tests__/refusal-answer.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestRefusalWording; cases 5/5
+files,src/lib/pending-operations/__tests__/commit-order.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestCommitOrder; cases 5/5
+tests,src/lib/pending-operations/__tests__/commit-order.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py TestCommitOrder; cases 5/5
+files,src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
+tests,src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
+files,src/lib/agent-skills/__tests__/validation.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
+tests,src/lib/agent-skills/__tests__/validation.test.ts,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
+files,src/lib/agent-skills/__tests__/community-approved.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
+tests,src/lib/agent-skills/__tests__/community-approved.test.ts,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
+stubs,api.worker.cron_placeholders.operations_expire_pending,done,services/api/src/api/agent/jobs.py
+stubs,api.worker.cron_placeholders.agent_community_sync,done,services/api/src/api/agent/jobs.py
+stubs,api.agent.service.reject_pending_operations,done,services/api/src/api/agent/pending/reject.py
+stubs,api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,done,"services/api/src/api/agent/pending_operation_limits.py, the values' home"
+db_objects,policy:notice_dismissals.Users insert their own notice dismissals,done,services/api/src/api/agent/repository.py dismiss_notice writes the caller's own row in their active company; services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice
+db_objects,policy:notice_dismissals.Users update their own notice dismissals,done,services/api/src/api/agent/repository.py dismiss_notice (the upsert); services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice
+db_objects,policy:pending_operations.pending_operations_update,done,"services/api/src/api/agent/pending/access.py UPDATABLE in every user UPDATE; services/api/src/api/tests/agent/test_pending_operations_routes.py (a viewer closes nothing, a foreign operation is not found)"
+db_objects,policy:pending_operations.pending_operations_select,done,services/api/src/api/agent/repository.py reads the active company's rows; services/api/src/api/tests/agent/test_pending_operations_routes.py TestList and TestReject (another company's operation)
+chunks,agent.api.01,done,all rows closed

@@ -1,8 +1,7 @@
 """Values of the pending-operation (Godkännanden) doors that lib/api/schemas.ts reads at the f55bc8614 pin:
 PERSON_REJECTION_CATEGORIES (lib/pending-operations/rejection-categories.ts) and BULK_IDS_MAX with
-SHARED_ACKNOWLEDGMENT_GROUPS (lib/pending-operations/shared-acknowledgment.ts), agent.api.24.
-
-Typed stub, ported early by platform.delta.03 (stubs/platform.csv); the owner ports the two files.
+SHARED_ACKNOWLEDGMENT_GROUPS (lib/pending-operations/shared-acknowledgment.ts). A module of its own: lib/api's schemas import
+it without the agent's services.
 """
 
 from typing import Literal, get_args

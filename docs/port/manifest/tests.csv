@@ -246,9 +246,9 @@ src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the two runs in test_collections_sync.py TestTheCron
 src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
-src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
-src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
-src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
+src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
+src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,done,services/api/src/api/tests/agent/test_community_routes.py TestReview; cases 9/9
+src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,done,services/api/src/api/tests/agent/test_community_routes.py TestCommunitySyncCron; cases 1/2 (an actor has no caller to authorize)
 src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 24/24
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
 src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
@@ -484,7 +484,7 @@ src/app/api/mileage/distance/__tests__/route.test.ts,test,purchasing,4,79,done,c
 src/app/api/mileage/salary-push/__tests__/route.test.ts,test,purchasing,8,127,done,cases 8/8 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/mileage/trips/[id]/__tests__/route.test.ts,test,purchasing,10,160,done,cases 10/10 services/api/src/api/tests/purchasing/test_mileage_routes.py
 src/app/api/mileage/trips/__tests__/route.test.ts,test,purchasing,7,131,done,cases 7/7 services/api/src/api/tests/purchasing/test_mileage_routes.py
-src/app/api/notices/dismiss/__tests__/route.test.ts,test,agent,4,93,todo,
+src/app/api/notices/dismiss/__tests__/route.test.ts,test,agent,4,93,done,services/api/src/api/tests/agent/test_community_routes.py TestDismissNotice; cases 4/4
 src/app/api/onboarding/ai-status/__tests__/route.test.ts,test,onboarding,5,71,todo,
 src/app/api/onboarding/books/exit/__tests__/route.test.ts,test,onboarding,10,162,todo,
 src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,todo,
@@ -510,19 +510,19 @@ src/app/api/payments/allowance-requests/__tests__/route.test.ts,test,banking,4,8
 src/app/api/payments/orders/status/cron/__tests__/route.test.ts,test,banking,4,91,done,services/api/src/api/tests/banking/test_payment_orders_status_cron.py; cases 3/4; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/payments/verification/__tests__/route.test.ts,test,banking,6,85,done,services/api/src/api/tests/banking/test_payments_signing_routes.py TestVerification; cases 6/6
 src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,test,salary,10,323,done,cases 10/10 (test_public_payslip_pdf_route.py)
-src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,agent,2,167,todo,
-src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,test,agent,3,176,todo,
-src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,test,agent,2,124,todo,
-src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,test,agent,15,267,todo,
-src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,11,406,todo,
-src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,test,agent,4,204,todo,
+src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-currency.test.ts,test,agent,2,167,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+src/app/api/pending-operations/[id]/commit/__tests__/create-transaction-disabled-payee.test.ts,test,agent,3,176,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 3/3 (needs_stub on commit_pending_operation, agent.api.12)"
+src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,test,agent,2,124,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 2/2 (needs_stub on commit_pending_operation, agent.api.12)"
+src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,test,agent,15,267,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
+src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,11,406,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11 (the six that reach the executor are needs_stub on commit_pending_operation, agent.api.12)"
+src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,test,agent,4,204,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4 (needs_stub on commit_pending_operation, agent.api.12)"
 src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,test,agent,13,208,todo,
-src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,test,agent,12,210,todo,
+src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,test,agent,12,210,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
 src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,test,agent,6,117,todo,
-src/app/api/pending-operations/__tests__/route.test.ts,test,agent,11,260,todo,
-src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,test,agent,23,693,todo,
-src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,12,263,todo,
-src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,7,211,todo,
+src/app/api/pending-operations/__tests__/route.test.ts,test,agent,11,260,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
+src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,test,agent,23,693,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
+src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,12,263,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestBulkReject; cases 12/12
+src/app/api/pending-operations/expire/cron/__tests__/route.test.ts,test,agent,7,211,done,services/api/src/api/tests/agent/test_community_routes.py TestExpireCron; cases 6/7 (an actor has no caller to authorize)
 src/app/api/peppol/daily-report/cron/__tests__/route.test.ts,test,peppol,4,67,todo,
 src/app/api/peppol/inbound/cron/__tests__/route.test.ts,test,peppol,17,370,todo,
 src/app/api/peppol/outbound/status/cron/__tests__/route.test.ts,test,peppol,5,135,todo,
@@ -698,8 +698,8 @@ src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skat
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,done,cases 28/28 (test_tax_payment_file_route.py)
-src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
-src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
+src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,done,services/api/src/api/tests/agent/test_skills_routes.py; cases 43/43
+src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,done,services/api/src/api/tests/agent/test_skills_routes.py test_usage_counts_the_companys_loads_of_half_a_year; cases 2/2
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
 src/app/api/stripe/webhook/__tests__/route.test.ts,test,billing,10,244,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,purchasing,19,331,done,cases 19/19 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py at f55bc8614 (purchasing.delta.02)
@@ -1999,7 +1999,7 @@ src/lib/agent-skills/__tests__/analyses.test.ts,test,agent,3,31,todo,
 src/lib/agent-skills/__tests__/applicability.test.ts,test,agent,9,92,todo,
 src/lib/agent-skills/__tests__/bank-reconciliation-skill.test.ts,test,agent,2,28,todo,
 src/lib/agent-skills/__tests__/catalog.test.ts,test,agent,4,59,todo,
-src/lib/agent-skills/__tests__/community-approved.test.ts,test,agent,4,38,todo,
+src/lib/agent-skills/__tests__/community-approved.test.ts,test,agent,4,38,done,services/api/src/api/tests/agent/test_community_routes.py TestApproved; cases 4/4
 src/lib/agent-skills/__tests__/community-notify.test.ts,test,agent,10,116,todo,
 src/lib/agent-skills/__tests__/community-repo.test.ts,test,agent,9,70,todo,
 src/lib/agent-skills/__tests__/community-review.test.ts,test,agent,6,83,todo,
@@ -2018,7 +2018,7 @@ src/lib/agent-skills/__tests__/registry.test.ts,test,agent,6,34,todo,
 src/lib/agent-skills/__tests__/retrieved-skills.test.ts,test,agent,4,46,todo,
 src/lib/agent-skills/__tests__/routine.test.ts,test,agent,16,142,todo,
 src/lib/agent-skills/__tests__/start-company-skill.test.ts,test,agent,4,36,todo,
-src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,todo,
+src/lib/agent-skills/__tests__/validation.test.ts,test,agent,7,34,done,services/api/src/api/tests/agent/test_skills_routes.py TestValidation; cases 7/7
 src/lib/agent-skills/__tests__/year-end-close-figures.test.ts,test,agent,3,52,todo,
 src/lib/agent-skills/__tests__/year-end-close-scope.test.ts,test,agent,2,22,todo,
 src/lib/ai/__tests__/anthropic-family-progress.test.ts,test,platform,8,204,done,"services/api/src/api/tests/platform/test_ai_openrouter_progress.py; cases 8/8 (effort as OpenRouter verbosity, cache_control on content parts, onProgress as an SSE stream of the same body plus stream: true)"
@@ -3883,7 +3883,7 @@ src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,agent,2,108,todo,
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,agent,14,378,todo,
 src/lib/pending-operations/__tests__/batch-context.test.ts,test,agent,4,52,todo,
-src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,agent,2,27,todo,
+src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,agent,2,27,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
 src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,agent,9,189,todo,
 src/lib/pending-operations/__tests__/commit-authorization-recoverable.test.ts,test,agent,3,169,todo,
 src/lib/pending-operations/__tests__/commit-bulk-book-dimensions.test.ts,test,agent,3,179,todo,
@@ -3892,7 +3892,7 @@ src/lib/pending-operations/__tests__/commit-capability-gate.test.ts,test,agent,4
 src/lib/pending-operations/__tests__/commit-decision-receipt.test.ts,test,agent,7,223,todo,
 src/lib/pending-operations/__tests__/commit-double-approval.test.ts,test,agent,3,156,todo,
 src/lib/pending-operations/__tests__/commit-duplicate-guard.test.ts,test,agent,8,367,todo,
-src/lib/pending-operations/__tests__/commit-order.test.ts,test,agent,5,54,todo,
+src/lib/pending-operations/__tests__/commit-order.test.ts,test,agent,5,54,done,services/api/src/api/tests/agent/test_pending_helpers.py TestCommitOrder; cases 5/5
 src/lib/pending-operations/__tests__/commit-unattended-limit.test.ts,test,agent,12,284,todo,
 src/lib/pending-operations/__tests__/commit-web-only-approval.test.ts,test,agent,6,106,todo,
 src/lib/pending-operations/__tests__/company-settings-executor.test.ts,test,agent,5,202,todo,
@@ -3934,18 +3934,18 @@ src/lib/pending-operations/__tests__/operation-row-double.ts,test,agent,0,30,tod
 src/lib/pending-operations/__tests__/package-start-gate.test.ts,test,agent,3,80,todo,
 src/lib/pending-operations/__tests__/package-switch-executor.test.ts,test,agent,5,179,todo,
 src/lib/pending-operations/__tests__/payroll-executors.test.ts,test,agent,54,1600,todo,
-src/lib/pending-operations/__tests__/period-lock.test.ts,test,agent,13,187,todo,
+src/lib/pending-operations/__tests__/period-lock.test.ts,test,agent,13,187,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestPeriodLock, services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 13/13"
 src/lib/pending-operations/__tests__/reconciliation-match-executor.test.ts,test,agent,4,162,todo,
 src/lib/pending-operations/__tests__/reconciliation-residual-executor.test.ts,test,agent,4,117,todo,
-src/lib/pending-operations/__tests__/record-app-approval.test.ts,test,agent,4,102,todo,
+src/lib/pending-operations/__tests__/record-app-approval.test.ts,test,agent,4,102,done,"services/api/src/api/tests/agent/test_pending_helpers.py test_an_approval_that_cannot_be_recorded_stands, services/api/src/api/tests/agent/test_pending_commit_routes.py; cases 4/4"
 src/lib/pending-operations/__tests__/recover-stuck-committing.test.ts,test,agent,15,418,todo,
 src/lib/pending-operations/__tests__/recurring-schedule-executors.test.ts,test,agent,21,637,todo,
-src/lib/pending-operations/__tests__/refusal-answer.test.ts,test,agent,5,40,todo,
+src/lib/pending-operations/__tests__/refusal-answer.test.ts,test,agent,5,40,done,services/api/src/api/tests/agent/test_pending_helpers.py TestRefusalWording; cases 5/5
 src/lib/pending-operations/__tests__/register-booked-invoice-executor.test.ts,test,agent,4,157,todo,
 src/lib/pending-operations/__tests__/register-booked-supplier-invoice-executor.test.ts,test,agent,4,172,todo,
 src/lib/pending-operations/__tests__/registered-operation-executor.test.ts,test,agent,4,139,todo,
-src/lib/pending-operations/__tests__/reject.test.ts,test,agent,8,236,todo,
-src/lib/pending-operations/__tests__/resolve-handled.test.ts,test,agent,8,135,todo,
+src/lib/pending-operations/__tests__/reject.test.ts,test,agent,8,236,done,"services/api/src/api/tests/agent/test_pending_helpers.py TestReject, services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 8/8"
+src/lib/pending-operations/__tests__/resolve-handled.test.ts,test,agent,8,135,done,services/api/src/api/tests/agent/test_pending_helpers.py TestResolveHandled; cases 8/8
 src/lib/pending-operations/__tests__/retag-line-dimensions-executor.test.ts,test,agent,15,488,todo,
 src/lib/pending-operations/__tests__/revoke-service-account-executor.test.ts,test,agent,6,195,todo,
 src/lib/pending-operations/__tests__/risk-tiers.test.ts,test,agent,14,121,todo,

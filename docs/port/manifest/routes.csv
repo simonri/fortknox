@@ -286,12 +286,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/commitments,GET,src/app/api/commitments/route.ts,corporate,,route_context,,51,done,GET /commitments: services/api/src/api/corporate/commitments/endpoints.py
 /api/commitments/securities/[id],PATCH,src/app/api/commitments/securities/[id]/route.ts,corporate,,route_context,,21,done,PATCH /commitments/securities/[id]: services/api/src/api/corporate/commitments/endpoints.py
 /api/commitments/securities,POST,src/app/api/commitments/securities/route.ts,corporate,,route_context,,20,done,POST /commitments/securities: services/api/src/api/corporate/commitments/endpoints.py
-/api/community/approved,GET,src/app/api/community/approved/route.ts,agent,,custom,,37,todo,
-/api/community/items/[slug]/approve,POST,src/app/api/community/items/[slug]/approve/route.ts,agent,,route_context,,27,todo,
-/api/community/submissions/[id]/approve,POST,src/app/api/community/submissions/[id]/approve/route.ts,agent,,route_context,,22,todo,
-/api/community/submissions/[id]/send-back,POST,src/app/api/community/submissions/[id]/send-back/route.ts,agent,,route_context,,24,todo,
-/api/community/submissions,GET,src/app/api/community/submissions/route.ts,agent,,route_context,,18,todo,
-/api/community/sync/cron,GET,src/app/api/community/sync/cron/route.ts,agent,,custom,,22,todo,
+/api/community/approved,GET,src/app/api/community/approved/route.ts,agent,,custom,,37,done,services/api/src/api/agent/community_endpoints.py (GET /community/approved)
+/api/community/items/[slug]/approve,POST,src/app/api/community/items/[slug]/approve/route.ts,agent,,route_context,,27,done,services/api/src/api/agent/community_endpoints.py (POST /community/items/{slug}/approve)
+/api/community/submissions/[id]/approve,POST,src/app/api/community/submissions/[id]/approve/route.ts,agent,,route_context,,22,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/approve)
+/api/community/submissions/[id]/send-back,POST,src/app/api/community/submissions/[id]/send-back/route.ts,agent,,route_context,,24,done,services/api/src/api/agent/community_endpoints.py (POST /community/submissions/{id}/send-back)
+/api/community/submissions,GET,src/app/api/community/submissions/route.ts,agent,,route_context,,18,done,services/api/src/api/agent/community_endpoints.py (GET /community/submissions)
+/api/community/sync/cron,GET,src/app/api/community/sync/cron/route.ts,agent,,custom,,22,replaced,"actor agent.community_sync, 23 * * * * UTC (services/api/src/api/agent/jobs.py sync_community)"
 /api/company/[id]/delete,POST,src/app/api/company/[id]/delete/route.ts,tenancy,,custom,yes,341,done,"services/api/src/api/companies/endpoints.py (POST /company/{id}/delete) at f55bc8614 by tenancy.delta.01: Stripe subscription ended first (502 fail closed; billing stubs, read_company_stripe_ref ported ahead), nextCompanyId, expired cookie options"
 /api/company/[id]/migration-reset/archive,GET,src/app/api/company/[id]/migration-reset/archive/route.ts,tenancy,,route_context,,168,done,"services/api/src/api/companies/endpoints.py (GET /company/{id}/migration-reset/archive) at f55bc8614 by tenancy.delta.01: streamed, no size limit; stream_full_archive is a reports stub"
 /api/company/[id]/migration-reset,GET POST,src/app/api/company/[id]/migration-reset/route.ts,tenancy,,route_context,,128,done,services/api/src/api/companies/endpoints.py (GET/POST /company/{id}/migration-reset) at f55bc8614 by tenancy.delta.01: httpOnly cookie options
@@ -540,7 +540,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/mileage/salary-push,POST,src/app/api/mileage/salary-push/route.ts,purchasing,,route_context,,58,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
 /api/mileage/trips/[id],DELETE PATCH,src/app/api/mileage/trips/[id]/route.ts,purchasing,,route_context,,119,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
 /api/mileage/trips,GET POST,src/app/api/mileage/trips/route.ts,purchasing,,route_context,,31,done,"services/api/src/api/expenses/mileage_endpoints.py (at f55bc8614, purchasing.delta.02)"
-/api/notices/dismiss,POST,src/app/api/notices/dismiss/route.ts,agent,,route_context,,35,todo,
+/api/notices/dismiss,POST,src/app/api/notices/dismiss/route.ts,agent,,route_context,,35,done,services/api/src/api/agent/notices_endpoints.py (POST /notices/dismiss)
 /api/onboarding/ai-status,GET,src/app/api/onboarding/ai-status/route.ts,onboarding,,route_context,,24,todo,
 /api/onboarding/books/exit,POST,src/app/api/onboarding/books/exit/route.ts,onboarding,,route_context,,80,todo,
 /api/onboarding/findings,GET,src/app/api/onboarding/findings/route.ts,onboarding,,route_context,,29,todo,
@@ -584,14 +584,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/payments/usage,GET,src/app/api/payments/usage/route.ts,banking,,route_context,,10,done,banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_usage
 /api/payments/verification,GET POST,src/app/api/payments/verification/route.ts,banking,,route_context,,54,done,"banking.api.10: services/api/src/api/transactions/payments/endpoints.py get_verification, start_verification"
 /api/payslip/[token]/pdf,GET,src/app/api/payslip/[token]/pdf/route.ts,salary,,custom,,82,done,GET /payslip/{token}/pdf
-/api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,todo,
+/api/pending-operations/[id]/commit,POST,src/app/api/pending-operations/[id]/commit/route.ts,agent,,route_context,,166,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit); the executor is stub api.agent.service.commit_pending_operation (agent.api.12)
 /api/pending-operations/[id]/items,GET PATCH,src/app/api/pending-operations/[id]/items/route.ts,agent,,route_context,,139,todo,
-/api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,105,todo,
+/api/pending-operations/[id]/reject,POST,src/app/api/pending-operations/[id]/reject/route.ts,agent,,route_context,,105,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
 /api/pending-operations/[id]/verifikat,GET,src/app/api/pending-operations/[id]/verifikat/route.ts,agent,,route_context,,46,todo,
-/api/pending-operations/bulk-commit,POST,src/app/api/pending-operations/bulk-commit/route.ts,agent,,route_context,,151,todo,
-/api/pending-operations/bulk-reject,POST,src/app/api/pending-operations/bulk-reject/route.ts,agent,,route_context,,93,todo,
-/api/pending-operations/expire/cron,GET,src/app/api/pending-operations/expire/cron/route.ts,agent,,custom,,103,todo,
-/api/pending-operations,GET,src/app/api/pending-operations/route.ts,agent,,route_context,,103,todo,
+/api/pending-operations/bulk-commit,POST,src/app/api/pending-operations/bulk-commit/route.ts,agent,,route_context,,151,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-commit)
+/api/pending-operations/bulk-reject,POST,src/app/api/pending-operations/bulk-reject/route.ts,agent,,route_context,,93,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-reject)
+/api/pending-operations/expire/cron,GET,src/app/api/pending-operations/expire/cron/route.ts,agent,,custom,,103,replaced,"actor operations.expire_pending, 30 2 * * * UTC (services/api/src/api/agent/jobs.py sweep_pending_operations)"
+/api/pending-operations,GET,src/app/api/pending-operations/route.ts,agent,,route_context,,103,done,services/api/src/api/agent/pending_operations_endpoints.py (GET /pending-operations)
 /api/peppol/daily-report/cron,GET POST,src/app/api/peppol/daily-report/cron/route.ts,peppol,,custom,,26,todo,
 /api/peppol/inbound/cron,GET POST,src/app/api/peppol/inbound/cron/route.ts,peppol,,custom,,226,todo,
 /api/peppol/outbound/status/cron,GET POST,src/app/api/peppol/outbound/status/cron/route.ts,peppol,,custom,,66,todo,
@@ -819,9 +819,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,done,POST /skatteverket/tax-payments/{period}/mark-paid
 /api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,,310,done,GET /skatteverket/tax-payments/{period}/payment-file
 /api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,,157,done,GET /skatteverket/tax-payments/{period}
-/api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,,73,todo,
-/api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,,59,todo,
-/api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,
+/api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,,73,done,"services/api/src/api/agent/skills_endpoints.py (PATCH, DELETE /skills/{id})"
+/api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,,59,done,"services/api/src/api/agent/skills_endpoints.py (GET, POST /skills); the catalogue is a stub (agent.api.02)"
+/api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,done,services/api/src/api/agent/skills_endpoints.py (GET /skills/usage)
 /api/storage/[...path],GET HEAD OPTIONS PUT,src/app/api/storage/[...path]/route.ts,platform,,route_context,,314,done,"delta b0b481b9d..f55bc8614; GET/HEAD/PUT/OPTIONS /storage/{path} at the pin; the header token reaches bookkeeping's storage-proxy.ts through the stubs storage_token_from_authorization and resolve_upstream_storage_url_with_token (stubs/platform.csv, bookkeeping.delta.28), so every proxied request raises PortStub until then"
 /api/stripe/webhook,POST,src/app/api/stripe/webhook/route.ts,billing,,custom,,68,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 /api/supplier-invoices/[id]/approve,POST,src/app/api/supplier-invoices/[id]/approve/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)

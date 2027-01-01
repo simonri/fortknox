@@ -32,8 +32,11 @@ import {
   addSignupAccess,
   admission,
   aliases,
+  approvedCommunityItems,
+  approveItem,
   approveOrders,
   approveRun,
+  approveSubmission,
   approveSupplierInvoice,
   archiveBlock,
   archiveCashAccount,
@@ -104,7 +107,9 @@ import {
   bulkBook,
   bulkBookInvoicesRoute,
   bulkBookOrders,
+  bulkCommitPendingOperations,
   bulkMissingNoDocumentRequired,
+  bulkRejectPendingOperations,
   byraKpi,
   byraOverview,
   byraTasks,
@@ -140,6 +145,7 @@ import {
   collectionsTerms,
   commitJournalEntry,
   commitK3Transition,
+  commitPendingOperation,
   communityFeedback,
   companyProfile,
   completeDeadline,
@@ -173,6 +179,7 @@ import {
   createCapitalChange,
   createCashAccount,
   createChartAccount,
+  createCompanySkill,
   createContract,
   createContribution,
   createCustomer,
@@ -244,6 +251,7 @@ import {
   deleteByraLogo,
   deleteChartAccount,
   deleteCompany,
+  deleteCompanySkill,
   deleteComponent,
   deleteContract,
   deleteContractRevenue,
@@ -293,6 +301,7 @@ import {
   disconnectDigitalMailbox,
   disconnectPosConnection,
   dismissCollectionPossiblePayment,
+  dismissNotice,
   disposeAsset,
   dispositionerAdjustments,
   dispositionerPost,
@@ -610,6 +619,7 @@ import {
   listChartAccounts,
   listCheckReviews,
   listCompanies,
+  listCompanySkills,
   listConnections,
   listConversations,
   listCounterpartyTemplates,
@@ -658,6 +668,7 @@ import {
   listPaymentBatches,
   listPayoutRequests,
   listPayouts,
+  listPendingOperations,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
   listPortals,
@@ -680,6 +691,7 @@ import {
   listSignoffs,
   listSkills,
   listStockCounts,
+  listSubmissions,
   listSupplierInvoices,
   listSuppliers,
   listTaxLossCarryforwards,
@@ -837,6 +849,7 @@ import {
   registerPeppol,
   registryLookup,
   rejectPending,
+  rejectPendingOperation,
   rejectSupplierInvoice,
   remindBankSwitch,
   remindSigner,
@@ -903,6 +916,7 @@ import {
   selectAccounts,
   selectCompany,
   selectLinkAccounts,
+  sendBackSubmission,
   sendInvoice,
   sendInvoiceDigitalMailbox,
   sendPaymentConfirmation,
@@ -943,6 +957,7 @@ import {
   signStockCount,
   signup,
   skattekontoTransferDraft,
+  skillUsage,
   splitAtTransition,
   splitOpeningBalancePerProject,
   spreadBudget,
@@ -1026,6 +1041,7 @@ import {
   updateCashAccount,
   updateChartAccount,
   updateCollectionsSettings,
+  updateCompanySkill,
   updateComponent,
   updateContract,
   updateConversation,
@@ -1133,9 +1149,14 @@ import type {
   AdmissionData,
   AdmissionError,
   AliasesData,
+  ApprovedCommunityItemsData,
+  ApproveItemData,
+  ApproveItemError,
   ApproveOrdersData,
   ApproveRunData,
   ApproveRunError,
+  ApproveSubmissionData,
+  ApproveSubmissionError,
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceError,
   ArchiveBlockData,
@@ -1250,7 +1271,9 @@ import type {
   BulkBookData,
   BulkBookInvoicesRouteData,
   BulkBookOrdersData,
+  BulkCommitPendingOperationsData,
   BulkMissingNoDocumentRequiredData,
+  BulkRejectPendingOperationsData,
   ByraKpiData,
   ByraOverviewData,
   ByraTasksData,
@@ -1306,6 +1329,8 @@ import type {
   CommitJournalEntryData,
   CommitJournalEntryError,
   CommitK3TransitionData,
+  CommitPendingOperationData,
+  CommitPendingOperationError,
   CommunityFeedbackData,
   CompanyProfileData,
   CompleteDeadlineData,
@@ -1349,6 +1374,7 @@ import type {
   CreateCapitalChangeData,
   CreateCashAccountData,
   CreateChartAccountData,
+  CreateCompanySkillData,
   CreateContractData,
   CreateContributionData,
   CreateCustomerData,
@@ -1442,6 +1468,8 @@ import type {
   DeleteChartAccountError,
   DeleteCompanyData,
   DeleteCompanyError,
+  DeleteCompanySkillData,
+  DeleteCompanySkillError,
   DeleteComponentData,
   DeleteComponentError,
   DeleteContractData,
@@ -1534,6 +1562,7 @@ import type {
   DisconnectPosConnectionError,
   DismissCollectionPossiblePaymentData,
   DismissCollectionPossiblePaymentError,
+  DismissNoticeData,
   DisposeAssetData,
   DisposeAssetError,
   DispositionerAdjustmentsData,
@@ -1989,6 +2018,7 @@ import type {
   ListChartAccountsData,
   ListCheckReviewsData,
   ListCompaniesData,
+  ListCompanySkillsData,
   ListConnectionsData,
   ListConversationsData,
   ListCounterpartyTemplatesData,
@@ -2047,6 +2077,7 @@ import type {
   ListPaymentBatchesData,
   ListPayoutRequestsData,
   ListPayoutsData,
+  ListPendingOperationsData,
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
@@ -2072,6 +2103,7 @@ import type {
   ListSignoffsError,
   ListSkillsData,
   ListStockCountsData,
+  ListSubmissionsData,
   ListSupplierInvoicesData,
   ListSuppliersData,
   ListTaxLossCarryforwardsData,
@@ -2292,6 +2324,8 @@ import type {
   RegistryLookupData,
   RejectPendingData,
   RejectPendingError,
+  RejectPendingOperationData,
+  RejectPendingOperationError,
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceError,
   RemindBankSwitchData,
@@ -2403,6 +2437,8 @@ import type {
   SelectCompanyData,
   SelectLinkAccountsData,
   SelectLinkAccountsError,
+  SendBackSubmissionData,
+  SendBackSubmissionError,
   SendInvoiceData,
   SendInvoiceDigitalMailboxData,
   SendInvoiceDigitalMailboxError,
@@ -2469,6 +2505,7 @@ import type {
   SignStockCountError,
   SignupData,
   SkattekontoTransferDraftData,
+  SkillUsageData,
   SplitAtTransitionData,
   SplitAtTransitionError,
   SplitOpeningBalancePerProjectData,
@@ -2597,6 +2634,8 @@ import type {
   UpdateChartAccountData,
   UpdateChartAccountError,
   UpdateCollectionsSettingsData,
+  UpdateCompanySkillData,
+  UpdateCompanySkillError,
   UpdateComponentData,
   UpdateComponentError,
   UpdateContractData,
@@ -33109,6 +33148,148 @@ export const invokeMutation = (
   return mutationOptions;
 };
 
+export const approvedCommunityItemsQueryKey = (
+  options?: Options<ApprovedCommunityItemsData>,
+) => createQueryKey("approvedCommunityItems", options);
+
+/**
+ * The community instructions the website may show
+ *
+ * No login: names and hashes of files that are already public, and whether sharing is open. The website lists a folder only
+ * when its SKILL.md hashes to `sha`. Cached for five minutes, so traffic on it does not reach the database.
+ */
+export const approvedCommunityItemsOptions = (
+  options?: Options<ApprovedCommunityItemsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof approvedCommunityItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await approvedCommunityItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: approvedCommunityItemsQueryKey(options),
+  });
+
+export const listSubmissionsQueryKey = (
+  options?: Options<ListSubmissionsData>,
+) => createQueryKey("listSubmissions", options);
+
+/**
+ * What waits for community review
+ *
+ * Items shared from the app, merged texts waiting for approval, and withdrawn texts still in the repository.
+ */
+export const listSubmissionsOptions = (
+  options?: Options<ListSubmissionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSubmissionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSubmissions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSubmissionsQueryKey(options),
+  });
+
+/**
+ * Approve a shared instruction
+ *
+ * Once merged unchanged, the sync publishes it.
+ */
+export const approveSubmissionMutation = (
+  options?: Partial<Options<ApproveSubmissionData>>,
+): UseMutationOptions<
+  unknown,
+  ApproveSubmissionError,
+  Options<ApproveSubmissionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ApproveSubmissionError,
+    Options<ApproveSubmissionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveSubmission({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send a shared instruction back
+ */
+export const sendBackSubmissionMutation = (
+  options?: Partial<Options<SendBackSubmissionData>>,
+): UseMutationOptions<
+  unknown,
+  SendBackSubmissionError,
+  Options<SendBackSubmissionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SendBackSubmissionError,
+    Options<SendBackSubmissionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendBackSubmission({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Publish a merged community instruction
+ *
+ * Only while it is still the text the reviewer read (`sha`).
+ */
+export const approveItemMutation = (
+  options?: Partial<Options<ApproveItemData>>,
+): UseMutationOptions<unknown, ApproveItemError, Options<ApproveItemData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ApproveItemError,
+    Options<ApproveItemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approveItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listConversationsQueryKey = (
   options?: Options<ListConversationsData>,
 ) => createQueryKey("listConversations", options);
@@ -33508,3 +33689,303 @@ export const updateMemoryMutation = (
   };
   return mutationOptions;
 };
+
+/**
+ * Hide a notice
+ */
+export const dismissNoticeMutation = (
+  options?: Partial<Options<DismissNoticeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<DismissNoticeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<DismissNoticeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await dismissNotice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPendingOperationsQueryKey = (
+  options?: Options<ListPendingOperationsData>,
+) => createQueryKey("listPendingOperations", options);
+
+/**
+ * The proposals waiting for a decision, and the decided ones
+ */
+export const listPendingOperationsOptions = (
+  options?: Options<ListPendingOperationsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPendingOperationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPendingOperations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPendingOperationsQueryKey(options),
+  });
+
+/**
+ * Approve a proposal
+ */
+export const commitPendingOperationMutation = (
+  options?: Partial<Options<CommitPendingOperationData>>,
+): UseMutationOptions<
+  unknown,
+  CommitPendingOperationError,
+  Options<CommitPendingOperationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CommitPendingOperationError,
+    Options<CommitPendingOperationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await commitPendingOperation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reject a proposal
+ *
+ * The body names why, so a person's "no" is never an unexplained one.
+ */
+export const rejectPendingOperationMutation = (
+  options?: Partial<Options<RejectPendingOperationData>>,
+): UseMutationOptions<
+  unknown,
+  RejectPendingOperationError,
+  Options<RejectPendingOperationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RejectPendingOperationError,
+    Options<RejectPendingOperationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rejectPendingOperation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Approve several proposals
+ *
+ * Oldest staged first, one after another. High risk is skipped, unless the operation belongs to a group of routine ones the
+ * person acknowledged; the group is derived from the stored operation, so naming one never reaches beyond it.
+ */
+export const bulkCommitPendingOperationsMutation = (
+  options?: Partial<Options<BulkCommitPendingOperationsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BulkCommitPendingOperationsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkCommitPendingOperationsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkCommitPendingOperations({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reject several proposals
+ *
+ * One category and reason for all. Nothing is skipped for its risk: rejecting posts nothing to the ledger.
+ */
+export const bulkRejectPendingOperationsMutation = (
+  options?: Partial<Options<BulkRejectPendingOperationsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<BulkRejectPendingOperationsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<BulkRejectPendingOperationsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bulkRejectPendingOperations({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCompanySkillsQueryKey = (
+  options?: Options<ListCompanySkillsData>,
+) => createQueryKey("listCompanySkills", options);
+
+/**
+ * The instructions the company's agents can load
+ */
+export const listCompanySkillsOptions = (
+  options?: Options<ListCompanySkillsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCompanySkillsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCompanySkills({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCompanySkillsQueryKey(options),
+  });
+
+/**
+ * Add or save an instruction
+ */
+export const createCompanySkillMutation = (
+  options?: Partial<Options<CreateCompanySkillData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateCompanySkillData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateCompanySkillData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCompanySkill({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove an instruction
+ */
+export const deleteCompanySkillMutation = (
+  options?: Partial<Options<DeleteCompanySkillData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteCompanySkillError,
+  Options<DeleteCompanySkillData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteCompanySkillError,
+    Options<DeleteCompanySkillData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteCompanySkill({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change, share or withdraw an own instruction
+ */
+export const updateCompanySkillMutation = (
+  options?: Partial<Options<UpdateCompanySkillData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateCompanySkillError,
+  Options<UpdateCompanySkillData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateCompanySkillError,
+    Options<UpdateCompanySkillData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCompanySkill({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const skillUsageQueryKey = (options?: Options<SkillUsageData>) =>
+  createQueryKey("skillUsage", options);
+
+/**
+ * How often each instruction was loaded
+ */
+export const skillUsageOptions = (options?: Options<SkillUsageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof skillUsageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await skillUsage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: skillUsageQueryKey(options),
+  });

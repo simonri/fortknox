@@ -24,7 +24,7 @@ path,schedule,module,source,status,notes
 /api/events/dispatch/cron,* * * * *,events,vercel,replaced,"actor events.dispatch, CronTrigger * * * * * UTC (services/api/src/api/events/jobs.py); placeholder removed from services/api/src/api/worker/cron_placeholders.py"
 /api/extensions/cloud-backup/auto-sync/cron,0 * * * *,import_export,vercel,replaced,"actor backup.auto_sync, 0 * * * * UTC (services/api/src/api/backup/jobs.py)"
 /api/idempotency/cleanup/cron,30 * * * *,platform,vercel,replaced,"actor idempotency.cleanup, CronTrigger 30 * * * * UTC (services/api/src/api/idempotency/jobs.py)"
-/api/pending-operations/expire/cron,30 2 * * *,agent,vercel,todo,
+/api/pending-operations/expire/cron,30 2 * * *,agent,vercel,replaced,"actor operations.expire_pending, 30 2 * * * UTC (services/api/src/api/agent/jobs.py sweep_pending_operations)"
 /api/extensions/skatteverket/ombud/sync/cron,50 * * * *,skatteverket,vercel,replaced,"actor skatteverket.ombud_sync, 50 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/extensions/skatteverket/skattekonto/sync/cron,0 * * * *,skatteverket,vercel,replaced,"actor skatteverket.skattekonto_sync, 0 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/extensions/skatteverket/agi/kvittenser/cron,*/15 * * * *,skatteverket,vercel,replaced,"actor skatteverket.agi_kvittenser, */15 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
@@ -57,7 +57,7 @@ path,schedule,module,source,status,notes
 /api/documents/jobs/cron,* * * * *,documents,vercel,replaced,"actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/arkiv/derive/cron,40 4 * * *,arkiv,vercel,replaced,"actor arkiv.derive, 40 4 * * * UTC (services/api/src/api/arkiv/jobs.py run_derive)"
 /api/arkiv/lint/cron,10 5 * * *,arkiv,vercel,replaced,"actor arkiv.lint, 10 5 * * * UTC (services/api/src/api/arkiv/jobs.py run_lint)"
-/api/community/sync/cron,23 * * * *,agent,vercel,todo,
+/api/community/sync/cron,23 * * * *,agent,vercel,replaced,"actor agent.community_sync, 23 * * * * UTC (services/api/src/api/agent/jobs.py sync_community)"
 /api/collections/sync/cron,*/10 * * * *,invoicing,vercel,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/collections/ladder/cron,15 6 * * *,invoicing,vercel,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/reminders/batch/cron,45 6 * * *,invoicing,vercel,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"

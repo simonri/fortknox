@@ -71,11 +71,19 @@ import type {
   AdmissionResponses,
   AliasesData,
   AliasesResponses,
+  ApprovedCommunityItemsData,
+  ApprovedCommunityItemsResponses,
+  ApproveItemData,
+  ApproveItemErrors,
+  ApproveItemResponses,
   ApproveOrdersData,
   ApproveOrdersResponses,
   ApproveRunData,
   ApproveRunErrors,
   ApproveRunResponses,
+  ApproveSubmissionData,
+  ApproveSubmissionErrors,
+  ApproveSubmissionResponses,
   ApproveSupplierInvoiceData,
   ApproveSupplierInvoiceErrors,
   ApproveSupplierInvoiceResponses,
@@ -260,8 +268,12 @@ import type {
   BulkBookOrdersData,
   BulkBookOrdersResponses,
   BulkBookResponses,
+  BulkCommitPendingOperationsData,
+  BulkCommitPendingOperationsResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
+  BulkRejectPendingOperationsData,
+  BulkRejectPendingOperationsResponses,
   ByraKpiData,
   ByraKpiResponses,
   ByraOverviewData,
@@ -351,6 +363,9 @@ import type {
   CommitJournalEntryResponses,
   CommitK3TransitionData,
   CommitK3TransitionResponses,
+  CommitPendingOperationData,
+  CommitPendingOperationErrors,
+  CommitPendingOperationResponses,
   CommunityFeedbackData,
   CommunityFeedbackResponses,
   CompanyProfileData,
@@ -427,6 +442,8 @@ import type {
   CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
+  CreateCompanySkillData,
+  CreateCompanySkillResponses,
   CreateContractData,
   CreateContractResponses,
   CreateContributionData,
@@ -591,6 +608,9 @@ import type {
   DeleteCompanyData,
   DeleteCompanyErrors,
   DeleteCompanyResponses,
+  DeleteCompanySkillData,
+  DeleteCompanySkillErrors,
+  DeleteCompanySkillResponses,
   DeleteComponentData,
   DeleteComponentErrors,
   DeleteComponentResponses,
@@ -732,6 +752,8 @@ import type {
   DismissCollectionPossiblePaymentData,
   DismissCollectionPossiblePaymentErrors,
   DismissCollectionPossiblePaymentResponses,
+  DismissNoticeData,
+  DismissNoticeResponses,
   DisposeAssetData,
   DisposeAssetErrors,
   DisposeAssetResponses,
@@ -1501,6 +1523,8 @@ import type {
   ListCheckReviewsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
+  ListCompanySkillsData,
+  ListCompanySkillsResponses,
   ListConnectionsData,
   ListConnectionsResponses,
   ListConversationsData,
@@ -1607,6 +1631,8 @@ import type {
   ListPayoutRequestsResponses,
   ListPayoutsData,
   ListPayoutsResponses,
+  ListPendingOperationsData,
+  ListPendingOperationsResponses,
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesErrors,
   ListPeppolDeliveriesResponses,
@@ -1654,6 +1680,8 @@ import type {
   ListSkillsResponses,
   ListStockCountsData,
   ListStockCountsResponses,
+  ListSubmissionsData,
+  ListSubmissionsResponses,
   ListSupplierInvoicesData,
   ListSupplierInvoicesResponses,
   ListSuppliersData,
@@ -2029,6 +2057,9 @@ import type {
   RegistryLookupResponses,
   RejectPendingData,
   RejectPendingErrors,
+  RejectPendingOperationData,
+  RejectPendingOperationErrors,
+  RejectPendingOperationResponses,
   RejectPendingResponses,
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceErrors,
@@ -2207,6 +2238,9 @@ import type {
   SelectLinkAccountsData,
   SelectLinkAccountsErrors,
   SelectLinkAccountsResponses,
+  SendBackSubmissionData,
+  SendBackSubmissionErrors,
+  SendBackSubmissionResponses,
   SendInvoiceData,
   SendInvoiceDigitalMailboxData,
   SendInvoiceDigitalMailboxErrors,
@@ -2313,6 +2347,8 @@ import type {
   SignupResponses,
   SkattekontoTransferDraftData,
   SkattekontoTransferDraftResponses,
+  SkillUsageData,
+  SkillUsageResponses,
   SplitAtTransitionData,
   SplitAtTransitionErrors,
   SplitAtTransitionResponses,
@@ -2524,6 +2560,9 @@ import type {
   UpdateChartAccountResponses,
   UpdateCollectionsSettingsData,
   UpdateCollectionsSettingsResponses,
+  UpdateCompanySkillData,
+  UpdateCompanySkillErrors,
+  UpdateCompanySkillResponses,
   UpdateComponentData,
   UpdateComponentErrors,
   UpdateComponentResponses,
@@ -22784,6 +22823,99 @@ export const invoke = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The community instructions the website may show
+ *
+ * No login: names and hashes of files that are already public, and whether sharing is open. The website lists a folder only
+ * when its SKILL.md hashes to `sha`. Cached for five minutes, so traffic on it does not reach the database.
+ */
+export const approvedCommunityItems = <ThrowOnError extends boolean = false>(
+  options?: Options<ApprovedCommunityItemsData, ThrowOnError>,
+): RequestResult<ApprovedCommunityItemsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ApprovedCommunityItemsResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/community/approved", ...options });
+
+/**
+ * What waits for community review
+ *
+ * Items shared from the app, merged texts waiting for approval, and withdrawn texts still in the repository.
+ */
+export const listSubmissions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSubmissionsData, ThrowOnError>,
+): RequestResult<ListSubmissionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSubmissionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/community/submissions",
+    ...options,
+  });
+
+/**
+ * Approve a shared instruction
+ *
+ * Once merged unchanged, the sync publishes it.
+ */
+export const approveSubmission = <ThrowOnError extends boolean = false>(
+  options: Options<ApproveSubmissionData, ThrowOnError>,
+): RequestResult<
+  ApproveSubmissionResponses,
+  ApproveSubmissionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ApproveSubmissionResponses,
+    ApproveSubmissionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/community/submissions/{id}/approve",
+    ...options,
+  });
+
+/**
+ * Send a shared instruction back
+ */
+export const sendBackSubmission = <ThrowOnError extends boolean = false>(
+  options: Options<SendBackSubmissionData, ThrowOnError>,
+): RequestResult<
+  SendBackSubmissionResponses,
+  SendBackSubmissionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SendBackSubmissionResponses,
+    SendBackSubmissionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/community/submissions/{id}/send-back",
+    ...options,
+  });
+
+/**
+ * Publish a merged community instruction
+ *
+ * Only while it is still the text the reviewer read (`sha`).
+ */
+export const approveItem = <ThrowOnError extends boolean = false>(
+  options: Options<ApproveItemData, ThrowOnError>,
+): RequestResult<ApproveItemResponses, ApproveItemErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ApproveItemResponses,
+    ApproveItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/community/items/{slug}/approve",
+    ...options,
+  });
+
+/**
  * List the caller's assistant conversations
  */
 export const listConversations = <ThrowOnError extends boolean = false>(
@@ -23027,5 +23159,204 @@ export const updateMemory = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/agent/memory/{id}",
+    ...options,
+  });
+
+/**
+ * Hide a notice
+ */
+export const dismissNotice = <ThrowOnError extends boolean = false>(
+  options?: Options<DismissNoticeData, ThrowOnError>,
+): RequestResult<DismissNoticeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    DismissNoticeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/notices/dismiss",
+    ...options,
+  });
+
+/**
+ * The proposals waiting for a decision, and the decided ones
+ */
+export const listPendingOperations = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPendingOperationsData, ThrowOnError>,
+): RequestResult<ListPendingOperationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPendingOperationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations",
+    ...options,
+  });
+
+/**
+ * Approve a proposal
+ */
+export const commitPendingOperation = <ThrowOnError extends boolean = false>(
+  options: Options<CommitPendingOperationData, ThrowOnError>,
+): RequestResult<
+  CommitPendingOperationResponses,
+  CommitPendingOperationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CommitPendingOperationResponses,
+    CommitPendingOperationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/{id}/commit",
+    ...options,
+  });
+
+/**
+ * Reject a proposal
+ *
+ * The body names why, so a person's "no" is never an unexplained one.
+ */
+export const rejectPendingOperation = <ThrowOnError extends boolean = false>(
+  options: Options<RejectPendingOperationData, ThrowOnError>,
+): RequestResult<
+  RejectPendingOperationResponses,
+  RejectPendingOperationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RejectPendingOperationResponses,
+    RejectPendingOperationErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/{id}/reject",
+    ...options,
+  });
+
+/**
+ * Approve several proposals
+ *
+ * Oldest staged first, one after another. High risk is skipped, unless the operation belongs to a group of routine ones the
+ * person acknowledged; the group is derived from the stored operation, so naming one never reaches beyond it.
+ */
+export const bulkCommitPendingOperations = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<BulkCommitPendingOperationsData, ThrowOnError>,
+): RequestResult<BulkCommitPendingOperationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BulkCommitPendingOperationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/bulk-commit",
+    ...options,
+  });
+
+/**
+ * Reject several proposals
+ *
+ * One category and reason for all. Nothing is skipped for its risk: rejecting posts nothing to the ledger.
+ */
+export const bulkRejectPendingOperations = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<BulkRejectPendingOperationsData, ThrowOnError>,
+): RequestResult<BulkRejectPendingOperationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BulkRejectPendingOperationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/bulk-reject",
+    ...options,
+  });
+
+/**
+ * The instructions the company's agents can load
+ */
+export const listCompanySkills = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCompanySkillsData, ThrowOnError>,
+): RequestResult<ListCompanySkillsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCompanySkillsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skills",
+    ...options,
+  });
+
+/**
+ * Add or save an instruction
+ */
+export const createCompanySkill = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateCompanySkillData, ThrowOnError>,
+): RequestResult<CreateCompanySkillResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateCompanySkillResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skills",
+    ...options,
+  });
+
+/**
+ * Remove an instruction
+ */
+export const deleteCompanySkill = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteCompanySkillData, ThrowOnError>,
+): RequestResult<
+  DeleteCompanySkillResponses,
+  DeleteCompanySkillErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteCompanySkillResponses,
+    DeleteCompanySkillErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skills/{id}",
+    ...options,
+  });
+
+/**
+ * Change, share or withdraw an own instruction
+ */
+export const updateCompanySkill = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateCompanySkillData, ThrowOnError>,
+): RequestResult<
+  UpdateCompanySkillResponses,
+  UpdateCompanySkillErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateCompanySkillResponses,
+    UpdateCompanySkillErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skills/{id}",
+    ...options,
+  });
+
+/**
+ * How often each instruction was loaded
+ */
+export const skillUsage = <ThrowOnError extends boolean = false>(
+  options?: Options<SkillUsageData, ThrowOnError>,
+): RequestResult<SkillUsageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<SkillUsageResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skills/usage",
     ...options,
   });

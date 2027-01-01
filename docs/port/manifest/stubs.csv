@@ -11,6 +11,20 @@ api.agent.skills.knowledge_choices.agent_defaults,agent,agent.api.01,src/lib/age
 api.agent.categorize.select_account.select_account,agent,agent.api.01,src/lib/agent/categorize/select-account.ts:selectAccount (agent.api.04),todo,
 api.agent.categorize.gather.gather_underlag,agent,agent.api.01,src/lib/agent/categorize/underlag.ts:gatherUnderlag (agent.api.04),todo,
 api.agent.categorize.gather.gather_candidates,agent,agent.api.01,src/lib/agent/categorize/candidates.ts:gatherCandidates (agent.api.04),todo,
+api.agent.service.commit_pending_operation,agent,agent.api.01,"src/lib/pending-operations/commit.ts:commitPendingOperation (agent.api.12; with its app options: keep_fixable_refusals, duplicate_review, acknowledged_warnings, attest_decisions)",todo,
+api.agent.service.recover_stuck_committing_operations,agent,agent.api.01,src/lib/pending-operations/recover-stuck-committing.ts:recoverStuckCommittingOperations (agent.api.13; the actor operations.expire_pending),todo,
+api.agent.service.run_scheduled_suggestions,agent,agent.api.01,src/lib/suggestions/sweep.ts:runScheduledSuggestions (agent.api.27),todo,
+api.agent.skills.catalog.load_skill_catalog,agent,agent.api.01,src/lib/agent-skills/catalog.ts:loadSkillCatalog (agent.api.02),todo,
+api.agent.skills.catalog.load_catalog_skill,agent,agent.api.01,src/lib/agent-skills/catalog.ts:loadCatalogSkill (agent.api.02),todo,
+api.agent.skills.community_review.load_submissions_for_review,agent,agent.api.01,src/lib/agent-skills/community-review.ts:loadSubmissionsForReview (agent.api.02),todo,
+api.agent.skills.community_review.load_pending_items,agent,agent.api.01,src/lib/agent-skills/community-review.ts:loadPendingItems (agent.api.02),todo,
+api.agent.skills.community_review.load_withdrawn_items,agent,agent.api.01,src/lib/agent-skills/community-review.ts:loadWithdrawnItems (agent.api.02),todo,
+api.agent.skills.community_review.send_back_submission,agent,agent.api.01,src/lib/agent-skills/community-review.ts:sendBackSubmission (agent.api.02),todo,
+api.agent.skills.community_review.approve_submission,agent,agent.api.01,src/lib/agent-skills/community-review.ts:approveSubmission (agent.api.02),todo,
+api.agent.skills.community_review.approve_pending_item,agent,agent.api.01,src/lib/agent-skills/community-review.ts:approvePendingItem (agent.api.02),todo,
+api.agent.skills.community_sync.sync_community_from_repo,agent,agent.api.01,src/lib/agent-skills/community-sync.ts:syncCommunityFromRepo (agent.api.02),todo,
+api.agent.skills.community_notify.notify_published_authors,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyPublishedAuthors (agent.api.02),todo,
+api.agent.skills.community_notify.notify_reviewers_of_submission,agent,agent.api.01,src/lib/agent-skills/community-notify.ts:notifyReviewersOfSubmission (agent.api.02),todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe
@@ -1238,7 +1252,7 @@ api.worker.cron_placeholders.documents_verify,documents,events.api.01,src/app/ap
 api.worker.cron_placeholders.documents_reanchor,documents,events.api.01,src/app/api/documents/reanchor/cron/route.ts:GET,done,documents.api.01: the real actor documents.reanchor in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.onboarding_sandbox_cleanup,onboarding,events.api.01,src/app/api/sandbox/cleanup/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.backup_auto_sync,import_export,events.api.01,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts:GET,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
-api.worker.cron_placeholders.operations_expire_pending,agent,events.api.01,src/app/api/pending-operations/expire/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.operations_expire_pending,agent,events.api.01,src/app/api/pending-operations/expire/cron/route.ts:GET,done,services/api/src/api/agent/jobs.py
 api.worker.cron_placeholders.skatteverket_ombud_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts:GET,done,ported: services/api/src/api/skatteverket/jobs.py
 api.worker.cron_placeholders.skatteverket_skattekonto_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts:GET,done,ported: services/api/src/api/skatteverket/jobs.py
 api.worker.cron_placeholders.skatteverket_agi_kvittenser,skatteverket,events.api.01,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts:GET,done,ported: services/api/src/api/skatteverket/jobs.py
@@ -1261,7 +1275,7 @@ api.worker.cron_placeholders.documents_classify,documents,events.api.01,src/app/
 api.worker.cron_placeholders.documents_jobs,documents,events.api.01,src/app/api/documents/jobs/cron/route.ts:GET,done,documents.api.01: the real actor documents.jobs in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.arkiv_derive,arkiv,events.api.01,src/app/api/arkiv/derive/cron/route.ts:GET,done,arkiv.api.01: the real actor arkiv.derive in services/api/src/api/arkiv/jobs.py
 api.worker.cron_placeholders.arkiv_lint,arkiv,events.api.01,src/app/api/arkiv/lint/cron/route.ts:GET,done,arkiv.api.01: the real actor arkiv.lint in services/api/src/api/arkiv/jobs.py
-api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.agent_community_sync,agent,events.api.01,src/app/api/community/sync/cron/route.ts:GET,done,services/api/src/api/agent/jobs.py
 api.worker.cron_placeholders.invoices_redact_expired_delivery_pii,invoicing,events.api.01,supabase/migrations/20260722150000_harden_invoice_delivery_history.sql:redact_expired_invoice_delivery_pii,done,invoicing.api.06: the real actor invoices.redact_expired_delivery_pii in services/api/src/api/invoices/jobs.py
 api.worker.cron_placeholders.supplier_invoices_update_overdue,purchasing,events.api.01,supabase/migrations/20260303145744_supplier_invoice_overdue_cron.sql:update_overdue_supplier_invoices,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_update_overdue
 api.public_v1.service.claim_v1_idempotency_key,public_api,events.delta.01,src/lib/api/v1/with-api-v1.ts:claimV1IdempotencyKey,todo,
@@ -2092,7 +2106,7 @@ api.cash_accounts.card_ledger.CARD_LEDGER_PATTERN,banking,platform.delta.03,"src
 api.cash_accounts.swedbank.normalize_swedbank_id,banking,platform.delta.03,"src/lib/payments/swedbank.ts:normalizeSwedbankId with the SignerID, Corporate Pay and ISO 1.0 patterns",done,ported by banking.delta.10
 api.cash_accounts.nordea.NORDEA_SIGNER_ID_PATTERN,banking,platform.delta.03,"src/lib/payments/nordea.ts:NORDEA_SIGNER_ID_PATTERN, NORDEA_AGREEMENT_ID_PATTERN",done,ported by banking.delta.10
 api.reconciliation.limits.MAX_BANK_ROW_SPLIT,reconciliation,platform.delta.03,src/lib/reconciliation/limits.ts:MAX_BANK_ROW_SPLIT,done,ported: services/api/src/api/reconciliation/limits.py
-api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,agent,platform.delta.03,"src/lib/pending-operations/rejection-categories.ts:PERSON_REJECTION_CATEGORIES; shared-acknowledgment.ts:BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS",todo,
+api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,agent,platform.delta.03,"src/lib/pending-operations/rejection-categories.ts:PERSON_REJECTION_CATEGORIES; shared-acknowledgment.ts:BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS",done,"services/api/src/api/agent/pending_operation_limits.py, the values' home"
 api.documents.remove_items.MAX_INBOX_ITEMS_PER_REMOVAL,documents,platform.delta.03,src/lib/inkorg/remove-items.ts:MAX_INBOX_ITEMS_PER_REMOVAL,done,documents.api.07: remove-items.ts ported (the constant stays in api.documents.remove_items; the rest of the file is web only)
 api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,reports,platform.delta.03,src/lib/reports/vat-declaration-checks.ts:VAT_DECLARATION_CHECK_CODES,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
 api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,reports,platform.delta.03,src/lib/reports/behandlingshistorik-types.ts:BEHANDLINGSHISTORIK_CATEGORIES,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_types.py
@@ -2370,7 +2384,7 @@ api.reports.invoice_register_coverage.has_pre_register_ar_in_period,reports,plat
 api.agent.service.list_removed_inbox_items,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:listRemovedInboxItems,todo,
 api.agent.service.restore_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:restoreInboxItem,todo,
 api.agent.service.propose_bank_match_for_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem (the restore's match on arrival's look; replaced by a recorder in suggestion-log-removed-item),done,ported: services/api/src/api/agent/inbox_bank_match.py
-api.agent.service.reject_pending_operations,agent,platform.tests.12,src/lib/pending-operations/reject.ts:rejectPendingOperations,todo,
+api.agent.service.reject_pending_operations,agent,platform.tests.12,src/lib/pending-operations/reject.ts:rejectPendingOperations,done,services/api/src/api/agent/pending/reject.py
 api.agent.service.run_event_detectors,agent,platform.tests.12,src/lib/suggestions/handler.ts:runEventDetectors (the employee.created and pos.connected package detectors),todo,
 api.agent.service.list_open_suggestions,agent,platform.tests.12,src/lib/suggestions/list.ts:listOpenSuggestions,todo,
 api.agent.service.commit_pending_operation,agent,platform.tests.12,src/lib/pending-operations/commit.ts:commitPendingOperation (the enable_package executor over set_company_package_choice),todo,
