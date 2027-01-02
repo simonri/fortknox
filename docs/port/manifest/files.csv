@@ -1008,12 +1008,12 @@ src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.0
 src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
 src/app/api/formation/route.ts,route,api,29,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
-src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,api,84,agent,agent.api.15,todo,
-src/app/api/grants/[id]/revoke/route.ts,route,api,35,agent,agent.api.15,todo,
-src/app/api/grants/pause/__tests__/route.test.ts,test,api,65,agent,agent.api.15,todo,
-src/app/api/grants/pause/route.ts,route,api,30,agent,agent.api.15,todo,
-src/app/api/grants/review/__tests__/route.test.ts,test,api,72,agent,agent.api.15,todo,
-src/app/api/grants/review/route.ts,route,api,31,agent,agent.api.15,todo,
+src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,api,84,agent,agent.api.15,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 5/5
+src/app/api/grants/[id]/revoke/route.ts,route,api,35,agent,agent.api.15,done,services/api/src/api/agent/grants_endpoints.py
+src/app/api/grants/pause/__tests__/route.test.ts,test,api,65,agent,agent.api.15,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+src/app/api/grants/pause/route.ts,route,api,30,agent,agent.api.15,done,services/api/src/api/agent/grants_endpoints.py
+src/app/api/grants/review/__tests__/route.test.ts,test,api,72,agent,agent.api.15,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+src/app/api/grants/review/route.ts,route,api,31,agent,agent.api.15,done,services/api/src/api/agent/grants_endpoints.py
 src/app/api/health/__tests__/route.test.ts,test,api,70,platform,platform.api.01,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 src/app/api/health/cron-runs/cron/__tests__/route.test.ts,test,api,53,platform,platform.api.09,done,"services/api/src/api/tests/platform/test_cron_runs_watch_job.py; cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the 500 raises in the actor"
 src/app/api/health/cron-runs/cron/route.ts,route,api,24,platform,platform.api.09,done,"services/api/src/api/common/jobs.py: actor common.cron_runs_watch (run_cron_watch over api.events.cron.watch; time_limit 60 s = maxDuration; PLAN 4.5, no HTTP route)"
@@ -1336,12 +1336,12 @@ src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,test,api,26
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,api,406,agent,agent.api.01,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11"
 src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,test,api,204,agent,agent.api.01,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4
 src/app/api/pending-operations/[id]/commit/route.ts,route,api,166,agent,agent.api.01,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/commit)
-src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,test,api,208,agent,agent.api.15,todo,
-src/app/api/pending-operations/[id]/items/route.ts,route,api,139,agent,agent.api.15,todo,
+src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,test,api,208,agent,agent.api.15,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 13/13
+src/app/api/pending-operations/[id]/items/route.ts,route,api,139,agent,agent.api.15,done,services/api/src/api/agent/pending_review_endpoints.py
 src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,test,api,210,agent,agent.api.01,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
 src/app/api/pending-operations/[id]/reject/route.ts,route,api,105,agent,agent.api.01,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/{id}/reject)
-src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,test,api,117,agent,agent.api.15,todo,
-src/app/api/pending-operations/[id]/verifikat/route.ts,route,api,46,agent,agent.api.15,todo,
+src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,test,api,117,agent,agent.api.15,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 6/6
+src/app/api/pending-operations/[id]/verifikat/route.ts,route,api,46,agent,agent.api.15,done,services/api/src/api/agent/pending_review_endpoints.py
 src/app/api/pending-operations/__tests__/route.test.ts,test,api,260,agent,agent.api.01,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
 src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,test,api,693,agent,agent.api.01,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
 src/app/api/pending-operations/bulk-commit/route.ts,route,api,151,agent,agent.api.01,done,services/api/src/api/agent/pending_operations_endpoints.py (POST /pending-operations/bulk-commit)
@@ -2548,8 +2548,8 @@ src/app/api/wiki/picture/agent/route.ts,route,api,37,agent,agent.api.15,todo,
 src/app/api/wiki/picture/route.ts,route,api,54,agent,agent.api.15,todo,
 src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,api,94,agent,agent.api.15,todo,
 src/app/api/wiki/records/[kind]/[id]/route.ts,route,api,48,agent,agent.api.15,todo,
-src/app/api/worklist/badges/__tests__/route.test.ts,test,api,60,agent,agent.api.15,todo,
-src/app/api/worklist/badges/route.ts,route,api,26,agent,agent.api.15,todo,
+src/app/api/worklist/badges/__tests__/route.test.ts,test,api,60,agent,agent.api.15,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
+src/app/api/worklist/badges/route.ts,route,api,26,agent,agent.api.15,done,services/api/src/api/agent/worklist_endpoints.py
 src/app/api/worklist/counts/route.ts,route,api,21,agent,agent.api.02,done,services/api/src/api/agent/worklist_endpoints.py
 src/app/attest/[token]/page.tsx,page,web,49,purchasing,purchasing.web.05,done,apps/web/src/routes/attest/$token.tsx (reads GET /attest/{token}; tests routes/-attest-pages.test.tsx)
 src/app/attest/layout.tsx,layout,web,12,purchasing,purchasing.web.05,replaced,"no layout route: the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so AllMessagesProvider has nothing to add"
@@ -7677,7 +7677,7 @@ src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,done,ported ea
 src/lib/global-singleton.ts,lib,api,41,platform,platform.api.10,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
 src/lib/grants/__tests__/actions-and-review.test.ts,test,api,296,agent,agent.api.17,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,api,218,agent,agent.api.17,todo,
-src/lib/grants/actions.ts,lib,api,101,agent,agent.api.17,todo,
+src/lib/grants/actions.ts,lib,api,101,agent,agent.api.17,done,ported early by agent.api.15: services/api/src/api/agent/grants/controls.py (its cases in actions-and-review.test.ts stay with agent.api.17)
 src/lib/grants/commit.ts,lib,api,201,agent,agent.api.17,todo,
 src/lib/grants/enforce.ts,lib,api,316,agent,agent.api.17,todo,
 src/lib/grants/flag.ts,lib,api,16,agent,agent.api.17,todo,
@@ -9183,7 +9183,7 @@ src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,p
 src/lib/pending-operations/__tests__/agent-reason.test.ts,test,api,152,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,api,107,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,api,87,agent,agent.api.24,todo,apps/web/src/lib/pending-operations/approval-refusal.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
-src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,api,134,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,api,134,agent,agent.api.24,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_pending_review_routes.py; cases 9/9
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,api,108,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 2/2 consolidated, on real rows"
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,378,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_assets.py; cases 14/14 consolidated, on real rows"
 src/lib/pending-operations/__tests__/batch-context.test.ts,test,api,52,agent,agent.api.11,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
@@ -9281,10 +9281,10 @@ src/lib/pending-operations/__tests__/withdraw.test.ts,test,api,188,agent,agent.a
 src/lib/pending-operations/agent-reason.ts,lib,api,136,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/agent/agent_reason.py
 src/lib/pending-operations/api-approval.ts,lib,api,171,agent,agent.api.24,todo,
 src/lib/pending-operations/approval-refusal.ts,lib,api,98,agent,agent.api.24,todo,also web: apps/web/src/lib/pending-operations/approval-refusal.ts (agent.web.01); the Python port is api/agent/pending (see FOLLOWUPS agent.api.12)
-src/lib/pending-operations/approval-verifikat.ts,lib,api,70,agent,agent.api.24,todo,
+src/lib/pending-operations/approval-verifikat.ts,lib,api,70,agent,agent.api.24,done,ported early by agent.api.15: services/api/src/api/agent/pending/approval_verifikat.py
 src/lib/pending-operations/batch-context.ts,lib,api,73,agent,agent.api.11,done,services/api/src/api/agent/pending/batch_context.py
 src/lib/pending-operations/build-staged-invoice.ts,lib,api,197,agent,agent.api.11,done,services/api/src/api/agent/pending/build_staged_invoice.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/agent/test_build_staged_invoice.py
-src/lib/pending-operations/built-at-approval.ts,lib,api,52,agent,agent.api.24,todo,
+src/lib/pending-operations/built-at-approval.ts,lib,api,52,agent,agent.api.24,done,ported early by agent.api.15: services/api/src/api/agent/pending/approval_verifikat.py
 src/lib/pending-operations/bulk-commit-budget.ts,lib,api,40,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/bulk_commit_budget.py
 src/lib/pending-operations/bulk-commit-run.ts,lib,api,155,agent,agent.api.24,done,ported early by agent.web.01: apps/web/src/lib/pending-operations/bulk-commit-run.ts (browser only)
 src/lib/pending-operations/commit-order.ts,lib,api,32,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/commit_order.py; also web: apps/web/src/lib/pending-operations/commit-order.ts

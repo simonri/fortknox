@@ -6,8 +6,7 @@ batch per company and day, the system-only insert guard (guard_collections_batch
 (enforce_pending_operations_input_frozen) and the removals' cascade with their batch run against the kept schema.
 
 Accounted's RLS SELECT policy on collection_batch_removals is the CompanyScoped hook (api.companies.scoping.company_scope,
-PLAN 4.2). remove_collection_batch_items is a python_service RPC not ported yet, so its five cases are needs_stub on
-api.agent.pending_operation_items.remove_collection_batch_items (agent.api.15's pending-operations items route).
+PLAN 4.2). remove_collection_batch_items is the Python service api.agent.pending_operation_items.
 
 Dropped under PLAN 4.1 step 4 (no roles or grants in Fortknox): the 'members cannot write removals directly' half of
 the members case (authenticated had SELECT only; the INSERT and DELETE answered permission denied).
@@ -176,7 +175,6 @@ class TestCollectionsDailyBatchRows:
 
 
 class TestRemoveCollectionBatchItems:
-  @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_lets_the_owner_take_items_out_leaves_the_params_as_staged_and_writes_an_audit_row_naming_them(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b, c = uuid4(), uuid4(), uuid4()
@@ -191,7 +189,6 @@ class TestRemoveCollectionBatchItems:
     assert audit[0]["new_state"]["removed_invoice_ids"] == [str(b)]
     assert len((await read_params(session, operation_id))["items"]) == 3
 
-  @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_takes_an_item_out_once_a_second_call_removes_nothing_and_writes_no_audit_row(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b = uuid4(), uuid4()
@@ -200,7 +197,6 @@ class TestRemoveCollectionBatchItems:
     assert await remove(session, seeded.user_id, operation_id, [b]) == {"removed": 0, "remaining": 1}
     assert await audit_rows(session, operation_id) == []
 
-  @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_refuses_taking_out_the_last_item_the_batch_is_rejected_instead(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b = uuid4(), uuid4()
@@ -209,7 +205,6 @@ class TestRemoveCollectionBatchItems:
       await remove(session, seeded.user_id, operation_id, [a, b])
     assert await removals(session, operation_id) == []
 
-  @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_refuses_a_decided_batch(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b = uuid4(), uuid4()
@@ -217,7 +212,6 @@ class TestRemoveCollectionBatchItems:
     with pytest.raises(Exception, match="COLLECTION_BATCH_NOT_PENDING"):
       await remove(session, seeded.user_id, operation_id, [a])
 
-  @pytest.mark.needs_stub("api.agent.pending_operation_items.remove_collection_batch_items")
   async def test_answers_not_found_for_another_company_another_operation_type_and_a_member_who_is_not_an_administrator(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b = uuid4(), uuid4()

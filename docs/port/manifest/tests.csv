@@ -368,9 +368,9 @@ src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,test,websho
 src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,266,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 8/8
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 3/3 (a CRON_SECRET 401 has no counterpart: the crons are actors)
 src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
-src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,agent,5,84,todo,
-src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
-src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,todo,
+src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,agent,5,84,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 5/5
+src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
 src/app/api/health/__tests__/route.test.ts,test,platform,3,70,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 src/app/api/health/cron-runs/cron/__tests__/route.test.ts,test,platform,4,53,done,"services/api/src/api/tests/platform/test_cron_runs_watch_job.py; cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
 src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,18,442,done,services/api/src/api/tests/import_export/test_article_import_execute.py; cases 18/18
@@ -516,9 +516,9 @@ src/app/api/pending-operations/[id]/commit/__tests__/grant-approval.test.ts,test
 src/app/api/pending-operations/[id]/commit/__tests__/refusal.test.ts,test,agent,15,267,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit; cases 15/15
 src/app/api/pending-operations/[id]/commit/__tests__/route.test.ts,test,agent,11,406,done,"services/api/src/api/tests/agent/test_pending_commit_routes.py TestCommit, TestExecutor; cases 11/11"
 src/app/api/pending-operations/[id]/commit/__tests__/set-document-type.test.ts,test,agent,4,204,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestExecutor; cases 4/4
-src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,test,agent,13,208,todo,
+src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,test,agent,13,208,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 13/13
 src/app/api/pending-operations/[id]/reject/__tests__/route.test.ts,test,agent,12,210,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestReject; cases 12/12
-src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,test,agent,6,117,todo,
+src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,test,agent,6,117,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 6/6
 src/app/api/pending-operations/__tests__/route.test.ts,test,agent,11,260,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestList; cases 11/11
 src/app/api/pending-operations/bulk-commit/__tests__/route.test.ts,test,agent,23,693,done,services/api/src/api/tests/agent/test_pending_commit_routes.py TestBulkCommit; cases 22/23 (the route has no platform ceiling to leave room under)
 src/app/api/pending-operations/bulk-reject/__tests__/route.test.ts,test,agent,12,263,done,services/api/src/api/tests/agent/test_pending_operations_routes.py TestBulkReject; cases 12/12
@@ -985,7 +985,7 @@ src/app/api/wiki/picture/__tests__/route.test.ts,test,agent,12,191,todo,
 src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,agent,5,86,todo,
 src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,agent,8,109,todo,
 src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,agent,7,94,todo,
-src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,todo,
+src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
 src/app/docs/api/errors/[code]/__tests__/route.test.ts,test,public_api,5,67,todo,
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the drift guard reads INVITE_TTL_HOURS of apps/web/src/lib/auth/invite-ttl.ts; the equality case is a strict xfail until auth.delta.02 brings get_invite_expiry to 24 hours); cases 14/14
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
@@ -3879,7 +3879,7 @@ src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,
 src/lib/pending-operations/__tests__/agent-reason.test.ts,test,agent,18,152,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,agent,3,107,todo,
 src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,agent,11,87,todo,apps/web/src/lib/pending-operations/approval-refusal.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
-src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134,todo,
+src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_pending_review_routes.py; cases 9/9
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,agent,2,108,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 2/2 consolidated, on real rows"
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,agent,14,378,done,"services/api/src/api/tests/agent/test_commit_assets.py; cases 14/14 consolidated, on real rows"
 src/lib/pending-operations/__tests__/batch-context.test.ts,test,agent,4,52,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4

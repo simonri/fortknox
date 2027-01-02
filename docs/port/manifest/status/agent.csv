@@ -1280,3 +1280,38 @@ tests,src/lib/agent-context/__tests__/agent-picture-lines.test.ts,done,apps/web/
 files,src/lib/agent-context/agent-picture-view.ts,done,apps/web/src/lib/agent-context/agent-picture-view.ts (only the browser reads it)
 files,src/lib/agent-context/__tests__/agent-picture-view.test.ts,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41
 tests,src/lib/agent-context/__tests__/agent-picture-view.test.ts,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41
+files,src/app/api/grants/[id]/revoke/route.ts,done,services/api/src/api/agent/grants_endpoints.py
+files,src/app/api/grants/pause/route.ts,done,services/api/src/api/agent/grants_endpoints.py
+files,src/app/api/grants/review/route.ts,done,services/api/src/api/agent/grants_endpoints.py
+files,src/app/api/pending-operations/[id]/items/route.ts,done,services/api/src/api/agent/pending_review_endpoints.py
+files,src/app/api/pending-operations/[id]/verifikat/route.ts,done,services/api/src/api/agent/pending_review_endpoints.py
+files,src/app/api/worklist/badges/route.ts,done,services/api/src/api/agent/worklist_endpoints.py
+files,src/app/api/grants/[id]/revoke/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 5/5
+files,src/app/api/grants/pause/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+files,src/app/api/grants/review/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+files,src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 13/13
+files,src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 6/6
+files,src/app/api/worklist/badges/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
+tests,src/app/api/grants/[id]/revoke/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 5/5
+tests,src/app/api/grants/pause/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+tests,src/app/api/grants/review/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_grants_routes.py; cases 4/4
+tests,src/app/api/pending-operations/[id]/items/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 13/13
+tests,src/app/api/pending-operations/[id]/verifikat/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_pending_review_routes.py; cases 6/6
+tests,src/app/api/worklist/badges/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
+routes,/api/grants/[id]/revoke,done,services/api/src/api/agent/grants_endpoints.py
+routes,/api/grants/pause,done,services/api/src/api/agent/grants_endpoints.py
+routes,/api/grants/review,done,services/api/src/api/agent/grants_endpoints.py
+routes,/api/pending-operations/[id]/items,done,services/api/src/api/agent/pending_review_endpoints.py
+routes,/api/pending-operations/[id]/verifikat,done,services/api/src/api/agent/pending_review_endpoints.py
+routes,/api/worklist/badges,done,services/api/src/api/agent/worklist_endpoints.py
+files,src/lib/pending-operations/approval-verifikat.ts,done,ported early by agent.api.15: services/api/src/api/agent/pending/approval_verifikat.py
+files,src/lib/pending-operations/built-at-approval.ts,done,ported early by agent.api.15: services/api/src/api/agent/pending/approval_verifikat.py
+files,src/lib/pending-operations/__tests__/approval-verifikat.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_pending_review_routes.py; cases 9/9
+tests,src/lib/pending-operations/__tests__/approval-verifikat.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_pending_review_routes.py; cases 9/9
+stubs,route:GET /api/pending-operations/[id]/verifikat,done,services/api/src/api/agent/pending_review_endpoints.py
+stubs,route:GET /api/worklist/badges,done,services/api/src/api/agent/worklist_endpoints.py
+stubs,api.agent.pending_operation_items.remove_collection_batch_items,done,services/api/src/api/agent/pending_operation_items.py
+stubs,api.agent.service.mark_company_grant_uses_reviewed,done,services/api/src/api/agent/grants/controls.py
+stubs,api.agent.service.set_company_grants_paused,done,services/api/src/api/agent/grants/controls.py
+stubs,api.agent.service.stage_grant_revocation,done,services/api/src/api/agent/grants/controls.py
+files,src/lib/grants/actions.ts,done,ported early by agent.api.15: services/api/src/api/agent/grants/controls.py (its cases in actions-and-review.test.ts stay with agent.api.17)

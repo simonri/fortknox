@@ -3,8 +3,7 @@
 batch per company and day, staged by the system only, and taking items out through the collections batch's removals (kind
 'reminder').
 
-remove_collection_batch_items is agent's (agent.api.15) and still a stub, so its three cases are needs_stub, as in
-tests/integrity/test_pg_collection_daily_batch.py. `withUserContext` is `as_user` (the app.* session context).
+`withUserContext` is `as_user` (the app.* session context).
 """
 
 import json
@@ -18,8 +17,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-REMOVE = "api.agent.pending_operation_items.remove_collection_batch_items"
 
 
 def item(invoice_id: UUID) -> dict[str, Any]:
@@ -83,7 +80,6 @@ class TestReminderDailyBatchRows:
 
 
 class TestRemoveCollectionBatchItemsOnAReminderBatch:
-  @pytest.mark.needs_stub(REMOVE)
   async def test_lets_the_owner_take_a_reminder_out_recorded_as_kind_reminder_with_an_audit_row_naming_the_batch(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a, b = uuid4(), uuid4()
@@ -92,7 +88,6 @@ class TestRemoveCollectionBatchItemsOnAReminderBatch:
     assert [(row["invoice_id"], row["kind"]) for row in await removals(session, operation_id)] == [(b, "reminder")]
     assert [row["description"] for row in await audit_rows(session, operation_id)] == ["Removed 1 item(s) from a reminder batch"]
 
-  @pytest.mark.needs_stub(REMOVE)
   async def test_keeps_the_last_reminder_in_the_batch_is_rejected_instead(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     a = uuid4()
@@ -100,7 +95,6 @@ class TestRemoveCollectionBatchItemsOnAReminderBatch:
     with pytest.raises(Exception, match="COLLECTION_BATCH_EMPTY"):
       await remove(session, seeded.user_id, operation_id, [a])
 
-  @pytest.mark.needs_stub(REMOVE)
   async def test_still_refuses_another_operation_type(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     operation_id = await stage(session, seeded, "create_invoice", {})

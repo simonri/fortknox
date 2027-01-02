@@ -1126,10 +1126,10 @@ db_objects,function:company_grant_candidate,todo,"blocked by open stub api.agent
 db_objects,function:complete_company_grant_use,todo,"blocked by open stub api.agent.service.complete_company_grant_use (agent, later wave): the agent's grant and package-choice services are the only callers"
 db_objects,function:create_company_grant,done,services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
 db_objects,function:list_company_grant_postings,todo,"blocked by open stub api.agent.service.list_company_grant_postings (agent, later wave): the agent's grant and package-choice services are the only callers"
-db_objects,function:mark_company_grant_uses_reviewed,todo,"blocked by open stub api.agent.service.mark_company_grant_uses_reviewed (agent, later wave): the agent's grant and package-choice services are the only callers"
+db_objects,function:mark_company_grant_uses_reviewed,done,services/api/src/api/agent/grants/controls.py
 db_objects,function:release_company_grant_use,todo,"blocked by open stub api.agent.service.release_company_grant_use (agent, later wave): the agent's grant and package-choice services are the only callers"
 db_objects,function:revoke_company_grant,done,services/api/src/api/agent/grants/decisions.py (ported early by agent.api.12)
-db_objects,function:set_company_grants_paused,todo,"blocked by open stub api.agent.service.set_company_grants_paused (agent, later wave): the agent's grant and package-choice services are the only callers"
+db_objects,function:set_company_grants_paused,done,services/api/src/api/agent/grants/controls.py
 db_objects,function:set_company_package_choice,done,services/api/src/api/agent/suggestions/package_choice.py (ported early by agent.api.12)
 db_objects,function:save_company_attest_policy,done,services/api/src/api/supplier_invoices/attest_service.py save_company_attest_policy (purchasing.api.07)
 db_objects,function:add_company_attest_substitute,done,services/api/src/api/supplier_invoices/attest_service.py add_attest_substitute (purchasing.api.07)

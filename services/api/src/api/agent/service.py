@@ -19,6 +19,9 @@ from api.agent.categorize.read import load_reads as load_reads
 from api.agent.categorize.read_shape import read_is_fresh as read_is_fresh
 from api.agent.composer.tic_fetch import TicSnapshotResult as TicSnapshotResult
 from api.agent.composer.tic_fetch import ensure_tic_snapshot as ensure_tic_snapshot
+from api.agent.grants.controls import mark_company_grant_uses_reviewed as mark_company_grant_uses_reviewed
+from api.agent.grants.controls import set_company_grants_paused as set_company_grants_paused
+from api.agent.grants.controls import stage_grant_revocation as stage_grant_revocation
 from api.agent.grants.decisions import create_company_grant as create_company_grant
 from api.agent.grants.decisions import revoke_company_grant as revoke_company_grant
 from api.agent.pending.recover_stuck_committing import recover_stuck_committing_operations as recover_stuck_committing_operations
@@ -416,12 +419,6 @@ async def load_grant_review(session: AsyncSession, company_id: UUID | str, *, wi
   raise PortStub("src/lib/grants/review.ts:loadGrantReview")
 
 
-async def stage_grant_revocation(session: AsyncSession, *, company_id: UUID | str, user_id: UUID | str, user_label: str, grant_id: str) -> dict[str, Any]:
-  """src/lib/grants/actions.ts stageGrantRevocation: stage a revoke_grant pending operation (`{ok, operationId}`).
-  Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
-  raise PortStub("src/lib/grants/actions.ts:stageGrantRevocation")
-
-
 async def book_inbox_item_directly(ctx: Any, inbox_item_id: str, body: Mapping[str, Any], *, request_id: str | None) -> dict[str, Any]:
   """src/lib/operations/inbox-book-direct.ts bookInboxItemDirectly (ctx = OperationContext {session, company_id, user_id,
   log}; `request_id` is the TS's ctx.requestId, which its error envelopes carry): the rules of POST
@@ -490,18 +487,6 @@ async def list_company_grant_postings(session: AsyncSession, company_id: UUID, o
   """The `list_company_grant_postings(p_company_id, p_only_unreviewed, p_limit)` RPC: the caller's company's postings
   a grant let through (none for a non-member)."""
   raise PortStub("function:list_company_grant_postings")
-
-
-async def mark_company_grant_uses_reviewed(session: AsyncSession, company_id: UUID, use_ids: Sequence[UUID]) -> dict[str, Any]:
-  """The `mark_company_grant_uses_reviewed(p_company_id, p_use_ids)` RPC: `{ok: true, reviewed}` or `{ok: false,
-  code: 'GRANT_REVIEW_FORBIDDEN'}`."""
-  raise PortStub("function:mark_company_grant_uses_reviewed")
-
-
-async def set_company_grants_paused(session: AsyncSession, company_id: UUID, paused: bool) -> dict[str, Any]:
-  """The `set_company_grants_paused(p_company_id, p_paused)` RPC, the kill switch: `{ok, unchanged, paused}` or
-  `{ok: false, code: 'GRANT_ADMIN_REQUIRED'}`."""
-  raise PortStub("function:set_company_grants_paused")
 
 
 async def company_grant_candidate(session: AsyncSession, company_id: UUID, transaction_id: UUID, min_count: int = 5, window_months: int = 12) -> dict[str, Any]:

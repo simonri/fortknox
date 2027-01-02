@@ -1,15 +1,15 @@
 """agent-competence.ts and ledger-deep.ts, which have no tests of their own in Accounted, and GET /worklist/counts, whose counts are
-agent.api.13's (faked)."""
+agent.api.13's (faked); and GET /worklist/badges (port of src/app/api/worklist/badges/__tests__/route.test.ts, over real rows)."""
 
 from typing import Any
 
 import httpx
 import pytest
-from api.agent import hem_inputs, ledger_context, repository
+from api.agent import hem_inputs, ledger_context, repository, worklist_endpoints
 from api.agent.context.agent_competence import build_agent_competence
 from api.agent.context.ledger_deep import build_deep_entities
-from api.tests.agent.conftest import Calls, insert_row, leave_company
-from api.tests.fixtures.pg import Seeded
+from api.tests.agent.conftest import Calls, insert_row, leave_company, pending_operation, scalars, second_company
+from api.tests.fixtures.pg import Seeded, insert_document
 from api.tests.integrity.knowledge_rows import insert_atom
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -92,3 +92,38 @@ class TestWorklistCounts:
     assert (response.status_code, response.json()) == (200, {"data": self.COUNTS})
     [(args, kwargs)] = counts.seen
     assert (args[1], kwargs) == (tenant.company_id, {"user_id": tenant.user_id})
+
+
+class TestWorklistBadges:
+  async def test_401_when_not_authenticated(self, anonymous: httpx.AsyncClient) -> None:
+    assert (await anonymous.get("/worklist/badges")).status_code == 401
+
+  async def test_counts_the_proposals_and_the_inbox_by_the_att_gora_predicates(
+    self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    other = await second_company(session, tenant)
+    for company_id, documents in ((tenant.company_id, 3), (other, 1)):
+      for _ in range(documents):
+        document = await insert_document(session, Seeded(tenant.user_id, company_id, tenant.fiscal_period_id), None)
+        last = await insert_row(session, "invoice_inbox_items", company_id=company_id, user_id=tenant.user_id, document_id=document)
+      await pending_operation(session, tenant, None, company_id=company_id)
+    await pending_operation(session, tenant, None, status="rejected")
+    mine = await scalars(session, "SELECT CAST(id AS text) FROM invoice_inbox_items WHERE company_id = :c", c=tenant.company_id)
+    assert last not in mine
+    companions = Calls(frozenset(mine[:1]))
+    asked: list[Any] = []
+
+    def pairing(_session: AsyncSession, company_id: Any) -> Calls:
+      asked.append(company_id)
+      return companions
+
+    monkeypatch.setattr(worklist_endpoints, "inbox_companion_ids", pairing)
+    response = await client.get("/worklist/badges")
+    assert (response.status_code, response.json()) == (200, {"data": {"pending_operations": 1, "inbox": 2}})
+    # The items that ride on another are decided over the company's own open items.
+    assert asked == [tenant.company_id]
+    assert {row["id"] for row in companions.seen[0][0][0]} == set(mine)
+
+  async def test_a_failing_read_answers_an_error_not_a_zero(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, tenant: Seeded) -> None:
+    monkeypatch.setattr(worklist_endpoints, "count_pending_operations", Calls(OperationalError("SELECT", {}, Exception("boom"))))
+    assert (await client.get("/worklist/badges")).status_code == 500

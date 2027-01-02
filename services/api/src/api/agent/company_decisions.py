@@ -32,8 +32,9 @@ async def record_decision(
   new: dict[str, Any],
   description: str,
   actor: dict[str, str | None],
+  record_id: UUID | str | None = None,
 ) -> None:
-  """The audit_log row of a decision; `old` and `new` are the decided row's to_jsonb states."""
+  """The audit_log row of a decision; `old` and `new` are the decided row's to_jsonb states. `record_id` names a row that has no id of its own."""
   await session.execute(
     text("""
       INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description, actor_type, actor_label)
@@ -45,7 +46,7 @@ async def record_decision(
       "company": str(company_id),
       "action": "UPDATE" if old else "INSERT",
       "table": table,
-      "record": new["id"],
+      "record": str(record_id) if record_id is not None else new["id"],
       "old": json.dumps(old) if old else None,
       "new": json.dumps(new),
       "description": description,

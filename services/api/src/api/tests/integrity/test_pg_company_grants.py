@@ -11,7 +11,8 @@ pending with no use recorded.
 - run (tenancy gate): the members-read policies on company_grants, company_grant_uses and company_grant_settings are
   the CompanyScoped hook (api.companies.scoping.company_scope).
 - run: the create and revoke writes (api.agent.grants.decisions).
-- needs_stub: everything driven through the other grant RPCs. They are python_service and every caller is agent's
+- needs_stub: everything driven through the other grant RPCs (the kill switch and the review exist, in api.agent.grants.controls, but their
+  cases here claim first). They are python_service and every caller is agent's
   (src/lib/grants/*, the pending-operations commit, the grant-candidate detector), so the cases run against the stubs
   in api.agent.service (DECISIONS tenancy.tests.02). The counterparty-identity case keeps its grant_counterparty_key
   half; its grant_names_counterparty half compared the SQL copy with namesCounterparty(), and Fortknox has the one
@@ -485,7 +486,6 @@ class TestClaimExactMatchOnly:
     outside = await insert_tx(session, w, on=date(2027, 2, 1))
     await expect_refused(session, await stage_categorize(session, w, outside, on="2027-02-01"), w.api_key_id, "period_locked")
 
-  @pytest.mark.needs_stub("api.agent.service.set_company_grants_paused")
   async def test_the_kill_switch_stops_all_grants_set_by_an_owner_or_admin_only(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     await create_grant(session, w)
@@ -594,7 +594,6 @@ class TestClaimExactMatchOnly:
 @pytest.mark.needs_stub("api.agent.service.complete_company_grant_use")
 class TestAfterTheCommit:
   @pytest.mark.needs_stub("api.agent.service.list_company_grant_postings")
-  @pytest.mark.needs_stub("api.agent.service.mark_company_grant_uses_reviewed")
   async def test_completes_with_the_verifikat_verifies_it_against_the_rule_lists_it_until_a_member_marks_it_reviewed(self, session: AsyncSession) -> None:
     w = await seed_world(session)
     await create_grant(session, w)
