@@ -110,7 +110,6 @@ class TestAnonymisedStatisticsDisclosure:
       "created_at",
     }
 
-  @pytest.mark.needs_stub("scripts/backtest-categorize.ts (agent.script.01)")
   def test_evaluation_runs_never_default_to_live_customer_books(self) -> None:
     commands = [p.read_text() for p in (API / "cli").rglob("*.py") if "backtest" in p.read_text()]
     assert commands

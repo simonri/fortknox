@@ -120,7 +120,7 @@ def to_community_skill_md(s: CommunitySubmission) -> str:
 # ── Reading ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-class _CoreLoader(yaml.SafeLoader):
+class CoreLoader(yaml.SafeLoader):
   """js-yaml's reading of a plain scalar: YAML 1.2's core types and dates, so `yes` and `on` are text; a key given twice is an
   error."""
 
@@ -137,8 +137,8 @@ _PLAIN_VALUES: Final[dict[str, Any]] = {"null": None, "bool": True, "number": 0,
 """What a plain scalar that is not text becomes: the schema below only asks whether a value is text."""
 
 for _kind, _pattern in CORE_SCALARS.items():
-  _CoreLoader.add_implicit_resolver(f"!core-{_kind}", _pattern, None)
-  _CoreLoader.add_constructor(f"!core-{_kind}", lambda _loader, _node, value=_PLAIN_VALUES[_kind]: value)
+  CoreLoader.add_implicit_resolver(f"!core-{_kind}", _pattern, None)
+  CoreLoader.add_constructor(f"!core-{_kind}", lambda _loader, _node, value=_PLAIN_VALUES[_kind]: value)
 
 
 class _Frontmatter(ZodModel):
@@ -187,7 +187,7 @@ def parse_community_skill_md(slug: str, text: str) -> ParsedCommunitySkill:
     raise BrokenCommunitySkill("missing frontmatter")
   try:
     # An empty text has no value at all in js-yaml.
-    raw = yaml.load(match[1], Loader=_CoreLoader) if match[1] else UNDEFINED
+    raw = yaml.load(match[1], Loader=CoreLoader) if match[1] else UNDEFINED
   except (yaml.YAMLError, ValueError, TypeError) as error:
     raise BrokenCommunitySkill("frontmatter is not valid YAML") from error
   parsed = safe_parse(_Frontmatter, raw)
