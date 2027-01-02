@@ -8,7 +8,7 @@ url,file,module,lines,status,notes
 /register,src/app/(auth)/register/page.tsx,auth,14,done,apps/web/src/routes/register.tsx
 /reset-password,src/app/(auth)/reset-password/page.tsx,auth,366,done,delta b0b481b9d..f55bc8614: +74/-59; apps/web/src/routes/reset-password.tsx
 /accounts,src/app/(dashboard)/accounts/page.tsx,ledger,24,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14); delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
-/agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,19,todo,
+/agent-knowledge,src/app/(dashboard)/agent-knowledge/page.tsx,agent,19,done,apps/web/src/routes/_app/agent-knowledge.tsx
 /arkiv/avtal/[id],src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,arkiv,12,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx
 /arkiv/avtal,src/app/(dashboard)/arkiv/avtal/page.tsx,arkiv,15,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx
 /arkiv/dokument/[id],src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,arkiv,13,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx
@@ -45,10 +45,10 @@ url,file,module,lines,status,notes
 /byra,src/app/(dashboard)/byra/page.tsx,tenancy,127,done,"apps/web/src/routes/_app/byra/index.tsx over GET /byra/overview at f55bc8614 by tenancy.delta.01: the empty cockpit, the one-line summary (new byra keys copied from the pin); kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 /byra/tasks,src/app/(dashboard)/byra/tasks/page.tsx,tenancy,33,done,apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks
 /chart-of-accounts,src/app/(dashboard)/chart-of-accounts/page.tsx,ledger,14,done,apps/web/src/routes/_app/chart-of-accounts.tsx; body is bookkeeping's ChartOfAccountsManager (renders nothing until bookkeeping.web.03; RULINGS 14)
-/chat/[id],src/app/(dashboard)/chat/[id]/page.tsx,agent,88,todo,
-/chat/intake,src/app/(dashboard)/chat/intake/page.tsx,agent,10,todo,
-/chat/new,src/app/(dashboard)/chat/new/page.tsx,agent,47,todo,
-/chat,src/app/(dashboard)/chat/page.tsx,agent,20,todo,
+/chat/[id],src/app/(dashboard)/chat/[id]/page.tsx,agent,88,done,apps/web/src/routes/_app/chat/$id.tsx
+/chat/intake,src/app/(dashboard)/chat/intake/page.tsx,agent,10,done,apps/web/src/routes/_app/chat/intake.tsx
+/chat/new,src/app/(dashboard)/chat/new/page.tsx,agent,47,done,apps/web/src/routes/_app/chat/new.tsx
+/chat,src/app/(dashboard)/chat/page.tsx,agent,20,done,apps/web/src/routes/_app/chat/index.tsx
 /clients/access,src/app/(dashboard)/clients/access/page.tsx,tenancy,37,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 /clients,src/app/(dashboard)/clients/page.tsx,tenancy,57,done,delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview?attest=1 at f55bc8614 by tenancy.delta.01
 /commitments,src/app/(dashboard)/commitments/page.tsx,corporate,14,done,apps/web/src/routes/_app/commitments.tsx

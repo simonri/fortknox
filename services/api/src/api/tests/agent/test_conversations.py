@@ -117,6 +117,7 @@ class TestDetail:
       "title": "Kategorisera: Exempel AB",
       "risk_level": "low",
       "preview_data": {},
+      "params": {},
     }
 
   async def test_returns_an_empty_list_rather_than_failing_when_nothing_is_staged(

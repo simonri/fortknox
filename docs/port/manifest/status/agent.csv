@@ -399,7 +399,6 @@ tests,src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,done,por
 files,src/lib/agent-skills/__tests__/start-company-skill.test.ts,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
 tests,src/lib/agent-skills/__tests__/start-company-skill.test.ts,todo,3/4 ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestStartCompanySkill; the fourth compares the text with skills/accounted-start-company/SKILL.md (public_api.package.12)
 files,src/lib/agent-skills/knowledge-list.ts,todo,chosenKnowledge and isActiveKnowledge ported early by agent.api.02: services/api/src/api/agent/skills/knowledge_list.py
-files,src/lib/agent-context/wiki-views.ts,todo,MEMORY_PLACE_IN_APP ported early by agent.api.02: services/api/src/api/agent/context/wiki_views.py
 stubs,api.agent.skills.overview.load_agents_overview,done,services/api/src/api/agent/skills/agent_bundle.py load_agents_overview
 stubs,api.agent.skills.catalog.load_skill_catalog,done,services/api/src/api/agent/skills/catalog.py
 stubs,api.agent.skills.catalog.load_catalog_skill,done,services/api/src/api/agent/skills/catalog.py
@@ -1015,3 +1014,36 @@ files,scripts/sync-public-skills.ts,done,services/api/src/api/cli/agent/public_s
 files,scripts/__tests__/community-skills.test.ts,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
 tests,scripts/__tests__/community-skills.test.ts,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
 chunks,agent.script.01,done,
+files,src/app/(dashboard)/agent-knowledge/page.tsx,done,apps/web/src/routes/_app/agent-knowledge.tsx
+pages,src/app/(dashboard)/agent-knowledge/page.tsx,done,apps/web/src/routes/_app/agent-knowledge.tsx
+files,src/app/(dashboard)/chat/[id]/page.tsx,done,"apps/web/src/routes/_app/chat/$id.tsx (its reads are GET /agent/conversations/{id}, which answers params now)"
+pages,src/app/(dashboard)/chat/[id]/page.tsx,done,apps/web/src/routes/_app/chat/$id.tsx
+files,src/app/(dashboard)/chat/intake/page.tsx,done,apps/web/src/routes/_app/chat/intake.tsx
+pages,src/app/(dashboard)/chat/intake/page.tsx,done,apps/web/src/routes/_app/chat/intake.tsx
+files,src/app/(dashboard)/chat/new/page.tsx,done,apps/web/src/routes/_app/chat/new.tsx (the registry ids: apps/web/src/lib/agent/intent-ids.ts)
+pages,src/app/(dashboard)/chat/new/page.tsx,done,apps/web/src/routes/_app/chat/new.tsx
+files,src/app/(dashboard)/chat/page.tsx,done,apps/web/src/routes/_app/chat/index.tsx
+pages,src/app/(dashboard)/chat/page.tsx,done,apps/web/src/routes/_app/chat/index.tsx
+files,src/app/(dashboard)/chat/layout.tsx,done,apps/web/src/routes/_app/chat/route.tsx (the list is GET /agent/conversations?limit=100)
+files,src/app/(dashboard)/chat/loading.tsx,done,ListPageSkeleton is the pendingComponent of the pages under apps/web/src/routes/_app/chat/
+files,src/app/(dashboard)/pending/loading.tsx,done,"apps/web/src/components/pending-operations/PendingLoading.tsx, for the pendingComponent of /pending (agent.web.01 part 2 mounts it)"
+files,src/app/(dashboard)/chat/chat-switch.ts,done,ported early by agent.web.01: apps/web/src/lib/agent/chat-switch.ts
+files,src/components/agent/intent-label-keys.ts,done,ported early by agent.web.01: apps/web/src/components/agent/intent-label-keys.ts
+files,src/lib/agent-context/wiki-company.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.ts (reads the gates of GET /dashboard/context)
+files,src/lib/agent-context/wiki-views.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.ts; MEMORY_PLACE_IN_APP (agent.api.02): services/api/src/api/agent/context/wiki_views.py
+files,src/app/(dashboard)/chat/__tests__/layout.test.ts,done,"apps/web/src/routes/_app/-chat-routes.test.tsx; cases 6/6 (no agent and an unconfirmed build are one answer of the API, one case)"
+tests,src/app/(dashboard)/chat/__tests__/layout.test.ts,done,"apps/web/src/routes/_app/-chat-routes.test.tsx; cases 6/6 (no agent and an unconfirmed build are one answer of the API, one case)"
+files,src/app/(dashboard)/chat/__tests__/pages.test.ts,done,apps/web/src/routes/_app/-chat-routes.test.tsx and services/api/src/api/tests/agent/test_chat_switch_context.py (the environment values); cases 17/17 (the signed-out redirect is the _app layout)
+tests,src/app/(dashboard)/chat/__tests__/pages.test.ts,done,apps/web/src/routes/_app/-chat-routes.test.tsx and services/api/src/api/tests/agent/test_chat_switch_context.py (the environment values); cases 17/17 (the signed-out redirect is the _app layout)
+files,src/components/agent/__tests__/message-anatomy.test.ts,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
+tests,src/components/agent/__tests__/message-anatomy.test.ts,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
+files,src/components/agent/__tests__/message-overflow.test.ts,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
+tests,src/components/agent/__tests__/message-overflow.test.ts,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
+files,src/lib/agent-context/__tests__/wiki-company.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
+tests,src/lib/agent-context/__tests__/wiki-company.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
+files,src/lib/agent-context/__tests__/wiki-views.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
+tests,src/lib/agent-context/__tests__/wiki-views.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
+files,src/components/agent/__tests__/intent-label-keys.test.ts,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
+tests,src/components/agent/__tests__/intent-label-keys.test.ts,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
+stubs,web:apps/web/src/lib/agent-context/wiki-company.ts wikiCompany,done,apps/web/src/lib/agent-context/wiki-company.ts
+stubs,"web:apps/web/src/lib/agent-context/wiki-views.ts wikiDestination,pictureHrefOfView",done,apps/web/src/lib/agent-context/wiki-views.ts

@@ -27,8 +27,8 @@ src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_sh
 src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
 src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
-src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
-src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
+src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,done,"apps/web/src/routes/_app/-chat-routes.test.tsx; cases 6/6 (no agent and an unconfirmed build are one answer of the API, one case)"
+src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,done,apps/web/src/routes/_app/-chat-routes.test.tsx and services/api/src/api/tests/agent/test_chat_switch_context.py (the environment values); cases 17/17 (the signed-out redirect is the _app layout)
 src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
 src/app/(dashboard)/skills/__tests__/pages.test.ts,test,agent,12,201,todo,
 src/app/(dashboard)/wiki/__tests__/page.test.ts,test,agent,9,137,todo,
@@ -1002,10 +1002,10 @@ src/components/agent/__tests__/conversation-display.test.ts,test,agent,7,123,tod
 src/components/agent/__tests__/conversation-list-mutations.test.ts,test,agent,11,246,todo,
 src/components/agent/__tests__/fab-override.test.ts,test,agent,7,60,todo,
 src/components/agent/__tests__/feedback-client.test.ts,test,agent,4,71,todo,
-src/components/agent/__tests__/intent-label-keys.test.ts,test,agent,3,40,todo,
+src/components/agent/__tests__/intent-label-keys.test.ts,test,agent,3,40,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
 src/components/agent/__tests__/markdown-links.test.ts,test,agent,14,124,todo,
-src/components/agent/__tests__/message-anatomy.test.ts,test,agent,7,80,todo,
-src/components/agent/__tests__/message-overflow.test.ts,test,agent,3,28,todo,
+src/components/agent/__tests__/message-anatomy.test.ts,test,agent,7,80,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
+src/components/agent/__tests__/message-overflow.test.ts,test,agent,3,28,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
 src/components/agent-picture/__tests__/agent-card-text.test.ts,test,agent,16,181,todo,
 src/components/agent-picture/__tests__/agent-panel.test.ts,test,agent,17,268,todo,
 src/components/agent-picture/__tests__/picture-address.test.ts,test,agent,10,83,todo,
@@ -1987,10 +1987,10 @@ src/lib/agent-context/__tests__/ledger-context.test.ts,test,agent,34,692,done,se
 src/lib/agent-context/__tests__/profile-line.test.ts,test,agent,12,159,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
-src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,todo,
+src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,todo,
-src/lib/agent-context/__tests__/wiki-views.test.ts,test,agent,35,340,todo,
+src/lib/agent-context/__tests__/wiki-views.test.ts,test,agent,35,340,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
 src/lib/agent-panel/__tests__/geometry.test.ts,test,agent,34,265,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,agent,5,99,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
 src/lib/agent-skills/__tests__/agent-bundle.test.ts,test,agent,20,393,done,services/api/src/api/tests/agent/test_agent_bundle.py; cases 20/20

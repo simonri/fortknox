@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { wikiCompany } from "@/lib/agent-context/wiki-company";
 import {
@@ -6,7 +5,7 @@ import {
   wikiDestination,
 } from "@/lib/agent-context/wiki-views";
 import type { DashboardContext } from "@/lib/dashboard/context";
-import { dashboardContextQuery } from "@/lib/dashboard/query";
+import { useDashboardContext } from "@/lib/dashboard/use-dashboard-context";
 import { useReplaceRedirect } from "@/lib/navigation/redirect";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 
@@ -24,17 +23,14 @@ import { useSearchParams } from "@/lib/navigation/use-search-params";
  * /wiki itself would lead on.
  *
  * Fortknox: getDashboardCompanyId() and isAgentsPageEnabled(companyId) are the dashboard context's companyId and
- * `navGate.agentsEnabled` (GET /dashboard/context; the layout has already read it, so this is its cache entry). The
- * wiki helpers are agent's (agent.api.16), PortStubs until agent lands (stubs/tenancy.csv): until then the forward
- * throws into the page boundary, and /wiki has no page yet either.
+ * `navGate.agentsEnabled` (GET /dashboard/context; the layout has already read it, so this is its cache entry).
  */
 export const Route = createFileRoute("/_app/settings/assistant")({
   component: AssistantSettingsPage,
 });
 
 function AssistantSettingsPage() {
-  const { data } = useQuery(dashboardContextQuery());
-  const context = data as DashboardContext | undefined;
+  const context = useDashboardContext();
   // A repeated ?view= is an array on the server page: the first one counts.
   const view = useSearchParams().getAll("view")[0];
   const destination = context ? forwardOf(context, view) : null;
@@ -46,10 +42,9 @@ function forwardOf(
   context: DashboardContext,
   view: string | undefined,
 ): string {
-  const companyId = context.companyId;
   const agentsEnabled =
     context.shell === "company" ? context.navGate.agentsEnabled : false;
-  const company = wikiCompany(companyId);
+  const company = wikiCompany(context);
   if (company.picture) {
     return wikiDestination(
       pictureHrefOfView(

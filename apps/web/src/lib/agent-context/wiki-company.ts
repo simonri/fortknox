@@ -1,14 +1,31 @@
-import { PortStub } from "@/lib/port-stub";
+import type { DashboardContext } from "@/lib/dashboard/context";
+import { ENABLED_EXTENSION_IDS } from "@/lib/extensions/enabled-extensions";
 import type { WikiCompany } from "./wiki-views";
 
+/** The extension that is the agent connection: the MCP server. */
+const AGENT_CONNECTION_EXTENSION = "mcp-server";
+
 /**
- * Stub of Accounted's src/lib/agent-context/wiki-company.ts (agent owns it, agent.api.16): whether a company has the
- * agent picture (AGENT_PICTURE_COMPANY_IDS), Arkiv's facts, and the agent connection. Accounted read it on the
- * server from the environment, so agent's port answers it from the API (the dashboard context or a route of its
- * own) and the SPA reads it from there; this stub only names the shape. Row: docs/port/manifest/stubs/tenancy.csv.
+ * What decides where an address of the wiki ends for a company: whether it
+ * has the agent picture, whether Arkiv reads its documents, and whether the
+ * installation has the agent connection. Read once here for /wiki and for
+ * every page that forwards into it, so they ask wikiPlace about the same
+ * company.
+ *
+ * `extensions` is what the installation is built with; a test names it.
+ *
+ * Port of Accounted's src/lib/agent-context/wiki-company.ts. It read the two switches (AGENT_PICTURE_COMPANY_IDS,
+ * ARKIV_BRAIN_COMPANY_IDS) from the server's environment; the browser gets the same answers for the active company as
+ * the menu's gates in GET /dashboard/context (api.web_shell.nav_rollouts).
  */
 export function wikiCompany(
-  _companyId: string | null | undefined,
+  context: DashboardContext,
+  extensions: ReadonlySet<string> = ENABLED_EXTENSION_IDS,
 ): WikiCompany {
-  throw new PortStub("src/lib/agent-context/wiki-company.ts:wikiCompany");
+  const gate = context.shell === "company" ? context.navGate : null;
+  return {
+    picture: gate?.agentPictureEnabled === true,
+    facts: gate?.arkivBrainEnabled === true,
+    agentConnection: extensions.has(AGENT_CONNECTION_EXTENSION),
+  };
 }

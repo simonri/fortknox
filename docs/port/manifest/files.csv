@@ -42,7 +42,7 @@ src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,api,45
 src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,api,52,web_shell,web_shell.delta.01,done,new at f55bc8614; apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts (waits for purchasing.delta.01 and the catalogs); cases 3/3
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,api,56,web_shell,web_shell.delta.01,done,"new at f55bc8614; the deep-link cases rendered in apps/web/src/components/shell/DashboardShell.test.tsx, the support dialog cases in apps/web/src/routes/_app/-support-deep-link.test.ts (wait for web_shell.delta.02); cases 5/5"
 src/app/(dashboard)/accounts/page.tsx,page,web,24,ledger,ledger.web.01,done,apps/web/src/routes/_app/accounts.tsx; delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
-src/app/(dashboard)/agent-knowledge/page.tsx,page,web,19,agent,agent.web.01,todo,
+src/app/(dashboard)/agent-knowledge/page.tsx,page,web,19,agent,agent.web.01,done,apps/web/src/routes/_app/agent-knowledge.tsx
 src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,page,web,12,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/arkiv/avtal/page.tsx,page,web,15,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/avtal/index.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
 src/app/(dashboard)/arkiv/dokument/[id]/page.tsx,page,web,13,arkiv,arkiv.web.01,done,apps/web/src/routes/_app/arkiv/dokument/$id.tsx; gate: apps/web/src/lib/arkiv/use-arkiv-access.ts
@@ -89,15 +89,15 @@ src/app/(dashboard)/byra/page.tsx,page,web,127,tenancy,tenancy.web.01,done,"apps
 src/app/(dashboard)/byra/tasks/page.tsx,page,web,33,tenancy,tenancy.web.08,done,"apps/web/src/routes/_app/byra/tasks.tsx over GET /byra/tasks (api.teams.page_endpoints, loadByraTasksPage in the page shape); the week is byraTasksQuery's key"
 src/app/(dashboard)/chart-of-accounts/loading.tsx,layout,web,5,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx pendingComponent (ListPageSkeleton)
 src/app/(dashboard)/chart-of-accounts/page.tsx,page,web,14,ledger,ledger.web.01,done,apps/web/src/routes/_app/chart-of-accounts.tsx; its body ChartOfAccountsManager (bookkeeping.web.03) renders nothing until bookkeeping ports it (stubs/ledger.csv; RULINGS 14)
-src/app/(dashboard)/chat/[id]/page.tsx,page,web,88,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/__tests__/layout.test.ts,test,api,124,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/__tests__/pages.test.ts,test,api,208,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/chat-switch.ts,lib,api,38,agent,agent.api.15,todo,
-src/app/(dashboard)/chat/intake/page.tsx,page,web,10,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/layout.tsx,layout,web,61,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/loading.tsx,layout,web,5,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/new/page.tsx,page,web,47,agent,agent.web.01,todo,
-src/app/(dashboard)/chat/page.tsx,page,web,20,agent,agent.web.01,todo,
+src/app/(dashboard)/chat/[id]/page.tsx,page,web,88,agent,agent.web.01,done,"apps/web/src/routes/_app/chat/$id.tsx (its reads are GET /agent/conversations/{id}, which answers params now)"
+src/app/(dashboard)/chat/__tests__/layout.test.ts,test,api,124,agent,agent.web.01,done,"apps/web/src/routes/_app/-chat-routes.test.tsx; cases 6/6 (no agent and an unconfirmed build are one answer of the API, one case)"
+src/app/(dashboard)/chat/__tests__/pages.test.ts,test,api,208,agent,agent.web.01,done,apps/web/src/routes/_app/-chat-routes.test.tsx and services/api/src/api/tests/agent/test_chat_switch_context.py (the environment values); cases 17/17 (the signed-out redirect is the _app layout)
+src/app/(dashboard)/chat/chat-switch.ts,lib,api,38,agent,agent.api.15,done,ported early by agent.web.01: apps/web/src/lib/agent/chat-switch.ts
+src/app/(dashboard)/chat/intake/page.tsx,page,web,10,agent,agent.web.01,done,apps/web/src/routes/_app/chat/intake.tsx
+src/app/(dashboard)/chat/layout.tsx,layout,web,61,agent,agent.web.01,done,apps/web/src/routes/_app/chat/route.tsx (the list is GET /agent/conversations?limit=100)
+src/app/(dashboard)/chat/loading.tsx,layout,web,5,agent,agent.web.01,done,ListPageSkeleton is the pendingComponent of the pages under apps/web/src/routes/_app/chat/
+src/app/(dashboard)/chat/new/page.tsx,page,web,47,agent,agent.web.01,done,apps/web/src/routes/_app/chat/new.tsx (the registry ids: apps/web/src/lib/agent/intent-ids.ts)
+src/app/(dashboard)/chat/page.tsx,page,web,20,agent,agent.web.01,done,apps/web/src/routes/_app/chat/index.tsx
 src/app/(dashboard)/clients/ClientsTable.tsx,component,web,537,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +403/-29; apps/web/src/components/clients/ClientsTable.tsx at f55bc8614 by tenancy.delta.01: customer number column edited in place (PUT /clients/{company_id}/client-number), Bankkoppling column and nudges (POST /clients/bank-switch/remind), the two attest columns, row settings link, companySwitchErrorKey toasts; switch campaign and attest queues are banking/purchasing stubs (stubs/tenancy.csv); kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,tenancy.web.01,done,"apps/web/src/components/clients/NewClientCompanyButton.tsx at f55bc8614 by tenancy.delta.01: PlusIcon and size toolbar only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,310,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +50/-22; apps/web/src/components/clients/SignupAccessManager.tsx at f55bc8614 by tenancy.delta.01: the server's refusal sentence with getErrorMessage's fallback option (ported ahead at platform's file), EmptyState with support hint, LoadError (web_shell stub) and LateReveal (ported ahead at packages/ui skeleton); PlusIcon/XMarkIcon and border-b-hairline are kit-only gaps"
@@ -162,7 +162,7 @@ src/app/(dashboard)/payments/loading.tsx,layout,web,5,banking,banking.web.08,don
 src/app/(dashboard)/payments/page.tsx,page,web,18,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx over the PaymentOrdersPage stub (banking.web.10)
 src/app/(dashboard)/pending/[id]/loading.tsx,layout,web,13,agent,agent.web.06,todo,
 src/app/(dashboard)/pending/[id]/page.tsx,page,web,6,agent,agent.web.06,todo,
-src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,todo,
+src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,done,"apps/web/src/components/pending-operations/PendingLoading.tsx, for the pendingComponent of /pending (agent.web.01 part 2 mounts it)"
 src/app/(dashboard)/pending/page.tsx,page,web,2593,agent,agent.web.01,todo,
 src/app/(dashboard)/questions/page.tsx,page,web,29,agent,agent.web.06,todo,
 src/app/(dashboard)/quotes/loading.tsx,layout,web,1,invoicing,invoicing.web.02,done,"apps/web/src/routes/_app/quotes/index.tsx (pendingComponent InvoicesLoading, the invoice list's loading.tsx it re-exported)"
@@ -2657,10 +2657,10 @@ src/components/agent/__tests__/conversation-display.test.ts,test,web,123,agent,a
 src/components/agent/__tests__/conversation-list-mutations.test.ts,test,web,246,agent,agent.web.03,todo,
 src/components/agent/__tests__/fab-override.test.ts,test,web,60,agent,agent.web.06,todo,
 src/components/agent/__tests__/feedback-client.test.ts,test,web,71,agent,agent.web.03,todo,
-src/components/agent/__tests__/intent-label-keys.test.ts,test,web,40,agent,agent.web.06,todo,
+src/components/agent/__tests__/intent-label-keys.test.ts,test,web,40,agent,agent.web.06,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
 src/components/agent/__tests__/markdown-links.test.ts,test,web,124,agent,agent.web.03,todo,
-src/components/agent/__tests__/message-anatomy.test.ts,test,web,80,agent,agent.web.01,todo,
-src/components/agent/__tests__/message-overflow.test.ts,test,web,28,agent,agent.web.01,todo,
+src/components/agent/__tests__/message-anatomy.test.ts,test,web,80,agent,agent.web.01,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
+src/components/agent/__tests__/message-overflow.test.ts,test,web,28,agent,agent.web.01,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
 src/components/agent/agent-status.ts,component,web,121,agent,agent.web.03,todo,
 src/components/agent/avatars.ts,component,web,50,agent,agent.web.03,todo,
 src/components/agent/composer-focus.ts,component,web,15,agent,agent.web.06,todo,
@@ -2668,7 +2668,7 @@ src/components/agent/conversation-display.ts,component,web,138,agent,agent.web.0
 src/components/agent/conversation-mutations.ts,component,web,129,agent,agent.web.03,todo,
 src/components/agent/fab-override.ts,component,web,39,agent,agent.web.06,todo,
 src/components/agent/feedback-client.ts,component,web,35,agent,agent.web.03,todo,
-src/components/agent/intent-label-keys.ts,component,web,26,agent,agent.web.06,todo,
+src/components/agent/intent-label-keys.ts,component,web,26,agent,agent.web.06,done,ported early by agent.web.01: apps/web/src/components/agent/intent-label-keys.ts
 src/components/agent/lazy-markdown.ts,component,web,61,agent,agent.web.06,todo,
 src/components/agent/markdown-links.ts,component,web,22,agent,agent.web.03,todo,
 src/components/agent/use-conversation-list.ts,component,web,177,agent,agent.web.03,todo,
@@ -5155,10 +5155,10 @@ src/lib/agent-context/__tests__/ledger-context.test.ts,test,api,692,agent,agent.
 src/lib/agent-context/__tests__/profile-line.test.ts,test,api,159,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
-src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,todo,
+src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,todo,
-src/lib/agent-context/__tests__/wiki-views.test.ts,test,api,340,agent,agent.api.16,todo,
+src/lib/agent-context/__tests__/wiki-views.test.ts,test,api,340,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
 src/lib/agent-context/agent-cards.ts,lib,api,244,agent,agent.api.15,todo,
 src/lib/agent-context/agent-competence.ts,lib,api,99,agent,agent.api.02,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
 src/lib/agent-context/agent-picture-lines.ts,lib,api,164,agent,agent.api.15,todo,
@@ -5174,10 +5174,10 @@ src/lib/agent-context/profile-line.ts,lib,api,71,agent,agent.api.15,todo,
 src/lib/agent-context/remembered-facts.ts,lib,api,147,agent,agent.api.16,done,ported early by agent.api.01: services/api/src/api/agent/context/remembered_facts.py
 src/lib/agent-context/underlag-candidates.ts,lib,api,307,agent,agent.api.02,done,services/api/src/api/agent/context/underlag_candidates.py; parity agent/underlag_candidates.expected.json.gz
 src/lib/agent-context/vat-labels.ts,lib,api,26,agent,agent.api.16,todo,
-src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,todo,
+src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.ts (reads the gates of GET /dashboard/context)
 src/lib/agent-context/wiki-load.ts,lib,api,91,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-record.ts,lib,api,363,agent,agent.api.16,todo,
-src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,todo,MEMORY_PLACE_IN_APP ported early by agent.api.02: services/api/src/api/agent/context/wiki_views.py
+src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.ts; MEMORY_PLACE_IN_APP (agent.api.02): services/api/src/api/agent/context/wiki_views.py
 src/lib/agent-panel/__tests__/geometry.test.ts,test,api,265,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,api,99,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5
 src/lib/agent-panel/geometry.ts,lib,api,200,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.ts (verbatim; only the browser reads it)

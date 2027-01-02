@@ -22,10 +22,12 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifieraRouteImport } from './routes/verifiera'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppAgentKnowledgeRouteImport } from './routes/_app/agent-knowledge'
 import { Route as AppAttBokforaRouteImport } from './routes/_app/att-bokfora'
 import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppChatRouteRouteImport } from './routes/_app/chat/route'
 import { Route as AppCommitmentsRouteImport } from './routes/_app/commitments'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppImportRouteImport } from './routes/_app/import'
@@ -76,6 +78,10 @@ import { Route as AppByraIndexRouteImport } from './routes/_app/byra/index'
 import { Route as AppByraAutomationsRouteImport } from './routes/_app/byra/automations'
 import { Route as AppByraKpiRouteImport } from './routes/_app/byra/kpi'
 import { Route as AppByraTasksRouteImport } from './routes/_app/byra/tasks'
+import { Route as AppChatIndexRouteImport } from './routes/_app/chat/index'
+import { Route as AppChatIdRouteImport } from './routes/_app/chat/$id'
+import { Route as AppChatIntakeRouteImport } from './routes/_app/chat/intake'
+import { Route as AppChatNewRouteImport } from './routes/_app/chat/new'
 import { Route as AppClientsIndexRouteImport } from './routes/_app/clients/index'
 import { Route as AppClientsAccessRouteImport } from './routes/_app/clients/access'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
@@ -238,6 +244,11 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
   path: '/accounts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAgentKnowledgeRoute = AppAgentKnowledgeRouteImport.update({
+  id: '/agent-knowledge',
+  path: '/agent-knowledge',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAttBokforaRoute = AppAttBokforaRouteImport.update({
   id: '/att-bokfora',
   path: '/att-bokfora',
@@ -256,6 +267,11 @@ const AppBudgetRoute = AppBudgetRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChatRouteRoute = AppChatRouteRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCommitmentsRoute = AppCommitmentsRouteImport.update({
@@ -508,6 +524,26 @@ const AppByraTasksRoute = AppByraTasksRouteImport.update({
   id: '/byra/tasks',
   path: '/byra/tasks',
   getParentRoute: () => AppRoute,
+} as any)
+const AppChatIndexRoute = AppChatIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppChatRouteRoute,
+} as any)
+const AppChatIdRoute = AppChatIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppChatRouteRoute,
+} as any)
+const AppChatIntakeRoute = AppChatIntakeRouteImport.update({
+  id: '/intake',
+  path: '/intake',
+  getParentRoute: () => AppChatRouteRoute,
+} as any)
+const AppChatNewRoute = AppChatNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppChatRouteRoute,
 } as any)
 const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
   id: '/clients/',
@@ -1033,7 +1069,9 @@ export interface FileRoutesByFullPath {
   '/subprocessors': typeof SubprocessorsRoute
   '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
+  '/chat': typeof AppChatRouteRouteWithChildren
   '/accounts': typeof AppAccountsRoute
+  '/agent-knowledge': typeof AppAgentKnowledgeRoute
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/budget': typeof AppBudgetRoute
@@ -1082,6 +1120,9 @@ export interface FileRoutesByFullPath {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/byra/tasks': typeof AppByraTasksRoute
+  '/chat/$id': typeof AppChatIdRoute
+  '/chat/intake': typeof AppChatIntakeRoute
+  '/chat/new': typeof AppChatNewRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -1139,6 +1180,7 @@ export interface FileRoutesByFullPath {
   '/bolaget/': typeof AppBolagetIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
+  '/chat/': typeof AppChatIndexRoute
   '/clients/': typeof AppClientsIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/dimensions/': typeof AppDimensionsIndexRoute
@@ -1198,6 +1240,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
+  '/agent-knowledge': typeof AppAgentKnowledgeRoute
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/budget': typeof AppBudgetRoute
@@ -1246,6 +1289,9 @@ export interface FileRoutesByTo {
   '/byra/automations': typeof AppByraAutomationsRoute
   '/byra/kpi': typeof AppByraKpiRoute
   '/byra/tasks': typeof AppByraTasksRoute
+  '/chat/$id': typeof AppChatIdRoute
+  '/chat/intake': typeof AppChatIntakeRoute
+  '/chat/new': typeof AppChatNewRoute
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -1303,6 +1349,7 @@ export interface FileRoutesByTo {
   '/bolaget': typeof AppBolagetIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
+  '/chat': typeof AppChatIndexRoute
   '/clients': typeof AppClientsIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/dimensions': typeof AppDimensionsIndexRoute
@@ -1363,7 +1410,9 @@ export interface FileRoutesById {
   '/subprocessors': typeof SubprocessorsRoute
   '/terms': typeof TermsRoute
   '/verifiera': typeof VerifieraRoute
+  '/_app/chat': typeof AppChatRouteRouteWithChildren
   '/_app/accounts': typeof AppAccountsRoute
+  '/_app/agent-knowledge': typeof AppAgentKnowledgeRoute
   '/_app/att-bokfora': typeof AppAttBokforaRoute
   '/_app/bokfor': typeof AppBokforRoute
   '/_app/budget': typeof AppBudgetRoute
@@ -1413,6 +1462,9 @@ export interface FileRoutesById {
   '/_app/byra/automations': typeof AppByraAutomationsRoute
   '/_app/byra/kpi': typeof AppByraKpiRoute
   '/_app/byra/tasks': typeof AppByraTasksRoute
+  '/_app/chat/$id': typeof AppChatIdRoute
+  '/_app/chat/intake': typeof AppChatIntakeRoute
+  '/_app/chat/new': typeof AppChatNewRoute
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
@@ -1470,6 +1522,7 @@ export interface FileRoutesById {
   '/_app/bolaget/': typeof AppBolagetIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
+  '/_app/chat/': typeof AppChatIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/dimensions/': typeof AppDimensionsIndexRoute
@@ -1531,7 +1584,9 @@ export interface FileRouteTypes {
     | '/subprocessors'
     | '/terms'
     | '/verifiera'
+    | '/chat'
     | '/accounts'
+    | '/agent-knowledge'
     | '/att-bokfora'
     | '/bokfor'
     | '/budget'
@@ -1580,6 +1635,9 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/byra/tasks'
+    | '/chat/$id'
+    | '/chat/intake'
+    | '/chat/new'
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
@@ -1637,6 +1695,7 @@ export interface FileRouteTypes {
     | '/bolaget/'
     | '/bookkeeping/'
     | '/byra/'
+    | '/chat/'
     | '/clients/'
     | '/customers/'
     | '/dimensions/'
@@ -1696,6 +1755,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verifiera'
     | '/accounts'
+    | '/agent-knowledge'
     | '/att-bokfora'
     | '/bokfor'
     | '/budget'
@@ -1744,6 +1804,9 @@ export interface FileRouteTypes {
     | '/byra/automations'
     | '/byra/kpi'
     | '/byra/tasks'
+    | '/chat/$id'
+    | '/chat/intake'
+    | '/chat/new'
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
@@ -1801,6 +1864,7 @@ export interface FileRouteTypes {
     | '/bolaget'
     | '/bookkeeping'
     | '/byra'
+    | '/chat'
     | '/clients'
     | '/customers'
     | '/dimensions'
@@ -1860,7 +1924,9 @@ export interface FileRouteTypes {
     | '/subprocessors'
     | '/terms'
     | '/verifiera'
+    | '/_app/chat'
     | '/_app/accounts'
+    | '/_app/agent-knowledge'
     | '/_app/att-bokfora'
     | '/_app/bokfor'
     | '/_app/budget'
@@ -1910,6 +1976,9 @@ export interface FileRouteTypes {
     | '/_app/byra/automations'
     | '/_app/byra/kpi'
     | '/_app/byra/tasks'
+    | '/_app/chat/$id'
+    | '/_app/chat/intake'
+    | '/_app/chat/new'
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
@@ -1967,6 +2036,7 @@ export interface FileRouteTypes {
     | '/_app/bolaget/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
+    | '/_app/chat/'
     | '/_app/clients/'
     | '/_app/customers/'
     | '/_app/dimensions/'
@@ -2150,6 +2220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/agent-knowledge': {
+      id: '/_app/agent-knowledge'
+      path: '/agent-knowledge'
+      fullPath: '/agent-knowledge'
+      preLoaderRoute: typeof AppAgentKnowledgeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/att-bokfora': {
       id: '/_app/att-bokfora'
       path: '/att-bokfora'
@@ -2176,6 +2253,13 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/chat': {
+      id: '/_app/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AppChatRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/commitments': {
@@ -2527,6 +2611,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/byra/tasks'
       preLoaderRoute: typeof AppByraTasksRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/chat/': {
+      id: '/_app/chat/'
+      path: '/'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof AppChatIndexRouteImport
+      parentRoute: typeof AppChatRouteRoute
+    }
+    '/_app/chat/$id': {
+      id: '/_app/chat/$id'
+      path: '/$id'
+      fullPath: '/chat/$id'
+      preLoaderRoute: typeof AppChatIdRouteImport
+      parentRoute: typeof AppChatRouteRoute
+    }
+    '/_app/chat/intake': {
+      id: '/_app/chat/intake'
+      path: '/intake'
+      fullPath: '/chat/intake'
+      preLoaderRoute: typeof AppChatIntakeRouteImport
+      parentRoute: typeof AppChatRouteRoute
+    }
+    '/_app/chat/new': {
+      id: '/_app/chat/new'
+      path: '/new'
+      fullPath: '/chat/new'
+      preLoaderRoute: typeof AppChatNewRouteImport
+      parentRoute: typeof AppChatRouteRoute
     }
     '/_app/clients/': {
       id: '/_app/clients/'
@@ -3210,6 +3322,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppChatRouteRouteChildren {
+  AppChatIdRoute: typeof AppChatIdRoute
+  AppChatIntakeRoute: typeof AppChatIntakeRoute
+  AppChatNewRoute: typeof AppChatNewRoute
+  AppChatIndexRoute: typeof AppChatIndexRoute
+}
+
+const AppChatRouteRouteChildren: AppChatRouteRouteChildren = {
+  AppChatIdRoute: AppChatIdRoute,
+  AppChatIntakeRoute: AppChatIntakeRoute,
+  AppChatNewRoute: AppChatNewRoute,
+  AppChatIndexRoute: AppChatIndexRoute,
+}
+
+const AppChatRouteRouteWithChildren = AppChatRouteRoute._addFileChildren(
+  AppChatRouteRouteChildren,
+)
+
 interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsAnpassaRoute: typeof AppSettingsAnpassaRoute
@@ -3277,7 +3407,9 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppChatRouteRoute: typeof AppChatRouteRouteWithChildren
   AppAccountsRoute: typeof AppAccountsRoute
+  AppAgentKnowledgeRoute: typeof AppAgentKnowledgeRoute
   AppAttBokforaRoute: typeof AppAttBokforaRoute
   AppBokforRoute: typeof AppBokforRoute
   AppBudgetRoute: typeof AppBudgetRoute
@@ -3377,7 +3509,9 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppChatRouteRoute: AppChatRouteRouteWithChildren,
   AppAccountsRoute: AppAccountsRoute,
+  AppAgentKnowledgeRoute: AppAgentKnowledgeRoute,
   AppAttBokforaRoute: AppAttBokforaRoute,
   AppBokforRoute: AppBokforRoute,
   AppBudgetRoute: AppBudgetRoute,

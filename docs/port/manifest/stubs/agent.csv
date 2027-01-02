@@ -37,3 +37,9 @@ api.public_v1.service.register_endpoint,public_api,agent.api.11,src/lib/api/v1/r
 api.public_v1.service.data_envelope,public_api,agent.api.11,src/lib/api/v1/registry.ts:dataEnvelope (api.operations.v1)
 api.public_v1.service.add_handles,public_api,agent.api.11,src/lib/api/v1/handles.ts:addHandles (the staged write's 202)
 api.agent.pending.staging_pii_guard,mcp,agent.api.11,"src/lib/pending-operations/staging-pii-guard.ts (the whole file, ported ahead with its body; its test staging-pii-guard.test.ts stays with mcp.api.05)"
+web:apps/web/src/components/agent/ChatSidebar.tsx,agent,agent.web.01,src/components/agent/ChatSidebar.tsx (agent.web.03; throws; the /chat pages)
+web:apps/web/src/components/agent/ChatEmptyState.tsx,agent,agent.web.01,src/components/agent/ChatEmptyState.tsx (agent.web.03; throws; the /chat pages)
+web:apps/web/src/components/agent/ChatNewStarter.tsx,agent,agent.web.01,src/components/agent/ChatNewStarter.tsx (agent.web.03; throws; the /chat pages)
+web:apps/web/src/components/agent/ChatConversationView.tsx,agent,agent.web.01,src/components/agent/ChatConversationView.tsx (agent.web.03; throws; the /chat pages)
+web:apps/web/src/components/agent/ChatReplaced.tsx,agent,agent.web.01,src/components/agent/ChatReplaced.tsx (agent.web.06; throws; the /chat pages)
+web:apps/web/src/components/agent/conversation-display.ts,agent,agent.web.01,src/components/agent/conversation-display.ts:ConversationRow (agent.web.03 ports the rest and closes intent-label-keys.test.ts)

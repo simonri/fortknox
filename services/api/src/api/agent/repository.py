@@ -72,11 +72,12 @@ async def conversation_messages(session: AsyncSession, conversation_id: str) -> 
 
 
 async def staged_operations(session: AsyncSession, company_id: str, conversation_id: str) -> list[dict[str, Any]]:
-  """Proposals the conversation staged that nobody has answered yet."""
+  """Proposals the conversation staged that nobody has answered yet. With their params, which /chat/[id] read and the
+  sheet's route did not: both read them here."""
   return await db.rows(
     session,
     """
-    SELECT id, operation_number, operation_type, title, risk_level, preview_data, created_at FROM pending_operations
+    SELECT id, operation_number, operation_type, title, risk_level, preview_data, params, created_at FROM pending_operations
      WHERE company_id = CAST(:company_id AS uuid) AND status = 'pending' AND agent_metadata->>'conversation_id' = :id
      ORDER BY created_at
     """,
