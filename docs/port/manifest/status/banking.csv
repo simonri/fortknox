@@ -1907,7 +1907,7 @@ tests,tests/pg/cash-account-ledger-evidence.pg.test.ts,done,services/api/src/api
 files,tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py
 tests,tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py; cases 7/8: the repair of stale copies replays the migration's one-time cleanup; Fortknox starts fresh
 files,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py
-tests,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
+tests,tests/pg/collection-bank-sweep.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13
 chunks,banking.tests.05,done,
 files,tests/pg/correction-meets-open-bank-row.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_correction_meets_open_bank_row.py
 tests,tests/pg/correction-meets-open-bank-row.pg.test.ts,done,"services/api/src/api/tests/banking/test_pg_correction_meets_open_bank_row.py; cases 9/9 (2 needs_stub: the v1 correct route and commit_pending_operation)"

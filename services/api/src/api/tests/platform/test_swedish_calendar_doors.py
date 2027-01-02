@@ -15,7 +15,7 @@ import sys
 import time
 from collections.abc import Iterator
 from contextlib import nullcontext
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
@@ -25,7 +25,10 @@ from api.common import dates
 from api.common.api_schemas.salary import OpeningBalancesFieldsSchema
 from api.common.zod import safe_parse
 from api.reports import ar_ledger, supplier_ledger
+from api.tests.fixtures.pg import seed_company
 from api.tests.port_manifest import behind_pin
+from api.tests.reports.conftest import Books
+from sqlalchemy.ext.asyncio import AsyncSession
 
 NEW_YEAR_NIGHT = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
 AB = {"fiscal_year_start_month": 1, "entity_type": "aktiebolag"}
@@ -232,21 +235,15 @@ class TestThisMonth:
       _, period = resolve_period_preset(preset, NEW_YEAR_NIGHT)
       assert (period.from_date, period.to_date) == ("2027-01-01", "2027-01-01")
 
-  @pytest.mark.needs_stub("api.agent.service.count_reconciliation_due")
-  async def test_the_reconciliation_nudge_wants_the_swedish_month_before(self) -> None:
+  async def test_the_reconciliation_nudge_wants_the_swedish_month_before(self, session: AsyncSession) -> None:
     from api.agent.service import count_reconciliation_due
 
-    class Session(RecordingSession):
-      async def execute(self, statement: Any, params: dict[str, Any] | None = None) -> Any:
-        await super().execute(statement, params)
-        sql = str(statement)
-        if "account_reconciliations" in sql:
-          return _Rows([{"account_key": "bank:a", "through_date": "2026-11-30", "reopened_at": None}])
-        if "cash_accounts" in sql:
-          return _Rows([{"id": "a", "iban": "SE1", "currency": "SEK", "updated_at": "2026-01-01"}])
-        return _Rows([], count=0)
-
-    assert await count_reconciliation_due(Session(), COMPANY_ID, NEW_YEAR_NIGHT) == 1
+    seeded = await seed_company(session)
+    books = Books(session, seeded.company_id, seeded.user_id, seeded.fiscal_period_id)
+    account = await books.insert("cash_accounts", ledger_account="1930", iban="SE1", currency="SEK", enabled=True, is_primary=True, source="manual")
+    await books.insert("account_reconciliations", account_key=f"bank:{account}", through_date="2026-11-30", signed_by=str(seeded.user_id))
+    assert await count_reconciliation_due(session, seeded.company_id, NEW_YEAR_NIGHT - timedelta(days=1)) == 0
+    assert await count_reconciliation_due(session, seeded.company_id, NEW_YEAR_NIGHT) == 1
 
 
 class _Rows(_Result):

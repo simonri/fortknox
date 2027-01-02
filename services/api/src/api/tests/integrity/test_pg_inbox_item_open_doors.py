@@ -7,11 +7,12 @@ verifikat is reversed. The document readers ask one thing more: a link is perman
 verifikat is open but can go on no other verifikat.
 
 What runs: the attach picker (GET /documents/inbox-available through the `client` fixture, whose user owns the
-company). What waits (needs_stub): the v1 list (api.documents.inbox_item_actions.list_inbox_items_page reads
-public_api's decodeDefaultCursor), the Inkorg stage (documents' itemStage), the Hem count and the agent's candidates (agent's countInboxDocuments and
-findUnderlagCandidates), the two MCP tools (mcp's tool registry), and the pair cases, which go through agent's
-followInvoiceWithReceipt (POST /api/inkorg/items/{id}/companion is a thin wrapper of it, so the cases call the
-operation) and the extension's GET /items `pairing` of purchasing's extension delta. The PostgREST shim the TS ran
+company), the Inkorg stage, the Hem count and the agent's candidates. What waits (needs_stub): the v1 list
+(api.documents.inbox_item_actions.list_inbox_items_page reads public_api's decodeDefaultCursor), the two MCP tools
+(mcp's tool registry), and the pair cases, which go through agent's followInvoiceWithReceipt (POST
+/api/inkorg/items/{id}/companion is a thin wrapper of it, so the cases call the operation) and the extension's GET
+/items `pairing` of purchasing's extension delta.
+The PostgREST shim the TS ran
 through has no counterpart: the services take the session.
 """
 
@@ -223,7 +224,6 @@ class TestEveryReaderOfAnOpenItem:
     unprocessed = await tool(session, world.seeded, "gnubok_list_inbox_items", {"unprocessed_only": True})
     assert world.names([i["id"] for i in unprocessed["items"]]) == OPEN
 
-  @pytest.mark.needs_stub("api.agent.service.count_inbox_documents")
   async def test_the_hem_count_counts_the_same_documents(self, session: AsyncSession, world: World) -> None:
     assert await count_inbox_documents(session, world.seeded.company_id) == len(OPEN)
 

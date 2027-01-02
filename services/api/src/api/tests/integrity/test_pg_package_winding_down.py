@@ -72,8 +72,6 @@ class TestWindingDown:
     )
     assert audit == ["Switched package off: payroll"]
 
-  # The unhandled_documents probe counts through agent's count_inbox_documents, a stub that reads as owing.
-  @pytest.mark.needs_stub("api.agent.service.count_inbox_documents")
   async def test_runs_every_probe_on_the_real_schema_an_empty_company_owes_nothing_in_any_package(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     open_ = await load_open_obligations(session, s.company_id, [p.id for p in PACKAGES])

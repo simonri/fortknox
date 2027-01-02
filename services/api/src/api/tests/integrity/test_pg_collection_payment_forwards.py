@@ -9,8 +9,8 @@ guard, and the sandbox teardown (cleanup_sandbox_user stays SQL). Accounted's se
 session's own with no user context; the members' read case runs under company_scope (the CompanyScoped hook, PLAN
 4.2).
 
-The drain's claim and finish are the Python ports of their RPCs (api.invoices.collection_forwarding). needs_stub: the Att
-göra rows read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
+The drain's claim and finish are the Python ports of their RPCs (api.invoices.collection_forwarding). The Att göra
+rows read collection_attention_case_ids (api.agent.worklist_collections).
 The concurrent claim runs on a scratch database (api.tests.fixtures.scratch) where transactions really overlap.
 
 Each test runs in one transaction, where now() never moves; every forward row is stamped with clock_timestamp() as it
@@ -622,7 +622,6 @@ class TestCollectedPaymentGuards:
 
 
 class TestAttentionAccessAndTeardown:
-  @pytest.mark.needs_stub("api.agent.worklist_collections.collection_attention_case_ids")
   async def test_lists_a_failed_forward_and_an_amount_the_provider_does_not_hold_until_a_person_handles_them(self, session: AsyncSession) -> None:
     w = await case_world(session)
     failed_payment = await insert_payment(session, w, w.invoice_id, 100)
@@ -663,7 +662,6 @@ class TestAttentionAccessAndTeardown:
     async with company_scope(session, outsider, other_company.company_id):
       assert (await session.execute(own)).scalar_one() == 0
 
-  @pytest.mark.needs_stub("api.agent.worklist_collections.collection_attention_case_ids")
   async def test_members_of_another_company_see_no_attention_rows(self, session: AsyncSession) -> None:
     """The Att göra half of the members case: collection_attention_case_ids read as an outsider finds nothing."""
     w = await case_world(session)

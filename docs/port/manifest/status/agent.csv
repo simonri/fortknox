@@ -300,7 +300,7 @@ db_objects,policy:pending_operations.pending_operations_update,done,"services/ap
 db_objects,policy:pending_operations.pending_operations_select,done,services/api/src/api/agent/repository.py reads the active company's rows; services/api/src/api/tests/agent/test_pending_operations_routes.py TestList and TestReject (another company's operation)
 chunks,agent.api.01,done,all rows closed
 files,src/app/api/v1/operations/[id]/route.ts,done,services/api/src/api/operations/endpoints.py (GET /v1/operations/{id} and /api/v1/...; behind public_api's run_v1; get_operation and fail_abandoned_operation are stubs of public_api)
-files,src/app/api/worklist/counts/route.ts,done,"services/api/src/api/agent/worklist_endpoints.py (the counts are the stub api.agent.hem_inputs.get_worklist_counts, agent.api.13)"
+files,src/app/api/worklist/counts/route.ts,done,services/api/src/api/agent/worklist_endpoints.py
 files,src/lib/agent-context/agent-competence.ts,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
 files,src/lib/agent-context/atom-labels.ts,done,apps/web/src/lib/agent-context/atom-labels.ts (verbatim; only the browser reads it)
 files,src/lib/agent-context/chat-clarifications.ts,done,services/api/src/api/agent/context/chat_clarifications.py (flattenMemoryContent ported early into services/api/src/api/agent/chat/system_prompt.py)
@@ -919,7 +919,7 @@ files,src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.te
 tests,src/lib/pending-operations/__tests__/create-supplier-invoice-from-inbox.test.ts,done,"services/api/src/api/tests/agent/test_commit_inbox_invoice.py and test_commit_invoices.py; cases 39/39, consolidated on real rows"
 files,src/lib/pending-operations/__tests__/unattended-limit.test.ts,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
 tests,src/lib/pending-operations/__tests__/unattended-limit.test.ts,done,services/api/src/api/tests/agent/test_unattended_limit.py; cases 28/28 consolidated
-files,src/lib/worklist/aggregate.ts,done,"services/api/src/api/agent/worklist/aggregate.py, exported by api.agent.hem_inputs (the counts are api.agent.worklist.categories, part 3 of agent.api.13)"
+files,src/lib/worklist/aggregate.ts,done,"services/api/src/api/agent/worklist/aggregate.py, exported by api.agent.hem_inputs (the counts are api.agent.worklist.categories)"
 files,src/lib/worklist/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
 tests,src/lib/worklist/__tests__/aggregate.test.ts,done,services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 21/21 consolidated
 files,src/lib/worklist/ai-task.ts,done,"apps/web/src/lib/worklist/ai-task.ts (verbatim, ported ahead by reports.web.01); also api: services/api/src/api/agent/worklist/ai_task.py (AI_TASK_ORDER and listAiTasks, for pickFirstThing)"
@@ -934,3 +934,44 @@ tests,src/lib/suggestions/__tests__/list.test.ts,done,ported early by agent.api.
 stubs,api.agent.hem_inputs.get_worklist_counts,done,services/api/src/api/agent/worklist/aggregate.py
 stubs,api.agent.service.list_open_suggestions,done,services/api/src/api/agent/suggestions/list.py
 stubs,web:apps/web/src/lib/worklist/ai-task.ts,done,kept: the web port of src/lib/worklist/ai-task.ts
+files,src/lib/worklist/categories.ts,done,"services/api/src/api/agent/worklist/categories.py (the counts), worklist/due.py (the due rows), worklist/suggested_matches.py, worklist/failed_reads.py (the soft-failing reads); the lists are exported by api.agent.hem_inputs, the counts other modules read by api.agent.service"
+files,src/lib/worklist/__tests__/categories.test.ts,done,"services/api/src/api/tests/agent/test_worklist_categories.py; services/api/src/api/tests/agent/test_worklist_due.py; services/api/src/api/tests/agent/test_worklist_suggested_matches.py; cases 97/97 consolidated, over real rows (the PostgREST URL chunking cases are one SQL join)"
+tests,src/lib/worklist/__tests__/categories.test.ts,done,"services/api/src/api/tests/agent/test_worklist_categories.py; services/api/src/api/tests/agent/test_worklist_due.py; services/api/src/api/tests/agent/test_worklist_suggested_matches.py; cases 97/97 consolidated, over real rows (the PostgREST URL chunking cases are one SQL join)"
+files,src/lib/worklist/__tests__/attest-due.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestAttestsDue; cases 6/6
+tests,src/lib/worklist/__tests__/attest-due.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestAttestsDue; cases 6/6
+files,src/lib/worklist/__tests__/attested-to-pay.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestAttestedToPay; cases 8/8 consolidated
+tests,src/lib/worklist/__tests__/attested-to-pay.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestAttestedToPay; cases 8/8 consolidated
+files,src/lib/worklist/__tests__/count-failure-log.test.ts,done,services/api/src/api/tests/agent/test_worklist_categories.py; cases 5/5 consolidated
+tests,src/lib/worklist/__tests__/count-failure-log.test.ts,done,services/api/src/api/tests/agent/test_worklist_categories.py; cases 5/5 consolidated
+files,src/lib/worklist/__tests__/documents-to-sign.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestDocumentsToSign; cases 6/6 consolidated
+tests,src/lib/worklist/__tests__/documents-to-sign.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestDocumentsToSign; cases 6/6 consolidated
+files,src/lib/worklist/__tests__/invoice-combinations.test.ts,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 9/9 consolidated
+tests,src/lib/worklist/__tests__/invoice-combinations.test.ts,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 9/9 consolidated
+files,src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 2/2 consolidated
+tests,src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 2/2 consolidated
+files,src/lib/worklist/__tests__/payments-to-sign.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsToSign; cases 4/4 consolidated
+tests,src/lib/worklist/__tests__/payments-to-sign.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsToSign; cases 4/4 consolidated
+files,src/lib/worklist/__tests__/payments-verification-due.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsVerification; cases 11/11 consolidated
+tests,src/lib/worklist/__tests__/payments-verification-due.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsVerification; cases 11/11 consolidated
+files,src/lib/worklist/__tests__/supplier-payee-change.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPayeeChanges; cases 5/5 consolidated
+tests,src/lib/worklist/__tests__/supplier-payee-change.test.ts,done,services/api/src/api/tests/agent/test_worklist_due.py TestPayeeChanges; cases 5/5 consolidated
+files,src/lib/pending-operations/daily-batches.ts,done,ported early by agent.api.13: services/api/src/api/agent/daily_batches.py
+files,src/lib/pending-operations/__tests__/daily-batches.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_daily_batches.py; cases 2/2
+tests,src/lib/pending-operations/__tests__/daily-batches.test.ts,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_daily_batches.py; cases 2/2
+stubs,api.agent.service.count_reconciliation_due,done,services/api/src/api/agent/worklist/categories.py
+stubs,api.agent.service.count_inbox_documents,done,services/api/src/api/agent/worklist/categories.py
+stubs,api.agent.service.count_verifikat_missing_document,done,services/api/src/api/agent/worklist/categories.py
+stubs,api.agent.service.review_since,done,services/api/src/api/agent/worklist/categories.py
+stubs,api.agent.service.list_skattekonto_payment_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.worklist_collections.collection_attention_case_ids,done,services/api/src/api/agent/worklist_collections.py
+stubs,api.agent.hem_inputs.list_expense_payouts_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_bank_switch_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_payments_verification_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_supplier_invoice_attests_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_documents_to_sign,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_supplier_payee_changes_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_payments_failed_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_attested_to_pay_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_payments_to_sign_due,done,services/api/src/api/agent/worklist/due.py
+stubs,api.agent.hem_inputs.list_suggested_matches,done,services/api/src/api/agent/worklist/suggested_matches.py
+stubs,api.agent.hem_inputs.SUGGESTED_MATCH_SCAN_CAP,done,services/api/src/api/agent/worklist/suggested_matches.py

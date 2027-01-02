@@ -3,7 +3,7 @@ reconcile_collection_forwards, which are in test_pg_collection_forward_reconcile
 case and bank row, its shape, members' reads), the Att göra reasons possible_payment and outstanding_mismatch, the
 disconnect obligation of a closed case with a revert to send, and the sandbox teardown.
 
-needs_stub: the Att göra reasons read collection_attention_case_ids (api.agent.worklist_collections, agent.api.13).
+The Att göra reasons read collection_attention_case_ids (api.agent.worklist_collections).
 
 Dropped under PLAN 4.1 step 4 (no roles or grants in Fortknox): the members' "write none" half and the
 has_table_privilege / has_function_privilege checks of that case.
@@ -24,8 +24,6 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-ATTENTION = "api.agent.worklist_collections.collection_attention_case_ids"
 
 
 async def insert_hit(
@@ -90,7 +88,6 @@ class TestCollectionSweepHits:
       assert (await session.execute(own)).scalar_one() == 0
 
 
-@pytest.mark.needs_stub(ATTENTION)
 class TestAttGoraPossiblePaymentsAndMismatches:
   async def test_asks_about_an_unbooked_bank_row_the_sweep_found_until_it_is_booked(self, session: AsyncSession) -> None:
     w = await case_world(session)

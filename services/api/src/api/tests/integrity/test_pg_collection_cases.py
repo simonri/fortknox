@@ -5,9 +5,8 @@ counting open cases (collection_obligation_counts, sql_keep), the cancel block o
 (cleanup_sandbox_user stays SQL) run against the kept triggers and constraints.
 
 Accounted's RLS SELECT policies are the CompanyScoped hook (api.companies.scoping.company_scope, PLAN 4.2). The list
-function is api.invoices.collection_reads.collection_open_invoice_ids; the Att göra one is a python_service RPC not
-ported yet, so its case is needs_stub: collection_attention_case_ids (api.agent.worklist_collections, agent.api.13's
-worklist).
+function is api.invoices.collection_reads.collection_open_invoice_ids; the Att göra one is
+api.agent.worklist_collections.collection_attention_case_ids.
 
 Dropped under PLAN 4.1 step 4 (no roles or grants in Fortknox): the 'grants' case (role_table_grants and
 has_function_privilege for authenticated/service_role/anon) and the 'write nothing' half of the members case
@@ -291,7 +290,6 @@ class TestCollectionCases:
       # RLS: another company's id answers nothing.
       assert await collection_open_invoice_ids(session, other.company_id) == []
 
-  @pytest.mark.needs_stub("api.agent.worklist_collections.collection_attention_case_ids")
   async def test_collection_attention_case_ids_a_refused_handover_until_a_new_one_or_the_invoice_is_settled_an_open_case_with_a_sync_error(
     self, session: AsyncSession
   ) -> None:

@@ -16,6 +16,7 @@ from api.models.user import User
 from api.onboarding import service as onboarding
 from api.tests.agent.commit_world import CommitWorld
 from api.tests.agent.rows import insert_row, pending_operation, scalars
+from api.tests.agent.worklist_world import LogLines, Work
 from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_user, set_active_company
 from api.tests.invoicing.conftest import install
 from api.tests.invoicing.owner_fakes import is_sandbox_company
@@ -35,6 +36,16 @@ async def tenant(session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPa
   await insert_company_member(session, company_id, user.id, "owner")
   await set_active_company(session, user.id, company_id)
   return Seeded(user.id, company_id, await insert_fiscal_period(session, user.id, company_id))
+
+
+@pytest.fixture
+def work(session: AsyncSession, tenant: Seeded) -> Work:
+  return Work(session, tenant.company_id, tenant.user_id, tenant.fiscal_period_id)
+
+
+@pytest.fixture
+def worklist_log(monkeypatch: pytest.MonkeyPatch) -> LogLines:
+  return LogLines(monkeypatch)
 
 
 @pytest_asyncio.fixture
