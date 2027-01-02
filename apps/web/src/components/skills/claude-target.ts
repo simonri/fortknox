@@ -1,20 +1,76 @@
-import { markPortStub } from "@/lib/port-stub";
-import type { ClaudeTarget } from "./run";
+"use client";
+
+// Port of Accounted's src/components/skills/claude-target.ts.
+
+import { useCallback, useSyncExternalStore } from "react";
+import {
+  CLAUDE_TARGETS,
+  type ClaudeTarget,
+  claudeTargetsFor,
+  usableClaudeTarget,
+} from "./run";
 
 /**
- * Stub of Accounted's src/components/skills/claude-target.ts (agent.web.05), for the Inkorg's "Hämta med Claude"
- * (FetchWithAiButton, documents.web.01). Non-throwing (it runs at render): the web, the one place every device can
- * open, with no remembered choice. Row: docs/port/manifest/stubs/documents.csv.
+ * The remembered choice of where Claude opens: a convenience per browser,
+ * not a setting, so it lives in localStorage and a blocked storage simply
+ * means the web default. A launch that opened nothing sets it back to the
+ * web (ClaudeStart), so a missing Desktop never becomes the button's face.
  */
-const WEB_ONLY: readonly ClaudeTarget[] = ["web"];
+const KEY = "accounted_claude_open_in";
+const EVENT = "accounted-claude-open-in";
+const COARSE = "(pointer: coarse)";
 
-function keep(_target: ClaudeTarget): void {}
+function read(): ClaudeTarget {
+  try {
+    const value = localStorage.getItem(KEY);
+    return CLAUDE_TARGETS.includes(value as ClaudeTarget)
+      ? (value as ClaudeTarget)
+      : "web";
+  } catch {
+    return "web";
+  }
+}
 
+function subscribeTarget(notify: () => void) {
+  window.addEventListener(EVENT, notify);
+  return () => window.removeEventListener(EVENT, notify);
+}
+
+function subscribeCoarse(notify: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
+function readCoarse(): boolean {
+  return (
+    typeof window.matchMedia === "function" && window.matchMedia(COARSE).matches
+  );
+}
+
+/**
+ * Where Claude opens on this device, how to change it, and the places this
+ * device can open at all: a phone gets the web only, whatever was remembered.
+ */
 export function useClaudeTarget(): [
   ClaudeTarget,
   (target: ClaudeTarget) => void,
   readonly ClaudeTarget[],
 ] {
-  markPortStub("src/components/skills/claude-target.ts:useClaudeTarget");
-  return ["web", keep, WEB_ONLY];
+  const stored = useSyncExternalStore(
+    subscribeTarget,
+    read,
+    () => "web" as const,
+  );
+  const coarse = useSyncExternalStore(subscribeCoarse, readCoarse, () => false);
+  const set = useCallback((next: ClaudeTarget) => {
+    try {
+      localStorage.setItem(KEY, next);
+    } catch {
+      /* private window: the choice lasts this page only */
+    }
+    window.dispatchEvent(new Event(EVENT));
+  }, []);
+  return [usableClaudeTarget(stored, coarse), set, claudeTargetsFor(coarse)];
 }

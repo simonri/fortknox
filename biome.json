@@ -99,6 +99,16 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.module.css"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnknownPseudoClass": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/*.test.tsx"],
       "linter": {
         "rules": {
