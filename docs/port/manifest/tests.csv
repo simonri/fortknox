@@ -531,7 +531,7 @@ src/app/api/pos-sales/__tests__/routes.test.ts,test,webshops,8,191,done,services
 src/app/api/pos-sales/clearing-balance/__tests__/route.test.ts,test,webshops,4,66,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/4
 src/app/api/pos-sales/cron/__tests__/route.test.ts,test,webshops,5,84,done,"services/api/src/api/tests/webshops/test_pos_routes.py; cases 4/5 (the cron secret: a cron is an actor, there is no door to refuse; 2 added)"
 src/app/api/pos-sales/days/[id]/report/__tests__/route.test.ts,test,webshops,3,91,done,services/api/src/api/tests/webshops/test_pos_routes.py; cases 3/3 (3 added)
-src/app/api/questions/__tests__/routes.test.ts,test,agent,24,373,todo,
+src/app/api/questions/__tests__/routes.test.ts,test,agent,24,373,done,services/api/src/api/tests/agent/test_questions_routes.py; cases 24/24
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,purchasing,3,74,done,cases 3/3 services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,purchasing,5,118,done,cases 5/5 services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py
 src/app/api/receipt-hunt/run/__tests__/route-auth.test.ts,test,purchasing,6,133,done,cases 6/6 services/api/src/api/tests/purchasing/test_receipt_hunt_run_route.py

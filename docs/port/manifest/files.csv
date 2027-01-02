@@ -1373,11 +1373,11 @@ src/app/api/pos-sales/days/[id]/route.ts,route,api,20,webshops,webshops.api.06,d
 src/app/api/pos-sales/days/route.ts,route,api,20,webshops,webshops.api.06,done,GET /pos-sales/days: services/api/src/api/webshop_orders/pos_endpoints.py
 src/app/api/pos-sales/fetch/route.ts,route,api,36,webshops,webshops.api.06,done,POST /pos-sales/fetch: services/api/src/api/webshop_orders/pos_endpoints.py
 src/app/api/pos-sales/venues/route.ts,route,api,17,webshops,webshops.api.06,done,GET /pos-sales/venues: services/api/src/api/webshop_orders/pos_endpoints.py
-src/app/api/questions/[id]/answer/route.ts,route,api,49,agent,agent.api.15,todo,
-src/app/api/questions/[id]/close/route.ts,route,api,32,agent,agent.api.15,todo,
-src/app/api/questions/[id]/reopen/route.ts,route,api,24,agent,agent.api.15,todo,
-src/app/api/questions/__tests__/routes.test.ts,test,api,373,agent,agent.api.15,todo,
-src/app/api/questions/route.ts,route,api,24,agent,agent.api.15,todo,
+src/app/api/questions/[id]/answer/route.ts,route,api,49,agent,agent.api.15,done,services/api/src/api/agent/questions_endpoints.py
+src/app/api/questions/[id]/close/route.ts,route,api,32,agent,agent.api.15,done,services/api/src/api/agent/questions_endpoints.py
+src/app/api/questions/[id]/reopen/route.ts,route,api,24,agent,agent.api.15,done,services/api/src/api/agent/questions_endpoints.py
+src/app/api/questions/__tests__/routes.test.ts,test,api,373,agent,agent.api.15,done,services/api/src/api/tests/agent/test_questions_routes.py; cases 24/24
+src/app/api/questions/route.ts,route,api,24,agent,agent.api.15,done,services/api/src/api/agent/questions_endpoints.py
 src/app/api/receipt-hunt/agent-handoff/__tests__/route.test.ts,test,api,74,purchasing,purchasing.api.01,done,services/api/src/api/tests/purchasing/test_receipt_hunt_agent_handoff_route.py (cases 3/3)
 src/app/api/receipt-hunt/agent-handoff/route.ts,route,api,27,purchasing,purchasing.api.01,done,"services/api/src/api/expenses/receipt_hunt_endpoints.py receipt_hunt_agent_handoff (onboarding's loadConnectedAiClients and agent's countVerifikatMissingDocument are stubs) (at f55bc8614, purchasing.delta.02)"
 src/app/api/receipt-hunt/cron/__tests__/route.test.ts,test,api,118,purchasing,purchasing.api.01,done,"services/api/src/api/tests/purchasing/test_receipt_hunt_cron.py (cases 5/5; the cron-secret 401 becomes the actor-schedule case, PLAN 4.5)"
@@ -9549,17 +9549,17 @@ src/lib/questions/__tests__/reply-reader.test.ts,test,api,427,agent,agent.api.25
 src/lib/questions/amounts.ts,lib,api,118,agent,agent.api.25,todo,
 src/lib/questions/answer-fact.ts,lib,api,34,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/answer_fact.py
 src/lib/questions/answer.ts,lib,api,219,agent,agent.api.25,todo,
-src/lib/questions/app-answer.ts,lib,api,490,agent,agent.api.25,todo,
-src/lib/questions/events.ts,lib,api,44,agent,agent.api.25,todo,
-src/lib/questions/evidence-lines.ts,lib,api,326,agent,agent.api.25,todo,
+src/lib/questions/app-answer.ts,lib,api,490,agent,agent.api.25,done,ported early by agent.api.15: services/api/src/api/agent/questions/person_answers.py (its own test stays with agent.api.25)
+src/lib/questions/events.ts,lib,api,44,agent,agent.api.25,done,ported early by agent.api.15: services/api/src/api/agent/questions/events.py
+src/lib/questions/evidence-lines.ts,lib,api,326,agent,agent.api.25,done,ported early by agent.api.15: services/api/src/api/agent/questions/evidence_lines.py
 src/lib/questions/evidence.ts,lib,api,328,agent,agent.api.25,todo,
 src/lib/questions/fact-questions.ts,lib,api,69,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/fact_questions.py
 src/lib/questions/file.ts,lib,api,223,agent,agent.api.25,todo,
-src/lib/questions/list.ts,lib,api,160,agent,agent.api.25,todo,
+src/lib/questions/list.ts,lib,api,160,agent,agent.api.25,done,ported early by agent.api.15: services/api/src/api/agent/questions/lists.py (its own test stays with agent.api.25)
 src/lib/questions/operations.ts,lib,api,344,agent,agent.api.25,todo,
 src/lib/questions/reply-reader.ts,lib,api,207,agent,agent.api.25,todo,
 src/lib/questions/rows.ts,lib,api,111,agent,agent.api.25,done,ported early by agent.api.01: services/api/src/api/agent/questions/rows.py
-src/lib/questions/types.ts,lib,api,98,agent,agent.api.25,todo,
+src/lib/questions/types.ts,lib,api,98,agent,agent.api.25,done,ported early by agent.api.15: services/api/src/api/agent/questions/types.py
 src/lib/rate-limits/__tests__/agent.test.ts,test,api,62,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 7/7
 src/lib/rate-limits/__tests__/inbox.test.ts,test,api,59,platform,platform.api.06,done,services/api/src/api/tests/platform/test_rate_limits.py; cases 5/5; against the real counters
 src/lib/rate-limits/agent.ts,lib,api,56,platform,platform.api.06,done,services/api/src/api/rate_limit/agent.py; the RPC is the agent stub api.agent.service.check_and_increment_agent_quota

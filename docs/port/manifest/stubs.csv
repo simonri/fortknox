@@ -885,13 +885,13 @@ api.notifications.digital_mailboxes.sweep.sweep_digital_mailboxes,channels,chann
 api.notifications.digital_mailboxes.http.DIGITAL_MAILBOX_TIMEOUT_MS,channels,channels.api.05,src/lib/digital-mailboxes/http.ts:DIGITAL_MAILBOX_TIMEOUT_MS (value stub; ported by channels.api.06),done,ported by channels.api.05
 api.notifications.digital_mailboxes.receive.InboxUnavailableError,channels,channels.api.05,src/lib/digital-mailboxes/receive.ts:InboxUnavailableError (value stub; ported by channels.api.06),done,ported by channels.api.06
 api.agent.questions.rows.read_question,agent,channels.api.05,src/lib/questions/rows.ts:readQuestionRow and toQuestion,done,services/api/src/api/agent/questions/rows.py
-api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross,todo,
-api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson,todo,
-api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson,todo,
-api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/questions/app-answer.ts:APP_ANSWER_MAX and WHATSAPP_DOOR (value stubs),todo,
+api.agent.questions.lists.list_open_questions_across,agent,channels.api.05,src/lib/questions/list.ts:listOpenQuestionsAcross,done,services/api/src/api/agent/questions/lists.py
+api.agent.questions.person_answers.answer_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:answerAsPerson,done,services/api/src/api/agent/questions/person_answers.py
+api.agent.questions.person_answers.close_as_person,agent,channels.api.05,src/lib/questions/app-answer.ts:closeAsPerson,done,services/api/src/api/agent/questions/person_answers.py
+api.agent.questions.person_answers.APP_ANSWER_MAX,agent,channels.api.05,src/lib/questions/app-answer.ts:APP_ANSWER_MAX and WHATSAPP_DOOR (value stubs),done,services/api/src/api/agent/questions/person_answers.py
 api.agent.questions.reply_reader.has_reply_reader,agent,channels.api.05,src/lib/questions/reply-reader.ts:hasReplyReader (value stub: no company has one),todo,
 api.agent.questions.reply_reader.read_reply,agent,channels.api.05,src/lib/questions/reply-reader.ts:readReply,todo,
-api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub),todo,
+api.agent.questions.types.MAX_CLOSE_NOTE,agent,channels.api.05,src/lib/questions/types.ts:QUESTION_LIMITS.maxCloseNote and the question shapes (value stub),done,services/api/src/api/agent/questions/types.py
 api.company_lookup.service.bankid_signatory_proof,company_lookup,channels.api.05,src/lib/company-lookup/signatory.ts:bankIdSignatoryProof (company_lookup.api.04),done,"services/api/src/api/company_lookup/signatory.py, re-exported by service.py; the four needs_stub cases of tests/channels/test_digital_mailbox_kivra_ownership.py run"
 api.notifications.digital_mailboxes.kivra.KIVRA_SENDER_ELSEWHERE,channels,channels.api.05,src/lib/digital-mailboxes/kivra.ts:KIVRA_SENDER_ELSEWHERE (value stub; ported by channels.api.06),done,ported by channels.api.06
 api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
@@ -3238,7 +3238,7 @@ api.agent.hem_inputs.list_attested_to_pay_due,agent,workspace.web.01,src/lib/wor
 api.agent.hem_inputs.list_payments_to_sign_due,agent,workspace.web.01,src/lib/worklist/categories.ts:listPaymentsToSignDue (Hem; api.workspace.hem falls back while it raises),done,services/api/src/api/agent/worklist/due.py
 api.agent.hem_inputs.list_missing_underlag_sample,agent,workspace.web.01,src/lib/worklist/missing-underlag.ts:listMissingUnderlagSample (Hem; api.workspace.hem falls back while it raises),done,services/api/src/api/agent/worklist/missing_underlag.py
 api.agent.hem_inputs.list_resume_items,agent,workspace.web.01,src/lib/worklist/resume.ts:listResumeItems (Hem; api.workspace.hem falls back while it raises),done,services/api/src/api/agent/worklist/resume.py
-api.agent.hem_inputs.count_open_questions,agent,workspace.web.01,src/lib/questions/app-answer.ts:countOpenQuestions (Hem; api.workspace.hem falls back while it raises),todo,
+api.agent.hem_inputs.count_open_questions,agent,workspace.web.01,src/lib/questions/app-answer.ts:countOpenQuestions (Hem; api.workspace.hem falls back while it raises),done,services/api/src/api/agent/questions/person_answers.py
 api.agent.hem_inputs.get_company_notices,agent,workspace.web.01,src/lib/notices/aggregate.ts:getCompanyNotices (Hem; api.workspace.hem falls back while it raises),done,services/api/src/api/agent/notices/aggregate.py
 api.agent.hem_inputs.SUGGESTED_MATCH_SCAN_CAP,agent,workspace.web.01,src/lib/worklist/categories.ts:SUGGESTED_MATCH_SCAN_CAP (value stub),done,services/api/src/api/agent/worklist/suggested_matches.py
 api.onboarding.hem_inputs.decide_hem_gate,onboarding,workspace.web.01,src/lib/onboarding/hem-gate.ts:decideHemGate (behaving),todo,
@@ -3273,7 +3273,7 @@ api.onboarding.hem_inputs.created_on_or_after,onboarding,workspace.web.02,src/li
 api.onboarding.hem_inputs.pick_first_thing,onboarding,workspace.web.02,src/lib/onboarding/first-thing.ts:pickFirstThing,todo,
 api.onboarding.hem_inputs.walk_questions,onboarding,workspace.web.02,"src/lib/onboarding/question-first.ts:walkQuestions (and ANSWER_PICKUP_WINDOW_MS, a value stub)",todo,
 api.onboarding.hem_inputs.load_ai_clients_bound_to,onboarding,workspace.web.02,src/lib/onboarding/ai-clients.server.ts:loadAiClientsBoundTo,todo,
-api.agent.hem_inputs.list_app_questions,agent,workspace.web.02,src/lib/questions/app-answer.ts:listAppQuestions (GET /hem/first-thing),todo,
-api.agent.hem_inputs.has_answer_since,agent,workspace.web.02,src/lib/questions/app-answer.ts:hasAnswerSince (GET /hem/first-thing),todo,
+api.agent.hem_inputs.list_app_questions,agent,workspace.web.02,src/lib/questions/app-answer.ts:listAppQuestions (GET /hem/first-thing),done,services/api/src/api/agent/questions/person_answers.py
+api.agent.hem_inputs.has_answer_since,agent,workspace.web.02,src/lib/questions/app-answer.ts:hasAnswerSince (GET /hem/first-thing),done,services/api/src/api/agent/questions/person_answers.py
 web:apps/web/src/components/agent/use-fab-hidden.tsx,agent,workspace.web.02,"src/components/agent/use-fab-hidden.tsx:useFabHidden (agent.web.06; follows the stored choice, hideFab does nothing) (SupportAskTrigger)",done,ported early by agent.web.02: apps/web/src/components/agent/use-fab-hidden.tsx is the hook
 web:apps/web/src/components/agent/lazy-markdown.tsx,agent,workspace.web.02,"src/components/agent/lazy-markdown.ts:MarkdownMessage and useMarkdownReady (agent.web.06; never ready, so SupportAsk shows its plain-text fallback)",todo,

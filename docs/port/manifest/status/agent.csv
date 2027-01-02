@@ -1315,3 +1315,26 @@ stubs,api.agent.service.mark_company_grant_uses_reviewed,done,services/api/src/a
 stubs,api.agent.service.set_company_grants_paused,done,services/api/src/api/agent/grants/controls.py
 stubs,api.agent.service.stage_grant_revocation,done,services/api/src/api/agent/grants/controls.py
 files,src/lib/grants/actions.ts,done,ported early by agent.api.15: services/api/src/api/agent/grants/controls.py (its cases in actions-and-review.test.ts stay with agent.api.17)
+files,src/app/api/questions/route.ts,done,services/api/src/api/agent/questions_endpoints.py
+files,src/app/api/questions/[id]/answer/route.ts,done,services/api/src/api/agent/questions_endpoints.py
+files,src/app/api/questions/[id]/close/route.ts,done,services/api/src/api/agent/questions_endpoints.py
+files,src/app/api/questions/[id]/reopen/route.ts,done,services/api/src/api/agent/questions_endpoints.py
+files,src/app/api/questions/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_questions_routes.py; cases 24/24
+tests,src/app/api/questions/__tests__/routes.test.ts,done,services/api/src/api/tests/agent/test_questions_routes.py; cases 24/24
+routes,/api/questions,done,services/api/src/api/agent/questions_endpoints.py
+routes,/api/questions/[id]/answer,done,services/api/src/api/agent/questions_endpoints.py
+routes,/api/questions/[id]/close,done,services/api/src/api/agent/questions_endpoints.py
+routes,/api/questions/[id]/reopen,done,services/api/src/api/agent/questions_endpoints.py
+files,src/lib/questions/types.ts,done,ported early by agent.api.15: services/api/src/api/agent/questions/types.py
+files,src/lib/questions/events.ts,done,ported early by agent.api.15: services/api/src/api/agent/questions/events.py
+files,src/lib/questions/list.ts,done,ported early by agent.api.15: services/api/src/api/agent/questions/lists.py (its own test stays with agent.api.25)
+files,src/lib/questions/evidence-lines.ts,done,ported early by agent.api.15: services/api/src/api/agent/questions/evidence_lines.py
+files,src/lib/questions/app-answer.ts,done,ported early by agent.api.15: services/api/src/api/agent/questions/person_answers.py (its own test stays with agent.api.25)
+stubs,api.agent.questions.lists.list_open_questions_across,done,services/api/src/api/agent/questions/lists.py
+stubs,api.agent.questions.person_answers.answer_as_person,done,services/api/src/api/agent/questions/person_answers.py
+stubs,api.agent.questions.person_answers.close_as_person,done,services/api/src/api/agent/questions/person_answers.py
+stubs,api.agent.questions.person_answers.APP_ANSWER_MAX,done,services/api/src/api/agent/questions/person_answers.py
+stubs,api.agent.questions.types.MAX_CLOSE_NOTE,done,services/api/src/api/agent/questions/types.py
+stubs,api.agent.hem_inputs.count_open_questions,done,services/api/src/api/agent/questions/person_answers.py
+stubs,api.agent.hem_inputs.list_app_questions,done,services/api/src/api/agent/questions/person_answers.py
+stubs,api.agent.hem_inputs.has_answer_since,done,services/api/src/api/agent/questions/person_answers.py

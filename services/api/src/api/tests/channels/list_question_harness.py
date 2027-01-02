@@ -1,11 +1,10 @@
 """The question list in the chat, on Postgres: one linked person, the companies whose books they keep, and the questions on those
-companies' lists. The list itself (api.agent.questions) is not ported yet (agent.api.25): `Desk` stands in for it, reading and writing
-company_questions."""
+companies' lists. `Desk` records what the chat asks of the list (api.agent.questions), and can have it refuse an answer."""
 
 import asyncio
 import contextlib
 import json
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
@@ -14,13 +13,12 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.agent.questions import lists, person_answers, reply_reader, rows
+from api.agent.questions.answer_fact import AnswerLocale
 from api.agent.questions.lists import OpenQuestionOfCompany
 from api.agent.questions.reply_reader import ReplyReading
 from api.agent.questions.types import CompanyQuestion
 from api.common import fetch as fetch_module
 from api.common.dates import today_iso_stockholm
-from api.common.refusal import coded_refusal
-from api.common.switches.company_questions_switch import is_company_questions_enabled
 from api.documents.repository import Fetched
 from api.events.types import EVENT_PAYLOADS
 from api.settings import settings
@@ -42,9 +40,10 @@ OPTIONS = [{"id": "office", "label": "Kontoret"}, {"id": "storage", "label": "La
 CLOSING = "Du kan också svara med egna ord."
 UNREADABLE = Fetched([], {"code": "57014", "message": "statement timeout"})
 
-
-def _iso(at: datetime | None) -> str | None:
-  return at.isoformat() if at else None
+READ_QUESTION = rows.read_question
+LIST_OPEN_QUESTIONS_ACROSS = lists.list_open_questions_across
+ANSWER_AS_PERSON = person_answers.answer_as_person
+CLOSE_AS_PERSON = person_answers.close_as_person
 
 
 class Desk:
@@ -69,44 +68,29 @@ class Desk:
     patch.setattr(jobs, "_channel_session", lambda: contextlib.nullcontext(self.session))
     self.switch_on(self.company)
 
-  # ── The list, as api.agent.questions answers ──
+  # ── The list (api.agent.questions), recording what the chat asks of it ──
 
-  async def _question(self, row: dict[str, Any]) -> CompanyQuestion:
-    ids = {"question_id": str(row["id"]), "fact_id": None, "asked_by": row["actor_label"]}
-    times = {"answered_at": _iso(row["answered_at"]), "created_at": row["created_at"].isoformat()}
-    kept = CompanyQuestion.__annotations__.keys() - ids.keys() - times.keys()
-    return {**{key: row[key] for key in kept}, **ids, **times}  # type: ignore[typeddict-item, return-value]
-
-  async def _read_question(self, _session: AsyncSession, company_id: str, question_id: str) -> CompanyQuestion:
+  async def _read_question(self, session: AsyncSession, company_id: str, question_id: str) -> CompanyQuestion:
     self.questions_read.append(question_id)
-    found = await self.chat.rows("company_questions", f"id = '{question_id}' AND company_id = '{company_id}'")
-    if not found:
-      raise coded_refusal("COMPANY_QUESTION_NOT_FOUND", "No such question in this company.")
-    return await self._question(found[0])
+    return await READ_QUESTION(session, company_id, question_id)
 
-  async def _open_across(self, _session: AsyncSession, company_ids: Sequence[str]) -> list[OpenQuestionOfCompany]:
+  async def _open_across(self, session: AsyncSession, company_ids: Sequence[str]) -> list[OpenQuestionOfCompany]:
     self.lists_read.append(sorted(company_ids))
-    enabled = [company for company in company_ids if is_company_questions_enabled(company)]
-    found = await self.chat.rows("company_questions", "status = 'open'")
-    return [OpenQuestionOfCompany(str(row["company_id"]), await self._question(row)) for row in found if str(row["company_id"]) in enabled]
+    return await LIST_OPEN_QUESTIONS_ACROSS(session, company_ids)
 
-  async def _answer(self, _session: AsyncSession, *, option_id: str | None = None, text: str | None = None, locale: str, **where: Any) -> None:
-    await self._end({**where, "option_id": option_id, "text": text}, "answered")
+  async def _answer(self, session: AsyncSession, *, option_id: str | None = None, text: str | None = None, locale: AnswerLocale, **where: Any) -> None:
     assert locale == "sv"
+    await self._end({**where, "option_id": option_id, "text": text}, ANSWER_AS_PERSON(session, option_id=option_id, text=text, locale=locale, **where))
 
-  async def _close(self, _session: AsyncSession, *, reason: str, **where: Any) -> None:
-    await self._end({**where, "reason": reason}, "closed")
+  async def _close(self, session: AsyncSession, *, reason: str, **where: Any) -> None:
+    await self._end({**where, "reason": reason}, CLOSE_AS_PERSON(session, reason=reason, **where))
 
-  async def _end(self, saved: dict[str, Any], status: str) -> None:
+  async def _end(self, saved: dict[str, Any], save: Coroutine[Any, Any, Any]) -> None:
     self.saved.append(saved)
     if self.refusal:
+      save.close()
       raise self.refusal
-    [row] = await self.chat.rows("company_questions", f"id = '{saved['question_id']}'")
-    if row["status"] != "open":
-      raise coded_refusal("COMPANY_QUESTION_ALREADY_ENDED", "A question ends once.")
-    option, words, reason = saved.get("option_id"), saved.get("text"), saved.get("reason")
-    ending = {"status": status, "close_reason": reason, "answer_option": option, "answer_text": words, "answered_by": saved["user_id"]}
-    await self.set_question(saved["question_id"], **ending, answered_via=saved["door"], answered_at=ago())
+    await save
     if self.on_save:
       await self.session.execute(text(self.on_save))
 

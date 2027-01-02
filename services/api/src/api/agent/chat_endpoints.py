@@ -25,6 +25,7 @@ from api.agent.chat import run_turn
 from api.agent.chat.run_turn import ChatTurn
 from api.agent.intents import registry
 from api.agent.intents.types import AgentIntent, CaptureContext, PromptTemplateInput
+from api.agent.locale_cookie import locale_from_cookies
 from api.agent.router import router
 from api.ai import get_ai_status
 from api.ai.types import AiChatTurn
@@ -48,7 +49,6 @@ from api.supplier_invoices.inbox_common import own_sessions
 _ask_log = structlog.get_logger("api.agent.ask")
 _invoke_log = structlog.get_logger("api.agent.invoke")
 
-LOCALE_COOKIE = "gnubok-locale"
 
 # About 5k words: bounds the token cost if the rate limiter ever fails open.
 MAX_USER_MESSAGE_LEN = 20_000
@@ -199,15 +199,6 @@ class InvokeBody(ZodModel):
   user_message_hidden: ZBool | None = None
 
 
-def _locale_of(request: Request) -> Locale:
-  """localeFromCookieHeader: the language the app renders in."""
-  for part in request.headers.get("cookie", "").split(";"):
-    name, found, value = part.partition("=")
-    if found and name.strip() == LOCALE_COOKIE:
-      return "en" if value.strip() == "en" else "sv"
-  return "sv"
-
-
 @router.post("/agent/invoke", summary="One streamed turn of the assistant chat", response_model=None)
 async def invoke(request: Request, route_session: DBSession, route_user: RouteUser) -> Response:
   user = await require_auth(route_session, route_user)
@@ -246,7 +237,7 @@ async def invoke(request: Request, route_session: DBSession, route_user: RouteUs
       return blocked
     if not get_ai_status().assistant_available:
       return ai_unconfigured()
-    return await _start_turn(route_session, user, member, intent, body, _locale_of(request))
+    return await _start_turn(route_session, user, member, intent, body, locale_from_cookies(request))
 
 
 async def _resumable(session: AsyncSession, user: User, company_id: UUID, body: InvokeBody, conversation_id: str) -> JSONResponse | None:
