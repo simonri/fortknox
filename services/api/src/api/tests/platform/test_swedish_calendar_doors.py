@@ -221,7 +221,6 @@ class TestThisMonth:
 
     assert next_run_period([], NEW_YEAR_NIGHT) == {"period_year": 2027, "period_month": 1}
 
-  @pytest.mark.needs_stub("api.agent.service.is_salary_run_late")
   def test_a_salary_run_two_swedish_months_back_is_late(self) -> None:
     from api.agent.service import is_salary_run_late
 

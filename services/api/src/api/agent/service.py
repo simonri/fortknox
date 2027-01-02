@@ -180,8 +180,11 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
 )
 
 
-def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:
-  raise PortStub("src/lib/worklist/resume.ts:isSalaryRunLate")
+def is_salary_run_late(period_year: int, period_month: int, now: datetime | None = None) -> bool:
+  """isSalaryRunLate: a run whose period lies two Swedish months back or more (api.agent.worklist.resume)."""
+  from api.agent.worklist.resume import is_salary_run_late as late
+
+  return late(period_year, period_month, now)
 
 
 # src/lib/suggestions/package-switch.ts SWITCHABLE_PACKAGE_IDS: every package of lib/modules/packages.ts but Bokföring.

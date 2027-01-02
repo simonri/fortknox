@@ -975,3 +975,16 @@ stubs,api.agent.hem_inputs.list_attested_to_pay_due,done,services/api/src/api/ag
 stubs,api.agent.hem_inputs.list_payments_to_sign_due,done,services/api/src/api/agent/worklist/due.py
 stubs,api.agent.hem_inputs.list_suggested_matches,done,services/api/src/api/agent/worklist/suggested_matches.py
 stubs,api.agent.hem_inputs.SUGGESTED_MATCH_SCAN_CAP,done,services/api/src/api/agent/worklist/suggested_matches.py
+files,src/lib/worklist/index.ts,done,"services/api/src/api/agent/worklist/__init__.py (a barrel of types, categories and aggregate: callers import the submodules)"
+files,src/lib/worklist/missing-underlag.ts,done,"services/api/src/api/agent/worklist/missing_underlag.py, exported by api.agent.hem_inputs; also web: apps/web/src/lib/worklist/missing-underlag.ts (the types)"
+files,src/lib/worklist/resume.ts,done,"services/api/src/api/agent/worklist/resume.py, exported by api.agent.hem_inputs (isSalaryRunLate by api.agent.service); also web: apps/web/src/lib/worklist/resume.ts (the types)"
+files,src/lib/worklist/__tests__/missing-underlag.test.ts,done,"services/api/src/api/tests/agent/test_worklist_missing_underlag.py; cases 9/9 consolidated, and the read on real rows"
+tests,src/lib/worklist/__tests__/missing-underlag.test.ts,done,"services/api/src/api/tests/agent/test_worklist_missing_underlag.py; cases 9/9 consolidated, and the read on real rows"
+files,src/lib/worklist/__tests__/resume.test.ts,done,"services/api/src/api/tests/agent/test_worklist_resume.py; cases 26/26 consolidated, the list's on real rows (the array-shaped customer embed is a PostgREST shape: the SQL answers one name)"
+tests,src/lib/worklist/__tests__/resume.test.ts,done,"services/api/src/api/tests/agent/test_worklist_resume.py; cases 26/26 consolidated, the list's on real rows (the array-shaped customer embed is a PostgREST shape: the SQL answers one name)"
+stubs,api.agent.service.is_salary_run_late,done,services/api/src/api/agent/worklist/resume.py
+stubs,api.agent.hem_inputs.list_missing_underlag_sample,done,services/api/src/api/agent/worklist/missing_underlag.py
+stubs,api.agent.hem_inputs.list_resume_items,done,services/api/src/api/agent/worklist/resume.py
+stubs,web:apps/web/src/lib/worklist/missing-underlag.ts,done,"kept: the web half of src/lib/worklist/missing-underlag.ts, its types"
+stubs,web:apps/web/src/lib/worklist/resume.ts,done,"kept: the web half of src/lib/worklist/resume.ts, its types"
+chunks,agent.api.13,done,all rows closed

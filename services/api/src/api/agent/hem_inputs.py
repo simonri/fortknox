@@ -1,5 +1,5 @@
-"""What Hem reads from the worklist, the notices and the open questions (agent.api.13/25). Stubs (PLAN 4.10) for
-workspace.web.01/02 (api.workspace.hem), all but the notices and the worklist's counts and lists; the agent module replaces each with its port.
+"""What Hem reads from the worklist, the notices and the open questions. The questions are stubs (PLAN 4.10) for
+workspace.web.01/02 (api.workspace.hem); the agent module replaces each with its port (agent.api.25).
 
 Every read answers the shape of the TS as plain JSON values (keys as in the TS, a numeric as Decimal). The TS started
 them together and shared their promises; one session runs one statement at a time, so a caller passes the answers it
@@ -23,21 +23,13 @@ from api.agent.worklist.due import list_payments_to_sign_due as list_payments_to
 from api.agent.worklist.due import list_payments_verification_due as list_payments_verification_due
 from api.agent.worklist.due import list_supplier_invoice_attests_due as list_supplier_invoice_attests_due
 from api.agent.worklist.due import list_supplier_payee_changes_due as list_supplier_payee_changes_due
+from api.agent.worklist.missing_underlag import list_missing_underlag_sample as list_missing_underlag_sample
+from api.agent.worklist.resume import list_resume_items as list_resume_items
 from api.agent.worklist.suggested_matches import SUGGESTED_MATCH_SCAN_CAP as SUGGESTED_MATCH_SCAN_CAP
 from api.agent.worklist.suggested_matches import list_suggested_matches as list_suggested_matches
 from api.common.port_stub import PortStub
 
 type Row = dict[str, Any]
-
-
-async def list_missing_underlag_sample(session: AsyncSession, company_id: UUID | str) -> Row:
-  """listMissingUnderlagSample: MissingUnderlagSample {total, sampled, top}."""
-  raise PortStub("src/lib/worklist/missing-underlag.ts:listMissingUnderlagSample")
-
-
-async def list_resume_items(session: AsyncSession, company_id: UUID | str, now: datetime) -> list[Row]:
-  """listResumeItems: ResumeItem, the drafts of the Fortsätt pane."""
-  raise PortStub("src/lib/worklist/resume.ts:listResumeItems")
 
 
 async def count_open_questions(session: AsyncSession, company_id: UUID | str) -> int:

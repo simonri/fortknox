@@ -11084,19 +11084,19 @@ src/lib/worklist/__tests__/documents-to-sign.test.ts,test,api,102,agent,agent.ap
 src/lib/worklist/__tests__/inbox-companions.test.ts,test,api,24,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
 src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,test,api,108,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 2/2 consolidated
 src/lib/worklist/__tests__/invoice-combinations.test.ts,test,api,199,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 9/9 consolidated
-src/lib/worklist/__tests__/missing-underlag.test.ts,test,api,90,agent,agent.api.13,todo,
+src/lib/worklist/__tests__/missing-underlag.test.ts,test,api,90,agent,agent.api.13,done,"services/api/src/api/tests/agent/test_worklist_missing_underlag.py; cases 9/9 consolidated, and the read on real rows"
 src/lib/worklist/__tests__/payments-to-sign.test.ts,test,api,40,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsToSign; cases 4/4 consolidated
 src/lib/worklist/__tests__/payments-verification-due.test.ts,test,api,163,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsVerification; cases 11/11 consolidated
-src/lib/worklist/__tests__/resume.test.ts,test,api,283,agent,agent.api.13,todo,
+src/lib/worklist/__tests__/resume.test.ts,test,api,283,agent,agent.api.13,done,"services/api/src/api/tests/agent/test_worklist_resume.py; cases 26/26 consolidated, the list's on real rows (the array-shaped customer embed is a PostgREST shape: the SQL answers one name)"
 src/lib/worklist/__tests__/supplier-payee-change.test.ts,test,api,91,agent,agent.api.13,done,services/api/src/api/tests/agent/test_worklist_due.py TestPayeeChanges; cases 5/5 consolidated
 src/lib/worklist/aggregate.ts,lib,api,344,agent,agent.api.13,done,"services/api/src/api/agent/worklist/aggregate.py, exported by api.agent.hem_inputs (the counts are api.agent.worklist.categories)"
 src/lib/worklist/ai-task.ts,lib,api,104,agent,agent.api.13,done,"apps/web/src/lib/worklist/ai-task.ts (verbatim, ported ahead by reports.web.01); also api: services/api/src/api/agent/worklist/ai_task.py (AI_TASK_ORDER and listAiTasks, for pickFirstThing)"
 src/lib/worklist/categories.ts,lib,api,1959,agent,agent.api.13,done,"services/api/src/api/agent/worklist/categories.py (the counts), worklist/due.py (the due rows), worklist/suggested_matches.py, worklist/failed_reads.py (the soft-failing reads); the lists are exported by api.agent.hem_inputs, the counts other modules read by api.agent.service"
 src/lib/worklist/inbox-companions.ts,lib,api,16,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/agent/worklist/inbox_companions.py
-src/lib/worklist/index.ts,lib,api,3,agent,agent.api.13,todo,
-src/lib/worklist/missing-underlag.ts,lib,api,116,agent,agent.api.13,todo,
+src/lib/worklist/index.ts,lib,api,3,agent,agent.api.13,done,"services/api/src/api/agent/worklist/__init__.py (a barrel of types, categories and aggregate: callers import the submodules)"
+src/lib/worklist/missing-underlag.ts,lib,api,116,agent,agent.api.13,done,"services/api/src/api/agent/worklist/missing_underlag.py, exported by api.agent.hem_inputs; also web: apps/web/src/lib/worklist/missing-underlag.ts (the types)"
 src/lib/worklist/overdue-summary.ts,lib,api,60,agent,agent.api.27,done,ported early by agent.api.13: services/api/src/api/agent/worklist/overdue_summary.py; tested in services/api/src/api/tests/agent/test_worklist_due.py; also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
-src/lib/worklist/resume.ts,lib,api,275,agent,agent.api.13,todo,
+src/lib/worklist/resume.ts,lib,api,275,agent,agent.api.13,done,"services/api/src/api/agent/worklist/resume.py, exported by api.agent.hem_inputs (isSalaryRunLate by api.agent.service); also web: apps/web/src/lib/worklist/resume.ts (the types)"
 src/lib/worklist/types.ts,lib,api,746,agent,agent.api.14,todo,
 src/lib/xml/escape.ts,lib,api,14,platform,platform.api.06,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/common/xml.py (docstring at the pin: KU10 no longer an XML generator)
 src/messages/en.json,messages,web,22665,web_shell,web_shell.web.04,done,"delta b0b481b9d..f55bc8614: +11914/-1776; apps/web/src/messages/en.json, regenerated at f55bc8614 by web_shell.delta.04 with docs/port/tools/port_messages.py en (values rebranded per DECISIONS web_shell.web.04; 304 head namespaces plus 1365 carried base-only leaves, DECISIONS web_shell.delta.04); vitest apps/web/src/messages/catalog.test.ts probes moved to head (prompt_bootstrap and the accounted_* aliases left the catalog upstream)"

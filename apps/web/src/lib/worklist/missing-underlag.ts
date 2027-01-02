@@ -1,6 +1,5 @@
-// MissingUnderlagSample of Accounted's src/lib/worklist/missing-underlag.ts (agent.api.13), with NextStepKind of
-// lib/receipt-hunt/agent-worklist.ts, copied ahead for the Att göra row (reports.web.01). The agent module takes the
-// file over.
+// The web half of Accounted's src/lib/worklist/missing-underlag.ts: what the Att göra row draws, with NextStepKind of
+// lib/receipt-hunt/agent-worklist.ts. The API makes the sample (api.agent.worklist.missing_underlag).
 
 export type NextStepKind =
   | "imported"

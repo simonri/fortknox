@@ -1,6 +1,6 @@
 /**
- * The types of Accounted's src/lib/worklist/resume.ts (agent.api.13) that the Fortsätt pane draws: in-progress work
- * derived from draft and mid-lifecycle state. The list itself is computed by the API.
+ * The types of Accounted's src/lib/worklist/resume.ts that the Fortsätt pane draws: in-progress work
+ * derived from draft and mid-lifecycle state. The API makes the list (api.agent.worklist.resume).
  */
 
 export type ResumeItemKind =

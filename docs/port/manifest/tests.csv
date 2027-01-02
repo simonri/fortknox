@@ -4860,10 +4860,10 @@ src/lib/worklist/__tests__/documents-to-sign.test.ts,test,agent,6,102,done,servi
 src/lib/worklist/__tests__/inbox-companions.test.ts,test,agent,1,24,done,ported early by agent.api.13: services/api/src/api/tests/agent/test_worklist_aggregate.py; cases 1/1
 src/lib/worklist/__tests__/invoice-combinations-many-sets.test.ts,test,agent,2,108,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 2/2 consolidated
 src/lib/worklist/__tests__/invoice-combinations.test.ts,test,agent,9,199,done,services/api/src/api/tests/agent/test_worklist_suggested_matches.py TestInvoiceCombinations; cases 9/9 consolidated
-src/lib/worklist/__tests__/missing-underlag.test.ts,test,agent,9,90,todo,
+src/lib/worklist/__tests__/missing-underlag.test.ts,test,agent,9,90,done,"services/api/src/api/tests/agent/test_worklist_missing_underlag.py; cases 9/9 consolidated, and the read on real rows"
 src/lib/worklist/__tests__/payments-to-sign.test.ts,test,agent,4,40,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsToSign; cases 4/4 consolidated
 src/lib/worklist/__tests__/payments-verification-due.test.ts,test,agent,11,163,done,services/api/src/api/tests/agent/test_worklist_due.py TestPaymentsVerification; cases 11/11 consolidated
-src/lib/worklist/__tests__/resume.test.ts,test,agent,26,283,todo,
+src/lib/worklist/__tests__/resume.test.ts,test,agent,26,283,done,"services/api/src/api/tests/agent/test_worklist_resume.py; cases 26/26 consolidated, the list's on real rows (the array-shaped customer embed is a PostgREST shape: the SQL answers one name)"
 src/lib/worklist/__tests__/supplier-payee-change.test.ts,test,agent,5,91,done,services/api/src/api/tests/agent/test_worklist_due.py TestPayeeChanges; cases 5/5 consolidated
 packages/accounted-cli/__tests__/browser.test.ts,test,mcp,2,33,todo,
 packages/accounted-cli/__tests__/cli.test.ts,test,mcp,27,481,todo,
