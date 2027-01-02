@@ -3772,7 +3772,7 @@ src/components/skills/KnowledgeItemPage.tsx,component,web,58,agent,agent.web.08,
 src/components/skills/KnowledgeItemView.tsx,component,web,68,agent,agent.web.08,todo,turn the two it.todo of item-pages.test.tsx (knowledge-text-front-matter.test.ts) into cases when this is ported
 src/components/skills/ReviewQueue.tsx,component,web,191,agent,agent.web.04,done,apps/web/src/components/skills/ReviewQueue.tsx (item-pages.test.tsx; no original tests)
 src/components/skills/RoutinePanel.tsx,component,web,222,agent,agent.web.04,done,apps/web/src/components/skills/RoutinePanel.tsx (item-pages.test.tsx; no original tests)
-src/components/skills/SkillsPage.tsx,component,web,200,agent,agent.web.04,todo,
+src/components/skills/SkillsPage.tsx,component,web,200,agent,agent.web.04,done,apps/web/src/components/skills/SkillsPage.tsx (skills-page.test.tsx; no original tests)
 src/components/skills/StartNote.tsx,component,web,72,agent,agent.web.04,done,apps/web/src/components/skills/StartNote.tsx (with agent.web.04 part 1)
 src/components/skills/StrataField.tsx,component,web,86,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/StrataField.tsx
 src/components/skills/__tests__/create-item.test.ts,test,web,63,agent,agent.web.04,done,apps/web/src/components/skills/create-item.test.ts; cases 4/4
@@ -8754,7 +8754,7 @@ src/lib/observability/trace-context-node.ts,lib,api,31,platform,platform.api.10,
 src/lib/observability/trace-context.ts,lib,api,98,platform,platform.api.10,done,services/api/src/api/common/observability/trace_context.py; ported early by platform.delta.03 (the route and cron doors)
 src/lib/onboarding/__tests__/ai-clients-server.test.ts,test,api,159,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/ai-clients.test.ts,test,api,246,onboarding,onboarding.api.02,todo,
-src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,api,166,onboarding,onboarding.api.02,todo,
+src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,api,166,onboarding,onboarding.api.02,todo,also web: apps/web/src/lib/onboarding/ai-status-poll.test.ts; cases 10/10 (agent.web.04)
 src/lib/onboarding/__tests__/books-gate.test.ts,test,api,63,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/books-years.test.ts,test,api,35,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/__tests__/checklist.test.ts,test,api,262,onboarding,onboarding.api.02,todo,
@@ -8770,7 +8770,7 @@ src/lib/onboarding/__tests__/sources-rollout.test.ts,test,api,51,onboarding,onbo
 src/lib/onboarding/__tests__/step-event.test.ts,test,api,68,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/ai-clients.server.ts,lib,api,112,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/ai-clients.ts,lib,api,198,onboarding,onboarding.api.02,todo,
-src/lib/onboarding/ai-status-poll.ts,lib,api,94,onboarding,onboarding.api.02,todo,
+src/lib/onboarding/ai-status-poll.ts,lib,api,94,onboarding,onboarding.api.02,todo,also web: apps/web/src/lib/onboarding/ai-status-poll.ts (agent.web.04)
 src/lib/onboarding/books-gate.ts,lib,api,107,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/books-years.ts,lib,api,14,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/checklist.ts,lib,api,207,onboarding,onboarding.api.02,todo,

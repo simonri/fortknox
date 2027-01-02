@@ -1229,3 +1229,6 @@ stubs,web:apps/web/src/components/skills/RoutinePanel.tsx,done,apps/web/src/comp
 files,src/components/skills/KnowledgeItemView.tsx,todo,turn the two it.todo of item-pages.test.tsx (knowledge-text-front-matter.test.ts) into cases when this is ported
 files,src/lib/agent-skills/front-matter.ts,todo,also web: apps/web/src/lib/agent-skills/front-matter.ts (agent.web.04; the MCP skills still need the Python port)
 files,src/lib/agent-skills/__tests__/front-matter.test.ts,todo,"also web: apps/web/src/lib/agent-skills/front-matter.test.ts, cases 12/12 (agent.web.04)"
+files,src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/SkillsPage.tsx (skills-page.test.tsx; no original tests)
+stubs,web:apps/web/src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/SkillsPage.tsx
+chunks,agent.web.04,done,
