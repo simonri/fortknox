@@ -262,9 +262,9 @@ describe("the connection on the catalogue's page", () => {
     document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
     expect(reads("/ai/connections")).toBe(before + 1);
     // The read that was out is given up.
-    const [, init] = mocks.apiFetch.mock.calls.findLast(
-      ([path]) => path === "/ai/connections",
-    )!;
+    const [, init] = mocks.apiFetch.mock.calls
+      .filter(([path]) => path === "/ai/connections")
+      .at(-1)!;
     expect(init.signal.aborted).toBe(true);
   });
 
