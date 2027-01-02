@@ -51,3 +51,5 @@ web:apps/web/src/components/skills/InstructionDetail.tsx,agent,agent.web.01,"src
 web:apps/web/src/components/skills/ReviewQueue.tsx,agent,agent.web.01,src/components/skills/ReviewQueue.tsx:ReviewQueue (agent.web.04; throws; /skills/granskning)
 web:apps/web/src/components/skills/data.ts,agent,agent.web.01,"src/components/skills/data.ts: the address helpers only (agent.web.05 ports the reads, agentStatus and the community segments)"
 web:apps/web/src/components/agent/ApprovalCard.tsx,agent,agent.web.02,src/components/agent/ApprovalCard.tsx:default (agent.web.03; throws; the proposals in AgentChat)
+web:apps/web/src/components/skills/CreateItem.tsx,agent,agent.web.04,src/components/skills/CreateItem.tsx:CreateItem (agent.web.04 part 2; throws; Redigera on AgentDetail)
+web:apps/web/src/components/skills/RoutinePanel.tsx,agent,agent.web.04,"src/components/skills/RoutinePanel.tsx:RoutineOffer,RoutinePanel (agent.web.04 part 2; the offer renders nothing, the panel throws; AgentDetail)"

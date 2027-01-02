@@ -1178,11 +1178,11 @@ src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,skatteverket,5,
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/dark-mode-grounds.test.ts,test,agent,3,55,todo,
 src/components/skills/__tests__/knowledge-folders-own-items.test.ts,test,agent,13,180,todo,
-src/components/skills/__tests__/knowledge-rows.test.ts,test,agent,4,54,todo,
+src/components/skills/__tests__/knowledge-rows.test.ts,test,agent,4,54,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
 src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,agent,5,45,todo,
 src/components/skills/__tests__/knowledge-text-note.test.ts,test,agent,7,106,todo,
 src/components/skills/__tests__/own-item-rows.test.ts,test,agent,9,95,todo,
-src/components/skills/__tests__/run.test.ts,test,agent,19,177,todo,
+src/components/skills/__tests__/run.test.ts,test,agent,19,177,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
 src/components/supplier-invoices/__tests__/attest-steps-render.test.ts,test,purchasing,2,163,done,apps/web/src/components/supplier-invoices/attest-steps-render.test.ts (vitest); cases 2/2
 src/components/supplier-invoices/__tests__/due-date-dst.test.ts,test,purchasing,2,39,done,"apps/web/src/components/supplier-invoices/due-date-dst.test.ts (vitest); cases 2/2; the three doors are one case each, and MarkOrderBookedDialog's runs once invoicing.delta.06 closes (ownerAtPin, stubs/purchasing.csv) (purchasing.delta.04)"
 src/components/supplier-invoices/__tests__/duplicate-warnings-render.test.ts,test,purchasing,12,149,done,ported early by purchasing.delta.04: apps/web/src/components/supplier-invoices/duplicate-warnings-render.test.ts (vitest); cases 12/12

@@ -3748,24 +3748,24 @@ src/components/skattekonto/use-ledger-proposal-count.ts,component,web,43,tax,tax
 src/components/skattekonto/use-skattekonto-account.ts,component,web,55,tax,tax.web.03,done,apps/web/src/components/skattekonto/use-skattekonto-account.ts; ported early by banking.delta.05; test skattekonto-link-proposals.test.tsx
 src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,web,82,skatteverket,skatteverket.web.01,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
 src/components/skatteverket/ombud-appoint.ts,component,web,244,skatteverket,skatteverket.web.01,done,apps/web/src/components/skatteverket/ombud-appoint.ts (replaces tenancy.web.01's stub); Fortknox-only cases in use-ombud-appoint.test.tsx and settings/skatteverket-connect-panel.test.tsx
-src/components/skills/AgentCard.tsx,component,web,47,agent,agent.web.04,todo,
-src/components/skills/AgentDetail.tsx,component,web,679,agent,agent.web.04,todo,
-src/components/skills/AnalysisSymbol.tsx,component,web,27,agent,agent.web.04,todo,
-src/components/skills/Catalog.tsx,component,web,530,agent,agent.web.04,todo,
-src/components/skills/ClaudeStart.tsx,component,web,78,agent,agent.web.04,todo,
+src/components/skills/AgentCard.tsx,component,web,47,agent,agent.web.04,done,apps/web/src/components/skills/AgentCard.tsx
+src/components/skills/AgentDetail.tsx,component,web,679,agent,agent.web.04,done,apps/web/src/components/skills/AgentDetail.tsx with its reads in queries.ts (flow-page-and-catalogue.test.tsx; no original tests)
+src/components/skills/AnalysisSymbol.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/AnalysisSymbol.tsx
+src/components/skills/Catalog.tsx,component,web,530,agent,agent.web.04,done,apps/web/src/components/skills/Catalog.tsx (flow-page-and-catalogue.test.tsx; no original tests)
+src/components/skills/ClaudeStart.tsx,component,web,78,agent,agent.web.04,done,apps/web/src/components/skills/ClaudeStart.tsx (with agent.web.04 part 1)
 src/components/skills/ConnectGate.tsx,component,web,39,agent,agent.web.04,todo,
 src/components/skills/ConnectHero.tsx,component,web,53,agent,agent.web.04,todo,
-src/components/skills/ConnectionMark.tsx,component,web,33,agent,agent.web.04,todo,
-src/components/skills/CopyIcon.tsx,component,web,27,agent,agent.web.04,todo,
+src/components/skills/ConnectionMark.tsx,component,web,33,agent,agent.web.04,done,apps/web/src/components/skills/ConnectionMark.tsx (with agent.web.04 part 1)
+src/components/skills/CopyIcon.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/CopyIcon.tsx (with agent.web.04 part 1)
 src/components/skills/CreateItem.tsx,component,web,421,agent,agent.web.04,todo,
 src/components/skills/CreatorProfile.tsx,component,web,70,agent,agent.web.04,todo,
-src/components/skills/FlowSymbol.tsx,component,web,28,agent,agent.web.04,todo,
-src/components/skills/Folder.tsx,component,web,27,agent,agent.web.04,todo,
-src/components/skills/GmailMark.tsx,component,web,11,agent,agent.web.08,todo,
+src/components/skills/FlowSymbol.tsx,component,web,28,agent,agent.web.04,done,apps/web/src/components/skills/FlowSymbol.tsx (with agent.web.04 part 1)
+src/components/skills/Folder.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/Folder.tsx (with agent.web.04 part 1)
+src/components/skills/GmailMark.tsx,component,web,11,agent,agent.web.08,done,ported early by agent.web.04: apps/web/src/components/skills/GmailMark.tsx
 src/components/skills/InstructionDetail.tsx,component,web,19,agent,agent.web.04,todo,
 src/components/skills/ItemDetail.tsx,component,web,425,agent,agent.web.04,todo,
-src/components/skills/ItemSymbol.tsx,component,web,14,agent,agent.web.04,todo,
-src/components/skills/KindViews.tsx,component,web,19,agent,agent.web.04,todo,
+src/components/skills/ItemSymbol.tsx,component,web,14,agent,agent.web.04,done,apps/web/src/components/skills/ItemSymbol.tsx (with agent.web.04 part 1)
+src/components/skills/KindViews.tsx,component,web,19,agent,agent.web.04,done,apps/web/src/components/skills/KindViews.tsx (with agent.web.04 part 1)
 src/components/skills/KindsIntro.tsx,component,web,70,agent,agent.web.04,todo,
 src/components/skills/KnowledgeFolders.tsx,component,web,251,agent,agent.web.08,todo,
 src/components/skills/KnowledgeItemPage.tsx,component,web,58,agent,agent.web.08,todo,
@@ -3773,26 +3773,26 @@ src/components/skills/KnowledgeItemView.tsx,component,web,68,agent,agent.web.08,
 src/components/skills/ReviewQueue.tsx,component,web,191,agent,agent.web.04,todo,
 src/components/skills/RoutinePanel.tsx,component,web,222,agent,agent.web.04,todo,
 src/components/skills/SkillsPage.tsx,component,web,200,agent,agent.web.04,todo,
-src/components/skills/StartNote.tsx,component,web,72,agent,agent.web.04,todo,
-src/components/skills/StrataField.tsx,component,web,86,agent,agent.web.05,todo,
+src/components/skills/StartNote.tsx,component,web,72,agent,agent.web.04,done,apps/web/src/components/skills/StartNote.tsx (with agent.web.04 part 1)
+src/components/skills/StrataField.tsx,component,web,86,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/StrataField.tsx
 src/components/skills/__tests__/create-item.test.ts,test,web,63,agent,agent.web.04,todo,
 src/components/skills/__tests__/dark-mode-grounds.test.ts,test,web,55,agent,agent.web.04,todo,
 src/components/skills/__tests__/knowledge-folders-own-items.test.ts,test,web,180,agent,agent.web.08,todo,
-src/components/skills/__tests__/knowledge-rows.test.ts,test,web,54,agent,agent.web.08,todo,
+src/components/skills/__tests__/knowledge-rows.test.ts,test,web,54,agent,agent.web.08,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
 src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,web,45,agent,agent.web.04,todo,
 src/components/skills/__tests__/knowledge-text-note.test.ts,test,web,106,agent,agent.web.08,todo,
 src/components/skills/__tests__/own-item-rows.test.ts,test,web,95,agent,agent.web.08,todo,
-src/components/skills/__tests__/run.test.ts,test,web,177,agent,agent.web.05,todo,
-src/components/skills/catalog-setup.ts,component,web,34,agent,agent.web.05,todo,
-src/components/skills/claude-target.ts,component,web,53,agent,agent.web.05,todo,
-src/components/skills/data.ts,component,web,195,agent,agent.web.05,todo,apps/web/src/components/skills/data.ts holds the addresses of an item (agent.web.01); the reads and labels are agent.web.05
+src/components/skills/__tests__/run.test.ts,test,web,177,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
+src/components/skills/catalog-setup.ts,component,web,34,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/catalog-setup.ts
+src/components/skills/claude-target.ts,component,web,53,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/claude-target.ts
+src/components/skills/data.ts,component,web,195,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/data.ts
 src/components/skills/hues.ts,component,web,50,agent,agent.web.05,done,ported early by agent.web.01: apps/web/src/components/skills/hues.ts
-src/components/skills/knowledge-labels.ts,component,web,66,agent,agent.web.05,todo,
-src/components/skills/knowledge-rows.ts,component,web,46,agent,agent.web.08,todo,
+src/components/skills/knowledge-labels.ts,component,web,66,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-labels.ts
+src/components/skills/knowledge-rows.ts,component,web,46,agent,agent.web.08,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.ts
 src/components/skills/own-item-rows.ts,component,web,45,agent,agent.web.08,todo,
-src/components/skills/run.ts,component,web,139,agent,agent.web.05,todo,
-src/components/skills/skills.module.css,component,web,809,agent,agent.web.05,todo,
-src/components/skills/track.ts,component,web,22,agent,agent.web.05,todo,
+src/components/skills/run.ts,component,web,139,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/run.ts
+src/components/skills/skills.module.css,component,web,809,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/skills.module.css
+src/components/skills/track.ts,component,web,22,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/track.ts
 src/components/standalone/StandaloneBrand.tsx,component,web,44,web_shell,web_shell.web.06,done,"ported early by web_shell.delta.02: apps/web/src/components/standalone/StandaloneBrand.tsx (next/image as <img>; DEFAULT_LOGO_PATH from tenancy's web branding service, stub row)"
 src/components/standalone/StandalonePage.tsx,component,web,280,web_shell,web_shell.web.06,done,ported early by web_shell.delta.02: apps/web/src/components/standalone/StandalonePage.tsx
 src/components/supplier-invoices/AttestBatchPage.tsx,component,web,286,purchasing,purchasing.web.05,done,apps/web/src/components/supplier-invoices/AttestBatchPage.tsx

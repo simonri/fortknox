@@ -1,7 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/FetchWithAiButton.tsx (documents.web.01). Fortknox: next-intl is
-// use-intl; components/skills/{claude-target,run} are agent.web.05's stubs until it lands (stubs/documents.csv).
+// use-intl.
 
 import { Button, type ButtonProps } from "@fortknox/ui/components/button";
 import {

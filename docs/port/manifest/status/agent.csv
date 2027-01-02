@@ -1098,7 +1098,7 @@ files,src/components/agent/avatars.ts,done,ported early by agent.web.01: apps/we
 files,src/components/agent/__tests__/avatars.test.ts,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
 tests,src/components/agent/__tests__/avatars.test.ts,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
 files,src/components/skills/hues.ts,done,ported early by agent.web.01: apps/web/src/components/skills/hues.ts
-files,src/components/skills/data.ts,todo,apps/web/src/components/skills/data.ts holds the addresses of an item (agent.web.01); the reads and labels are agent.web.05
+files,src/components/skills/data.ts,done,ported early by agent.web.04: apps/web/src/components/skills/data.ts
 chunks,agent.web.01,done,
 stubs,web:apps/web/src/components/agent/AgentAvatar.tsx,done,apps/web/src/components/agent/AgentAvatar.tsx is the component
 stubs,web:apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx,done,apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx is the component
@@ -1178,3 +1178,32 @@ tests,src/components/pending-operations/__tests__/generic-preview.test.ts,done,p
 stubs,web:apps/web/src/components/pending-operations/OperationPreview.tsx,done,apps/web/src/components/pending-operations/OperationPreview.tsx
 stubs,web:source-pin suites waiting on agent.web.03 (row-overflow),done,"the suites run and are green: row-overflow, message-overflow"
 chunks,agent.web.03,done,
+files,src/components/skills/AgentCard.tsx,done,apps/web/src/components/skills/AgentCard.tsx
+files,src/components/skills/AnalysisSymbol.tsx,done,apps/web/src/components/skills/AnalysisSymbol.tsx
+files,src/components/skills/Catalog.tsx,done,apps/web/src/components/skills/Catalog.tsx (flow-page-and-catalogue.test.tsx; no original tests)
+files,src/components/skills/AgentDetail.tsx,done,apps/web/src/components/skills/AgentDetail.tsx with its reads in queries.ts (flow-page-and-catalogue.test.tsx; no original tests)
+files,src/components/skills/ClaudeStart.tsx,done,apps/web/src/components/skills/ClaudeStart.tsx (with agent.web.04 part 1)
+files,src/components/skills/ConnectionMark.tsx,done,apps/web/src/components/skills/ConnectionMark.tsx (with agent.web.04 part 1)
+files,src/components/skills/CopyIcon.tsx,done,apps/web/src/components/skills/CopyIcon.tsx (with agent.web.04 part 1)
+files,src/components/skills/FlowSymbol.tsx,done,apps/web/src/components/skills/FlowSymbol.tsx (with agent.web.04 part 1)
+files,src/components/skills/Folder.tsx,done,apps/web/src/components/skills/Folder.tsx (with agent.web.04 part 1)
+files,src/components/skills/ItemSymbol.tsx,done,apps/web/src/components/skills/ItemSymbol.tsx (with agent.web.04 part 1)
+files,src/components/skills/KindViews.tsx,done,apps/web/src/components/skills/KindViews.tsx (with agent.web.04 part 1)
+files,src/components/skills/StartNote.tsx,done,apps/web/src/components/skills/StartNote.tsx (with agent.web.04 part 1)
+files,src/components/skills/GmailMark.tsx,done,ported early by agent.web.04: apps/web/src/components/skills/GmailMark.tsx
+files,src/components/skills/StrataField.tsx,done,ported early by agent.web.04: apps/web/src/components/skills/StrataField.tsx
+files,src/components/skills/catalog-setup.ts,done,ported early by agent.web.04: apps/web/src/components/skills/catalog-setup.ts
+files,src/components/skills/claude-target.ts,done,ported early by agent.web.04: apps/web/src/components/skills/claude-target.ts
+files,src/components/skills/knowledge-labels.ts,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-labels.ts
+files,src/components/skills/knowledge-rows.ts,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.ts
+files,src/components/skills/run.ts,done,ported early by agent.web.04: apps/web/src/components/skills/run.ts
+files,src/components/skills/skills.module.css,done,ported early by agent.web.04: apps/web/src/components/skills/skills.module.css
+files,src/components/skills/track.ts,done,ported early by agent.web.04: apps/web/src/components/skills/track.ts
+files,src/components/skills/__tests__/run.test.ts,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
+tests,src/components/skills/__tests__/run.test.ts,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
+files,src/components/skills/__tests__/knowledge-rows.test.ts,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
+tests,src/components/skills/__tests__/knowledge-rows.test.ts,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
+stubs,web:apps/web/src/components/skills/data.ts,done,apps/web/src/components/skills/data.ts
+stubs,web:apps/web/src/components/skills/claude-target.ts,done,apps/web/src/components/skills/claude-target.ts
+stubs,web:apps/web/src/components/skills/run.ts,done,apps/web/src/components/skills/run.ts
+stubs,web:apps/web/src/components/skills/track.ts,done,apps/web/src/components/skills/track.ts
