@@ -160,7 +160,9 @@ async def list_question_page(session: AsyncSession, company_id: UUID | str) -> l
   settled = await list_app_settled_questions(session, company_id)
   ended = [*answered, *settled]
   operations = await _linked_operations(session, company_id, ended)
-  return [*open_, *({**question, "operations": operations.get(question["question_id"], [])} for question in ended)]
+  for question in ended:
+    question["operations"] = operations.get(question["question_id"], [])
+  return [*open_, *ended]
 
 
 async def _count(session: AsyncSession, company_id: UUID | str, where: str, failed: str, **params: Any) -> int:

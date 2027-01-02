@@ -1,7 +1,6 @@
 """The wiki's reads (agent.api.15): ports of src/app/api/wiki/{context,picture,picture/activity,picture/agent,records/[kind]/[id]}/__tests__/
 route.test.ts. What the doors load is tested with the loaders; here they stand in, as in the TS."""
 
-
 import httpx
 import pytest
 from api.agent import wiki_endpoints
