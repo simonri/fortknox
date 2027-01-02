@@ -1,6 +1,7 @@
-"""Ports of four of Accounted's tests/pg/pending-operations-*.pg.test.ts: batch-id (4), committing-recovery (6), failed-partial
-(7) and ignore-transaction (2). What the dispatcher and the recovery sweep rely on in pending_operations: the shared batch id,
-the closed lists of statuses and types, the claim, and the triggers that freeze a resolved operation (BFL 7 kap.)."""
+"""Ports of seven of Accounted's tests/pg/pending-operations-*.pg.test.ts: batch-id (4), committing-recovery (6), failed-partial
+(7), ignore-transaction (2), op-type-audit (5), recurring-schedule (4) and update-invoice (1). What the dispatcher and the recovery
+sweep rely on in pending_operations: the shared batch id, the closed lists of statuses and types, the claim, and the triggers that
+freeze a resolved operation (BFL 7 kap.)."""
 
 import re
 from datetime import UTC, datetime, timedelta
@@ -9,15 +10,20 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.agent import service
+from api.agent.risk_tiers import OPERATION_RISK_TIERS, PENDING_OPERATION_TYPES
+from api.operations.registry import ALL_OPERATIONS
 from api.tests.agent.commit_world import CommitWorld
 from api.tests.agent.rows import pending_operation
-from api.tests.fixtures.pg import Seeded, refused, scalar, seed_company
+from api.tests.fixtures.pg import Seeded, constraint_definition, refused, scalar, seed_company
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 CLAIM = "UPDATE pending_operations SET status = 'committing' WHERE id = :id AND status = 'pending' RETURNING id"
+TYPE_CHECK = "pending_operations_operation_type_check"
+STAGED_TYPES = [operation.mcp.stage.pending_type for operation in ALL_OPERATIONS if operation.mcp and operation.mcp.stage]
 TERMINAL = ("committed", "rejected", "failed_partial", "unknown")
 
 
@@ -165,6 +171,8 @@ class TestFailedPartial:
 
 
 class TestOperationTypes:
+  """A type the code can stage and the CHECK does not hold fails on every real call, while its dry run previews clean."""
+
   async def test_ignore_transaction_is_one(self, session: AsyncSession, tenant: Seeded) -> None:
     assert await operation(session, tenant, operation_type="ignore_transaction")
 
@@ -172,3 +180,45 @@ class TestOperationTypes:
     async with refused(session) as refusal:
       await operation(session, tenant, operation_type="no_such_operation")
     assert refusal.sqlstate == "23514"
+
+  async def test_the_operations_still_name_what_they_stage(self) -> None:
+    # A floor: far fewer means STAGED_TYPES no longer finds the bindings, not that operations were removed.
+    assert len(STAGED_TYPES) >= 40
+    assert len(set(STAGED_TYPES)) >= 40
+
+  async def test_every_type_staged_or_tiered_can_be_inserted(self, session: AsyncSession, tenant: Seeded) -> None:
+    rejected = []
+    for operation_type in sorted({*STAGED_TYPES, *OPERATION_RISK_TIERS}):
+      try:
+        async with session.begin_nested():
+          await operation(session, tenant, operation_type=operation_type)
+      except DBAPIError as error:
+        rejected.append(f"{operation_type}: {error.orig}")
+    assert rejected == [], f"add them to {TYPE_CHECK} in a new migration"
+
+  async def test_the_check_holds_every_pending_operation_type(self, session: AsyncSession) -> None:
+    assert len(PENDING_OPERATION_TYPES) >= 150
+    definition, _ = await constraint_definition(session, "pending_operations", TYPE_CHECK)
+    allowed = set(re.findall(r"'([a-z0-9_]+)'::text", definition))
+    # Added in parallel upstream: a list rebuilt from a stale copy drops them first.
+    assert {"cancel_draft_entry", "mark_agi_period_filed", "open_collection_case", "collection_case_action"} <= set(PENDING_OPERATION_TYPES)
+    assert set(PENDING_OPERATION_TYPES) - allowed == set(), "a later migration rebuilt the list from a stale copy"
+
+  @pytest.mark.parametrize(
+    "operation_type",
+    [
+      # Each shipped once without the CHECK, or sat in a list a later migration rebuilt.
+      "link_document_to_voucher",
+      "post_kontantmetod_cutoff",
+      "create_recurring_schedule",
+      "update_recurring_schedule",
+      "update_invoice",
+    ],
+  )
+  async def test_accepts(self, session: AsyncSession, tenant: Seeded, operation_type: str) -> None:
+    assert await operation(session, tenant, operation_type=operation_type)
+
+  async def test_running_a_recurring_schedule_now_is_not_one(self, session: AsyncSession, tenant: Seeded) -> None:
+    async with refused(session) as refusal:
+      await operation(session, tenant, operation_type="run_recurring_schedule_now")
+    assert (refusal.sqlstate, refusal.constraint) == ("23514", TYPE_CHECK)

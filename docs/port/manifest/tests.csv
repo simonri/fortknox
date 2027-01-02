@@ -5410,13 +5410,13 @@ tests/pg/pending-operations-cancel-quote-or-proforma.pg.test.ts,pg_test,agent,2,
 tests/pg/pending-operations-committing-recovery.pg.test.ts,pg_test,agent,6,369,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestCommittingRecovery; cases 6/6; through the sweep itself (api.agent.service.recover_stuck_committing_operations)
 tests/pg/pending-operations-failed-partial.pg.test.ts,pg_test,agent,7,139,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestFailedPartial; cases 7/7
 tests/pg/pending-operations-ignore-transaction.pg.test.ts,pg_test,agent,2,55,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 2/2
-tests/pg/pending-operations-op-type-audit.pg.test.ts,pg_test,agent,5,149,todo,
+tests/pg/pending-operations-op-type-audit.pg.test.ts,pg_test,agent,5,149,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 5/5; the staging call sites are the operation registry's staging bindings; mcp.api.04 adds the MCP server's own (FOLLOWUPS)
 tests/pg/pending-operations-package-switches.pg.test.ts,pg_test,agent,4,79,todo,
-tests/pg/pending-operations-recurring-schedule.pg.test.ts,pg_test,agent,2,65,todo,
+tests/pg/pending-operations-recurring-schedule.pg.test.ts,pg_test,agent,2,65,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 4/4
 tests/pg/pending-operations-revoke-service-account.pg.test.ts,pg_test,agent,3,58,todo,
 tests/pg/pending-operations-set-inbox-purchase-category.pg.test.ts,pg_test,agent,3,68,todo,
 tests/pg/pending-operations-system-rejection-categories.pg.test.ts,pg_test,agent,4,66,todo,
-tests/pg/pending-operations-update-invoice.pg.test.ts,pg_test,agent,1,37,todo,
+tests/pg/pending-operations-update-invoice.pg.test.ts,pg_test,agent,1,37,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 1/1
 tests/pg/peppol-access.pg.test.ts,pg_test,peppol,2,51,todo,
 tests/pg/peppol-alerts.pg.test.ts,pg_test,peppol,10,315,todo,
 tests/pg/peppol-delivery-lifecycle.pg.test.ts,pg_test,peppol,12,512,todo,
@@ -5599,7 +5599,7 @@ tests/pg/suppliers-org-number-canonical.pg.test.ts,pg_test,parties,4,133,done,"c
 tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,workspace,10,511,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py at the pin: the covered invoices.journal_entry_id index is idx_invoices_journal_entry_id_unique (platform.schema.02), its behind_pin marker removed; cases 4/4 (4 run)"
 tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py; cases 6/6 (the race on two committed connections to a scratch database)
-tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
+tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; cases 5/5; the policies are the routes' company filter
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
 tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4)
 tests/pg/team-member-company-access.pg.test.ts,pg_test,tenancy,16,304,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (dropped 1: the EXECUTE grant from a user session, no client database role)"

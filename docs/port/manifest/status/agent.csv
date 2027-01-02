@@ -1258,3 +1258,16 @@ db_objects,policy:agent_rate_counters.agent_rate_counters_no_select,done,"servic
 db_objects,policy:agent_rate_counters.agent_rate_counters_no_update,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; only check_and_increment_agent_quota (api.agent.service) touches the table, for the signed-in user"
 db_objects,policy:notice_dismissals.Users delete their own notice dismissals,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; delete_notice_dismissals filters by company and user
 db_objects,policy:notice_dismissals.Users see their own notice dismissals,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; dismissed_notice_ids filters by company and user
+files,tests/pg/pending-operations-op-type-audit.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 5/5; the staging call sites are the operation registry's staging bindings; mcp.api.04 adds the MCP server's own (FOLLOWUPS)
+tests,tests/pg/pending-operations-op-type-audit.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 5/5; the staging call sites are the operation registry's staging bindings; mcp.api.04 adds the MCP server's own (FOLLOWUPS)
+files,tests/pg/pending-operations-recurring-schedule.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 4/4
+tests,tests/pg/pending-operations-recurring-schedule.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 4/4
+files,tests/pg/pending-operations-update-invoice.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 1/1
+tests,tests/pg/pending-operations-update-invoice.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 1/1
+files,tests/pg/tax-assessment-notices.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; cases 5/5; the policies are the routes' company filter
+tests,tests/pg/tax-assessment-notices.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; cases 5/5; the policies are the routes' company filter
+db_objects,policy:tax_assessment_notices.view own-company tax_assessment_notices,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; list_notices filters by company
+db_objects,policy:tax_assessment_notices.tax_assessment_notices_insert,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; create_notice writes the active company's own
+db_objects,policy:tax_assessment_notices.tax_assessment_notices_update,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; update_notice reads the notice by company first
+db_objects,policy:tax_assessment_notices.tax_assessment_notices_delete,done,"no route deletes a notice (archived instead, services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py); services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py covers the deadline's foreign key"
+chunks,agent.tests.01,done,
