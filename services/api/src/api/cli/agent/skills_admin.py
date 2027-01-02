@@ -59,7 +59,7 @@ async def reviewer_session(dsn: str) -> AsyncIterator[AsyncSession]:
   from api.common.db import DBContext, db_context
   from api.common.db.postgres import create_async_engine, create_async_sessionmaker
 
-  engine = create_async_engine(dsn=dsn, application_name="skills-admin", pool_size=1)
+  engine = create_async_engine(dsn=dsn, application_name="skills-admin", pool_size=1, pool_recycle=-1)
   try:
     with db_context(DBContext(actor_type="system", actor_label="api.cli agent skills-admin")):
       async with create_async_sessionmaker(engine)() as session, session.begin():

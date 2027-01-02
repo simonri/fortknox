@@ -995,3 +995,18 @@ stubs,web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,done,kept: the web
 stubs,web:apps/web/src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES,done,kept: the web half of src/lib/worklist/types.ts
 stubs,web:apps/web/src/lib/worklist/types.ts,done,kept: the web half of src/lib/worklist/types.ts
 chunks,agent.api.14,done,
+files,scripts/.skill-body-manifest.json,done,"scripts/.skill-body-manifest.json (Accounted's manifest, brought to Fortknox's skills by revision 0018_agent_atom_bodies)"
+files,scripts/generate-skill-bodies.ts,done,services/api/src/api/cli/agent/skill_bodies.py (agent generate-skill-bodies; writes an Alembic revision)
+files,scripts/skills-admin.ts,done,services/api/src/api/cli/agent/skills_admin.py (agent skills-admin)
+files,scripts/smoke-ai-provider.ts,done,services/api/src/api/cli/agent/smoke_ai_provider.py (agent smoke-ai-provider; test_agent_scripts.py; no TS tests)
+files,scripts/backtest-categorize.ts,done,services/api/src/api/cli/agent/categorize_eval.py (agent backtest-categorize; test_agent_scripts.py; no TS tests)
+files,scripts/fit-categorize-calibration.ts,done,services/api/src/api/cli/agent/categorize_eval.py (agent fit-categorize-calibration; test_agent_scripts.py; no TS tests)
+files,scripts/lib/atom-discovery.ts,done,services/api/src/api/cli/agent/atom_discovery.py
+files,scripts/lib/community-skills.ts,done,services/api/src/api/cli/agent/atom_discovery.py discover_community_skills
+stubs,test:services/api/src/api/tests/workspace/test_legal_disclosures.py backtest,done,needs_stub marker removed; services/api/src/api/cli/agent/categorize_eval.py
+files,scripts/__tests__/generate-skill-bodies.test.ts,done,services/api/src/api/tests/agent/test_skill_bodies.py; cases 14/14
+tests,scripts/__tests__/generate-skill-bodies.test.ts,done,services/api/src/api/tests/agent/test_skill_bodies.py; cases 14/14
+files,scripts/__tests__/skills-admin.test.ts,done,services/api/src/api/tests/agent/test_skills_admin.py; cases 6/6
+tests,scripts/__tests__/skills-admin.test.ts,done,services/api/src/api/tests/agent/test_skills_admin.py; cases 6/6
+files,scripts/__tests__/atom-discovery.test.ts,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
+tests,scripts/__tests__/atom-discovery.test.ts,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13

@@ -13,6 +13,7 @@ only ever talks to get_ai_service().
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
+from functools import partial
 from pathlib import Path
 from typing import Final
 from urllib.parse import urlsplit
@@ -169,7 +170,7 @@ async def smoke(file: Path | None) -> int:
   for tier in ("assistant", "heavy", "extraction"):
     tiers.setdefault(service.model_for(tier), tier)
   for model, tier in tiers.items():
-    await step(f"{tier} ({model})", lambda tier=tier: greet(tier))
+    await step(f"{tier} ({model})", partial(greet, tier))
 
   typer.echo("2. Structured output")
   await step("structured", _structured)

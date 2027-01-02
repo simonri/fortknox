@@ -4888,7 +4888,7 @@ packages/connect-contract/src/__tests__/payments.test.ts,test,mcp,7,136,todo,
 packages/connect-contract/src/__tests__/pos-sales.test.ts,test,mcp,8,143,todo,
 packages/gnubok-mcp/__tests__/user-agent.test.ts,test,mcp,5,104,todo,
 scripts/__tests__/api-skill-public-tool-names.test.ts,test,tooling,2,32,replaced,
-scripts/__tests__/atom-discovery.test.ts,test,tooling,13,137,replaced,
+scripts/__tests__/atom-discovery.test.ts,test,tooling,13,137,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
 scripts/__tests__/community-skills.test.ts,test,tooling,14,153,replaced,
 scripts/__tests__/docker-next-runtime.test.ts,test,tooling,9,241,replaced,
 scripts/__tests__/docker-publish-cache.test.ts,test,tooling,2,44,replaced,
@@ -4896,14 +4896,14 @@ scripts/__tests__/docker-self-host-defaults.test.ts,test,tooling,11,146,replaced
 scripts/__tests__/generate-crontabs.test.ts,test,tooling,22,300,replaced,
 scripts/__tests__/generate-extension-registry.test.ts,test,tooling,4,75,replaced,
 scripts/__tests__/generate-notice.test.ts,test,tooling,5,89,replaced,
-scripts/__tests__/generate-skill-bodies.test.ts,test,tooling,14,178,replaced,
+scripts/__tests__/generate-skill-bodies.test.ts,test,tooling,14,178,done,services/api/src/api/tests/agent/test_skill_bodies.py; cases 14/14
 scripts/__tests__/generate-support-page-texts.test.ts,test,tooling,27,438,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 scripts/__tests__/import-tax-tables.test.ts,test,tooling,5,40,done,cases 5/5 (test_salary_scripts.py TestParseLine; 33 more cases pin the import against the committed TXT and drive recalculate-draft-run on the migrated database)
 scripts/__tests__/log-percentiles.test.ts,test,tooling,10,123,replaced,
 scripts/__tests__/page-js.test.ts,test,tooling,4,71,replaced,
 scripts/__tests__/perf-bench.test.ts,test,tooling,8,95,replaced,
 scripts/__tests__/readme-agent-skills.test.ts,test,tooling,2,29,replaced,
-scripts/__tests__/skills-admin.test.ts,test,tooling,6,78,replaced,
+scripts/__tests__/skills-admin.test.ts,test,tooling,6,78,done,services/api/src/api/tests/agent/test_skills_admin.py; cases 6/6
 scripts/__tests__/structured-errors-browser-loader.test.ts,test,tooling,8,112,replaced,
 scripts/__tests__/year-end-undo-gate.test.ts,test,tooling,10,135,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
 scripts/checks/__tests__/ambiguous-embed.test.ts,test,tooling,23,415,replaced,

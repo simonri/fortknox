@@ -95,6 +95,10 @@ if has '^services/api/migrations/'; then
     fi'
 fi
 
+if has '^(\.claude/skills|registry)/|^scripts/\.skill-body-manifest\.json$' && { ! $HOOK || [ -d .venv ]; }; then
+  run "skill bodies" bash -c 'cd services/api && uv run --quiet python -m api.cli agent generate-skill-bodies --check'
+fi
+
 # TypeScript and friends
 if has '\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|css)$' && need_node biome; then
   mapfile -t JS < <(matching '\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|css)$')

@@ -66,7 +66,7 @@ Body sections (suggested, not enforced):
 
 1. Create a new subdirectory under `.claude/skills/industry/<slug>/`.
 2. Write `SKILL.md` with the frontmatter above.
-3. Run `npm run skills:generate` to regenerate the seed migration that
+3. Run `python -m api.cli agent generate-skill-bodies` to regenerate the seed migration that
    upserts the atom row into `agent_atom_registry`; CI applies it on merge.
 4. The composer will start considering the atom on the next signup or
    "Bygg om" rebuild: no code changes required.

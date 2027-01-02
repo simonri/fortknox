@@ -52,7 +52,8 @@ class TestBuildMigrationSql:
 
   def test_emits_null_for_top_level_skills_and_a_quoted_id_for_reference_children(self) -> None:
     child = "horizontal/swedish-vat/vat-compliance-reference"
-    sql = build_migration_sql([atom(id="horizontal/swedish-vat"), atom(id=child, parent_atom_id="horizontal/swedish-vat")], {"horizontal/swedish-vat": 1, child: 1})
+    pair = [atom(id="horizontal/swedish-vat"), atom(id=child, parent_atom_id="horizontal/swedish-vat")]
+    sql = build_migration_sql(pair, {a.id: 1 for a in pair})
     assert ", body, parent_atom_id, version," in sql
     assert "parent_atom_id = EXCLUDED.parent_atom_id" in sql
     assert "$gb$body$gb$,\n    NULL," in sql
@@ -213,7 +214,11 @@ class TestTheSeededRegistry:
   @pytest.mark.asyncio
   async def test_a_migrated_database_holds_every_atom_as_the_repository_has_it(self, session: AsyncSession) -> None:
     rows = await db.rows(
-      session, "SELECT id, tier, title, description, sni_prefixes, trigger_signals, estimated_tokens, body_path, body, parent_atom_id, version FROM agent_atom_registry"
+      session,
+      """
+      SELECT id, tier, title, description, sni_prefixes, trigger_signals, estimated_tokens, body_path, body, parent_atom_id, version
+        FROM agent_atom_registry
+      """,
     )
     seeded = {row["id"]: row for row in rows}
     manifest = load_manifest(REPO_ROOT)

@@ -11183,10 +11183,10 @@ packages/gnubok-mcp/README.md,package,package,85,mcp,mcp.package.01,todo,
 packages/gnubok-mcp/__tests__/user-agent.test.ts,test,api,104,mcp,mcp.package.01,todo,
 packages/gnubok-mcp/index.mjs,package,package,175,mcp,mcp.package.01,todo,
 packages/gnubok-mcp/package.json,package,package,29,mcp,mcp.package.01,todo,
-scripts/.skill-body-manifest.json,script,script,578,agent,agent.script.01,todo,
+scripts/.skill-body-manifest.json,script,script,578,agent,agent.script.01,done,"scripts/.skill-body-manifest.json (Accounted's manifest, brought to Fortknox's skills by revision 0018_agent_atom_bodies)"
 scripts/README.md,script,script,32,tooling,,replaced,
 scripts/__tests__/api-skill-public-tool-names.test.ts,test,api,32,tooling,agent.script.01,replaced,
-scripts/__tests__/atom-discovery.test.ts,test,api,137,tooling,bookkeeping.script.01,replaced,
+scripts/__tests__/atom-discovery.test.ts,test,api,137,tooling,bookkeeping.script.01,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
 scripts/__tests__/community-skills.test.ts,test,api,153,tooling,agent.script.01,replaced,
 scripts/__tests__/docker-next-runtime.test.ts,test,api,241,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/docker-publish-cache.test.ts,test,api,44,tooling,bookkeeping.script.01,replaced,
@@ -11194,14 +11194,14 @@ scripts/__tests__/docker-self-host-defaults.test.ts,test,api,146,tooling,agent.s
 scripts/__tests__/generate-crontabs.test.ts,test,api,300,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-extension-registry.test.ts,test,api,75,tooling,public_api.script.01,replaced,
 scripts/__tests__/generate-notice.test.ts,test,api,89,tooling,public_api.script.01,replaced,
-scripts/__tests__/generate-skill-bodies.test.ts,test,api,178,tooling,agent.script.01,replaced,
+scripts/__tests__/generate-skill-bodies.test.ts,test,api,178,tooling,agent.script.01,done,services/api/src/api/tests/agent/test_skill_bodies.py; cases 14/14
 scripts/__tests__/generate-support-page-texts.test.ts,test,web,438,tooling,workspace.script.02,done,apps/web/scripts/generate-support-page-texts.test.ts; cases 27/27
 scripts/__tests__/import-tax-tables.test.ts,test,api,40,tooling,salary.script.01,done,services/api/src/api/tests/salary/test_salary_scripts.py (TestParseLine)
 scripts/__tests__/log-percentiles.test.ts,test,api,123,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/page-js.test.ts,test,api,71,tooling,agent.script.01,replaced,
 scripts/__tests__/perf-bench.test.ts,test,api,95,tooling,agent.script.01,replaced,
 scripts/__tests__/readme-agent-skills.test.ts,test,api,29,tooling,agent.script.01,replaced,
-scripts/__tests__/skills-admin.test.ts,test,api,78,tooling,agent.script.01,replaced,
+scripts/__tests__/skills-admin.test.ts,test,api,78,tooling,agent.script.01,done,services/api/src/api/tests/agent/test_skills_admin.py; cases 6/6
 scripts/__tests__/structured-errors-browser-loader.test.ts,test,api,112,tooling,agent.script.01,replaced,
 scripts/__tests__/year-end-undo-gate.test.ts,test,api,135,tooling,bookkeeping.script.01,done,"services/api/src/api/tests/bookkeeping/test_year_end_undo_gate.py (cases 12/12: the it.each over three statuses runs as 3 cases; tests.csv counts it once, 10)"
 scripts/api-skill/generate.ts,script,script,508,public_api,public_api.script.01,todo,
@@ -11212,7 +11212,7 @@ scripts/api-skill/overlays/quickstart.md,script,script,32,public_api,public_api.
 scripts/api-skill/overlays/verification.md,script,script,18,public_api,public_api.script.01,todo,
 scripts/backfill-arrivals.ts,script,script,295,documents,documents.script.02,done,"services/api/src/api/cli/documents.py (api.cli documents backfill-arrivals; reads in api.documents.repository read_backfill_*; --env is a Fortknox settings file, the confirmation types the target database url); tests services/api/src/api/tests/documents/test_backfill_arrivals_script.py (0 original cases, 16 new)"
 scripts/backfill-document-storage-paths.ts,script,script,900,documents,documents.script.01,dropped,one-time Phase B re-homing of Accounted's legacy uploader-scoped documents-bucket keys and the Phase C storage-policy gate; Fortknox starts fresh (PLAN 1 Data) and has no Supabase storage policies (PLAN 4.1 step 4) (DECISIONS 2026-11-16)
-scripts/backtest-categorize.ts,script,script,224,agent,agent.script.01,todo,
+scripts/backtest-categorize.ts,script,script,224,agent,agent.script.01,done,services/api/src/api/cli/agent/categorize_eval.py (agent backtest-categorize; test_agent_scripts.py; no TS tests)
 scripts/build/structured-errors-browser-loader.js,script,script,122,tooling,,replaced,
 scripts/check-mr-privacy.mjs,script,script,476,tooling,,replaced,
 scripts/check-pg-test-coverage.mjs,script,script,156,tooling,,replaced,
@@ -11470,12 +11470,12 @@ scripts/ci/replay-migrations.sh,script,script,34,tooling,,replaced,
 scripts/create-extension.ts,script,script,346,tooling,,replaced,
 scripts/data/tax-tables/2026/allmanna-tabeller-manad.txt,script,script,7966,tooling,,done,copied verbatim to docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt (import-tax-tables input)
 scripts/digital-mailboxes/probe.ts,script,script,101,channels,channels.script.01,done,"services/api/src/api/cli/digital_mailboxes.py (`python -m api.cli digital-mailboxes kivra-companies|kivra-inbox|kivra-match|billo-token|billo-sender-token`); tests services/api/src/api/tests/channels/test_digital_mailbox_probe_script.py (0 original cases, 22 new)"
-scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,todo,
+scripts/fit-categorize-calibration.ts,script,script,98,agent,agent.script.01,done,services/api/src/api/cli/agent/categorize_eval.py (agent fit-categorize-calibration; test_agent_scripts.py; no TS tests)
 scripts/generate-bas-account-numbers.ts,script,script,56,ledger,ledger.script.01,done,services/api/src/api/cli/ledger/bas_account_numbers.py (`python -m api.cli ledger generate-bas-account-numbers [--check]`; writes the biome-formatted apps/web/src/lib/bookkeeping/bas-account-numbers.ts); tests api/tests/ledger/test_ledger_scripts.py
 scripts/generate-crontabs.ts,script,script,376,tooling,,replaced,
 scripts/generate-extension-registry.ts,script,script,336,tooling,,replaced,
 scripts/generate-notice.ts,script,script,178,tooling,,replaced,
-scripts/generate-skill-bodies.ts,script,script,338,agent,agent.script.01,todo,
+scripts/generate-skill-bodies.ts,script,script,338,agent,agent.script.01,done,services/api/src/api/cli/agent/skill_bodies.py (agent generate-skill-bodies; writes an Alembic revision)
 scripts/generate-support-page-texts.ts,script,script,688,workspace,workspace.script.02,done,"apps/web/scripts/generate-support-page-texts.ts (a web script, not a CLI command: it parses TSX, with Vite's parser since TypeScript 7 has no compiler API); writes services/api/src/api/agent/_generated/page-texts.json, run by pnpm dev, pnpm build and deploy.yml; analyseSource checked equal to Accounted's on 14277 source files"
 scripts/generate-taxonomy-registry.ts,script,script,650,ledger,ledger.script.01,done,"services/api/src/api/cli/ledger/taxonomy_registry.py (`python -m api.cli ledger generate-taxonomy-registry [--check] [--out-dir]`; openpyxl + zipfile); parity tests/parity/ledger/taxonomy_registry_k2_ab.expected.json.gz byte for byte except _meta.generator; delta b0b481b9d..f55bc8614: K2 comp-base enumerations and the K3 package registry (k3-ab-2021-10-31.json; build_package_registry), CLI --out-dir; parity tests/parity/ledger/taxonomy_registry_k3_ab.expected.json.gz byte for byte except _meta.generator"
 scripts/heal-twin-cash-accounts.ts,script,script,238,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking heal-twin-cash-accounts --env <file> ...`, same flags and checks) over api.cash_accounts.heal_twins; tests api/tests/banking/test_banking_scripts.py (the --inspect-history case needs_stub reports' report_historical_cash_twin_repairs)"
@@ -11484,8 +11484,8 @@ scripts/inject-public-branding.mjs,script,script,33,tooling,,replaced,
 scripts/law-refs.mjs,script,script,71,tooling,,replaced,
 scripts/lib/__tests__/lagrum.test.ts,test,api,125,tooling,tooling.tests,replaced,
 scripts/lib/__tests__/register-init-loader.test.ts,test,api,145,tooling,tooling.tests,replaced,
-scripts/lib/atom-discovery.ts,script,script,432,tooling,,replaced,
-scripts/lib/community-skills.ts,script,script,39,tooling,,replaced,
+scripts/lib/atom-discovery.ts,script,script,432,tooling,,done,services/api/src/api/cli/agent/atom_discovery.py
+scripts/lib/community-skills.ts,script,script,39,tooling,,done,services/api/src/api/cli/agent/atom_discovery.py discover_community_skills
 scripts/lib/lagrum.mjs,script,script,265,tooling,,replaced,
 scripts/lib/law-refs-corpus.mjs,script,script,70,tooling,,replaced,
 scripts/lib/register-init-loader.ts,script,script,101,tooling,,replaced,
@@ -11526,9 +11526,9 @@ scripts/self-host/backup.sh,script,script,204,tooling,,replaced,
 scripts/self-host/restore.sh,script,script,262,tooling,,replaced,
 scripts/self-host/smoke-boot.sh,script,script,147,tooling,,replaced,
 scripts/sim/build.ts,script,script,135,closing,closing.script.02,done,services/api/src/api/cli/closing/sim_build.py: `api.cli closing sim-build`; a real build stops at the first MCP tool until mcp.api.04 fills api.mcp.service.execute_gnubok_tool
-scripts/skills-admin.ts,script,script,112,agent,agent.script.01,todo,
+scripts/skills-admin.ts,script,script,112,agent,agent.script.01,done,services/api/src/api/cli/agent/skills_admin.py (agent skills-admin)
 scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
-scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,todo,
+scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,done,services/api/src/api/cli/agent/smoke_ai_provider.py (agent smoke-ai-provider; test_agent_scripts.py; no TS tests)
 scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,todo,
 scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
 scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)

@@ -56,5 +56,5 @@ version: 1
 ## Adding / removing
 
 Same workflow as `industry/`: write the SKILL.md, run
-`npm run skills:generate`. Set `is_active: false` to
+`python -m api.cli agent generate-skill-bodies`. Set `is_active: false` to
 deprecate.

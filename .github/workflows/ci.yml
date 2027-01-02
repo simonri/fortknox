@@ -40,6 +40,10 @@ jobs:
               - 'services/api/**'
               - 'pyproject.toml'
               - 'uv.lock'
+              # The seed of agent_atom_registry must match these (api.cli agent generate-skill-bodies).
+              - '.claude/skills/**'
+              - 'registry/**'
+              - 'scripts/.skill-body-manifest.json'
             web:
               - 'apps/web/**'
               - 'packages/**'
