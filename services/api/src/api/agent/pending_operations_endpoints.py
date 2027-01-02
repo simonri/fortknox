@@ -3,6 +3,7 @@
 the expire cron is in api.agent.jobs):
 
 GET  /pending-operations              one tab of the queue, with the count of every tab
+GET  /pending-operations/statuses     where up to 100 proposals stand (Fortknox's own; the page read the table itself)
 POST /pending-operations/{id}/commit  approve one
 POST /pending-operations/{id}/reject  reject one, with why
 POST /pending-operations/bulk-commit  approve up to 100, one after another
@@ -35,7 +36,7 @@ from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import has_error_entry
-from api.common.validate import ValidationFailed, validate_body, validate_query
+from api.common.validate import ValidationFailed, validate_body, validate_json, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, js_trim, max_len, min_len, safe_parse, uuid
 from api.supplier_invoices.attest_decision_notify import AttestDecisionBatch
 
@@ -118,6 +119,23 @@ async def list_pending_operations(request: Request, ctx: RouteContext) -> Respon
   # A waiting proposal whose posting date is locked now says so before the click.
   listed = await with_period_locks(ctx.session, ctx.company_id, rows) if tab == "pending" else rows
   return JSONResponse({"data": to_js_value(listed), "count": counts[tab], "counts": counts})
+
+
+class StatusesQuery(ZodModel):
+  ids: Annotated[ZString, min_len(1)]
+
+
+@router.get("/pending-operations/statuses", summary="Where several proposals stand", response_model=None)
+@with_route_context("pending_operation.statuses")
+async def pending_operation_statuses(request: Request, ctx: RouteContext) -> Response:
+  """The stored status of each proposal the company has among `ids` (comma separated), for a bulk approval whose answer never
+  arrived (bulk-commit-run.ts). A browser query in Accounted; an id that is missing from the answer is unconfirmed."""
+  try:
+    query = validate_query(request.query_params, StatusesQuery, log=ctx.log, operation="pending_operation.statuses")
+    ids = validate_json({"ids": query.ids.split(",")}, PendingOperationsBulkSchema, log=ctx.log, operation="pending_operation.statuses").ids
+  except ValidationFailed as failed:
+    return failed.response
+  return JSONResponse({"data": await repository.pending_operation_statuses(ctx.session, ctx.company_id, ids)})
 
 
 @router.post("/pending-operations/{id}/commit", summary="Approve a proposal", response_model=None)

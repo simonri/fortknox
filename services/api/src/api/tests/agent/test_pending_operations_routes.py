@@ -77,7 +77,7 @@ class _Db:
 
 @pytest.mark.parametrize(
   ("method", "path"),
-  [("GET", URL), ("POST", f"{URL}/{MISSING}/commit"), ("POST", f"{URL}/{MISSING}/reject"), ("POST", f"{URL}/bulk-commit"), ("POST", f"{URL}/bulk-reject")],
+  [("GET", URL), ("GET", f"{URL}/statuses"), ("POST", f"{URL}/{MISSING}/commit"), ("POST", f"{URL}/{MISSING}/reject"), ("POST", f"{URL}/bulk-commit"), ("POST", f"{URL}/bulk-reject")],
 )
 async def test_401_when_not_authenticated(anonymous: httpx.AsyncClient, method: str, path: str) -> None:
   assert (await anonymous.request(method, path)).status_code == 401
@@ -187,6 +187,22 @@ class TestList:
     response = await client.get(URL)
     assert response.status_code == 500
     assert "division" not in response.json()["error"]
+
+
+class TestStatuses:
+  """Fortknox's own route: Accounted's page read the rows through the browser client."""
+
+  @pytest.mark.parametrize("ids", [None, "", "not-a-uuid", f"{MISSING},", ",".join([MISSING] * 101)])
+  async def test_400_without_1_to_100_ids(self, client: httpx.AsyncClient, ids: str | None) -> None:
+    assert (await client.get(f"{URL}/statuses", params={} if ids is None else {"ids": ids})).status_code == 400
+
+  async def test_answers_the_status_of_the_companys_own(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded) -> None:
+    waiting = await pending_operation(session, tenant, None)
+    done = await pending_operation(session, tenant, None, status="committed")
+    foreign = await pending_operation(session, tenant, None, company_id=await second_company(session, tenant))
+    response = await client.get(f"{URL}/statuses", params={"ids": f"{waiting},{done},{foreign},{MISSING}"})
+    assert response.status_code == 200
+    assert {row["id"]: row["status"] for row in response.json()["data"]} == {str(waiting): "pending", str(done): "committed"}
 
 
 class TestReject:

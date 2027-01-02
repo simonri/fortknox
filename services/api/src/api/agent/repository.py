@@ -342,6 +342,14 @@ async def pending_operations_by_id(session: AsyncSession, company_id: UUID, ids:
   return {row["id"]: row for row in rows}
 
 
+async def pending_operation_statuses(session: AsyncSession, company_id: UUID, ids: list[str]) -> list[dict[str, Any]]:
+  return await db.rows(
+    session,
+    "SELECT id, status FROM pending_operations WHERE id = ANY (CAST(CAST(:ids AS text[]) AS uuid[])) AND company_id = :company_id",
+    {"ids": ids, "company_id": company_id},
+  )
+
+
 async def list_pending_operations(
   session: AsyncSession, company_id: UUID, statuses: list[str], *, by_resolution: bool, ascending: bool, limit: int, offset: int
 ) -> list[dict[str, Any]]:

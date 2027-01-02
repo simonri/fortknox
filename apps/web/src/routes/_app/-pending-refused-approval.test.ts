@@ -32,36 +32,46 @@ const WAITING = waitingFor({
   "messages pending.*": "web_shell.delta.04/.05",
 });
 
-const page = subjectSource("app/(dashboard)/pending/page.tsx");
+/** Source and expectation alike without whitespace, trailing commas and quote style: the port is laid out by the formatter. */
+const flat = (source: string) =>
+  source
+    .replace(/\s+/g, "")
+    .replace(/'/g, '"')
+    .replace(/;/g, "")
+    .replace(/,(?=[)\]}])/g, "");
+
+const page = flat(subjectSource("app/(dashboard)/pending/page.tsx"));
 
 describe.skipIf(WAITING.length > 0)("/pending, a refused approval", () => {
   it("says the proposal was closed and drops its row before the generic failure", () => {
     const closedAt = page.indexOf(
-      "if (refusal?.closed) return closeRefusedRow(op, refusal)",
+      flat("if (refusal?.closed) return closeRefusedRow(op, refusal)"),
     );
-    const throwAt = page.indexOf("if (!res.ok) throw", closedAt);
+    const throwAt = page.indexOf(flat("if (!res.ok) throw"), closedAt);
     expect(closedAt).toBeGreaterThan(-1);
     expect(throwAt).toBeGreaterThan(closedAt);
     const branch = page.slice(
-      page.indexOf("function closeRefusedRow("),
-      page.indexOf("function openRejectDialog("),
+      page.indexOf(flat("function closeRefusedRow(")),
+      page.indexOf(flat("function openRejectDialog(")),
     );
-    expect(branch).toContain("title: t('refusal_closed_title')");
-    expect(branch).toContain("description: refusal.message");
-    expect(branch).toContain("dropFromList(op.id)");
+    expect(branch).toContain(flat("title: t('refusal_closed_title')"));
+    expect(branch).toContain(flat("description: refusal.message"));
+    expect(branch).toContain(flat("dropFromList(op.id)"));
     // The approval queue closes the confirm dialog and refetches once drained.
     expect(
-      branch.slice(0, branch.indexOf("function askToFixRefusal(")),
-    ).not.toContain("afterResolve");
+      branch.slice(0, branch.indexOf(flat("function askToFixRefusal("))),
+    ).not.toContain(flat("afterResolve"));
     expect(sv.pending.refusal_closed_title).toBe("Förslaget stängdes");
     expect(en.pending.refusal_closed_title).toBe("The proposal was closed");
   });
 
   it("names a proposal closed by a refusal as that in the history, with the reason", () => {
-    expect(page).toContain("op.rejection_category === 'failed'");
-    expect(page).toContain("t('badge_closed_by_refusal')");
+    expect(page).toContain(flat("op.rejection_category === 'failed'"));
+    expect(page).toContain(flat("t('badge_closed_by_refusal')"));
     expect(page).toContain(
-      "t('closed_by_refusal_detail', { reason: closedByRefusalReason(op) ?? '' })",
+      flat(
+        "t('closed_by_refusal_detail', { reason: closedByRefusalReason(op) ?? '' })",
+      ),
     );
     expect(sv.pending.badge_closed_by_refusal).toBe("Kunde inte godkännas");
     expect(en.pending.badge_closed_by_refusal).toBe("Could not be approved");
@@ -71,56 +81,64 @@ describe.skipIf(WAITING.length > 0)("/pending, a refused approval", () => {
 
   it("asks the person to fix a refusal that kept the proposal, after the closed check and before the plain failure", () => {
     const closedAt = page.indexOf(
-      "if (refusal?.closed) return closeRefusedRow(op, refusal)",
+      flat("if (refusal?.closed) return closeRefusedRow(op, refusal)"),
     );
     const fixAt = page.indexOf(
-      "if (refusal && askToFixRefusal(op, refusal)) return",
+      flat("if (refusal && askToFixRefusal(op, refusal)) return"),
     );
-    const throwAt = page.indexOf("if (!res.ok) throw", fixAt);
+    const throwAt = page.indexOf(flat("if (!res.ok) throw"), fixAt);
     expect(fixAt).toBeGreaterThan(closedAt);
     expect(throwAt).toBeGreaterThan(fixAt);
     const ask = page.slice(
-      page.indexOf("function askToFixRefusal("),
-      page.indexOf("function openRejectDialog("),
+      page.indexOf(flat("function askToFixRefusal(")),
+      page.indexOf(flat("function openRejectDialog(")),
     );
     // Only the codes on the one list, for this operation type.
-    expect(ask).toContain("fixableRefusalFor(op.operation_type, refusal.code)");
+    expect(ask).toContain(
+      flat("fixableRefusalFor(op.operation_type, refusal.code)"),
+    );
     // The row is neither dropped nor refetched away: the proposal is pending.
-    expect(ask).not.toContain("dropFromList");
+    expect(ask).not.toContain(flat("dropFromList"));
     // One warnings dialog at a time: a second refusal waits behind the first.
     expect(ask).toContain(
-      "const prompt = { op, warnings: warnings as VoucherWarning[] }",
+      flat("const prompt = { op, warnings: warnings as VoucherWarning[] }"),
     );
     expect(ask).toContain(
-      "setVoucherConfirms((prev) => [...prev.filter((waiting) => waiting.op.id !== op.id), prompt])",
+      flat(
+        "setVoucherConfirms((prev) => [...prev.filter((waiting) => waiting.op.id !== op.id), prompt])",
+      ),
     );
-    expect(ask).toContain("setFixNotes(");
+    expect(ask).toContain(flat("setFixNotes("));
   });
 
   it("confirms the warnings by sending the same approval again with their codes, never on its own", () => {
     const dialog = page.slice(
-      page.indexOf("<VoucherWarningsDialog"),
-      page.indexOf("{/* Bulk commit confirmation dialog */}"),
+      page.indexOf(flat("<VoucherWarningsDialog")),
+      page.indexOf(flat("{/* Bulk commit confirmation dialog */}")),
     );
-    expect(dialog).toContain("onCancel={closeVoucherConfirm}");
+    expect(dialog).toContain(flat("onCancel={closeVoucherConfirm}"));
     // Through the same queue as every other approval.
     expect(dialog).toContain(
-      "void queueApproval(op, undefined, warnings.map((warning) => warning.code))",
+      flat(
+        "void queueApproval(op, undefined, warnings.map((warning) => warning.code))",
+      ),
     );
     expect(page).toContain(
-      "...(acknowledgedWarnings ? { acknowledged_warnings: acknowledgedWarnings } : {}),",
+      flat(
+        "...(acknowledgedWarnings ? { acknowledged_warnings: acknowledgedWarnings } : {})",
+      ),
     );
     // The only caller that passes codes is the dialog's confirm.
     // (The lookbehind leaves out the function's own declaration.)
-    expect(page.match(/(?<!function )queueApproval\([^()]*,[^()]*,/g)).toEqual([
-      "queueApproval(op, undefined,",
+    expect(page.match(/(?<!function)queueApproval\([^()]*,[^()]*,/g)).toEqual([
+      "queueApproval(op,undefined,",
     ]);
   });
 
   it("has words for every code on the list of fixable refusals but the one answered in a dialog", () => {
     for (const code of Object.keys(FIXABLE_REFUSALS)) {
       if (code === "VOUCHER_NEEDS_CONFIRMATION") continue;
-      expect(page, code).toContain(`  ${code}: { note: '`);
+      expect(page, code).toContain(flat(`  ${code}: { note: '`));
     }
   });
 

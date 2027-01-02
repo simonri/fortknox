@@ -28,55 +28,63 @@ const WAITING = waitingFor({
   "messages pending.*": "web_shell.delta.04/.05",
 });
 
-const page = subjectSource("app/(dashboard)/pending/page.tsx");
+/** Source and expectation alike without whitespace, trailing commas and quote style: the port is laid out by the formatter. */
+const flat = (source: string) =>
+  source
+    .replace(/\s+/g, "")
+    .replace(/'/g, '"')
+    .replace(/;/g, "")
+    .replace(/,(?=[)\]}])/g, "");
+
+const page = flat(subjectSource("app/(dashboard)/pending/page.tsx"));
 const sendApproval = page.slice(
-  page.indexOf("async function sendApproval("),
-  page.indexOf("function queueApproval("),
+  page.indexOf(flat("async function sendApproval(")),
+  page.indexOf(flat("function queueApproval(")),
 );
 const queueApproval = page.slice(
-  page.indexOf("function queueApproval("),
-  page.indexOf("async function handleCommit()"),
+  page.indexOf(flat("function queueApproval(")),
+  page.indexOf(flat("async function handleCommit()")),
 );
 
 describe.skipIf(WAITING.length > 0)("/pending approve", () => {
   it("drops the approved row from the list before the refetch", () => {
     const okAt = sendApproval.indexOf(
-      "const signingUrl = signingUrlOf(json.data)",
+      flat("const signingUrl = signingUrlOf(json.data)"),
     );
     expect(okAt).toBeGreaterThan(-1);
-    expect(sendApproval.indexOf("dropFromList(op.id)", okAt)).toBeGreaterThan(
-      okAt,
-    );
+    expect(
+      sendApproval.indexOf(flat("dropFromList(op.id)"), okAt),
+    ).toBeGreaterThan(okAt);
     // The refetch belongs to the queue, once it has drained.
-    expect(sendApproval).not.toContain("afterResolve");
+    expect(sendApproval).not.toContain(flat("afterResolve"));
 
     const drop = page.slice(
-      page.indexOf("function dropFromList("),
-      page.indexOf("async function sendApproval("),
+      page.indexOf(flat("function dropFromList(")),
+      page.indexOf(flat("async function sendApproval(")),
     );
     expect(drop).toContain(
-      "setOperations((prev) => prev.filter((o) => o.id !== id))",
+      flat("setOperations((prev) => prev.filter((o) => o.id !== id))"),
     );
     // Only a row that was on screen lowers the count.
-    expect(drop).toMatch(
-      /if \(!operationsRef\.current\.some\(\(o\) => o\.id === id\)\) return/,
+    expect(drop).toContain(
+      flat("if (!operationsRef.current.some((o) => o.id === id)) return"),
     );
   });
 
   it("reads a 409 for an operation no longer pending as already handled, not as a failure", () => {
     const notPendingAt = sendApproval.indexOf(
-      "code === 'PENDING_OPERATION_NOT_PENDING'",
+      flat("code === 'PENDING_OPERATION_NOT_PENDING'"),
     );
-    const throwAt = sendApproval.indexOf("if (!res.ok) throw");
+    const throwAt = sendApproval.indexOf(flat("if (!res.ok) throw"));
     expect(notPendingAt).toBeGreaterThan(-1);
     expect(notPendingAt).toBeLessThan(throwAt);
     const branch = sendApproval.slice(
       notPendingAt,
-      sendApproval.indexOf("return", notPendingAt),
+      sendApproval.indexOf(flat("return"), notPendingAt),
     );
-    expect(branch).toContain("title: t('already_resolved')");
-    expect(branch).not.toContain("variant: 'destructive'");
-    expect(branch).toContain("dropFromList(op.id)");
+    expect(branch).toContain(flat("title: t('already_resolved')"));
+    expect(branch).not.toContain(flat("variant: 'destructive'"));
+    expect(branch).toContain(flat("dropFromList(op.id)"));
     expect(sv.pending.already_resolved).toBe("Redan hanterad");
     expect(en.pending.already_resolved).toBe("Already handled");
   });
@@ -88,46 +96,50 @@ describe.skipIf(WAITING.length > 0)("/pending approve", () => {
   // a filing that needs a BankID signature opens its signing step.
   it("confirms a plain approval by the row leaving the list, not by a toast", () => {
     const okAt = sendApproval.indexOf(
-      "const signingUrl = signingUrlOf(json.data)",
+      flat("const signingUrl = signingUrlOf(json.data)"),
     );
     const success = sendApproval.slice(
       okAt,
-      sendApproval.indexOf("} catch (err) {"),
+      sendApproval.indexOf(flat("} catch (err) {")),
     );
-    expect(success).not.toContain("toast(");
+    expect(success).not.toContain(flat("toast("));
     expect(success).toContain(
-      "setSigningPrompt({ title: op.title, url: signingUrl })",
+      flat("setSigningPrompt({ title: op.title, url: signingUrl })"),
     );
-    expect(success).toContain("dropFromList(op.id)");
-    expect(sendApproval).not.toContain("'Godkänd'");
+    expect(success).toContain(flat("dropFromList(op.id)"));
+    expect(sendApproval).not.toContain(flat('title: "Godkänd"'));
     // A failure still says so, and names the proposal.
-    const failure = sendApproval.slice(sendApproval.indexOf("} catch (err) {"));
-    expect(failure).toContain("variant: 'destructive'");
-    expect(failure).toContain("t('approve_failed', { title: op.title })");
+    const failure = sendApproval.slice(
+      sendApproval.indexOf(flat("} catch (err) {")),
+    );
+    expect(failure).toContain(flat("variant: 'destructive'"));
+    expect(failure).toContain(flat("t('approve_failed', { title: op.title })"));
   });
 
   it("hides the row on the click and sends approvals one at a time", () => {
     const hideAt = queueApproval.indexOf(
-      "setApprovingIds((prev) => new Set(prev).add(op.id))",
+      flat("setApprovingIds((prev) => new Set(prev).add(op.id))"),
     );
-    const chainAt = queueApproval.indexOf("approvalChain.current");
+    const chainAt = queueApproval.indexOf(flat("approvalChain.current"));
     expect(hideAt).toBeGreaterThan(-1);
     expect(chainAt).toBeGreaterThan(hideAt);
-    expect(queueApproval).toMatch(
-      /approvalChain\.current\s*\.then\(\(\) => sendApproval\(op, expectedDuplicateJournalEntryId, acknowledgedWarnings\)\)/,
+    expect(queueApproval).toContain(
+      flat(
+        "approvalChain.current.then(() => sendApproval(op, expectedDuplicateJournalEntryId, acknowledgedWarnings))",
+      ),
     );
-    expect(page).toContain("if (approvingIds.has(op.id)) return false");
+    expect(page).toContain(flat("if (approvingIds.has(op.id)) return false"));
   });
 
   it("brings a refused row back and refetches once, when the queue has drained", () => {
-    const settled = queueApproval.slice(queueApproval.indexOf(".finally("));
-    expect(settled).toContain("next.delete(op.id)");
+    const settled = queueApproval.slice(
+      queueApproval.indexOf(flat(".finally(")),
+    );
+    expect(settled).toContain(flat("next.delete(op.id)"));
     expect(settled).toContain(
-      "if (approvalsLeft.current === 0) afterResolveRef.current()",
+      flat("if (approvalsLeft.current === 0) afterResolveRef.current()"),
     );
     // sendApproval never throws, so the chain cannot stall on a failure.
-    expect(sendApproval).toMatch(
-      /^async function sendApproval\([^)]*\) \{\s*try \{/,
-    );
+    expect(sendApproval).toMatch(/^asyncfunctionsendApproval\([^)]*\)\{try\{/);
   });
 });

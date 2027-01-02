@@ -36,6 +36,7 @@ import { Route as AppKassaRouteImport } from './routes/_app/kassa'
 import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
+import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -99,6 +100,7 @@ import { Route as AppInvoicesRotRutRouteImport } from './routes/_app/invoices/ro
 import { Route as AppInvoicesSettlementsRouteImport } from './routes/_app/invoices/settlements'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
+import { Route as AppPendingIdRouteImport } from './routes/_app/pending/$id'
 import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
 import { Route as AppReportsIndexRouteImport } from './routes/_app/reports/index'
 import { Route as AppReportsSlugRouteImport } from './routes/_app/reports/$slug'
@@ -312,6 +314,11 @@ const AppMileageRoute = AppMileageRouteImport.update({
 const AppPaymentsRoute = AppPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPendingRoute = AppPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPurchasesRoute = AppPurchasesRouteImport.update({
@@ -630,6 +637,11 @@ const AppPartiesIndexRoute = AppPartiesIndexRouteImport.update({
   id: '/parties/',
   path: '/parties/',
   getParentRoute: () => AppRoute,
+} as any)
+const AppPendingIdRoute = AppPendingIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppPendingRoute,
 } as any)
 const AppQuotesIndexRoute = AppQuotesIndexRouteImport.update({
   id: '/quotes/',
@@ -1084,6 +1096,7 @@ export interface FileRoutesByFullPath {
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
+  '/pending': typeof AppPendingRouteWithChildren
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -1132,6 +1145,7 @@ export interface FileRoutesByFullPath {
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/invoices/settlements': typeof AppInvoicesSettlementsRoute
+  '/pending/$id': typeof AppPendingIdRoute
   '/reports/$slug': typeof AppReportsSlugRoute
   '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/reports/likviditetsprognos': typeof AppReportsLikviditetsprognosRoute
@@ -1253,6 +1267,7 @@ export interface FileRoutesByTo {
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
+  '/pending': typeof AppPendingRouteWithChildren
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/skattekonto': typeof AppSkattekontoRoute
@@ -1301,6 +1316,7 @@ export interface FileRoutesByTo {
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/invoices/settlements': typeof AppInvoicesSettlementsRoute
+  '/pending/$id': typeof AppPendingIdRoute
   '/reports/$slug': typeof AppReportsSlugRoute
   '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/reports/likviditetsprognos': typeof AppReportsLikviditetsprognosRoute
@@ -1425,6 +1441,7 @@ export interface FileRoutesById {
   '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
+  '/_app/pending': typeof AppPendingRouteWithChildren
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
@@ -1474,6 +1491,7 @@ export interface FileRoutesById {
   '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
   '/_app/invoices/settlements': typeof AppInvoicesSettlementsRoute
+  '/_app/pending/$id': typeof AppPendingIdRoute
   '/_app/reports/$slug': typeof AppReportsSlugRoute
   '/_app/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/_app/reports/likviditetsprognos': typeof AppReportsLikviditetsprognosRoute
@@ -1599,6 +1617,7 @@ export interface FileRouteTypes {
     | '/kpi'
     | '/mileage'
     | '/payments'
+    | '/pending'
     | '/purchases'
     | '/reconciliation'
     | '/settings'
@@ -1647,6 +1666,7 @@ export interface FileRouteTypes {
     | '/invoices/recurring'
     | '/invoices/rot-rut'
     | '/invoices/settlements'
+    | '/pending/$id'
     | '/reports/$slug'
     | '/reports/kassaflodesanalys'
     | '/reports/likviditetsprognos'
@@ -1768,6 +1788,7 @@ export interface FileRouteTypes {
     | '/kpi'
     | '/mileage'
     | '/payments'
+    | '/pending'
     | '/purchases'
     | '/reconciliation'
     | '/skattekonto'
@@ -1816,6 +1837,7 @@ export interface FileRouteTypes {
     | '/invoices/recurring'
     | '/invoices/rot-rut'
     | '/invoices/settlements'
+    | '/pending/$id'
     | '/reports/$slug'
     | '/reports/kassaflodesanalys'
     | '/reports/likviditetsprognos'
@@ -1939,6 +1961,7 @@ export interface FileRouteTypes {
     | '/_app/kpi'
     | '/_app/mileage'
     | '/_app/payments'
+    | '/_app/pending'
     | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
@@ -1988,6 +2011,7 @@ export interface FileRouteTypes {
     | '/_app/invoices/recurring'
     | '/_app/invoices/rot-rut'
     | '/_app/invoices/settlements'
+    | '/_app/pending/$id'
     | '/_app/reports/$slug'
     | '/_app/reports/kassaflodesanalys'
     | '/_app/reports/likviditetsprognos'
@@ -2316,6 +2340,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/payments'
       preLoaderRoute: typeof AppPaymentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pending': {
+      id: '/_app/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof AppPendingRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/purchases': {
@@ -2758,6 +2789,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/parties/'
       preLoaderRoute: typeof AppPartiesIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/pending/$id': {
+      id: '/_app/pending/$id'
+      path: '/$id'
+      fullPath: '/pending/$id'
+      preLoaderRoute: typeof AppPendingIdRouteImport
+      parentRoute: typeof AppPendingRoute
     }
     '/_app/quotes/': {
       id: '/_app/quotes/'
@@ -3340,6 +3378,18 @@ const AppChatRouteRouteWithChildren = AppChatRouteRoute._addFileChildren(
   AppChatRouteRouteChildren,
 )
 
+interface AppPendingRouteChildren {
+  AppPendingIdRoute: typeof AppPendingIdRoute
+}
+
+const AppPendingRouteChildren: AppPendingRouteChildren = {
+  AppPendingIdRoute: AppPendingIdRoute,
+}
+
+const AppPendingRouteWithChildren = AppPendingRoute._addFileChildren(
+  AppPendingRouteChildren,
+)
+
 interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsAnpassaRoute: typeof AppSettingsAnpassaRoute
@@ -3422,6 +3472,7 @@ interface AppRouteChildren {
   AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
+  AppPendingRoute: typeof AppPendingRouteWithChildren
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -3524,6 +3575,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,
+  AppPendingRoute: AppPendingRouteWithChildren,
   AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
