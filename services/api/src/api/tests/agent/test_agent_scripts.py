@@ -1,4 +1,4 @@
-"""scripts/smoke-ai-provider.ts, scripts/backtest-categorize.ts and scripts/fit-categorize-calibration.ts as `api.cli agent`
+"""scripts/smoke-ai-provider.ts, scripts/smoke-ai.ts, scripts/backtest-categorize.ts and scripts/fit-categorize-calibration.ts as `api.cli agent`
 commands. Accounted had no tests for them."""
 
 from collections.abc import AsyncIterator
@@ -10,8 +10,10 @@ from typing import Any
 
 import pytest
 from api import ai
+from api.agent.composer import client as claude
+from api.ai.errors import AiRequestError
 from api.ai.types import AiUsage, GenerateStructuredRequest, GenerateStructuredResult, GenerateTextRequest, GenerateTextResult
-from api.cli.agent import app, categorize_eval
+from api.cli.agent import app, categorize_eval, smoke_ai
 from api.cli.agent.categorize_eval import BacktestResult, backtest, calibration_report, report
 from api.cli.agent.smoke_ai_provider import smoke
 from api.settings import settings
@@ -125,6 +127,111 @@ class TestSmokeAiProvider:
     assert "nothing parseable came back" in capsys.readouterr().err
     assert await smoke(tmp_path / "kvitto.docx") == 1
     assert 'unsupported extension ".docx"' in capsys.readouterr().err
+
+
+class Claude:
+  """Answers the chat loop's requests; what a request lacks, the answer lacks."""
+
+  def __init__(self) -> None:
+    self.requests: list[dict[str, Any]] = []
+    self.refused: str | None = None
+    self.thinking: list[dict[str, Any]] = [{"type": "thinking", "thinking": "Omvänd moms"}]
+    self.tool_use: list[dict[str, Any]] = [{"type": "tool_use", "id": "t", "name": "get_account_balance", "input": {}}]
+    self.cached = 1500
+
+  async def stream(self, request: dict[str, Any], *, on_text: Any, on_event: Any) -> dict[str, Any]:
+    self.requests.append(request)
+    if request["model"] == self.refused:
+      raise AiRequestError("404 no such model", 404)
+    on_event({"type": "message_start", "message": {"usage": {"input_tokens": 9, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}}})
+    on_text("Hej")
+    on_event({"type": "message_delta", "delta": {}, "usage": {"cache_creation_input_tokens": self.cached, "cache_read_input_tokens": None}})
+    asked = (self.tool_use if "tools" in request else []) + (self.thinking if "thinking" in request else [])
+    return {"content": [*asked, {"type": "text", "text": " Hej "}], "stop_reason": "end_turn"}
+
+
+class TestSmokeAi:
+  @pytest.fixture
+  def backend(self, monkeypatch: pytest.MonkeyPatch) -> Claude:
+    monkeypatch.setattr(settings, "AI_PROVIDER", "openrouter")
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "sk-or-v1-hemlig")
+    monkeypatch.setattr(claude, "SONNET_MODEL", "anthropic/sonnet")
+    monkeypatch.setattr(claude, "OPUS_MODEL", "anthropic/opus")
+    fake = Claude()
+    monkeypatch.setattr(claude, "get_anthropic", lambda: fake)
+    return fake
+
+  async def test_sends_the_three_shapes_the_chat_loop_uses(self, backend: Claude, capsys: pytest.CaptureFixture[str]) -> None:
+    assert await smoke_ai.smoke(None) == 0
+    out, err = capsys.readouterr()
+    for line in (
+      "Leverantör:   openrouter",
+      "Nyckel:       sk-or-v1…",
+      "Modeller:     anthropic/sonnet / anthropic/opus",
+      "textdeltan=1, tool_use=1",
+      "thinking-block=1, thinking-tecken=11, cache write/read=1500/0",
+      "skipping, no file given",
+      "Allt grönt.",
+    ):
+      assert line in out
+    assert (err, "hemlig" in out) == ("", False)
+    sonnet, opus, tool, thinking = backend.requests
+    assert (sonnet["model"], opus["model"], sonnet["max_tokens"]) == ("anthropic/sonnet", "anthropic/opus", 10)
+    assert (tool["max_tokens"], "thinking" in tool) == (claude.MAX_TOKENS_DEEP, False)
+    assert thinking["thinking"] == {"type": "adaptive", "display": "summarized"}
+    assert thinking["output_config"] == {"effort": "xhigh"}
+    assert thinking["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+
+  async def test_asks_one_model_once(self, backend: Claude, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(claude, "OPUS_MODEL", "anthropic/sonnet")
+    await smoke_ai.smoke(None)
+    assert len(backend.requests) == 3
+
+  async def test_warns_about_parameters_that_had_no_effect(self, backend: Claude, capsys: pytest.CaptureFixture[str]) -> None:
+    backend.tool_use, backend.thinking, backend.cached = [], [], 0
+    assert await smoke_ai.smoke(None) == 0
+    err = capsys.readouterr().err
+    assert [part in err for part in ("inget tool_use-block", "inget thinking-block", "ingenting cachat")] == [True] * 3
+    backend.thinking = [{"type": "thinking", "thinking": ""}]
+    await smoke_ai.smoke(None)
+    assert "thinking-block utan text" in capsys.readouterr().err
+
+  async def test_goes_on_after_a_refused_request(self, backend: Claude, capsys: pytest.CaptureFixture[str]) -> None:
+    backend.refused = "anthropic/opus"
+    assert await smoke_ai.smoke(None) == 1
+    out, err = capsys.readouterr()
+    assert "x anthropic/opus: 404 no such model" in err
+    assert "ok thinking+cache" in out
+    assert "1 steg föll." in out
+
+  async def test_stops_without_credentials(self, backend: Claude, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", None)
+    assert await smoke_ai.smoke(None) == 1
+    out, err = capsys.readouterr()
+    assert "Nyckel:       SAKNAS" in out
+    assert "FORTKNOX_OPENROUTER_API_KEY" in err
+    assert backend.requests == []
+
+  @pytest.mark.usefixtures("backend")
+  async def test_reads_a_document(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    data = extraction.empty_result()
+    data["supplier"]["name"] = "Biltema"
+    data["invoice"]["invoiceNumber"] = "17"
+    answer: dict[str, Any] = {"data": data, "rawText": "{}", "model": "reader"}
+
+    async def read(**_given: Any) -> Any:
+      return answer
+
+    monkeypatch.setattr(extraction, "extract_invoice_fields", read)
+    receipt = tmp_path / "kvitto.PDF"
+    receipt.write_bytes(b"%PDF")
+    assert await smoke_ai.smoke(receipt) == 0
+    assert 'leverantör="Biltema", nummer=17, datum=-, typ=-' in capsys.readouterr().out
+    answer = {"data": data, "rawText": None}
+    assert await smoke_ai.smoke(receipt) == 1
+    assert "tomt resultat" in capsys.readouterr().err
+    assert await smoke_ai.smoke(tmp_path / "kvitto.html") == 1
+    assert "okänd filändelse" in capsys.readouterr().err
 
 
 async def booked(session: AsyncSession, tenant: Seeded, number: int, account: str, **values: Any) -> str:

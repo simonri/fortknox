@@ -4889,7 +4889,7 @@ packages/connect-contract/src/__tests__/pos-sales.test.ts,test,mcp,8,143,todo,
 packages/gnubok-mcp/__tests__/user-agent.test.ts,test,mcp,5,104,todo,
 scripts/__tests__/api-skill-public-tool-names.test.ts,test,tooling,2,32,replaced,
 scripts/__tests__/atom-discovery.test.ts,test,tooling,13,137,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
-scripts/__tests__/community-skills.test.ts,test,tooling,14,153,replaced,
+scripts/__tests__/community-skills.test.ts,test,tooling,14,153,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
 scripts/__tests__/docker-next-runtime.test.ts,test,tooling,9,241,replaced,
 scripts/__tests__/docker-publish-cache.test.ts,test,tooling,2,44,replaced,
 scripts/__tests__/docker-self-host-defaults.test.ts,test,tooling,11,146,replaced,

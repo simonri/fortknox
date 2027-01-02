@@ -11187,7 +11187,7 @@ scripts/.skill-body-manifest.json,script,script,578,agent,agent.script.01,done,"
 scripts/README.md,script,script,32,tooling,,replaced,
 scripts/__tests__/api-skill-public-tool-names.test.ts,test,api,32,tooling,agent.script.01,replaced,
 scripts/__tests__/atom-discovery.test.ts,test,api,137,tooling,bookkeeping.script.01,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
-scripts/__tests__/community-skills.test.ts,test,api,153,tooling,agent.script.01,replaced,
+scripts/__tests__/community-skills.test.ts,test,api,153,tooling,agent.script.01,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
 scripts/__tests__/docker-next-runtime.test.ts,test,api,241,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/docker-publish-cache.test.ts,test,api,44,tooling,bookkeeping.script.01,replaced,
 scripts/__tests__/docker-self-host-defaults.test.ts,test,api,146,tooling,agent.script.01,replaced,
@@ -11529,10 +11529,10 @@ scripts/sim/build.ts,script,script,135,closing,closing.script.02,done,services/a
 scripts/skills-admin.ts,script,script,112,agent,agent.script.01,done,services/api/src/api/cli/agent/skills_admin.py (agent skills-admin)
 scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
 scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,done,services/api/src/api/cli/agent/smoke_ai_provider.py (agent smoke-ai-provider; test_agent_scripts.py; no TS tests)
-scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,todo,
+scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,done,services/api/src/api/cli/agent/smoke_ai.py (agent smoke-ai; test_agent_scripts.py; no TS tests)
 scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
 scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
-scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,todo,
+scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,done,services/api/src/api/cli/agent/public_skills.py (agent sync-public-skills)
 scripts/tool-pg/reset.sh,script,script,68,tooling,,replaced,
 scripts/undo-year-end-closing.ts,script,script,560,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/year_end_undo.py (undo + the gate from scripts/lib/year-end-undo-gate.ts; at f55bc8614: today_iso_stockholm, stornos through reverse_through_port and the posting port since bookkeeping.api.18) and api/cli/bookkeeping (command undo-year-end-closing); tests test_year_end_undo.py (15, real Postgres)"
 scripts/validate-ixbrl.mjs,script,script,162,closing,closing.script.01,done,services/api/src/api/cli/closing/validate_ixbrl.py: `api.cli closing validate-ixbrl`

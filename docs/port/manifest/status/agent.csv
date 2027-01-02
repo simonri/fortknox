@@ -1010,3 +1010,8 @@ files,scripts/__tests__/skills-admin.test.ts,done,services/api/src/api/tests/age
 tests,scripts/__tests__/skills-admin.test.ts,done,services/api/src/api/tests/agent/test_skills_admin.py; cases 6/6
 files,scripts/__tests__/atom-discovery.test.ts,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
 tests,scripts/__tests__/atom-discovery.test.ts,done,services/api/src/api/tests/agent/test_atom_discovery.py; cases 13/13
+files,scripts/smoke-ai.ts,done,services/api/src/api/cli/agent/smoke_ai.py (agent smoke-ai; test_agent_scripts.py; no TS tests)
+files,scripts/sync-public-skills.ts,done,services/api/src/api/cli/agent/public_skills.py (agent sync-public-skills)
+files,scripts/__tests__/community-skills.test.ts,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
+tests,scripts/__tests__/community-skills.test.ts,done,services/api/src/api/tests/agent/test_public_skills.py and test_atom_discovery.py; cases 14/14
+chunks,agent.script.01,done,

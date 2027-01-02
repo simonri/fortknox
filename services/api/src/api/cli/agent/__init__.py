@@ -4,6 +4,8 @@ uv run python -m api.cli agent generate-skill-bodies            # the seed revis
 uv run python -m api.cli agent generate-skill-bodies --check    # exit 1 when a skill changed without one
 uv run python -m api.cli agent skills-admin <command>           # review instructions submitted to the registry
 uv run python -m api.cli agent smoke-ai-provider [receipt.pdf]  # is AI wired up?
+uv run python -m api.cli agent smoke-ai [receipt.pdf]           # the chat loop's own requests, on Claude
+uv run python -m api.cli agent sync-public-skills --target <checkout> [--check | --commit]  # the public skills mirror
 uv run python -m api.cli agent backtest-categorize [N]          # replay booked expenses through the account selector
 uv run python -m api.cli agent fit-categorize-calibration       # the calibration of the auto-booking confidence
 """
@@ -55,6 +57,34 @@ def smoke_ai_provider_command(
   from api.cli.agent.smoke_ai_provider import smoke
 
   _exit(asyncio.run(smoke(file)))
+
+
+@app.command("smoke-ai")
+def smoke_ai_command(
+  file: Annotated[Path | None, typer.Argument(help="A PDF, JPEG, PNG, WebP or GIF file to read, as an uploaded receipt is.")] = None,
+) -> None:
+  """Send the assistant's own requests to Claude: both models, a streamed turn with a tool, thinking with a cached prompt."""
+  from api.cli.agent.smoke_ai import smoke
+
+  _exit(asyncio.run(smoke(file)))
+
+
+@app.command("sync-public-skills")
+def sync_public_skills_command(
+  target: Annotated[Path, typer.Option("--target", help="A checkout of the public repository, outside this one.")],
+  check: Annotated[bool, typer.Option("--check", help="Write nothing; exit 1 when the mirror differs.")] = False,
+  commit: Annotated[bool, typer.Option("--commit", help="Commit the changed files in the checkout. Never pushes.")] = False,
+) -> None:
+  """Write the Swedish accounting skills to a checkout of the public repository."""
+  from api.cli.agent.public_skills import sync
+
+  try:
+    changed, code = sync(REPO_ROOT, target, check=check, commit=commit)
+  except (ValueError, OSError, subprocess.CalledProcessError) as e:
+    typer.echo(str(e), err=True)
+    raise typer.Exit(1) from e
+  typer.echo(f"{len(changed)} changed mirror files")
+  _exit(code)
 
 
 @app.command("backtest-categorize")
