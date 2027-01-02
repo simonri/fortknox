@@ -428,4 +428,3 @@ async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID |
     "ocr": await _skattekonto_ocr(session, company_id),
     "bankgiro": SKATTEKONTO_BANKGIRO,
   }
-

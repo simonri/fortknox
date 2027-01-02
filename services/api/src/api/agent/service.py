@@ -3,7 +3,7 @@
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, TypedDict
 from uuid import UUID
 
@@ -29,9 +29,6 @@ from api.agent.risk_tiers import get_risk_level as get_risk_level
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
 from api.agent.suggestions.list import list_open_suggestions as list_open_suggestions
 from api.agent.suggestions.package_choice import set_company_package_choice as set_company_package_choice
-from api.agent.worklist.categories import count_inbox_documents as count_inbox_documents
-from api.agent.worklist.categories import count_reconciliation_due as count_reconciliation_due
-from api.agent.worklist.categories import count_verifikat_missing_document as count_verifikat_missing_document
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.booking_review import grant_counterparty_key as grant_counterparty_key
 from api.bookkeeping.result_account_ranges import is_bas_result_account
@@ -692,18 +689,35 @@ def cost_account_for(category: PurchaseCategoryCode, counterparty_account: str |
 
 
 async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str) -> dict[str, Any] | None:
-  """src/lib/worklist/categories.ts listSkattekontoPaymentDue: the next skattekonto charge on or after `today` that the synced saldo does
-  not cover, less the bank payments already on their way: SkattekontoPaymentDue {due, charge, balance (None without a snapshot), amount
-  (always above 0), count, ocr (None when no reference can be derived), bankgiro}, or None when nothing is to be paid in. Never raises: a
-  failed read is logged and answers None. Stub (PLAN 4.10) for banking.api.15 (preparing a skattekonto payment)."""
-  raise PortStub("src/lib/worklist/categories.ts:listSkattekontoPaymentDue")
+  """listSkattekontoPaymentDue: the next skattekonto charge the synced saldo does not cover, or None (api.agent.worklist.due)."""
+  from api.agent.worklist.due import list_skattekonto_payment_due as due
+
+  return await due(session, company_id, today)
 
 
-REVIEW_RECENT_DAYS = 60
+async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:
+  """countInboxDocuments: the documents of the open inbox items, each once (api.agent.worklist.categories)."""
+  from api.agent.worklist.categories import count_inbox_documents as count
+
+  return await count(session, company_id)
+
+
+async def count_reconciliation_due(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> int:
+  """countReconciliationDue: the accounts not signed off through the previous month (api.agent.worklist.categories)."""
+  from api.agent.worklist.categories import count_reconciliation_due as count
+
+  return await count(session, company_id, now)
+
+
+async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
+  """countVerifikatMissingDocument: the posted verifikat without underlag (api.agent.worklist.categories)."""
+  from api.agent.worklist.categories import count_verifikat_missing_document as count
+
+  return await count(session, company_id)
 
 
 def review_since(now: datetime | None = None) -> str:
-  """src/lib/worklist/categories.ts reviewSince: how far back "say what this is" reaches, as an ISO timestamp. The read backfill
-  types years of history, and asking about every old document it could not name would bury Att göra. Ported ahead by arkiv.api.01
-  (GET /arkiv/review); agent keeps it beside countUnclassifiedDocuments."""
-  return ((now or datetime.now(UTC)) - timedelta(days=REVIEW_RECENT_DAYS)).isoformat()
+  """reviewSince: how far back "say what this is" reaches, as an ISO timestamp (api.agent.worklist.categories)."""
+  from api.agent.worklist.categories import review_since as since
+
+  return since(now)

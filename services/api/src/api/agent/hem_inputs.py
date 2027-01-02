@@ -1,12 +1,11 @@
 """What Hem reads from the worklist, the notices and the open questions (agent.api.13/25). Stubs (PLAN 4.10) for
-workspace.web.01/02 (api.workspace.hem), all but the notices and the counts; the agent module replaces each with its port.
+workspace.web.01/02 (api.workspace.hem), all but the notices and the worklist's counts and lists; the agent module replaces each with its port.
 
 Every read answers the shape of the TS as plain JSON values (keys as in the TS, a numeric as Decimal). The TS started
 them together and shared their promises; one session runs one statement at a time, so a caller passes the answers it
 already has. Each list soft-fails to empty (or None) with a logged error, as in the TS.
 """
 
-from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -15,64 +14,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.notices.aggregate import get_company_notices as get_company_notices
 from api.agent.worklist.aggregate import get_worklist_counts as get_worklist_counts
+from api.agent.worklist.due import list_attested_to_pay_due as list_attested_to_pay_due
+from api.agent.worklist.due import list_bank_switch_due as list_bank_switch_due
+from api.agent.worklist.due import list_documents_to_sign as list_documents_to_sign
+from api.agent.worklist.due import list_expense_payouts_due as list_expense_payouts_due
+from api.agent.worklist.due import list_payments_failed_due as list_payments_failed_due
+from api.agent.worklist.due import list_payments_to_sign_due as list_payments_to_sign_due
+from api.agent.worklist.due import list_payments_verification_due as list_payments_verification_due
+from api.agent.worklist.due import list_supplier_invoice_attests_due as list_supplier_invoice_attests_due
+from api.agent.worklist.due import list_supplier_payee_changes_due as list_supplier_payee_changes_due
+from api.agent.worklist.suggested_matches import SUGGESTED_MATCH_SCAN_CAP as SUGGESTED_MATCH_SCAN_CAP
+from api.agent.worklist.suggested_matches import list_suggested_matches as list_suggested_matches
 from api.common.port_stub import PortStub
 
 type Row = dict[str, Any]
-
-_CATEGORIES = "src/lib/worklist/categories.ts"
-
-# src/lib/worklist/categories.ts SUGGESTED_MATCH_SCAN_CAP (value stub, RULINGS 1).
-SUGGESTED_MATCH_SCAN_CAP = 200
-
-
-async def list_suggested_matches(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[Row]:
-  """listSuggestedMatches: SuggestedMatch rows, the matches one click confirms."""
-  raise PortStub(f"{_CATEGORIES}:listSuggestedMatches")
-
-
-async def list_expense_payouts_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
-  """listExpensePayoutsDue: ExpensePayoutDue, one per person owed for utlägg."""
-  raise PortStub(f"{_CATEGORIES}:listExpensePayoutsDue")
-
-
-async def list_bank_switch_due(session: AsyncSession, company_id: UUID | str, now: datetime) -> list[Row]:
-  """listBankSwitchDue: BankSwitchDue, one per connection still to switch."""
-  raise PortStub(f"{_CATEGORIES}:listBankSwitchDue")
-
-
-async def list_payments_verification_due(session: AsyncSession, company_id: UUID | str, now: datetime) -> Row | None:
-  """listPaymentsVerificationDue: PaymentsVerificationDue, or None."""
-  raise PortStub(f"{_CATEGORIES}:listPaymentsVerificationDue")
-
-
-async def list_supplier_invoice_attests_due(session: AsyncSession, company_id: UUID | str, user_id: UUID | str) -> list[Row]:
-  """listSupplierInvoiceAttestsDue: SupplierInvoiceAttestDue, the invoices waiting for this person's attest."""
-  raise PortStub(f"{_CATEGORIES}:listSupplierInvoiceAttestsDue")
-
-
-async def list_documents_to_sign(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, now: datetime) -> list[Row]:
-  """listDocumentsToSign: DocumentToSignDue, the documents waiting for this person's BankID signature."""
-  raise PortStub(f"{_CATEGORIES}:listDocumentsToSign")
-
-
-async def list_supplier_payee_changes_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
-  """listSupplierPayeeChangesDue: SupplierPayeeChangeDue, the bank details nobody decided on."""
-  raise PortStub(f"{_CATEGORIES}:listSupplierPayeeChangesDue")
-
-
-async def list_payments_failed_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
-  """listPaymentsFailedDue: PaymentFailedDue, the supplier invoices whose bank payment did not go through."""
-  raise PortStub(f"{_CATEGORIES}:listPaymentsFailedDue")
-
-
-async def list_attested_to_pay_due(session: AsyncSession, company_id: UUID | str, *, payments_failed: Sequence[Row] | None = None) -> Row | None:
-  """listAttestedToPayDue: AttestedToPayDue, less the invoices of `payments_failed` (read here when not passed)."""
-  raise PortStub(f"{_CATEGORIES}:listAttestedToPayDue")
-
-
-async def list_payments_to_sign_due(session: AsyncSession, company_id: UUID | str) -> Row | None:
-  """listPaymentsToSignDue: PaymentsToSignDue, or None."""
-  raise PortStub(f"{_CATEGORIES}:listPaymentsToSignDue")
 
 
 async def list_missing_underlag_sample(session: AsyncSession, company_id: UUID | str) -> Row:
