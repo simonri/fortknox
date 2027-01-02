@@ -140,6 +140,9 @@ import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
 import { Route as AppSettingsWhatsappRouteImport } from './routes/_app/settings/whatsapp'
 import { Route as AppSigneringSignerIdRouteImport } from './routes/_app/signering/$signerId'
+import { Route as AppSkillsIndexRouteImport } from './routes/_app/skills/index'
+import { Route as AppSkillsIdRouteImport } from './routes/_app/skills/$id'
+import { Route as AppSkillsGranskningRouteImport } from './routes/_app/skills/granskning'
 import { Route as AppSupplierInvoicesIndexRouteImport } from './routes/_app/supplier-invoices/index'
 import { Route as AppSupplierInvoicesIdRouteImport } from './routes/_app/supplier-invoices/$id'
 import { Route as AppSupplierInvoicesNewRouteImport } from './routes/_app/supplier-invoices/new'
@@ -840,6 +843,21 @@ const AppSigneringSignerIdRoute = AppSigneringSignerIdRouteImport.update({
   path: '/signering/$signerId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSkillsIndexRoute = AppSkillsIndexRouteImport.update({
+  id: '/skills/',
+  path: '/skills/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSkillsIdRoute = AppSkillsIdRouteImport.update({
+  id: '/skills/$id',
+  path: '/skills/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSkillsGranskningRoute = AppSkillsGranskningRouteImport.update({
+  id: '/skills/granskning',
+  path: '/skills/granskning',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSupplierInvoicesIndexRoute =
   AppSupplierInvoicesIndexRouteImport.update({
     id: '/supplier-invoices/',
@@ -1179,6 +1197,8 @@ export interface FileRoutesByFullPath {
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/signering/$signerId': typeof AppSigneringSignerIdRoute
+  '/skills/$id': typeof AppSkillsIdRoute
+  '/skills/granskning': typeof AppSkillsGranskningRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -1209,6 +1229,7 @@ export interface FileRoutesByFullPath {
   '/salary/': typeof AppSalaryIndexRoute
   '/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/skills/': typeof AppSkillsIndexRoute
   '/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
@@ -1350,6 +1371,8 @@ export interface FileRoutesByTo {
   '/settings/templates': typeof AppSettingsTemplatesRoute
   '/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/signering/$signerId': typeof AppSigneringSignerIdRoute
+  '/skills/$id': typeof AppSkillsIdRoute
+  '/skills/granskning': typeof AppSkillsGranskningRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -1380,6 +1403,7 @@ export interface FileRoutesByTo {
   '/salary': typeof AppSalaryIndexRoute
   '/sales-orders': typeof AppSalesOrdersIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/skills': typeof AppSkillsIndexRoute
   '/supplier-invoices': typeof AppSupplierInvoicesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
@@ -1525,6 +1549,8 @@ export interface FileRoutesById {
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
   '/_app/settings/whatsapp': typeof AppSettingsWhatsappRoute
   '/_app/signering/$signerId': typeof AppSigneringSignerIdRoute
+  '/_app/skills/$id': typeof AppSkillsIdRoute
+  '/_app/skills/granskning': typeof AppSkillsGranskningRoute
   '/_app/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/_app/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -1555,6 +1581,7 @@ export interface FileRoutesById {
   '/_app/salary/': typeof AppSalaryIndexRoute
   '/_app/sales-orders/': typeof AppSalesOrdersIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/skills/': typeof AppSkillsIndexRoute
   '/_app/supplier-invoices/': typeof AppSupplierInvoicesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/arkiv/avtal/$id': typeof AppArkivAvtalIdRoute
@@ -1700,6 +1727,8 @@ export interface FileRouteTypes {
     | '/settings/templates'
     | '/settings/whatsapp'
     | '/signering/$signerId'
+    | '/skills/$id'
+    | '/skills/granskning'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
@@ -1730,6 +1759,7 @@ export interface FileRouteTypes {
     | '/salary/'
     | '/sales-orders/'
     | '/settings/'
+    | '/skills/'
     | '/supplier-invoices/'
     | '/suppliers/'
     | '/arkiv/avtal/$id'
@@ -1871,6 +1901,8 @@ export interface FileRouteTypes {
     | '/settings/templates'
     | '/settings/whatsapp'
     | '/signering/$signerId'
+    | '/skills/$id'
+    | '/skills/granskning'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
@@ -1901,6 +1933,7 @@ export interface FileRouteTypes {
     | '/salary'
     | '/sales-orders'
     | '/settings'
+    | '/skills'
     | '/supplier-invoices'
     | '/suppliers'
     | '/arkiv/avtal/$id'
@@ -2045,6 +2078,8 @@ export interface FileRouteTypes {
     | '/_app/settings/templates'
     | '/_app/settings/whatsapp'
     | '/_app/signering/$signerId'
+    | '/_app/skills/$id'
+    | '/_app/skills/granskning'
     | '/_app/supplier-invoices/$id'
     | '/_app/supplier-invoices/new'
     | '/_app/supplier-invoices/payment-files'
@@ -2075,6 +2110,7 @@ export interface FileRouteTypes {
     | '/_app/salary/'
     | '/_app/sales-orders/'
     | '/_app/settings/'
+    | '/_app/skills/'
     | '/_app/supplier-invoices/'
     | '/_app/suppliers/'
     | '/_app/arkiv/avtal/$id'
@@ -3070,6 +3106,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSigneringSignerIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/skills/': {
+      id: '/_app/skills/'
+      path: '/skills'
+      fullPath: '/skills/'
+      preLoaderRoute: typeof AppSkillsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/skills/$id': {
+      id: '/_app/skills/$id'
+      path: '/skills/$id'
+      fullPath: '/skills/$id'
+      preLoaderRoute: typeof AppSkillsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/skills/granskning': {
+      id: '/_app/skills/granskning'
+      path: '/skills/granskning'
+      fullPath: '/skills/granskning'
+      preLoaderRoute: typeof AppSkillsGranskningRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/supplier-invoices/': {
       id: '/_app/supplier-invoices/'
       path: '/supplier-invoices'
@@ -3509,6 +3566,8 @@ interface AppRouteChildren {
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
   AppSigneringSignerIdRoute: typeof AppSigneringSignerIdRoute
+  AppSkillsIdRoute: typeof AppSkillsIdRoute
+  AppSkillsGranskningRoute: typeof AppSkillsGranskningRoute
   AppSupplierInvoicesIdRoute: typeof AppSupplierInvoicesIdRoute
   AppSupplierInvoicesNewRoute: typeof AppSupplierInvoicesNewRoute
   AppSupplierInvoicesPaymentFilesRoute: typeof AppSupplierInvoicesPaymentFilesRoute
@@ -3532,6 +3591,7 @@ interface AppRouteChildren {
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppSalaryIndexRoute: typeof AppSalaryIndexRoute
   AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
+  AppSkillsIndexRoute: typeof AppSkillsIndexRoute
   AppSupplierInvoicesIndexRoute: typeof AppSupplierInvoicesIndexRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
   AppArkivAvtalIdRoute: typeof AppArkivAvtalIdRoute
@@ -3612,6 +3672,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppRulesIdRoute: AppRulesIdRoute,
   AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
   AppSigneringSignerIdRoute: AppSigneringSignerIdRoute,
+  AppSkillsIdRoute: AppSkillsIdRoute,
+  AppSkillsGranskningRoute: AppSkillsGranskningRoute,
   AppSupplierInvoicesIdRoute: AppSupplierInvoicesIdRoute,
   AppSupplierInvoicesNewRoute: AppSupplierInvoicesNewRoute,
   AppSupplierInvoicesPaymentFilesRoute: AppSupplierInvoicesPaymentFilesRoute,
@@ -3635,6 +3697,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppSalaryIndexRoute: AppSalaryIndexRoute,
   AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,
+  AppSkillsIndexRoute: AppSkillsIndexRoute,
   AppSupplierInvoicesIndexRoute: AppSupplierInvoicesIndexRoute,
   AppSuppliersIndexRoute: AppSuppliersIndexRoute,
   AppArkivAvtalIdRoute: AppArkivAvtalIdRoute,

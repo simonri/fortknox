@@ -267,7 +267,7 @@ agent.api.12,agent,api,6,1,7566,src/lib/pending-operations/commit.ts,src/lib/pen
 agent.api.13,agent,api,6,24,5082,src/lib/pending-operations/errors.ts,src/lib/worklist/resume.ts,done,all rows closed
 agent.api.14,agent,api,6,2,785,src/lib/worklist/types.ts,src/lib/worklist/visible-total.ts,done,
 agent.script.01,agent,script,6,9,2207,scripts/.skill-body-manifest.json,scripts/sync-public-skills.ts,done,
-agent.web.01,agent,web,6,21,4581,src/app/(dashboard)/agent-knowledge/page.tsx,src/components/agent/AgentAvatar.tsx,todo,
+agent.web.01,agent,web,6,21,4581,src/app/(dashboard)/agent-knowledge/page.tsx,src/components/agent/AgentAvatar.tsx,done,
 agent.web.02,agent,web,6,5,3294,src/components/agent/AgentChat.tsx,src/components/agent/AgentTrigger.tsx,todo,
 agent.web.03,agent,web,6,20,3915,src/components/agent/ApprovalCard.tsx,src/components/pending-operations/use-account-names.ts,todo,
 agent.web.04,agent,web,6,24,3804,src/components/pending-operations/vocabulary.ts,src/components/skills/StartNote.tsx,todo,

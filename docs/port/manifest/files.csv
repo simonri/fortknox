@@ -227,10 +227,10 @@ src/app/(dashboard)/settings/whatsapp/page.tsx,page,web,5,channels,channels.web.
 src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
-src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,todo,
-src/app/(dashboard)/skills/__tests__/pages.test.ts,test,api,201,agent,agent.web.01,todo,
-src/app/(dashboard)/skills/granskning/page.tsx,page,web,18,agent,agent.web.01,todo,
-src/app/(dashboard)/skills/page.tsx,page,web,21,agent,agent.web.01,todo,
+src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,done,apps/web/src/routes/_app/skills/$id.tsx
+src/app/(dashboard)/skills/__tests__/pages.test.ts,test,api,201,agent,agent.web.01,done,apps/web/src/routes/_app/-skills-routes.test.tsx; cases 12/12 (the switch unset and naming another company are one answer of the API)
+src/app/(dashboard)/skills/granskning/page.tsx,page,web,18,agent,agent.web.01,done,apps/web/src/routes/_app/skills/granskning.tsx (the two checks are the answer of GET /community/submissions: api.agent.skills.reviewers)
+src/app/(dashboard)/skills/page.tsx,page,web,21,agent,agent.web.01,done,apps/web/src/routes/_app/skills/index.tsx
 src/app/(dashboard)/supplier-invoices/[id]/loading.tsx,layout,web,6,purchasing,purchasing.web.01,done,apps/web/src/components/supplier-invoices/SupplierInvoiceDetailLoading.tsx (verbatim); purchasing.web.02 sets it as the /supplier-invoices/$id route's pendingComponent with the page
 src/app/(dashboard)/supplier-invoices/[id]/page.tsx,page,web,1454,purchasing,purchasing.web.02,done,"apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); pendingComponent SupplierInvoiceDetailLoading; not keyed by id, as Next kept it mounted across pager steps; the useSWR reads are useQuery; self-billing PDF opens through openApiFile; also web: lib/supplier-invoices/lifecycle.ts, stages.ts and reported-status.ts, lib/bookkeeping/supplier-invoice-rest-status.ts, creditable-statuses.ts and booking-mode.ts; vitest -purchasing-web02-pages.test.tsx, lifecycle.test.ts, stages.test.ts, booking-mode.test.ts; banking's PayViaBankDialog, SupplierPayeeAlertLine and BankHeldPaymentNotes are stubs"
 src/app/(dashboard)/supplier-invoices/loading.tsx,layout,web,5,purchasing,purchasing.web.02,done,apps/web/src/routes/_app/supplier-invoices/index.tsx pendingComponent (SupplierInvoicesLoading) at f55bc8614 (purchasing.delta.01); renders the shared ListPageSkeleton; covered by -detail-loading-states.test.ts
@@ -2630,7 +2630,7 @@ src/components/accounts/AccountsOverview.tsx,component,web,254,ledger,ledger.web
 src/components/accounts/AddAccountMenu.tsx,component,web,107,ledger,ledger.web.01,done,"delta b0b481b9d..f55bc8614: +61/-28; apps/web/src/components/accounts/AddAccountMenu.tsx (ENABLED_EXTENSION_IDS from lib/extensions/enabled-extensions.ts); ledger.delta.01: Foretagskort row opening AddCardAccountDialog (stub until ledger.web.02), useViewerLock, size=confirm"
 src/components/accounts/AddCardAccountDialog.tsx,component,web,430,ledger,ledger.web.02,done,"apps/web/src/components/accounts/AddCardAccountDialog.tsx (apiFetch, useAppRouter); suggestCardLedger and CARD_LEDGER_ORDER added to the banking web stub lib/cash-accounts/card-ledger.ts; no original tests, 3 new (AddCardAccountDialog.test.tsx)"
 src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,web,55,ledger,ledger.delta.01,done,apps/web/src/components/accounts/__tests__/accounts-overview-layout.test.ts
-src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,todo,
+src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,done,apps/web/src/components/agent/AgentAvatar.tsx
 src/components/agent/AgentChat.tsx,component,web,1461,agent,agent.web.02,todo,
 src/components/agent/AgentSessionList.tsx,component,web,247,agent,agent.web.02,todo,
 src/components/agent/AgentSheet.tsx,component,web,870,agent,agent.web.02,todo,
@@ -2649,7 +2649,7 @@ src/components/agent/MarkdownMessage.tsx,component,web,81,agent,agent.web.03,tod
 src/components/agent/SandboxAgentPreview.tsx,component,web,103,agent,agent.web.03,todo,
 src/components/agent/__tests__/agent-status.test.ts,test,web,120,agent,agent.web.03,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,web,153,agent,agent.web.02,todo,
-src/components/agent/__tests__/avatars.test.ts,test,web,85,agent,agent.web.03,todo,
+src/components/agent/__tests__/avatars.test.ts,test,web,85,agent,agent.web.03,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
 src/components/agent/__tests__/chat-removal-notice.test.ts,test,web,86,agent,agent.web.06,todo,
 src/components/agent/__tests__/chat-replaced.test.ts,test,web,106,agent,agent.web.06,todo,
 src/components/agent/__tests__/composer-focus.test.ts,test,web,19,agent,agent.web.06,todo,
@@ -2662,7 +2662,7 @@ src/components/agent/__tests__/markdown-links.test.ts,test,web,124,agent,agent.w
 src/components/agent/__tests__/message-anatomy.test.ts,test,web,80,agent,agent.web.01,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
 src/components/agent/__tests__/message-overflow.test.ts,test,web,28,agent,agent.web.01,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
 src/components/agent/agent-status.ts,component,web,121,agent,agent.web.03,todo,
-src/components/agent/avatars.ts,component,web,50,agent,agent.web.03,todo,
+src/components/agent/avatars.ts,component,web,50,agent,agent.web.03,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.ts
 src/components/agent/composer-focus.ts,component,web,15,agent,agent.web.06,todo,
 src/components/agent/conversation-display.ts,component,web,138,agent,agent.web.03,todo,
 src/components/agent/conversation-mutations.ts,component,web,129,agent,agent.web.03,todo,
@@ -2673,10 +2673,10 @@ src/components/agent/lazy-markdown.ts,component,web,61,agent,agent.web.06,todo,
 src/components/agent/markdown-links.ts,component,web,22,agent,agent.web.03,todo,
 src/components/agent/use-conversation-list.ts,component,web,177,agent,agent.web.03,todo,
 src/components/agent/use-fab-hidden.tsx,component,web,106,agent,agent.web.06,todo,
-src/components/agent-knowledge/AgentCompetenceSections.tsx,component,web,126,agent,agent.web.01,todo,
-src/components/agent-knowledge/AgentFactsPanel.tsx,component,web,146,agent,agent.web.01,todo,
-src/components/agent-knowledge/AgentKnowledgePanel.tsx,component,web,90,agent,agent.web.01,todo,
-src/components/agent-knowledge/AgentKnowledgeView.tsx,component,web,137,agent,agent.web.01,todo,
+src/components/agent-knowledge/AgentCompetenceSections.tsx,component,web,126,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentCompetenceSections.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+src/components/agent-knowledge/AgentFactsPanel.tsx,component,web,146,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentFactsPanel.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+src/components/agent-knowledge/AgentKnowledgePanel.tsx,component,web,90,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+src/components/agent-knowledge/AgentKnowledgeView.tsx,component,web,137,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentKnowledgeView.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
 src/components/agent-knowledge/ExplicitRuleRows.tsx,component,web,35,agent,agent.web.06,todo,
 src/components/agent-picture/AgentPanel.tsx,component,web,240,agent,agent.web.06,todo,
 src/components/agent-picture/AgentPicture.tsx,component,web,956,agent,agent.web.06,todo,
@@ -3785,8 +3785,8 @@ src/components/skills/__tests__/own-item-rows.test.ts,test,web,95,agent,agent.we
 src/components/skills/__tests__/run.test.ts,test,web,177,agent,agent.web.05,todo,
 src/components/skills/catalog-setup.ts,component,web,34,agent,agent.web.05,todo,
 src/components/skills/claude-target.ts,component,web,53,agent,agent.web.05,todo,
-src/components/skills/data.ts,component,web,195,agent,agent.web.05,todo,
-src/components/skills/hues.ts,component,web,50,agent,agent.web.05,todo,
+src/components/skills/data.ts,component,web,195,agent,agent.web.05,todo,apps/web/src/components/skills/data.ts holds the addresses of an item (agent.web.01); the reads and labels are agent.web.05
+src/components/skills/hues.ts,component,web,50,agent,agent.web.05,done,ported early by agent.web.01: apps/web/src/components/skills/hues.ts
 src/components/skills/knowledge-labels.ts,component,web,66,agent,agent.web.05,todo,
 src/components/skills/knowledge-rows.ts,component,web,46,agent,agent.web.08,todo,
 src/components/skills/own-item-rows.ts,component,web,45,agent,agent.web.08,todo,

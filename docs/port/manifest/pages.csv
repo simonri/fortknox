@@ -134,9 +134,9 @@ url,file,module,lines,status,notes
 /settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,done,apps/web/src/routes/_app/settings/whatsapp.tsx
 /signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page)
 /skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)
-/skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
-/skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
-/skills,src/app/(dashboard)/skills/page.tsx,agent,21,todo,
+/skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,done,apps/web/src/routes/_app/skills/$id.tsx
+/skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,done,apps/web/src/routes/_app/skills/granskning.tsx
+/skills,src/app/(dashboard)/skills/page.tsx,agent,21,done,apps/web/src/routes/_app/skills/index.tsx
 /supplier-invoices/[id],src/app/(dashboard)/supplier-invoices/[id]/page.tsx,purchasing,1454,done,apps/web/src/routes/_app/supplier-invoices/$id.tsx at f55bc8614 (purchasing.delta.01); vitest -purchasing-web02-pages.test.tsx
 /supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
 /supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,1185,done,"apps/web/src/routes/_app/supplier-invoices/index.tsx (at f55bc8614, purchasing.delta.02)"

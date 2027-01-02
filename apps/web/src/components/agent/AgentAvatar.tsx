@@ -1,20 +1,59 @@
 "use client";
 
-import { MessageCircle } from "lucide-react";
-import { markPortStub } from "@/lib/port-stub";
-import { cn } from "@/lib/utils";
+// Port of Accounted's src/components/agent/AgentAvatar.tsx.
 
-/**
- * Stub of Accounted's src/components/agent/AgentAvatar.tsx (agent.web.01). The transactions inbox
- * (AiCategorizeProposal, ported early by banking.web.02) renders it beside every assistant proposal, so the stub
- * must not throw: it renders the component's own no-avatar fallback (the MessageCircle glyph on a dark circle) and
- * marks itself; the avatar registry (./avatars) comes with the owner.
- */
+import { ChatBubbleOvalLeftIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
+import { getAvatarUrl } from "./avatars";
+
 interface Props {
   avatarId: string | null | undefined;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   alt?: string;
+}
+
+// Renders the agent's avatar: either the chosen SVG from the AVATAR_OPTIONS
+// registry, or a fallback MessageCircle glyph on a dark circle when no avatar
+// is set yet (free tier / older profiles).
+//
+export default function AgentAvatar({
+  avatarId,
+  size = "sm",
+  className,
+  alt,
+}: Props) {
+  const url = getAvatarUrl(avatarId);
+  const dim = SIZES[size];
+  const altText = alt ?? "Avatar";
+
+  if (!url) {
+    return (
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the fallback's markup, as Accounted renders it
+      <span
+        className={cn(
+          "inline-flex items-center justify-center rounded-full bg-foreground text-background shrink-0",
+          dim.box,
+          className,
+        )}
+        aria-label={altText}
+      >
+        <ChatBubbleOvalLeftIcon className={dim.icon} />
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={url}
+      alt={altText}
+      className={cn(
+        "rounded-full shrink-0 bg-secondary object-cover",
+        dim.box,
+        className,
+      )}
+    />
+  );
 }
 
 const SIZES = {
@@ -23,20 +62,3 @@ const SIZES = {
   md: { box: "h-10 w-10", icon: "h-4 w-4" },
   lg: { box: "h-14 w-14", icon: "h-5 w-5" },
 };
-
-export default function AgentAvatar({ size = "sm", className, alt }: Props) {
-  markPortStub("src/components/agent/AgentAvatar.tsx:default");
-  return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: AgentAvatar's own fallback markup, as Accounted renders it
-    <span
-      className={cn(
-        "inline-flex items-center justify-center rounded-full bg-foreground text-background shrink-0",
-        SIZES[size].box,
-        className,
-      )}
-      aria-label={alt ?? "Avatar"}
-    >
-      <MessageCircle className={SIZES[size].icon} />
-    </span>
-  );
-}

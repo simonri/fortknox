@@ -30,7 +30,7 @@ src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,done,cas
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,done,"apps/web/src/routes/_app/-chat-routes.test.tsx; cases 6/6 (no agent and an unconfirmed build are one answer of the API, one case)"
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,done,apps/web/src/routes/_app/-chat-routes.test.tsx and services/api/src/api/tests/agent/test_chat_switch_context.py (the environment values); cases 17/17 (the signed-out redirect is the _app layout)
 src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
-src/app/(dashboard)/skills/__tests__/pages.test.ts,test,agent,12,201,todo,
+src/app/(dashboard)/skills/__tests__/pages.test.ts,test,agent,12,201,done,apps/web/src/routes/_app/-skills-routes.test.tsx; cases 12/12 (the switch unset and naming another company are one answer of the API)
 src/app/(dashboard)/wiki/__tests__/page.test.ts,test,agent,9,137,todo,
 src/app/(onboarding)/onboarding/__tests__/agent-page-redirect.test.ts,test,onboarding,1,27,todo,
 src/app/(onboarding)/onboarding/__tests__/bankid-pick.test.ts,test,onboarding,10,184,todo,
@@ -994,7 +994,7 @@ src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,d
 src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,done,apps/web/src/components/accounts/__tests__/accounts-overview-layout.test.ts; cases 5/5 (the reconciliation case skipIf until reconciliation.delta.01 closes)
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153,todo,
-src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,todo,
+src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
 src/components/agent/__tests__/chat-removal-notice.test.ts,test,agent,7,86,todo,
 src/components/agent/__tests__/chat-replaced.test.ts,test,agent,7,106,todo,
 src/components/agent/__tests__/composer-focus.test.ts,test,agent,3,19,todo,

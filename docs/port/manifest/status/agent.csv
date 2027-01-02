@@ -1084,3 +1084,25 @@ files,src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,todo,ap
 tests,src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,todo,apps/web/src/lib/pending-operations/shared-acknowledgment.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 files,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
 tests,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
+files,src/app/(dashboard)/skills/page.tsx,done,apps/web/src/routes/_app/skills/index.tsx
+files,src/app/(dashboard)/skills/[id]/page.tsx,done,apps/web/src/routes/_app/skills/$id.tsx
+files,src/app/(dashboard)/skills/granskning/page.tsx,done,apps/web/src/routes/_app/skills/granskning.tsx (the two checks are the answer of GET /community/submissions: api.agent.skills.reviewers)
+files,src/app/(dashboard)/skills/__tests__/pages.test.ts,done,apps/web/src/routes/_app/-skills-routes.test.tsx; cases 12/12 (the switch unset and naming another company are one answer of the API)
+tests,src/app/(dashboard)/skills/__tests__/pages.test.ts,done,apps/web/src/routes/_app/-skills-routes.test.tsx; cases 12/12 (the switch unset and naming another company are one answer of the API)
+files,src/components/agent-knowledge/AgentCompetenceSections.tsx,done,"apps/web/src/components/agent-knowledge/AgentCompetenceSections.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+files,src/components/agent-knowledge/AgentFactsPanel.tsx,done,"apps/web/src/components/agent-knowledge/AgentFactsPanel.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+files,src/components/agent-knowledge/AgentKnowledgePanel.tsx,done,"apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+files,src/components/agent-knowledge/AgentKnowledgeView.tsx,done,"apps/web/src/components/agent-knowledge/AgentKnowledgeView.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
+files,src/components/agent/AgentAvatar.tsx,done,apps/web/src/components/agent/AgentAvatar.tsx
+files,src/components/agent/avatars.ts,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.ts
+files,src/components/agent/__tests__/avatars.test.ts,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
+tests,src/components/agent/__tests__/avatars.test.ts,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
+files,src/components/skills/hues.ts,done,ported early by agent.web.01: apps/web/src/components/skills/hues.ts
+files,src/components/skills/data.ts,todo,apps/web/src/components/skills/data.ts holds the addresses of an item (agent.web.01); the reads and labels are agent.web.05
+chunks,agent.web.01,done,
+stubs,web:apps/web/src/components/agent/AgentAvatar.tsx,done,apps/web/src/components/agent/AgentAvatar.tsx is the component
+stubs,web:apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx,done,apps/web/src/components/agent-knowledge/AgentKnowledgePanel.tsx is the component
+stubs,web:source-pin suites waiting on agent.web.01,done,"the suites run and are green: -pending-approve-drops-row, -pending-refused-approval, use-bulk-selection"
+pages,src/app/(dashboard)/skills/page.tsx,done,apps/web/src/routes/_app/skills/index.tsx
+pages,src/app/(dashboard)/skills/[id]/page.tsx,done,apps/web/src/routes/_app/skills/$id.tsx
+pages,src/app/(dashboard)/skills/granskning/page.tsx,done,apps/web/src/routes/_app/skills/granskning.tsx
