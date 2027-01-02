@@ -137,6 +137,15 @@ class TestHints:
       (several, "supplier_invoice"),
     ]
 
+  async def test_a_hinted_row_is_not_offered_a_set_too(self, work: Work) -> None:
+    supplier = await work.supplier()
+    hinted, *_set = [await work.supplier_invoice(supplier, total=total) for total in (100, 2000, 9028)]
+    row = await work.bank_row(-11028)
+    assert [match["transaction_id"] for match in await self.matches(work)] == [row]
+    await work.session.execute(text("UPDATE transactions SET potential_supplier_invoice_id = :s WHERE id = :t"), {"s": hinted, "t": row})
+    [match] = await self.matches(work)
+    assert match["candidate_id"] == hinted
+
 
 class TestExpensePayouts:
   async def test_an_outflow_that_equals_one_persons_open_total(self, work: Work) -> None:
@@ -173,9 +182,10 @@ class TestRotRutSets:
   async def test_a_transfer_that_is_the_sum_of_several_begaran(self, work: Work) -> None:
     requests = [await payout_request(work, "ROT 2026-07", "3000.00"), await payout_request(work, "RUT 2026-07", "2250.00", deduction_type="rut")]
     bundle = await work.bank_row(5250, "2026-07-12", description="SKATTEVERKET")
+    # Newer rows of the same sum: one has an invoice hint, one is booked.
     await work.bank_row(4000, "2026-07-11", description="Kund AB")
-    await work.bank_row(5250, "2026-07-11", potential_invoice_id=str(uuid4()))
-    await work.bank_row(5250, "2026-07-10", journal_entry_id=str(uuid4()))
+    await work.bank_row(5250, "2026-07-13", potential_invoice_id=str(uuid4()))
+    await work.bank_row(5250, "2026-07-14", journal_entry_id=str(uuid4()))
     [match] = await list_rot_rut_payout_set_suggestions(work.session, work.company_id)
     assert set(match.pop("request_ids")) == set(requests)
     assert set(match.pop("candidate_number").split(" + ")) == {"ROT 2026-07", "RUT 2026-07"}

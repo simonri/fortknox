@@ -10,11 +10,9 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.agent import service as agent_service
 from api.companies import capabilities
 from api.invoices.service import OperationOutcome
 from api.models.user import User
-from api.money import round_ore
 from api.payment_files.luhn import luhn_check_digit
 from api.reports import service as reports_service
 from api.skatteverket import service as skatteverket_service
@@ -184,7 +182,6 @@ def refused(outcome: OperationOutcome) -> tuple[str | None, Any]:
 
 def install_skattekonto_owners(monkeypatch: pytest.MonkeyPatch) -> None:
   """What the owners of the declarations and the skattekonto answer, read from the same rows as theirs."""
-  fake_if_stubbed(monkeypatch, agent_service, "list_skattekonto_payment_due", _list_skattekonto_payment_due)
   fake_if_stubbed(monkeypatch, skatteverket_service, "resolve_skattekonto_ocr", _resolve_skattekonto_ocr)
   fake_if_stubbed(monkeypatch, skatteverket_service, "read_reported_skattekonto_saldo", _read_reported_skattekonto_saldo)
   fake_if_stubbed(monkeypatch, tax_service, "get_agi_payment_due_date", _get_agi_payment_due_date)
@@ -212,34 +209,6 @@ async def _resolve_skattekonto_ocr(session: AsyncSession, company_id: Any, org_n
     raise ValueError("no organisation number")
   redovisare = ("16" if entity_type == "aktiebolag" else "19") + org_number.replace("-", "")
   return f"{redovisare}{luhn_check_digit(redovisare)}"
-
-
-async def _list_skattekonto_payment_due(session: AsyncSession, company_id: Any, today: str) -> dict[str, Any] | None:
-  rows = (
-    await session.execute(
-      text("""SELECT coalesce(forfallodatum, transaktionsdatum)::text AS due, belopp_skatteverket AS amount FROM skattekonto_transactions
-               WHERE company_id = :c AND status = 'upcoming' AND coalesce(forfallodatum, transaktionsdatum) >= CAST(CAST(:t AS text) AS date)"""),
-      {"c": company_id, "t": today},
-    )
-  ).all()
-  if not rows:
-    return None
-  due = min(row.due for row in rows)
-  charged = [row.amount for row in rows if row.due == due]
-  charge = round_ore(abs(sum(charged)))
-  reported = await _read_reported_skattekonto_saldo(session, company_id)
-  balance = round_ore(reported["saldo"]) if reported else None
-  underway = (
-    await session.execute(
-      text("""SELECT coalesce(sum(amount), 0) FROM payment_orders WHERE company_id = :c AND purpose = 'skattekonto' AND status = 'executed'
-                 AND executed_at > CAST(CAST(:f AS text) AS timestamptz)"""),
-      {"c": company_id, "f": reported["fetched_at"] if reported else "-infinity"},
-    )
-  ).scalar_one()
-  amount = round_ore(charge - (balance or 0) - underway)
-  if amount <= 0:
-    return None
-  return {"due": due, "charge": charge, "balance": balance, "amount": amount, "count": len(charged), "ocr": None, "bankgiro": "5050-1055"}
 
 
 def _get_agi_payment_due_date(year: int, month: int, settings: Mapping[str, Any]) -> str:

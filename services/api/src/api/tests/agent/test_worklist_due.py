@@ -171,9 +171,9 @@ class TestAttestsDue:
     supplier = await work.supplier("Kontorsvaror AB")
     self.due = await work.supplier_invoice(supplier, user_id=str(self.cilla))
     await work.supplier_invoice(supplier, user_id=str(self.cilla), total=10)
-    self.mine = await work.supplier_invoice(supplier, user_id=str(self.anna), due_date="2026-11-01")
+    self.mine = await work.supplier_invoice(supplier, user_id=str(self.anna), due_date="2026-11-03")
     self.given = await work.supplier_invoice(supplier, user_id=str(self.cilla), due_date="2026-11-02")
-    await work.supplier_invoice(supplier, user_id=str(self.cilla), approved_at="2026-10-02T09:00:00Z", status="approved")
+    await work.supplier_invoice(supplier, user_id=str(self.cilla), approved_at="2026-10-02T09:00:00Z", status="overdue")
     await self.decide(work, self.given, self.anna, "approved", "2026-10-01T09:00:00Z")
 
   async def decide(self, work: Work, invoice_id: str, user_id: UUID, decision: str, at: str) -> None:
@@ -217,11 +217,11 @@ class TestAttestsDue:
     await self.seed(work, mode="any")
     await work.insert("company_attest_limits", user_id=str(self.anna), max_amount_sek=1000)
     assert await self.attests(work, self.anna) == []
-    assert await self.attests(work, self.bo) == [self.due, self.mine, self.given]
+    assert await self.attests(work, self.bo) == [self.due, self.given, self.mine]
     # With two attesters from 1 000 kr hers counts as one of the two; once given, the invoice waits for Bo.
     await work.session.execute(text("UPDATE company_attest_policies SET two_step_from_sek = 1000"))
     assert await self.attests(work, self.anna) == [self.due]
-    assert await self.attests(work, self.bo) == [self.due, self.mine, self.given]
+    assert await self.attests(work, self.bo) == [self.due, self.given, self.mine]
 
   @pytest.mark.parametrize("table", ["supplier_invoices", "company_attest_policies", "company_members"])
   async def test_a_failed_read_lists_nothing(self, work: Work, worklist_log: LogLines, table: str) -> None:
@@ -466,6 +466,9 @@ class TestPaymentsVerification:
     async with work.unreadable("supplier_payment_batches"):
       assert await self.verification(work) is None
     assert [message for message, _ in worklist_log.errors] == ["worklist count failed: payments_verification_renewal"]
+    # Never asked the provider: the payments page does that first.
+    await self.record(work, status="invalid", valid_until=None, checked_at=None)
+    assert await self.verification(work) is None
     # A form was made, started and not finished.
     await self.record(work, status="invalid", valid_until=None, link_created_at="2026-10-11T09:00:00Z", link_expires_at="2026-10-12T09:00:00Z")
     assert await self.verification(work) is None
@@ -627,6 +630,7 @@ class TestSkattekontoPayment:
     # Executed before the saldo was fetched: it holds it. A draft pays nothing.
     await self.paid(work, "executed", 500, executed_at="2025-09-07T09:00:00Z")
     await self.paid(work, "draft", 700)
+    await work.payment_order("accepted", amount=900)
     assert (await self.payment(work))["amount"] == Decimal("4999.75")
     async with work.unreadable("FROM payment_orders"):
       assert (await self.payment(work))["amount"] == 11000

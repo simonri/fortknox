@@ -1,6 +1,6 @@
 """Port of src/lib/payments/orders/__tests__/prepare-skattekonto.test.ts: a bank payment in to the skattekonto of what the next charge
-lacks, over real charges, saldo, orders and create_skattekonto_payment_order. What Hem asks for and the OCR number are the agent's and
-skatteverket's answers, faked over the same rows while they are stubs (payment_prepare_world)."""
+lacks, over real charges, saldo, orders and create_skattekonto_payment_order. The OCR number is skatteverket's
+answer, faked over the same rows while it is a stub (payment_prepare_world)."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -144,6 +144,7 @@ class TestPrepareSkattekontoPaymentOrder:
     assert (await world.written(), str((await world.row(draft))["amount"])) == (before, "3433")
 
   async def test_adds_to_the_same_days_order_nobody_signed_yet_and_answers_what_it_was_added_to(self, world: SkattekontoWorld) -> None:
+    await world.charges((DUE, -50000))
     agi = await world.tax_order("approved", "30232")
     outcome = await world.prepare(amount=3433)
     assert outcome.ok, outcome
@@ -160,6 +161,7 @@ class TestPrepareSkattekontoPaymentOrder:
     assert await paid(world) == ("3433.00", "2026-11-10")
 
   async def test_refuses_while_the_same_days_payment_is_signed_or_at_the_bank_and_maps_the_database_refusal_the_same_way(self, world: SkattekontoWorld) -> None:
+    await world.charges((DUE, -100000))
     signed = await world.tax_order("awaiting_signature", "30232")
     details = {"payment_order_id": str(signed), "status": "awaiting_signature", "requested_execution_date": "2026-11-11"}
     assert refused(await world.prepare()) == ("SKATTEKONTO_PAYMENT_ALREADY_IN_PAYMENT", details)
