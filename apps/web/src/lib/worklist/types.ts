@@ -1,5 +1,5 @@
-// Web copy of Accounted's src/lib/worklist/types.ts (agent.api.14), the whole file (values and types, RULINGS ruling 1),
-// for the Att göra rows and the pages that read single types. The agent module keeps it. Rows: docs/port/manifest/stubs.
+// The web half of src/lib/worklist/types.ts, that file verbatim; the API's is services/api/src/api/agent/worklist/types.py, and
+// services/api tests/agent/test_worklist_types.py holds the two to the same lists and keys.
 /**
  * Worklist: the unified "Att göra" pending-work model.
  *

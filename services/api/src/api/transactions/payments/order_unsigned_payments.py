@@ -8,32 +8,19 @@ leverantörsfakturor", and nothing asked for the signature: the payment was foun
 """
 
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
-from typing import Any, TypedDict
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent.worklist.types import PaymentsToSignDue
 from api.money import sum_ore
 from api.transactions.payments.order_status import UNSIGNED_PAYMENT_ORDER_STATUSES, payment_order_waits_for
 
 _SCAN_CAP = 1000
 """How many unsigned orders one read considers, earliest payment day first. A company with more than this many payments waiting for a
 signature has a row that says so already; the count clamps there."""
-
-
-class PaymentsToSignDue(TypedDict):
-  """PaymentsToSignDue of src/lib/worklist/types.ts."""
-
-  count: int
-  to_approve: int
-  """How many of them nobody has approved yet; the rest wait only for the BankID."""
-  next_date: str
-  """The earliest day the bank is asked to pay one of them."""
-  amount: Decimal | None
-  """What they add up to when they share one currency; None across currencies."""
-  currency: str | None
 
 
 def summarize_unsigned_payments(rows: Sequence[Mapping[str, Any]]) -> PaymentsToSignDue | None:

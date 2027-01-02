@@ -4,13 +4,14 @@ resource read the same count and amount."""
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from api.agent.worklist.types import OverdueInvoicesDue
 from api.currency.currency_utils import is_ledger_currency
 from api.invoices.overdue import invoice_days_overdue
 from api.money import sum_ore, to_double
 
 
-def summarize_overdue_invoices(rows: Sequence[Mapping[str, Any]], today: str | None = None) -> dict[str, Any] | None:
-  """summarizeOverdueInvoices: OverdueInvoicesDue, None for no rows. A SEK invoice adds its remaining_amount; one in another currency the
+def summarize_overdue_invoices(rows: Sequence[Mapping[str, Any]], today: str | None = None) -> OverdueInvoicesDue | None:
+  """summarizeOverdueInvoices: None for no rows. A SEK invoice adds its remaining_amount; one in another currency the
   same share of its stored total_sek (the rate it was booked at), or, without one, is counted in unconverted_count instead of mixing
   currencies into the sum."""
   if not rows:

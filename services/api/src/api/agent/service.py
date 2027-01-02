@@ -4,7 +4,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import structlog
@@ -29,6 +29,8 @@ from api.agent.risk_tiers import get_risk_level as get_risk_level
 from api.agent.skills.flag import is_agents_page_enabled as is_agents_page_enabled
 from api.agent.suggestions.list import list_open_suggestions as list_open_suggestions
 from api.agent.suggestions.package_choice import set_company_package_choice as set_company_package_choice
+from api.agent.worklist.types import NEEDS_DOC_SOURCE_TYPES as NEEDS_DOC_SOURCE_TYPES
+from api.agent.worklist.types import ExpensePayoutDue as ExpensePayoutDue
 from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.booking_review import grant_counterparty_key as grant_counterparty_key
 from api.bookkeeping.result_account_ranges import is_bas_result_account
@@ -45,20 +47,6 @@ from api.operations.session_route_parity import SESSION_ROUTE_PARITY as SESSION_
 from api.supplier_invoices.purchase_categories import PurchaseCategoryCode
 
 log = structlog.get_logger("agent")
-
-
-class ExpensePayoutDue(TypedDict):
-  """src/lib/worklist/types.ts ExpensePayoutDue (type stub, RULINGS ruling 1; keys pinned by
-  tests/parity/purchasing/test_parity_purchasing_api04.py): one person's registered utlägg, summed for a payout."""
-
-  key: str  # employee_id, or `owner:<claimant_name trimmed and lower-cased>` for claims without one
-  employee_id: str | None
-  claimant_name: str
-  liability_account: str  # 2893 (AB owner), 2018 (EF owner) or 2820 (employee)
-  claim_count: int
-  claim_ids: list[str]  # the registered claims behind the total, in expense_date order
-  total_sek: float
-  oldest_expense_date: str  # ISO date of the oldest unpaid claim
 
 
 async def _count_request(session: AsyncSession, user_id: UUID | str, kind: str, key: str) -> int:
@@ -163,21 +151,6 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
   (atom_id, kind, author, author_shared, author_verified, votes, used_by, industries), ordered by atom_id. A published
   submission's kind and author win over the atom's trigger_signals. Counts across all companies, never whose they are."""
   return [dict(row) for row in (await session.execute(_COMMUNITY_ITEM_STATS)).mappings()]
-
-
-# src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
-# by tests/documents/test_agent_stub_values.py): the source types whose posted verifikat need an underlag.
-NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
-  "manual",
-  "bank_transaction",
-  "supplier_invoice_registered",
-  "supplier_invoice_paid",
-  "supplier_invoice_cash_payment",
-  "import",
-  "webshop_order",
-  "pos_daily_sales",
-  "inbox_item",
-)
 
 
 def is_salary_run_late(period_year: int, period_month: int, now: datetime | None = None) -> bool:

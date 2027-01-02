@@ -9,6 +9,7 @@ import pytest
 from api.agent.worklist import aggregate, categories, inbox_companions
 from api.agent.worklist.aggregate import get_worklist_counts
 from api.agent.worklist.ai_task import AI_TASK_ORDER, list_ai_tasks
+from api.agent.worklist.types import WORKLIST_CATEGORIES
 from api.settings import settings
 from api.tests.agent.conftest import Calls
 from api.tests.fixtures.pg import Seeded
@@ -76,6 +77,7 @@ async def counted(**options: Any) -> dict[str, Any]:
 class TestCounts:
   async def test_every_category_and_the_total(self, reads: dict[str, Calls]) -> None:
     answer = await counted()
+    assert set(answer["counts"]) == set(WORKLIST_CATEGORIES)
     expected = {
       "book_transaction": 4,
       "book_skattekonto": 7,

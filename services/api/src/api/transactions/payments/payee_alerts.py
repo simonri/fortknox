@@ -27,6 +27,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import attempt, db_message, sqlstate
+from api.agent.worklist.types import SupplierPayeeChangeDue
 from api.bookkeeping.rows import pg_value
 from api.common.js_error import js_slice
 from api.common.zod import js_trim
@@ -165,26 +166,7 @@ def _card_of(row: Mapping[str, Any]) -> dict[str, Any]:
   return {column: row[column] for column in _CARD_COLUMNS}
 
 
-class SupplierPayeeAlertRow(TypedDict):
-  """SupplierPayeeChangeDue of src/lib/worklist/types.ts: one row per invoice, the worklist's shape."""
-
-  supplier_invoice_id: str
-  supplier_id: str
-  supplier_name: str
-  supplier_invoice_number: str | None
-  arrival_number: int | None
-  due_date: str
-  alert: PayeeAlert
-  decision: PayeeDecision | None
-  """None while nobody decided; rejected keeps the payment held."""
-  hold: PayeeHold | None
-  old_payee: str | None
-  """The account the supplier card pays today, as a label; None for an empty card."""
-  new_payee: str
-  """The account the invoice states, as a label."""
-
-
-async def list_supplier_payee_alerts(session: AsyncSession, company_id: UUID | str, *, cap: int = 200) -> list[SupplierPayeeAlertRow]:
+async def list_supplier_payee_alerts(session: AsyncSession, company_id: UUID | str, *, cap: int = 200) -> list[SupplierPayeeChangeDue]:
   """The alerts among the company's unpaid invoices that state an account; at most `cap` invoices are read, earliest due first."""
   result = await session.execute(_UNPAID_WITH_PAYEE, {"c": company_id, "payable": list(PAYABLE_SUPPLIER_INVOICE_STATUSES), "cap": cap})
   rows = list(result.mappings())

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.worklist.due import list_expense_payouts_due
 from api.agent.worklist.failed_reads import error_reason, log, read_rows
+from api.agent.worklist.types import SuggestedMatch
 from api.expenses.payout_candidates import match_transactions_to_expense_payouts
 from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.invoices.overdue import OWED_INVOICES_SQL
@@ -50,7 +51,7 @@ async def _read(session: AsyncSession, label: str, company_id: UUID | str, sql: 
     return None
 
 
-def _suggestion(tx: Mapping[str, Any], kind: str, candidate_id: str, number: str | None, counterparty: str | None, total: Any, **extra: Any) -> Row:
+def _suggestion(tx: Mapping[str, Any], kind: str, candidate_id: str, number: str | None, counterparty: str | None, total: Any, **extra: Any) -> SuggestedMatch:
   return {
     "transaction_id": tx["id"],
     "transaction_date": tx["date"],
@@ -88,7 +89,7 @@ _HINTED_ROWS = """
 """
 
 
-def _hinted(tx: Mapping[str, Any]) -> Row | None:
+def _hinted(tx: Mapping[str, Any]) -> SuggestedMatch | None:
   # An invoice wins over a supplier invoice when both are hinted, as on the transactions page.
   if tx["invoice_id"]:
     return _suggestion(tx, "invoice", tx["invoice_id"], tx["invoice_number"], tx["customer_name"], tx["invoice_total"])
@@ -99,7 +100,7 @@ def _hinted(tx: Mapping[str, Any]) -> Row | None:
   return None
 
 
-async def list_suggested_matches(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[Row]:
+async def list_suggested_matches(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[SuggestedMatch]:
   """listSuggestedMatches: SuggestedMatch rows, the matches one click confirms. The hinted rows first, then utlägg payouts, bundled ROT/RUT
   payouts and payments of several invoices; a row keeps its first suggestion, and an invoice a hint is about to settle is offered to no
   set."""
@@ -131,7 +132,7 @@ async def list_suggested_matches(session: AsyncSession, company_id: UUID | str, 
   )
 
 
-async def list_expense_payout_suggestions(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[Row]:
+async def list_expense_payout_suggestions(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[SuggestedMatch]:
   """listExpensePayoutSuggestions: the unbooked SEK outflows that equal one person's unpaid utlägg to the öre."""
   people = await list_expense_payouts_due(session, company_id)
   if not people:
@@ -146,8 +147,8 @@ async def list_expense_payout_suggestions(session: AsyncSession, company_id: UUI
     amounts=[-round_ore(person["total_sek"]) for person in people],
     limit=limit,
   )
-  paired = match_transactions_to_expense_payouts(txs or [], people)  # type: ignore[arg-type]
-  out: list[Row] = []
+  paired = match_transactions_to_expense_payouts(txs or [], people)
+  out: list[SuggestedMatch] = []
   for tx in txs or []:
     if tx["id"] in paired:
       person = paired[tx["id"]]["person"]
@@ -155,7 +156,7 @@ async def list_expense_payout_suggestions(session: AsyncSession, company_id: UUI
   return out
 
 
-async def list_rot_rut_payout_set_suggestions(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[Row]:
+async def list_rot_rut_payout_set_suggestions(session: AsyncSession, company_id: UUID | str, limit: int = 20) -> list[SuggestedMatch]:
   """listRotRutPayoutSetSuggestions: the unbooked SEK income rows that equal the sum of several open begäran, which Skatteverket pays in one
   transfer. Nothing for a company with fewer than two open begäran; a row that equals one begäran is the hint's job."""
   pool = [request for request in await load_open_rot_rut_payout_requests(session, company_id) if is_matchable_rot_rut_payout_request(request)]
@@ -177,7 +178,7 @@ async def list_rot_rut_payout_set_suggestions(session: AsyncSession, company_id:
     scan=_ROT_RUT_SET_SCAN_LIMIT,
   )
   paired = match_transactions_to_rot_rut_payout_sets(txs or [], pool)
-  out: list[Row] = []
+  out: list[SuggestedMatch] = []
   for tx in txs or []:
     match = paired.get(tx["id"])
     if match and len(match["requests"]) > 1:
@@ -277,7 +278,7 @@ async def list_invoice_combination_suggestions(
     return []
   settled = {row["id"] for row in paid}
 
-  out: list[Row] = []
+  out: list[SuggestedMatch] = []
   for tx in txs:
     match = paired.get(tx["id"])
     if match is None or any(invoice.id in settled for invoice in match.invoices):

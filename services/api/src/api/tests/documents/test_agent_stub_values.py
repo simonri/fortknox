@@ -1,4 +1,4 @@
-"""Parity pin for the agent value documents.tests.01 copied into agent's service module (RULINGS ruling 1)."""
+"""The source types that need an underlag, as src/lib/worklist/types.ts lists them."""
 
 from api.agent.service import NEEDS_DOC_SOURCE_TYPES
 

@@ -6,13 +6,26 @@ import math
 from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any, Final, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.agent.worklist.failed_reads import error_reason, log, read_or, read_rows
 from api.agent.worklist.overdue_summary import summarize_overdue_invoices
+from api.agent.worklist.types import (
+  AttestedToPayDue,
+  BankSwitchDue,
+  DocumentToSignDue,
+  ExpensePayoutDue,
+  OverdueInvoicesDue,
+  PaymentFailedDue,
+  PaymentsToSignDue,
+  PaymentsVerificationDue,
+  SkattekontoPaymentDue,
+  SupplierInvoiceAttestDue,
+  SupplierPayeeChangeDue,
+)
 from api.agent.worklist_collections import collection_attention_case_ids
 from api.auth.invoicer_role import is_attest_role
 from api.common.dates import today_iso_stockholm
@@ -99,12 +112,12 @@ async def list_overdue_invoice_rows(session: AsyncSession, company_id: UUID | st
   return [row for row in rows if row["id"] not in held]
 
 
-async def get_overdue_invoices_due(session: AsyncSession, company_id: UUID | str, today: str | None = None) -> Row | None:
+async def get_overdue_invoices_due(session: AsyncSession, company_id: UUID | str, today: str | None = None) -> OverdueInvoicesDue | None:
   """getOverdueInvoicesDue: OverdueInvoicesDue {count, remaining_sek, unconverted_count, oldest_due_date, oldest_days_overdue}, the overdue
   customer invoices as one Att göra item; None when none is overdue."""
   day = today or today_iso_stockholm()
 
-  async def read() -> Row | None:
+  async def read() -> OverdueInvoicesDue | None:
     return summarize_overdue_invoices(await list_overdue_invoice_rows(session, company_id, day), day)
 
   return await read_or(session, "overdue_invoice", company_id, None, read)
@@ -113,7 +126,7 @@ async def get_overdue_invoices_due(session: AsyncSession, company_id: UUID | str
 # Supplier invoices --------------------------------------------------------------------------------------------------------------------
 
 
-async def list_supplier_invoice_attests_due(session: AsyncSession, company_id: UUID | str, user_id: UUID | str) -> list[Row]:
+async def list_supplier_invoice_attests_due(session: AsyncSession, company_id: UUID | str, user_id: UUID | str) -> list[SupplierInvoiceAttestDue]:
   """listSupplierInvoiceAttestsDue: SupplierInvoiceAttestDue, one per supplier invoice waiting for this user's attest under the company's
   attest policy, soonest due first. Empty when the policy is off, the company keeps kontantmetoden or the user is no attester.
 
@@ -122,7 +135,7 @@ async def list_supplier_invoice_attests_due(session: AsyncSession, company_id: U
   förattestant's until the förattest is given, and a substitute gets the rows of the attester they stand in for."""
   user = str(user_id)
 
-  async def read() -> list[Row]:
+  async def read() -> list[SupplierInvoiceAttestDue]:
     policy = await load_attest_policy(session, company_id)
     if not policy["enabled"] or not attests_at_any_step(policy, user):
       return []
@@ -169,7 +182,7 @@ async def list_supplier_invoice_attests_due(session: AsyncSession, company_id: U
 
 async def list_attested_to_pay_due(
   session: AsyncSession, company_id: UUID | str, *, today: str | None = None, payments_failed: Sequence[Mapping[str, Any]] | None = None
-) -> Row | None:
+) -> AttestedToPayDue | None:
   """listAttestedToPayDue: AttestedToPayDue {count, next_due, overdue}, the supplier invoices still to pay ("Betala N leverantörsfakturor"),
   the ones the Att betala tab lists. Less the invoices the payment_failed rows show, so one payment is one row: `payments_failed` when the
   caller already has that list, else read only once an invoice could be ready. None when there is nothing to pay."""
@@ -178,7 +191,7 @@ async def list_attested_to_pay_due(
     shown = await list_payments_failed_due(session, company_id) if payments_failed is None else payments_failed
     return {row["supplier_invoice_id"] for row in shown}
 
-  async def read() -> Row | None:
+  async def read() -> AttestedToPayDue | None:
     queue = (await load_to_pay_queue(session, company_id, today or today_iso_stockholm(), leave_out=leave_out))["queue"]
     if queue["count"] == 0 or not queue["next_due"]:
       return None
@@ -187,17 +200,17 @@ async def list_attested_to_pay_due(
   return await read_or(session, "attested_to_pay", company_id, None, read)
 
 
-async def list_supplier_payee_changes_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
+async def list_supplier_payee_changes_due(session: AsyncSession, company_id: UUID | str) -> list[SupplierPayeeChangeDue]:
   """listSupplierPayeeChangesDue: SupplierPayeeChangeDue, one per supplier invoice whose stated bank details nobody decided on, oldest due
   date first. A rejected account leaves the list (the invoice says so); a confirmed one never alerts."""
 
-  async def read() -> list[Row]:
-    return [dict(row) for row in await list_supplier_payee_alerts(session, company_id) if row["decision"] is None]
+  async def read() -> list[SupplierPayeeChangeDue]:
+    return [row for row in await list_supplier_payee_alerts(session, company_id) if row["decision"] is None]
 
   return await read_or(session, "supplier_payee_change", company_id, [], read)
 
 
-async def list_payments_failed_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
+async def list_payments_failed_due(session: AsyncSession, company_id: UUID | str) -> list[PaymentFailedDue]:
   """listPaymentsFailedDue: PaymentFailedDue, one per supplier invoice still to pay whose newest bank payment the bank rejected or that
   failed, most pressing due date first."""
   return await read_or(session, "payment_failed", company_id, [], lambda: list_invoices_after_failed_payment(session, company_id))
@@ -206,15 +219,10 @@ async def list_payments_failed_due(session: AsyncSession, company_id: UUID | str
 # Bank payments and connections --------------------------------------------------------------------------------------------------------
 
 
-async def list_payments_to_sign_due(session: AsyncSession, company_id: UUID | str) -> Row | None:
+async def list_payments_to_sign_due(session: AsyncSession, company_id: UUID | str) -> PaymentsToSignDue | None:
   """listPaymentsToSignDue: PaymentsToSignDue, the bank payments waiting for a person's approval or BankID signature as one grouped row;
   None when there are none."""
-
-  async def read() -> Row | None:
-    due = await read_unsigned_payments(session, company_id)
-    return dict(due) if due else None
-
-  return await read_or(session, "payments_to_sign", company_id, None, read)
+  return await read_or(session, "payments_to_sign", company_id, None, lambda: read_unsigned_payments(session, company_id))
 
 
 async def _paid_suppliers_since(session: AsyncSession, company_id: UUID | str, since: datetime) -> bool:
@@ -229,13 +237,13 @@ async def _paid_suppliers_since(session: AsyncSession, company_id: UUID | str, s
   return row["paid"]
 
 
-async def list_payments_verification_due(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> Row | None:
+async def list_payments_verification_due(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> PaymentsVerificationDue | None:
   """listPaymentsVerificationDue: PaymentsVerificationDue {state, valid_until, days_left}, the payments verification to start or renew. Read
   off the stored record alone, never the provider. None for a company outside the pilot or the paid plan, with nothing on file, or, for the
   first time, without a bank payment or payment file in the last 60 days or an account that needs the verification."""
   at = now or datetime.now(UTC)
 
-  async def read() -> Row | None:
+  async def read() -> PaymentsVerificationDue | None:
     if not (await payments_admitted(session, _uuid(company_id)))["ok"]:
       return None
     record = await read_verification_record(session, company_id)
@@ -257,11 +265,11 @@ async def list_payments_verification_due(session: AsyncSession, company_id: UUID
   return await read_or(session, "payments_verification_renewal", company_id, None, read)
 
 
-async def list_bank_switch_due(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> list[Row]:
+async def list_bank_switch_due(session: AsyncSession, company_id: UUID | str, now: datetime | None = None) -> list[BankSwitchDue]:
   """listBankSwitchDue: BankSwitchDue, one per Enable Banking connection the switch campaign still waits for. Empty while the campaign is off
   or does not apply to the company."""
 
-  async def read() -> list[Row]:
+  async def read() -> list[BankSwitchDue]:
     state = await switch_state_for(session, _uuid(company_id), now=now or datetime.now(UTC))
     if state is None:
       return []
@@ -274,24 +282,24 @@ async def list_bank_switch_due(session: AsyncSession, company_id: UUID | str, no
 # People -------------------------------------------------------------------------------------------------------------------------------
 
 
-async def list_expense_payouts_due(session: AsyncSession, company_id: UUID | str) -> list[Row]:
+async def list_expense_payouts_due(session: AsyncSession, company_id: UUID | str) -> list[ExpensePayoutDue]:
   """listExpensePayoutsDue: ExpensePayoutDue, one per person owed for utlägg, oldest debt first. A claim on a salary run is repaid with that
   salary and is no payout to make."""
 
-  async def read() -> list[Row]:
-    return [dict(person) for person in group_expense_claims_by_person(await list_expense_claims_awaiting_payout(session, company_id))]
+  async def read() -> list[ExpensePayoutDue]:
+    return group_expense_claims_by_person(await list_expense_claims_awaiting_payout(session, company_id))
 
   return await read_or(session, "expense_payout", company_id, [], read)
 
 
-async def list_documents_to_sign(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, now: datetime | None = None) -> list[Row]:
+async def list_documents_to_sign(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, now: datetime | None = None) -> list[DocumentToSignDue]:
   """listDocumentsToSign: DocumentToSignDue, one per document waiting for this user's BankID signature in the company, soonest expiry first.
   Empty while signing is switched off (nobody could sign them). Never reads the signer's token or BankID session."""
   if not signing_switched_on(str(company_id)):
     return []
 
-  async def read() -> list[Row]:
-    return await read_rows(
+  async def read() -> list[DocumentToSignDue]:
+    rows = await read_rows(
       session,
       """SELECT s.id AS signer_id, s.signing_request_id, r.title, s.role_label, r.expires_at
            FROM signing_request_signers s JOIN signing_requests r ON r.id = s.signing_request_id AND r.company_id = s.company_id
@@ -303,6 +311,7 @@ async def list_documents_to_sign(session: AsyncSession, company_id: UUID | str, 
       now=now or datetime.now(UTC),
       cap=_DOCUMENTS_TO_SIGN_SCAN_CAP,
     )
+    return cast(list[DocumentToSignDue], rows)
 
   return await read_or(session, "documents_to_sign", company_id, [], read)
 
@@ -384,7 +393,7 @@ async def _skattekonto_ocr(session: AsyncSession, company_id: UUID | str) -> str
     return None
 
 
-async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str | None = None) -> Row | None:
+async def list_skattekonto_payment_due(session: AsyncSession, company_id: UUID | str, today: str | None = None) -> SkattekontoPaymentDue | None:
   """listSkattekontoPaymentDue: SkattekontoPaymentDue {due, charge, balance, amount, count, ocr, bankgiro}, the next skattekonto charge the
   balance does not cover: the earliest due date on or after today among Skatteverket's upcoming rows (ignored rows included, Skatteverket
   draws them regardless of our flag), the sum drawn that day, and the shortfall against the last synced saldo, less what the company's bank

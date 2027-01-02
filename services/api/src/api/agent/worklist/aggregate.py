@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.agent.suggestions.list import list_open_suggestions
 from api.agent.worklist import categories
 from api.agent.worklist.inbox_companions import inbox_companion_ids
+from api.agent.worklist.types import WorklistCategory, WorklistCounts
 from api.arkiv.flag import is_arkiv_brain_enabled, is_arkiv_section_enabled
 from api.common.switches.booking_screen_switch import is_booking_screen_enabled
 from api.documents.inkorg_flag import inbox_href, is_inkorg_v2_enabled
@@ -19,7 +20,7 @@ type Row = Mapping[str, Any]
 NOT_READ: Final = cast("Row | None", object())
 
 # One thing to do however many invoices or payments it holds: one grouped row, one payment run, one visit to Betalningar.
-_GROUPED: Final = ("overdue_invoice", "attested_to_pay", "payments_to_sign")
+_GROUPED: Final[tuple[WorklistCategory, ...]] = ("overdue_invoice", "attested_to_pay", "payments_to_sign")
 
 
 async def get_worklist_counts(
@@ -39,8 +40,8 @@ async def get_worklist_counts(
   documents_to_sign: Sequence[Row] | None = None,
   attested_to_pay_due: Row | None = NOT_READ,
   payments_to_sign_due: Row | None = NOT_READ,
-) -> dict[str, Any]:
-  """getWorklistCounts: WorklistCounts. Each count is a bounded query that answers 0 when it fails, and `incomplete` then says so, so
+) -> WorklistCounts:
+  """getWorklistCounts. Each count is a bounded query that answers 0 when it fails, and `incomplete` then says so, so
   this is safe on every render.
 
   A read the caller already made (Hem shows the rows) is passed in and counted instead of a second scan; None there means "not read",
@@ -62,7 +63,7 @@ async def get_worklist_counts(
     collection = await categories.count_collection_decisions_and_batch(*scope)
     # One read gives the grouped row's facts and its count.
     overdue = await categories.get_overdue_invoices_due(*scope)
-    counts: dict[str, int] = {
+    counts: dict[WorklistCategory, int] = {
       "book_transaction": await categories.count_unbooked_transactions(*scope),
       "book_skattekonto": await categories.count_unbooked_skattekonto_rows(*scope),
       "inbox_document": await categories.count_inbox_documents(*scope, companion_ids=inbox_companion_ids(*scope)),
@@ -119,7 +120,7 @@ async def get_worklist_counts(
     bank_rows = await categories.count_open_bank_rows(*scope) if to_book else 0
     found_pairs = await categories.count_found_pairs(*scope) if to_book else 0
 
-  answer: dict[str, Any] = {
+  answer: WorklistCounts = {
     "counts": counts,
     "total": sum(min(count, 1) if name in _GROUPED else count for name, count in counts.items() if name != "suggested_match"),
     "overdueInvoices": overdue if counts["overdue_invoice"] > 0 else None,

@@ -988,3 +988,10 @@ stubs,api.agent.hem_inputs.list_resume_items,done,services/api/src/api/agent/wor
 stubs,web:apps/web/src/lib/worklist/missing-underlag.ts,done,"kept: the web half of src/lib/worklist/missing-underlag.ts, its types"
 stubs,web:apps/web/src/lib/worklist/resume.ts,done,"kept: the web half of src/lib/worklist/resume.ts, its types"
 chunks,agent.api.13,done,all rows closed
+files,src/lib/worklist/types.ts,done,"services/api/src/api/agent/worklist/types.py; also web: apps/web/src/lib/worklist/types.ts; the two are held together by services/api/src/api/tests/agent/test_worklist_types.py"
+stubs,api.agent.service.NEEDS_DOC_SOURCE_TYPES,done,"services/api/src/api/agent/worklist/types.py, read through api.agent.service"
+stubs,api.agent.service.ExpensePayoutDue,done,"services/api/src/api/agent/worklist/types.py, read through api.agent.service"
+stubs,web:apps/web/src/lib/worklist/types.ts ExpensePayoutDue,done,kept: the web half of src/lib/worklist/types.ts
+stubs,web:apps/web/src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES,done,kept: the web half of src/lib/worklist/types.ts
+stubs,web:apps/web/src/lib/worklist/types.ts,done,kept: the web half of src/lib/worklist/types.ts
+chunks,agent.api.14,done,

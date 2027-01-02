@@ -12,6 +12,7 @@ import pytest_asyncio
 from api.agent import service
 from api.agent.worklist import due
 from api.agent.worklist.overdue_summary import summarize_overdue_invoices
+from api.agent.worklist.types import PaymentFailedDue, SupplierPayeeChangeDue
 from api.tests.agent.worklist_world import OTHER, LogLines, Work
 from api.tests.banking.ingest_world import statements
 from api.tests.invoicing.collections_world import insert_connection
@@ -252,7 +253,9 @@ class TestAttestedToPay:
     await self.seed(work)
     refused = await self.invoice(work)
     await work.payment_order("rejected", supplier_invoice_id=refused, created_at="2026-10-30T10:00:00Z")
-    assert ids(await read(work, "list_payments_failed_due")) == [refused]
+    [row] = await read(work, "list_payments_failed_due")
+    assert (row["supplier_invoice_id"], row["status"]) == (refused, "rejected")
+    assert set(row) == PaymentFailedDue.__required_keys__
     assert await self.to_pay(work) is None
     assert await self.to_pay(work, payments_failed=[{"supplier_invoice_id": refused}]) is None
     # One that row does not show (past its scan) stays here, so none falls between the two.
@@ -309,6 +312,7 @@ class TestPayeeChanges:
       "hold": "payee_unconfirmed",
     }
     assert (row["old_payee"], row["new_payee"]) == ("BG 5050-1055", "BG 9020-0007")
+    assert set(row) == SupplierPayeeChangeDue.__required_keys__
 
     for decision in ("confirmed", "rejected"):
       await work.session.execute(text("DELETE FROM supplier_payee_confirmations"))

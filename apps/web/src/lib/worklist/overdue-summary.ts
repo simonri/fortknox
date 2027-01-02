@@ -1,26 +1,11 @@
 // Fortknox: web copy of Accounted's src/lib/worklist/overdue-summary.ts (agent.api.27), copied by tax.web.01 for
-// Viktiga datum. OverdueInvoicesDue is lib/worklist/types.ts's, spelled here until the agent module ports that file.
+// Viktiga datum.
 
 import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 import { todayIsoStockholm } from "@/lib/dates/iso";
 import { invoiceDaysOverdue } from "@/lib/invoices/overdue";
 import { sumOre } from "@/lib/money";
-
-export interface OverdueInvoicesDue {
-  /** Overdue invoices in the group. */
-  count: number;
-  /**
-   * What the customers still owe on them, in SEK: remaining_amount for a
-   * SEK invoice, the same share of total_sek for one in another currency.
-   */
-  remaining_sek: number;
-  /** Invoices in another currency with no SEK amount stored: counted, not summed. */
-  unconverted_count: number;
-  /** YYYY-MM-DD: the earliest due date in the group. */
-  oldest_due_date: string;
-  /** Days the oldest is past due (the day after the due date is day 1). */
-  oldest_days_overdue: number;
-}
+import type { OverdueInvoicesDue } from "./types";
 
 /**
  * The overdue customer invoices' facts as one figure (pure, browser-safe):
