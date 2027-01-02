@@ -2,15 +2,16 @@
  * crm#1356: the conversation page named an untitled thread from its own
  * Swedish list of four intents, and showed the raw id ("bokslut.step") for
  * the rest. It now reads the intent's name from the user's catalogue, keyed
- * by intent-label-keys.ts.
+ * by intent-label-keys.ts, and in Swedish says exactly what the sidebar's
+ * intentLabel says for the same thread.
  *
- * Port of Accounted's src/components/agent/__tests__/intent-label-keys.test.ts. Its first case compares the Swedish
- * names with the sidebar's intentLabel (conversation-display.ts, agent.web.03), which closes it.
+ * Port of Accounted's src/components/agent/__tests__/intent-label-keys.test.ts.
  */
 import { describe, expect, it } from "vitest";
 import { looksSwedish } from "@/i18n/looks-swedish";
 import en from "@/messages/en.json";
 import sv from "@/messages/sv.json";
+import { intentLabel } from "./conversation-display";
 import { INTENT_LABEL_KEYS, intentLabelKey } from "./intent-label-keys";
 
 const svChat = sv.agent_chat as Record<string, string>;
@@ -24,10 +25,10 @@ describe("intentLabelKey", () => {
     "toString",
   ];
 
-  it("has a Swedish name for every intent", () => {
+  it("names every intent in Swedish as the sidebar does", () => {
     expect(Object.keys(INTENT_LABEL_KEYS)).toHaveLength(9);
     for (const intent of intents) {
-      expect(svChat[intentLabelKey(intent)], intent).toBeTruthy();
+      expect(svChat[intentLabelKey(intent)], intent).toBe(intentLabel(intent));
     }
   });
 

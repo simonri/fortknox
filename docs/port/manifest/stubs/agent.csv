@@ -50,3 +50,4 @@ web:apps/web/src/components/skills/SkillsPage.tsx,agent,agent.web.01,src/compone
 web:apps/web/src/components/skills/InstructionDetail.tsx,agent,agent.web.01,"src/components/skills/InstructionDetail.tsx:InstructionDetail (agent.web.04; throws; /skills/$id, whose router hands the segment over decoded)"
 web:apps/web/src/components/skills/ReviewQueue.tsx,agent,agent.web.01,src/components/skills/ReviewQueue.tsx:ReviewQueue (agent.web.04; throws; /skills/granskning)
 web:apps/web/src/components/skills/data.ts,agent,agent.web.01,"src/components/skills/data.ts: the address helpers only (agent.web.05 ports the reads, agentStatus and the community segments)"
+web:apps/web/src/components/agent/ApprovalCard.tsx,agent,agent.web.02,src/components/agent/ApprovalCard.tsx:default (agent.web.03; throws; the proposals in AgentChat)

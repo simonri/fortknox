@@ -2631,8 +2631,8 @@ src/components/accounts/AddAccountMenu.tsx,component,web,107,ledger,ledger.web.0
 src/components/accounts/AddCardAccountDialog.tsx,component,web,430,ledger,ledger.web.02,done,"apps/web/src/components/accounts/AddCardAccountDialog.tsx (apiFetch, useAppRouter); suggestCardLedger and CARD_LEDGER_ORDER added to the banking web stub lib/cash-accounts/card-ledger.ts; no original tests, 3 new (AddCardAccountDialog.test.tsx)"
 src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,web,55,ledger,ledger.delta.01,done,apps/web/src/components/accounts/__tests__/accounts-overview-layout.test.ts
 src/components/agent/AgentAvatar.tsx,component,web,60,agent,agent.web.01,done,apps/web/src/components/agent/AgentAvatar.tsx
-src/components/agent/AgentChat.tsx,component,web,1461,agent,agent.web.02,todo,
-src/components/agent/AgentSessionList.tsx,component,web,247,agent,agent.web.02,todo,
+src/components/agent/AgentChat.tsx,component,web,1461,agent,agent.web.02,done,apps/web/src/components/agent/AgentChat.tsx (also tested by agent-chat.test.tsx)
+src/components/agent/AgentSessionList.tsx,component,web,247,agent,agent.web.02,done,apps/web/src/components/agent/AgentSessionList.tsx (also tested by agent-chat.test.tsx)
 src/components/agent/AgentSheet.tsx,component,web,870,agent,agent.web.02,todo,
 src/components/agent/AgentSheetProvider.tsx,component,web,418,agent,agent.web.02,todo,
 src/components/agent/AgentTrigger.tsx,component,web,298,agent,agent.web.02,todo,
@@ -2641,37 +2641,37 @@ src/components/agent/AskConsole.tsx,component,web,367,agent,agent.web.03,todo,
 src/components/agent/ChatConversationView.tsx,component,web,106,agent,agent.web.03,todo,
 src/components/agent/ChatEmptyState.tsx,component,web,86,agent,agent.web.03,todo,
 src/components/agent/ChatNewStarter.tsx,component,web,84,agent,agent.web.03,todo,
-src/components/agent/ChatRemovalNotice.tsx,component,web,53,agent,agent.web.06,todo,
+src/components/agent/ChatRemovalNotice.tsx,component,web,53,agent,agent.web.06,done,ported early by agent.web.02: apps/web/src/components/agent/ChatRemovalNotice.tsx
 src/components/agent/ChatReplaced.tsx,component,web,138,agent,agent.web.06,todo,
 src/components/agent/ChatSidebar.tsx,component,web,298,agent,agent.web.03,todo,
 src/components/agent/ContextChip.tsx,component,web,59,agent,agent.web.03,todo,
 src/components/agent/MarkdownMessage.tsx,component,web,81,agent,agent.web.03,todo,
 src/components/agent/SandboxAgentPreview.tsx,component,web,103,agent,agent.web.03,todo,
-src/components/agent/__tests__/agent-status.test.ts,test,web,120,agent,agent.web.03,todo,
-src/components/agent/__tests__/attach-staged-operations.test.ts,test,web,153,agent,agent.web.02,todo,
+src/components/agent/__tests__/agent-status.test.ts,test,web,120,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.test.ts; cases 11/11
+src/components/agent/__tests__/attach-staged-operations.test.ts,test,web,153,agent,agent.web.02,done,apps/web/src/components/agent/attach-staged-operations.test.ts; cases 9/9
 src/components/agent/__tests__/avatars.test.ts,test,web,85,agent,agent.web.03,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
-src/components/agent/__tests__/chat-removal-notice.test.ts,test,web,86,agent,agent.web.06,todo,
+src/components/agent/__tests__/chat-removal-notice.test.ts,test,web,86,agent,agent.web.06,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
 src/components/agent/__tests__/chat-replaced.test.ts,test,web,106,agent,agent.web.06,todo,
 src/components/agent/__tests__/composer-focus.test.ts,test,web,19,agent,agent.web.06,todo,
-src/components/agent/__tests__/conversation-display.test.ts,test,web,123,agent,agent.web.03,todo,
-src/components/agent/__tests__/conversation-list-mutations.test.ts,test,web,246,agent,agent.web.03,todo,
+src/components/agent/__tests__/conversation-display.test.ts,test,web,123,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.test.ts; cases 7/7
+src/components/agent/__tests__/conversation-list-mutations.test.ts,test,web,246,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-list-mutations.test.ts; cases 11/11
 src/components/agent/__tests__/fab-override.test.ts,test,web,60,agent,agent.web.06,todo,
-src/components/agent/__tests__/feedback-client.test.ts,test,web,71,agent,agent.web.03,todo,
-src/components/agent/__tests__/intent-label-keys.test.ts,test,web,40,agent,agent.web.06,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
+src/components/agent/__tests__/feedback-client.test.ts,test,web,71,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
+src/components/agent/__tests__/intent-label-keys.test.ts,test,web,40,agent,agent.web.06,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
 src/components/agent/__tests__/markdown-links.test.ts,test,web,124,agent,agent.web.03,todo,
 src/components/agent/__tests__/message-anatomy.test.ts,test,web,80,agent,agent.web.01,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
 src/components/agent/__tests__/message-overflow.test.ts,test,web,28,agent,agent.web.01,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
-src/components/agent/agent-status.ts,component,web,121,agent,agent.web.03,todo,
+src/components/agent/agent-status.ts,component,web,121,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.ts
 src/components/agent/avatars.ts,component,web,50,agent,agent.web.03,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.ts
 src/components/agent/composer-focus.ts,component,web,15,agent,agent.web.06,todo,
-src/components/agent/conversation-display.ts,component,web,138,agent,agent.web.03,todo,
-src/components/agent/conversation-mutations.ts,component,web,129,agent,agent.web.03,todo,
+src/components/agent/conversation-display.ts,component,web,138,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.ts
+src/components/agent/conversation-mutations.ts,component,web,129,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-mutations.ts
 src/components/agent/fab-override.ts,component,web,39,agent,agent.web.06,todo,
-src/components/agent/feedback-client.ts,component,web,35,agent,agent.web.03,todo,
+src/components/agent/feedback-client.ts,component,web,35,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.ts
 src/components/agent/intent-label-keys.ts,component,web,26,agent,agent.web.06,done,ported early by agent.web.01: apps/web/src/components/agent/intent-label-keys.ts
 src/components/agent/lazy-markdown.ts,component,web,61,agent,agent.web.06,todo,
 src/components/agent/markdown-links.ts,component,web,22,agent,agent.web.03,todo,
-src/components/agent/use-conversation-list.ts,component,web,177,agent,agent.web.03,todo,
+src/components/agent/use-conversation-list.ts,component,web,177,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/use-conversation-list.ts
 src/components/agent/use-fab-hidden.tsx,component,web,106,agent,agent.web.06,todo,
 src/components/agent-knowledge/AgentCompetenceSections.tsx,component,web,126,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentCompetenceSections.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
 src/components/agent-knowledge/AgentFactsPanel.tsx,component,web,146,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentFactsPanel.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ChatMessage } from "./AgentChat";
 
 /**
  * Port of Accounted's src/components/agent/__tests__/message-anatomy.test.ts.
@@ -19,13 +20,6 @@ function markInterrupted(prev: ChatMessage[]): ChatMessage[] {
 function dropUnsentBubble(prev: ChatMessage[], text: string): ChatMessage[] {
   const last = prev[prev.length - 1];
   return last?.role === "user" && last.text === text ? prev.slice(0, -1) : prev;
-}
-
-/** AgentChat's ChatMessage, as far as these rules read it; AgentChat.tsx (agent.web.02) is not ported yet. */
-interface ChatMessage {
-  role: "user" | "assistant";
-  text: string;
-  interrupted?: boolean;
 }
 
 describe("stop keeps partial content", () => {

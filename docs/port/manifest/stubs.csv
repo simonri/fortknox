@@ -42,7 +42,7 @@ web:apps/web/src/components/agent/ChatEmptyState.tsx,agent,agent.web.01,src/comp
 web:apps/web/src/components/agent/ChatNewStarter.tsx,agent,agent.web.01,src/components/agent/ChatNewStarter.tsx (agent.web.03; throws; the /chat pages),todo,
 web:apps/web/src/components/agent/ChatConversationView.tsx,agent,agent.web.01,src/components/agent/ChatConversationView.tsx (agent.web.03; throws; the /chat pages),todo,
 web:apps/web/src/components/agent/ChatReplaced.tsx,agent,agent.web.01,src/components/agent/ChatReplaced.tsx (agent.web.06; throws; the /chat pages),todo,
-web:apps/web/src/components/agent/conversation-display.ts,agent,agent.web.01,src/components/agent/conversation-display.ts:ConversationRow (agent.web.03 ports the rest and closes intent-label-keys.test.ts),todo,
+web:apps/web/src/components/agent/conversation-display.ts,agent,agent.web.01,src/components/agent/conversation-display.ts:ConversationRow (agent.web.03 ports the rest and closes intent-label-keys.test.ts),done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.ts
 web:apps/web/src/components/pending-operations/OperationPreview.tsx,agent,agent.web.01,src/components/pending-operations/OperationPreview.tsx:OperationPreview (agent.web.03; throws in the confirm dialog of /pending; AccountNamesContext and useComplianceWarningText are ported),todo,
 web:apps/web/src/components/pending-operations/ProposalReview.tsx,agent,agent.web.01,"src/components/pending-operations/ProposalReview.tsx:ProposalReviewDrawerBody,ReviewWalk (agent.web.07; throw in the drawer and the walk of /pending; the chip, the gate, the actions and the skeleton are ported)",todo,
 web:apps/web/src/components/pending-operations/ApprovalHoverPreview.tsx,agent,agent.web.01,src/components/pending-operations/ApprovalHoverPreview.tsx:ApprovalHoverPreview (agent.web.07; renders the button without its card),todo,
@@ -50,6 +50,7 @@ web:apps/web/src/components/skills/SkillsPage.tsx,agent,agent.web.01,src/compone
 web:apps/web/src/components/skills/InstructionDetail.tsx,agent,agent.web.01,"src/components/skills/InstructionDetail.tsx:InstructionDetail (agent.web.04; throws; /skills/$id, whose router hands the segment over decoded)",todo,
 web:apps/web/src/components/skills/ReviewQueue.tsx,agent,agent.web.01,src/components/skills/ReviewQueue.tsx:ReviewQueue (agent.web.04; throws; /skills/granskning),todo,
 web:apps/web/src/components/skills/data.ts,agent,agent.web.01,"src/components/skills/data.ts: the address helpers only (agent.web.05 ports the reads, agentStatus and the community segments)",todo,
+web:apps/web/src/components/agent/ApprovalCard.tsx,agent,agent.web.02,src/components/agent/ApprovalCard.tsx:default (agent.web.03; throws; the proposals in AgentChat),todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe

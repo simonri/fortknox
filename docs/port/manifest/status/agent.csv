@@ -1043,8 +1043,8 @@ files,src/lib/agent-context/__tests__/wiki-company.test.ts,done,ported early by 
 tests,src/lib/agent-context/__tests__/wiki-company.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
 files,src/lib/agent-context/__tests__/wiki-views.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
 tests,src/lib/agent-context/__tests__/wiki-views.test.ts,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
-files,src/components/agent/__tests__/intent-label-keys.test.ts,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
-tests,src/components/agent/__tests__/intent-label-keys.test.ts,todo,apps/web/src/components/agent/intent-label-keys.test.ts (agent.web.01); cases 2/3: the comparison with intentLabel waits for conversation-display.ts (agent.web.03)
+files,src/components/agent/__tests__/intent-label-keys.test.ts,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
+tests,src/components/agent/__tests__/intent-label-keys.test.ts,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
 stubs,web:apps/web/src/lib/agent-context/wiki-company.ts wikiCompany,done,apps/web/src/lib/agent-context/wiki-company.ts
 stubs,"web:apps/web/src/lib/agent-context/wiki-views.ts wikiDestination,pictureHrefOfView",done,apps/web/src/lib/agent-context/wiki-views.ts
 files,src/app/(dashboard)/pending/page.tsx,done,"apps/web/src/routes/_app/pending.tsx (the layout of /pending and /pending/$id; the realtime channel is a re-read on focus and a 15 s poll, the status lookup is GET /pending-operations/statuses); rendered cases in -pending-route.test.tsx"
@@ -1106,3 +1106,24 @@ stubs,web:source-pin suites waiting on agent.web.01,done,"the suites run and are
 pages,src/app/(dashboard)/skills/page.tsx,done,apps/web/src/routes/_app/skills/index.tsx
 pages,src/app/(dashboard)/skills/[id]/page.tsx,done,apps/web/src/routes/_app/skills/$id.tsx
 pages,src/app/(dashboard)/skills/granskning/page.tsx,done,apps/web/src/routes/_app/skills/granskning.tsx
+files,src/components/agent/AgentChat.tsx,done,apps/web/src/components/agent/AgentChat.tsx (also tested by agent-chat.test.tsx)
+files,src/components/agent/AgentSessionList.tsx,done,apps/web/src/components/agent/AgentSessionList.tsx (also tested by agent-chat.test.tsx)
+files,src/components/agent/agent-status.ts,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.ts
+files,src/components/agent/feedback-client.ts,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.ts
+files,src/components/agent/conversation-display.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.ts
+files,src/components/agent/conversation-mutations.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-mutations.ts
+files,src/components/agent/use-conversation-list.ts,done,ported early by agent.web.02: apps/web/src/components/agent/use-conversation-list.ts
+files,src/components/agent/ChatRemovalNotice.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/ChatRemovalNotice.tsx
+files,src/components/agent/__tests__/attach-staged-operations.test.ts,done,apps/web/src/components/agent/attach-staged-operations.test.ts; cases 9/9
+tests,src/components/agent/__tests__/attach-staged-operations.test.ts,done,apps/web/src/components/agent/attach-staged-operations.test.ts; cases 9/9
+files,src/components/agent/__tests__/agent-status.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.test.ts; cases 11/11
+tests,src/components/agent/__tests__/agent-status.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.test.ts; cases 11/11
+files,src/components/agent/__tests__/conversation-display.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.test.ts; cases 7/7
+tests,src/components/agent/__tests__/conversation-display.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.test.ts; cases 7/7
+files,src/components/agent/__tests__/conversation-list-mutations.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-list-mutations.test.ts; cases 11/11
+tests,src/components/agent/__tests__/conversation-list-mutations.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-list-mutations.test.ts; cases 11/11
+files,src/components/agent/__tests__/feedback-client.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
+tests,src/components/agent/__tests__/feedback-client.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
+files,src/components/agent/__tests__/chat-removal-notice.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
+tests,src/components/agent/__tests__/chat-removal-notice.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
+stubs,web:apps/web/src/components/agent/conversation-display.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.ts
