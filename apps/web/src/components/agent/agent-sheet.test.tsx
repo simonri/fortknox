@@ -7,6 +7,7 @@
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -59,6 +60,9 @@ import {
   useAgentSheet,
 } from "./AgentSheetProvider";
 import AgentTrigger from "./AgentTrigger";
+
+// The sheet is a lazy chunk: its first import can take longer than the default second.
+configure({ asyncUtilTimeout: 5000 });
 
 const THREAD = "11111111-2222-4333-8444-555555555555";
 

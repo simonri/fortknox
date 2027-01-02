@@ -271,7 +271,7 @@ agent.web.01,agent,web,6,21,4581,src/app/(dashboard)/agent-knowledge/page.tsx,sr
 agent.web.02,agent,web,6,5,3294,src/components/agent/AgentChat.tsx,src/components/agent/AgentTrigger.tsx,done,
 agent.web.03,agent,web,6,20,3915,src/components/agent/ApprovalCard.tsx,src/components/pending-operations/use-account-names.ts,done,
 agent.web.04,agent,web,6,24,3804,src/components/pending-operations/vocabulary.ts,src/components/skills/StartNote.tsx,done,
-agent.web.05,agent,web,6,9,1454,src/components/skills/StrataField.tsx,src/components/skills/track.ts,todo,
+agent.web.05,agent,web,6,9,1454,src/components/skills/StrataField.tsx,src/components/skills/track.ts,done,all rows ported early by agent.web.01 and agent.web.04; compared with the pin
 arkiv.api.01,arkiv,api,6,24,3662,src/app/api/arkiv/agreements/[id]/route.ts,src/lib/arkiv/documents/title.ts,done,
 arkiv.api.02,arkiv,api,6,24,3731,src/lib/arkiv/events.ts,src/lib/arkiv/usage.ts,done,
 arkiv.web.01,arkiv,web,6,21,3005,src/app/(dashboard)/arkiv/avtal/[id]/page.tsx,src/components/arkiv/useFieldLabel.ts,done,

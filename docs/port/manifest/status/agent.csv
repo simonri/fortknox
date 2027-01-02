@@ -1232,3 +1232,4 @@ files,src/lib/agent-skills/__tests__/front-matter.test.ts,todo,"also web: apps/w
 files,src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/SkillsPage.tsx (skills-page.test.tsx; no original tests)
 stubs,web:apps/web/src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/SkillsPage.tsx
 chunks,agent.web.04,done,
+chunks,agent.web.05,done,all rows ported early by agent.web.01 and agent.web.04; compared with the pin
