@@ -12,8 +12,7 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
  *
  * Fortknox: SWR becomes TanStack Query under the same key (`['worklist-badges', companyId]`), with the SWR options
  * mapped one to one (WORKLIST_BADGES_QUERY_OPTIONS). The counts come from GET /worklist/badges (Accounted's
- * /api/worklist/badges), which is agent's route (agent.api.15): until it lands the read fails and the badges stay 0,
- * as a failed read leaves them at the pin.
+ * /api/worklist/badges); a failed read leaves the badges at 0.
  */
 export interface WorklistBadges {
   /**

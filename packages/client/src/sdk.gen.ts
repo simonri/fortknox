@@ -71,6 +71,9 @@ import type {
   AdmissionResponses,
   AliasesData,
   AliasesResponses,
+  AnswerCompanyQuestionData,
+  AnswerCompanyQuestionErrors,
+  AnswerCompanyQuestionResponses,
   ApprovedCommunityItemsData,
   ApprovedCommunityItemsResponses,
   ApproveItemData,
@@ -338,6 +341,9 @@ import type {
   ClientsLandingData,
   ClientsLandingErrors,
   ClientsLandingResponses,
+  CloseCompanyQuestionData,
+  CloseCompanyQuestionErrors,
+  CloseCompanyQuestionResponses,
   CloseFindingData,
   CloseFindingErrors,
   CloseFindingResponses,
@@ -1526,6 +1532,8 @@ import type {
   ListCheckReviewsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
+  ListCompanyQuestionsData,
+  ListCompanyQuestionsResponses,
   ListCompanySkillsData,
   ListCompanySkillsResponses,
   ListConnectionsData,
@@ -1825,6 +1833,9 @@ import type {
   MoveTransactionCashAccountData,
   MoveTransactionCashAccountErrors,
   MoveTransactionCashAccountResponses,
+  NarrowBatchItemsData,
+  NarrowBatchItemsErrors,
+  NarrowBatchItemsResponses,
   NewClientContextData,
   NewClientContextResponses,
   NewCompanyContextData,
@@ -1877,6 +1888,8 @@ import type {
   PatchRuleResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
+  PauseGrantsData,
+  PauseGrantsResponses,
   PayDividendData,
   PayDividendErrors,
   PayDividendResponses,
@@ -2009,12 +2022,29 @@ import type {
   RattelseLogData,
   RattelseLogErrors,
   RattelseLogResponses,
+  ReadAgentActivityData,
+  ReadAgentActivityResponses,
+  ReadAgentCardData,
+  ReadAgentCardResponses,
+  ReadAgentPictureData,
+  ReadAgentPictureResponses,
+  ReadApprovalVerifikatData,
+  ReadApprovalVerifikatErrors,
+  ReadApprovalVerifikatResponses,
+  ReadBatchItemsData,
+  ReadBatchItemsErrors,
+  ReadBatchItemsResponses,
   ReadPageData,
   ReadPageResponses,
   ReadSettingsData,
   ReadSettingsResponses,
   ReadSkattekontoPaymentOrdersData,
   ReadSkattekontoPaymentOrdersResponses,
+  ReadWikiContextData,
+  ReadWikiContextResponses,
+  ReadWikiRecordData,
+  ReadWikiRecordErrors,
+  ReadWikiRecordResponses,
   RebookPaymentData,
   RebookPaymentErrors,
   RebookPaymentResponses,
@@ -2094,6 +2124,9 @@ import type {
   RemoveTeamMemberResponses,
   RenameCounterpartyTemplateData,
   RenameCounterpartyTemplateResponses,
+  ReopenCompanyQuestionData,
+  ReopenCompanyQuestionErrors,
+  ReopenCompanyQuestionResponses,
   ReopenData,
   ReopenErrors,
   ReopenExternallyClosedFiscalPeriodData,
@@ -2192,6 +2225,8 @@ import type {
   RevertRunErrors,
   RevertRunResponses,
   ReviewData,
+  ReviewGrantPostingsData,
+  ReviewGrantPostingsResponses,
   ReviewResponses,
   ReviewRunData,
   ReviewRunErrors,
@@ -2199,6 +2234,9 @@ import type {
   RevokeApiKeyData,
   RevokeApiKeyErrors,
   RevokeApiKeyResponses,
+  RevokeGrantData,
+  RevokeGrantErrors,
+  RevokeGrantResponses,
   RevokeInviteData,
   RevokeInviteErrors,
   RevokeInviteResponses,
@@ -2741,6 +2779,8 @@ import type {
   WoocommerceCallbackResponses,
   WoocommerceReturnData,
   WoocommerceReturnResponses,
+  WorklistBadgesData,
+  WorklistBadgesResponses,
   WorklistCountsData,
   WorklistCountsResponses,
   YearEndExecuteData,
@@ -23013,6 +23053,52 @@ export const createFeedback = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Propose to revoke a rule for automatic booking
+ */
+export const revokeGrant = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeGrantData, ThrowOnError>,
+): RequestResult<RevokeGrantResponses, RevokeGrantErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RevokeGrantResponses,
+    RevokeGrantErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/grants/{id}/revoke",
+    ...options,
+  });
+
+/**
+ * Turn every rule for automatic booking off or on
+ */
+export const pauseGrants = <ThrowOnError extends boolean = false>(
+  options?: Options<PauseGrantsData, ThrowOnError>,
+): RequestResult<PauseGrantsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<PauseGrantsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/grants/pause",
+      ...options,
+    },
+  );
+
+/**
+ * Mark postings booked by a rule as reviewed
+ */
+export const reviewGrantPostings = <ThrowOnError extends boolean = false>(
+  options?: Options<ReviewGrantPostingsData, ThrowOnError>,
+): RequestResult<ReviewGrantPostingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReviewGrantPostingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/grants/review",
+    ...options,
+  });
+
+/**
  * The assistant's domain knowledge
  *
  * Horizontal atoms are regulatory and always active; a vertical or modifier atom is active when the composer chose it for
@@ -23304,6 +23390,140 @@ export const bulkRejectPendingOperations = <
   });
 
 /**
+ * A daily batch as its review shows it
+ */
+export const readBatchItems = <ThrowOnError extends boolean = false>(
+  options: Options<ReadBatchItemsData, ThrowOnError>,
+): RequestResult<ReadBatchItemsResponses, ReadBatchItemsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ReadBatchItemsResponses,
+    ReadBatchItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/{id}/items",
+    ...options,
+  });
+
+/**
+ * Take invoices out of a daily batch
+ */
+export const narrowBatchItems = <ThrowOnError extends boolean = false>(
+  options: Options<NarrowBatchItemsData, ThrowOnError>,
+): RequestResult<
+  NarrowBatchItemsResponses,
+  NarrowBatchItemsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    NarrowBatchItemsResponses,
+    NarrowBatchItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/{id}/items",
+    ...options,
+  });
+
+/**
+ * The verifikat approving a proposal would post
+ *
+ * Never cached: the answer follows the company's settings as they are now.
+ */
+export const readApprovalVerifikat = <ThrowOnError extends boolean = false>(
+  options: Options<ReadApprovalVerifikatData, ThrowOnError>,
+): RequestResult<
+  ReadApprovalVerifikatResponses,
+  ReadApprovalVerifikatErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ReadApprovalVerifikatResponses,
+    ReadApprovalVerifikatErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/{id}/verifikat",
+    ...options,
+  });
+
+/**
+ * The company's questions
+ */
+export const listCompanyQuestions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCompanyQuestionsData, ThrowOnError>,
+): RequestResult<ListCompanyQuestionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCompanyQuestionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/questions",
+    ...options,
+  });
+
+/**
+ * Answer a question
+ */
+export const answerCompanyQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<AnswerCompanyQuestionData, ThrowOnError>,
+): RequestResult<
+  AnswerCompanyQuestionResponses,
+  AnswerCompanyQuestionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AnswerCompanyQuestionResponses,
+    AnswerCompanyQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/questions/{id}/answer",
+    ...options,
+  });
+
+/**
+ * Close a question without an answer
+ */
+export const closeCompanyQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<CloseCompanyQuestionData, ThrowOnError>,
+): RequestResult<
+  CloseCompanyQuestionResponses,
+  CloseCompanyQuestionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CloseCompanyQuestionResponses,
+    CloseCompanyQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/questions/{id}/close",
+    ...options,
+  });
+
+/**
+ * Undo an answer or a close
+ */
+export const reopenCompanyQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenCompanyQuestionData, ThrowOnError>,
+): RequestResult<
+  ReopenCompanyQuestionResponses,
+  ReopenCompanyQuestionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReopenCompanyQuestionResponses,
+    ReopenCompanyQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/questions/{id}/reopen",
+    ...options,
+  });
+
+/**
  * The instructions the company's agents can load
  */
 export const listCompanySkills = <ThrowOnError extends boolean = false>(
@@ -23388,6 +23608,86 @@ export const skillUsage = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * What an agent receives when it opens the company
+ */
+export const readWikiContext = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadWikiContextData, ThrowOnError>,
+): RequestResult<ReadWikiContextResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ReadWikiContextResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/wiki/context",
+    ...options,
+  });
+
+/**
+ * One record as an agent reads it
+ */
+export const readWikiRecord = <ThrowOnError extends boolean = false>(
+  options: Options<ReadWikiRecordData, ThrowOnError>,
+): RequestResult<ReadWikiRecordResponses, ReadWikiRecordErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ReadWikiRecordResponses,
+    ReadWikiRecordErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/wiki/records/{kind}/{id}",
+    ...options,
+  });
+
+/**
+ * The picture of what a connected agent gets
+ */
+export const readAgentPicture = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadAgentPictureData, ThrowOnError>,
+): RequestResult<ReadAgentPictureResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ReadAgentPictureResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/wiki/picture",
+    ...options,
+  });
+
+/**
+ * What the company's agents did today
+ */
+export const readAgentActivity = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadAgentActivityData, ThrowOnError>,
+): RequestResult<ReadAgentActivityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ReadAgentActivityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/wiki/picture/activity",
+    ...options,
+  });
+
+/**
+ * What one card of the picture did
+ */
+export const readAgentCard = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadAgentCardData, ThrowOnError>,
+): RequestResult<ReadAgentCardResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ReadAgentCardResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/wiki/picture/agent",
+    ...options,
+  });
+
+/**
  * The company's pending-work counts
  */
 export const worklistCounts = <ThrowOnError extends boolean = false>(
@@ -23400,6 +23700,22 @@ export const worklistCounts = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/worklist/counts",
+    ...options,
+  });
+
+/**
+ * The sidebar's counts of waiting work
+ */
+export const worklistBadges = <ThrowOnError extends boolean = false>(
+  options?: Options<WorklistBadgesData, ThrowOnError>,
+): RequestResult<WorklistBadgesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    WorklistBadgesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/worklist/badges",
     ...options,
   });
 

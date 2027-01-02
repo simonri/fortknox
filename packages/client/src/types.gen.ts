@@ -23297,6 +23297,62 @@ export type CreateFeedbackResponses = {
   200: unknown;
 };
 
+export type RevokeGrantData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/grants/{id}/revoke";
+};
+
+export type RevokeGrantErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeGrantError = RevokeGrantErrors[keyof RevokeGrantErrors];
+
+export type RevokeGrantResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PauseGrantsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/grants/pause";
+};
+
+export type PauseGrantsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReviewGrantPostingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/grants/review";
+};
+
+export type ReviewGrantPostingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListSkillsData = {
   body?: never;
   path?: never;
@@ -23579,6 +23635,194 @@ export type BulkRejectPendingOperationsResponses = {
   200: unknown;
 };
 
+export type ReadBatchItemsData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/pending-operations/{id}/items";
+};
+
+export type ReadBatchItemsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReadBatchItemsError =
+  ReadBatchItemsErrors[keyof ReadBatchItemsErrors];
+
+export type ReadBatchItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type NarrowBatchItemsData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/pending-operations/{id}/items";
+};
+
+export type NarrowBatchItemsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type NarrowBatchItemsError =
+  NarrowBatchItemsErrors[keyof NarrowBatchItemsErrors];
+
+export type NarrowBatchItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadApprovalVerifikatData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/pending-operations/{id}/verifikat";
+};
+
+export type ReadApprovalVerifikatErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReadApprovalVerifikatError =
+  ReadApprovalVerifikatErrors[keyof ReadApprovalVerifikatErrors];
+
+export type ReadApprovalVerifikatResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListCompanyQuestionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/questions";
+};
+
+export type ListCompanyQuestionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AnswerCompanyQuestionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/questions/{id}/answer";
+};
+
+export type AnswerCompanyQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AnswerCompanyQuestionError =
+  AnswerCompanyQuestionErrors[keyof AnswerCompanyQuestionErrors];
+
+export type AnswerCompanyQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CloseCompanyQuestionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/questions/{id}/close";
+};
+
+export type CloseCompanyQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CloseCompanyQuestionError =
+  CloseCompanyQuestionErrors[keyof CloseCompanyQuestionErrors];
+
+export type CloseCompanyQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReopenCompanyQuestionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/questions/{id}/reopen";
+};
+
+export type ReopenCompanyQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReopenCompanyQuestionError =
+  ReopenCompanyQuestionErrors[keyof ReopenCompanyQuestionErrors];
+
+export type ReopenCompanyQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListCompanySkillsData = {
   body?: never;
   path?: never;
@@ -23679,6 +23923,95 @@ export type SkillUsageResponses = {
   200: unknown;
 };
 
+export type ReadWikiContextData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/wiki/context";
+};
+
+export type ReadWikiContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadWikiRecordData = {
+  body?: never;
+  path: {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/wiki/records/{kind}/{id}";
+};
+
+export type ReadWikiRecordErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReadWikiRecordError =
+  ReadWikiRecordErrors[keyof ReadWikiRecordErrors];
+
+export type ReadWikiRecordResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadAgentPictureData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/wiki/picture";
+};
+
+export type ReadAgentPictureResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadAgentActivityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/wiki/picture/activity";
+};
+
+export type ReadAgentActivityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReadAgentCardData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/wiki/picture/agent";
+};
+
+export type ReadAgentCardResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type WorklistCountsData = {
   body?: never;
   path?: never;
@@ -23687,6 +24020,20 @@ export type WorklistCountsData = {
 };
 
 export type WorklistCountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type WorklistBadgesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/worklist/badges";
+};
+
+export type WorklistBadgesResponses = {
   /**
    * Successful Response
    */

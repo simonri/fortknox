@@ -32,6 +32,7 @@ import {
   addSignupAccess,
   admission,
   aliases,
+  answerCompanyQuestion,
   approvedCommunityItems,
   approveItem,
   approveOrders,
@@ -134,6 +135,7 @@ import {
   clearByraTaskDone,
   clearNoDocumentRequired,
   clientsLanding,
+  closeCompanyQuestion,
   closeFinding,
   closeFiscalPeriodExternally,
   collectionsCancel,
@@ -620,6 +622,7 @@ import {
   listChartAccounts,
   listCheckReviews,
   listCompanies,
+  listCompanyQuestions,
   listCompanySkills,
   listConnections,
   listConversations,
@@ -748,6 +751,7 @@ import {
   mileageDistanceSuggestion,
   moveSupplierInvoiceItemAccount,
   moveTransactionCashAccount,
+  narrowBatchItems,
   newClientContext,
   newCompanyContext,
   nextVoucherNumber,
@@ -773,6 +777,7 @@ import {
   patchPreferences,
   patchRule,
   patchSignupAccess,
+  pauseGrants,
   payDividend,
   payoutOreRounding,
   payoutRecognition,
@@ -829,9 +834,16 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  readAgentActivity,
+  readAgentCard,
+  readAgentPicture,
+  readApprovalVerifikat,
+  readBatchItems,
   readPage,
   readSettings,
   readSkattekontoPaymentOrders,
+  readWikiContext,
+  readWikiRecord,
   rebookPayment,
   receiptHuntAgentHandoff,
   receiptHuntRun,
@@ -864,6 +876,7 @@ import {
   removeTeamMember,
   renameCounterpartyTemplate,
   reopen,
+  reopenCompanyQuestion,
   reopenExternallyClosedFiscalPeriod,
   reopenSignoff,
   replaceComponent,
@@ -899,8 +912,10 @@ import {
   revertFact,
   revertRun,
   review,
+  reviewGrantPostings,
   reviewRun,
   revokeApiKey,
+  revokeGrant,
   revokeInvite,
   revokeTeamInvite,
   rosterCandidates,
@@ -1108,6 +1123,7 @@ import {
   withdrawNotMomsredovisning,
   woocommerceCallback,
   woocommerceReturn,
+  worklistBadges,
   worklistCounts,
   yearEndExecute,
   yearEndPreview,
@@ -1152,6 +1168,8 @@ import type {
   AdmissionData,
   AdmissionError,
   AliasesData,
+  AnswerCompanyQuestionData,
+  AnswerCompanyQuestionError,
   ApprovedCommunityItemsData,
   ApproveItemData,
   ApproveItemError,
@@ -1318,6 +1336,8 @@ import type {
   ClearNoDocumentRequiredError,
   ClientsLandingData,
   ClientsLandingError,
+  CloseCompanyQuestionData,
+  CloseCompanyQuestionError,
   CloseFindingData,
   CloseFindingError,
   CloseFiscalPeriodExternallyData,
@@ -2023,6 +2043,7 @@ import type {
   ListChartAccountsData,
   ListCheckReviewsData,
   ListCompaniesData,
+  ListCompanyQuestionsData,
   ListCompanySkillsData,
   ListConnectionsData,
   ListConversationsData,
@@ -2194,6 +2215,8 @@ import type {
   MoveSupplierInvoiceItemAccountError,
   MoveTransactionCashAccountData,
   MoveTransactionCashAccountError,
+  NarrowBatchItemsData,
+  NarrowBatchItemsError,
   NewClientContextData,
   NewCompanyContextData,
   NextVoucherNumberData,
@@ -2222,6 +2245,7 @@ import type {
   PatchRuleData,
   PatchRuleError,
   PatchSignupAccessData,
+  PauseGrantsData,
   PayDividendData,
   PayDividendError,
   PayoutOreRoundingData,
@@ -2298,9 +2322,19 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReadAgentActivityData,
+  ReadAgentCardData,
+  ReadAgentPictureData,
+  ReadApprovalVerifikatData,
+  ReadApprovalVerifikatError,
+  ReadBatchItemsData,
+  ReadBatchItemsError,
   ReadPageData,
   ReadSettingsData,
   ReadSkattekontoPaymentOrdersData,
+  ReadWikiContextData,
+  ReadWikiRecordData,
+  ReadWikiRecordError,
   RebookPaymentData,
   RebookPaymentError,
   ReceiptHuntAgentHandoffData,
@@ -2349,6 +2383,8 @@ import type {
   RemoveTeamMemberData,
   RemoveTeamMemberError,
   RenameCounterpartyTemplateData,
+  ReopenCompanyQuestionData,
+  ReopenCompanyQuestionError,
   ReopenData,
   ReopenError,
   ReopenExternallyClosedFiscalPeriodData,
@@ -2412,10 +2448,13 @@ import type {
   RevertRunData,
   RevertRunError,
   ReviewData,
+  ReviewGrantPostingsData,
   ReviewRunData,
   ReviewRunError,
   RevokeApiKeyData,
   RevokeApiKeyError,
+  RevokeGrantData,
+  RevokeGrantError,
   RevokeInviteData,
   RevokeInviteError,
   RevokeTeamInviteData,
@@ -2752,6 +2791,7 @@ import type {
   WithdrawNotMomsredovisningData,
   WoocommerceCallbackData,
   WoocommerceReturnData,
+  WorklistBadgesData,
   WorklistCountsData,
   YearEndExecuteData,
   YearEndExecuteError,
@@ -33430,6 +33470,79 @@ export const createFeedbackMutation = (
   return mutationOptions;
 };
 
+/**
+ * Propose to revoke a rule for automatic booking
+ */
+export const revokeGrantMutation = (
+  options?: Partial<Options<RevokeGrantData>>,
+): UseMutationOptions<unknown, RevokeGrantError, Options<RevokeGrantData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RevokeGrantError,
+    Options<RevokeGrantData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeGrant({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Turn every rule for automatic booking off or on
+ */
+export const pauseGrantsMutation = (
+  options?: Partial<Options<PauseGrantsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PauseGrantsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PauseGrantsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await pauseGrants({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark postings booked by a rule as reviewed
+ */
+export const reviewGrantPostingsMutation = (
+  options?: Partial<Options<ReviewGrantPostingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ReviewGrantPostingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ReviewGrantPostingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reviewGrantPostings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listSkillsQueryKey = (options?: Options<ListSkillsData>) =>
   createQueryKey("listSkills", options);
 
@@ -33894,6 +34007,197 @@ export const bulkRejectPendingOperationsMutation = (
   return mutationOptions;
 };
 
+export const readBatchItemsQueryKey = (options: Options<ReadBatchItemsData>) =>
+  createQueryKey("readBatchItems", options);
+
+/**
+ * A daily batch as its review shows it
+ */
+export const readBatchItemsOptions = (options: Options<ReadBatchItemsData>) =>
+  queryOptions<
+    unknown,
+    ReadBatchItemsError,
+    unknown,
+    ReturnType<typeof readBatchItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readBatchItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readBatchItemsQueryKey(options),
+  });
+
+/**
+ * Take invoices out of a daily batch
+ */
+export const narrowBatchItemsMutation = (
+  options?: Partial<Options<NarrowBatchItemsData>>,
+): UseMutationOptions<
+  unknown,
+  NarrowBatchItemsError,
+  Options<NarrowBatchItemsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    NarrowBatchItemsError,
+    Options<NarrowBatchItemsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await narrowBatchItems({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const readApprovalVerifikatQueryKey = (
+  options: Options<ReadApprovalVerifikatData>,
+) => createQueryKey("readApprovalVerifikat", options);
+
+/**
+ * The verifikat approving a proposal would post
+ *
+ * Never cached: the answer follows the company's settings as they are now.
+ */
+export const readApprovalVerifikatOptions = (
+  options: Options<ReadApprovalVerifikatData>,
+) =>
+  queryOptions<
+    unknown,
+    ReadApprovalVerifikatError,
+    unknown,
+    ReturnType<typeof readApprovalVerifikatQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readApprovalVerifikat({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readApprovalVerifikatQueryKey(options),
+  });
+
+export const listCompanyQuestionsQueryKey = (
+  options?: Options<ListCompanyQuestionsData>,
+) => createQueryKey("listCompanyQuestions", options);
+
+/**
+ * The company's questions
+ */
+export const listCompanyQuestionsOptions = (
+  options?: Options<ListCompanyQuestionsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCompanyQuestionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCompanyQuestions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCompanyQuestionsQueryKey(options),
+  });
+
+/**
+ * Answer a question
+ */
+export const answerCompanyQuestionMutation = (
+  options?: Partial<Options<AnswerCompanyQuestionData>>,
+): UseMutationOptions<
+  unknown,
+  AnswerCompanyQuestionError,
+  Options<AnswerCompanyQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AnswerCompanyQuestionError,
+    Options<AnswerCompanyQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await answerCompanyQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Close a question without an answer
+ */
+export const closeCompanyQuestionMutation = (
+  options?: Partial<Options<CloseCompanyQuestionData>>,
+): UseMutationOptions<
+  unknown,
+  CloseCompanyQuestionError,
+  Options<CloseCompanyQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CloseCompanyQuestionError,
+    Options<CloseCompanyQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await closeCompanyQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo an answer or a close
+ */
+export const reopenCompanyQuestionMutation = (
+  options?: Partial<Options<ReopenCompanyQuestionData>>,
+): UseMutationOptions<
+  unknown,
+  ReopenCompanyQuestionError,
+  Options<ReopenCompanyQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReopenCompanyQuestionError,
+    Options<ReopenCompanyQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reopenCompanyQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listCompanySkillsQueryKey = (
   options?: Options<ListCompanySkillsData>,
 ) => createQueryKey("listCompanySkills", options);
@@ -34028,6 +34332,140 @@ export const skillUsageOptions = (options?: Options<SkillUsageData>) =>
     queryKey: skillUsageQueryKey(options),
   });
 
+export const readWikiContextQueryKey = (
+  options?: Options<ReadWikiContextData>,
+) => createQueryKey("readWikiContext", options);
+
+/**
+ * What an agent receives when it opens the company
+ */
+export const readWikiContextOptions = (
+  options?: Options<ReadWikiContextData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readWikiContextQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readWikiContext({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readWikiContextQueryKey(options),
+  });
+
+export const readWikiRecordQueryKey = (options: Options<ReadWikiRecordData>) =>
+  createQueryKey("readWikiRecord", options);
+
+/**
+ * One record as an agent reads it
+ */
+export const readWikiRecordOptions = (options: Options<ReadWikiRecordData>) =>
+  queryOptions<
+    unknown,
+    ReadWikiRecordError,
+    unknown,
+    ReturnType<typeof readWikiRecordQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readWikiRecord({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readWikiRecordQueryKey(options),
+  });
+
+export const readAgentPictureQueryKey = (
+  options?: Options<ReadAgentPictureData>,
+) => createQueryKey("readAgentPicture", options);
+
+/**
+ * The picture of what a connected agent gets
+ */
+export const readAgentPictureOptions = (
+  options?: Options<ReadAgentPictureData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readAgentPictureQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readAgentPicture({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readAgentPictureQueryKey(options),
+  });
+
+export const readAgentActivityQueryKey = (
+  options?: Options<ReadAgentActivityData>,
+) => createQueryKey("readAgentActivity", options);
+
+/**
+ * What the company's agents did today
+ */
+export const readAgentActivityOptions = (
+  options?: Options<ReadAgentActivityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readAgentActivityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readAgentActivity({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readAgentActivityQueryKey(options),
+  });
+
+export const readAgentCardQueryKey = (options?: Options<ReadAgentCardData>) =>
+  createQueryKey("readAgentCard", options);
+
+/**
+ * What one card of the picture did
+ */
+export const readAgentCardOptions = (options?: Options<ReadAgentCardData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readAgentCardQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readAgentCard({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readAgentCardQueryKey(options),
+  });
+
 export const worklistCountsQueryKey = (options?: Options<WorklistCountsData>) =>
   createQueryKey("worklistCounts", options);
 
@@ -34051,6 +34489,31 @@ export const worklistCountsOptions = (options?: Options<WorklistCountsData>) =>
       return data;
     },
     queryKey: worklistCountsQueryKey(options),
+  });
+
+export const worklistBadgesQueryKey = (options?: Options<WorklistBadgesData>) =>
+  createQueryKey("worklistBadges", options);
+
+/**
+ * The sidebar's counts of waiting work
+ */
+export const worklistBadgesOptions = (options?: Options<WorklistBadgesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof worklistBadgesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await worklistBadges({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: worklistBadgesQueryKey(options),
   });
 
 export const getOperationQueryKey = (options: Options<GetOperationData>) =>
