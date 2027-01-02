@@ -77,7 +77,14 @@ class _Db:
 
 @pytest.mark.parametrize(
   ("method", "path"),
-  [("GET", URL), ("GET", f"{URL}/statuses"), ("POST", f"{URL}/{MISSING}/commit"), ("POST", f"{URL}/{MISSING}/reject"), ("POST", f"{URL}/bulk-commit"), ("POST", f"{URL}/bulk-reject")],
+  [
+    ("GET", URL),
+    ("GET", f"{URL}/statuses"),
+    ("POST", f"{URL}/{MISSING}/commit"),
+    ("POST", f"{URL}/{MISSING}/reject"),
+    ("POST", f"{URL}/bulk-commit"),
+    ("POST", f"{URL}/bulk-reject"),
+  ],
 )
 async def test_401_when_not_authenticated(anonymous: httpx.AsyncClient, method: str, path: str) -> None:
   assert (await anonymous.request(method, path)).status_code == 401
