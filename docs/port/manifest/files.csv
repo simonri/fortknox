@@ -3422,24 +3422,24 @@ src/components/payments/payments-client.ts,component,web,816,banking,banking.web
 src/components/payments/signing-links-client.ts,component,web,180,banking,banking.web.11,done,"ported early by banking.web.09: apps/web/src/components/payments/signing-links-client.ts; the body is verbatim, imports and data access (apiFetch, use-intl, the kit) are Fortknox's"
 src/components/payments/signing-method.ts,component,web,31,banking,banking.web.11,done,copied by banking.web.08: apps/web/src/components/payments/signing-method.ts; the body matches the pin
 src/components/pending-operations/ApprovalHoverPreview.tsx,component,web,238,agent,agent.web.07,todo,
-src/components/pending-operations/LinkDocumentsPreview.tsx,component,web,126,agent,agent.web.07,todo,
-src/components/pending-operations/OperationPreview.tsx,component,web,1289,agent,agent.web.03,todo,
-src/components/pending-operations/ProposalDocument.tsx,component,web,110,agent,agent.web.07,todo,
+src/components/pending-operations/LinkDocumentsPreview.tsx,component,web,126,agent,agent.web.07,done,ported early by agent.web.03: apps/web/src/components/pending-operations/LinkDocumentsPreview.tsx
+src/components/pending-operations/OperationPreview.tsx,component,web,1289,agent,agent.web.03,done,apps/web/src/components/pending-operations/OperationPreview.tsx (also tested by OperationPreview.test.tsx)
+src/components/pending-operations/ProposalDocument.tsx,component,web,110,agent,agent.web.07,done,ported early by agent.web.03: apps/web/src/components/pending-operations/ProposalDocument.tsx
 src/components/pending-operations/ProposalNumber.tsx,component,web,41,agent,agent.web.07,todo,
 src/components/pending-operations/ProposalReview.tsx,component,web,899,agent,agent.web.07,todo,
-src/components/pending-operations/PurchaseCategoryPreview.tsx,component,web,67,agent,agent.web.07,todo,
-src/components/pending-operations/ReconciliationMatchPreview.tsx,component,web,301,agent,agent.web.07,todo,
+src/components/pending-operations/PurchaseCategoryPreview.tsx,component,web,67,agent,agent.web.07,done,ported early by agent.web.03: apps/web/src/components/pending-operations/PurchaseCategoryPreview.tsx
+src/components/pending-operations/ReconciliationMatchPreview.tsx,component,web,301,agent,agent.web.07,done,ported early by agent.web.03: apps/web/src/components/pending-operations/ReconciliationMatchPreview.tsx
 src/components/pending-operations/SigningStep.tsx,component,web,44,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/SigningStep.tsx
 src/components/pending-operations/__tests__/approval-hover-preview-render.test.ts,test,web,264,agent,agent.web.07,todo,
 src/components/pending-operations/__tests__/approval-results.test.ts,test,web,71,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/approval-results.test.ts; cases 6/6
 src/components/pending-operations/__tests__/built-verifikat.test.ts,test,web,36,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/generic-preview.test.ts,test,web,411,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/proposal-document.test.ts,test,web,243,agent,agent.web.07,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
+src/components/pending-operations/__tests__/generic-preview.test.ts,test,web,411,agent,agent.web.07,done,ported early by agent.web.03: apps/web/src/components/pending-operations/generic-preview.test.ts; cases 23/23
+src/components/pending-operations/__tests__/proposal-document.test.ts,test,web,243,agent,agent.web.07,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the cases of proposalDocumentRef (agent.web.01) and OperationPreview (agent.web.03); those of ReviewUnderlag wait for ProposalReview (agent.web.07)
 src/components/pending-operations/__tests__/proposal-number.test.ts,test,web,186,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/proposal-template.test.ts,test,web,77,agent,agent.web.03,todo,
-src/components/pending-operations/__tests__/proposal-wording.test.ts,test,web,30,agent,agent.web.03,todo,
-src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,test,web,271,agent,agent.web.03,todo,
-src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,test,web,82,agent,agent.web.03,todo,
+src/components/pending-operations/__tests__/proposal-template.test.ts,test,web,77,agent,agent.web.03,done,apps/web/src/components/pending-operations/proposal-template.test.ts; cases 5/5
+src/components/pending-operations/__tests__/proposal-wording.test.ts,test,web,30,agent,agent.web.03,done,apps/web/src/components/pending-operations/proposal-wording.test.ts; cases 3/3
+src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,test,web,271,agent,agent.web.03,done,apps/web/src/components/pending-operations/reconciliation-match-preview.test.ts; cases 11/11
+src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,test,web,82,agent,agent.web.03,done,apps/web/src/components/pending-operations/register-booked-supplier-preview.test.ts; cases 3/3
 src/components/pending-operations/__tests__/review-model.test.ts,test,web,798,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/review-model.test.ts; cases 65/65
 src/components/pending-operations/__tests__/spot-check.test.ts,test,web,67,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/spot-check.test.ts; cases 8/8
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,576,agent,agent.web.04,done,ported early by agent.web.01: apps/web/src/components/pending-operations/vocabulary.test.ts; cases 44/44

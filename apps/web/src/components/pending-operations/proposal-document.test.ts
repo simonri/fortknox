@@ -1,8 +1,26 @@
-// Port of Accounted's src/components/pending-operations/__tests__/proposal-document.test.ts: the cases of proposalDocumentRef.
-// The rendered ones (OperationPreview, ReviewUnderlag) come with those components (agent.web.03, agent.web.07).
+/**
+ * Port of Accounted's src/components/pending-operations/__tests__/proposal-document.test.ts: the cases of
+ * proposalDocumentRef and OperationPreview. Those of ReviewUnderlag come with it (agent.web.07). Fortknox: the viewer
+ * reads the file with apiFetch, so a static render holds no address; the viewer is stood in for by the address it reads.
+ */
 
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { apiUrl } from "@/lib/api-base-url";
 import { bankRowDocumentRef, proposalDocumentRef } from "./proposal-document";
+
+vi.mock("use-intl", () => ({
+  useTranslations: () =>
+    Object.assign((key: string) => key, { has: () => true }),
+  useLocale: () => "sv",
+}));
+vi.mock("@/components/bookkeeping/DocumentViewerPane", () => ({
+  default: ({ documentId }: { documentId: string }) =>
+    createElement("object", { data: `/documents/${documentId}/inline` }),
+}));
+
+const { OperationPreview } = await import("./OperationPreview");
 
 const DOC = "11111111-1111-4111-8111-111111111111";
 const INBOX = "22222222-2222-4222-8222-222222222222";
@@ -147,5 +165,65 @@ describe("proposalDocumentRef", () => {
         preview_data: null,
       }),
     ).toBeNull();
+  });
+});
+
+describe("OperationPreview", () => {
+  const voucher = {
+    operation_type: "create_voucher",
+    preview_data: {
+      entry_date: "2026-03-02",
+      description: "Kontorsmaterial",
+      lines: [
+        { account_number: "6110", debit_amount: 100, credit_amount: 0 },
+        { account_number: "1930", debit_amount: 0, credit_amount: 100 },
+      ],
+    },
+  };
+
+  it("embeds the underlag in the review of a voucher booked from the inbox", () => {
+    const html = renderToStaticMarkup(
+      createElement(OperationPreview, {
+        op: { ...voucher, params: { document_id: DOC, inbox_item_id: INBOX } },
+        detail: true,
+      }),
+    );
+    expect(html).toContain("preview_link_document_heading");
+    expect(html).toContain(`/documents/${DOC}/inline`);
+  });
+
+  it("adds nothing to a voucher with no underlag", () => {
+    const html = renderToStaticMarkup(
+      createElement(OperationPreview, {
+        op: { ...voucher, params: {} },
+        detail: true,
+      }),
+    );
+    expect(html).not.toContain("preview_link_document_heading");
+    expect(html).not.toContain("/documents/");
+  });
+
+  it("links each file of a bulk link proposal", () => {
+    const html = renderToStaticMarkup(
+      createElement(OperationPreview, {
+        op: {
+          operation_type: "link_documents_to_vouchers",
+          preview_data: {
+            total: 1,
+            matched_count: 1,
+            results: [
+              {
+                document_id: DOC,
+                document_file_name: "faktura.pdf",
+                voucher_label: "A12",
+                status: "matched",
+              },
+            ],
+          },
+        },
+      }),
+    );
+    expect(html).toContain(`href="${apiUrl(`/documents/${DOC}/inline`)}"`);
+    expect(html).toContain("faktura.pdf");
   });
 });

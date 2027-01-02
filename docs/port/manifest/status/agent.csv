@@ -1082,8 +1082,8 @@ tests,src/lib/pending-operations/__tests__/fixable-refusals.test.ts,todo,apps/we
 files,src/lib/pending-operations/shared-acknowledgment.ts,todo,also web: apps/web/src/lib/pending-operations/shared-acknowledgment.ts (agent.web.01); the Python port is api/agent/pending (see FOLLOWUPS agent.api.12)
 files,src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,todo,apps/web/src/lib/pending-operations/shared-acknowledgment.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 tests,src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,todo,apps/web/src/lib/pending-operations/shared-acknowledgment.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
-files,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
-tests,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
+files,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the cases of proposalDocumentRef (agent.web.01) and OperationPreview (agent.web.03); those of ReviewUnderlag wait for ProposalReview (agent.web.07)
+tests,src/components/pending-operations/__tests__/proposal-document.test.ts,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the cases of proposalDocumentRef (agent.web.01) and OperationPreview (agent.web.03); those of ReviewUnderlag wait for ProposalReview (agent.web.07)
 files,src/app/(dashboard)/skills/page.tsx,done,apps/web/src/routes/_app/skills/index.tsx
 files,src/app/(dashboard)/skills/[id]/page.tsx,done,apps/web/src/routes/_app/skills/$id.tsx
 files,src/app/(dashboard)/skills/granskning/page.tsx,done,apps/web/src/routes/_app/skills/granskning.tsx (the two checks are the answer of GET /community/submissions: api.agent.skills.reviewers)
@@ -1160,3 +1160,21 @@ stubs,web:apps/web/src/components/agent/ChatEmptyState.tsx,done,apps/web/src/com
 stubs,web:apps/web/src/components/agent/ChatNewStarter.tsx,done,apps/web/src/components/agent/ChatNewStarter.tsx is the component
 stubs,web:apps/web/src/components/agent/ChatConversationView.tsx,done,apps/web/src/components/agent/ChatConversationView.tsx is the component
 stubs,web:apps/web/src/components/agent/ApprovalCard.tsx,done,apps/web/src/components/agent/ApprovalCard.tsx is the component
+files,src/components/pending-operations/OperationPreview.tsx,done,apps/web/src/components/pending-operations/OperationPreview.tsx (also tested by OperationPreview.test.tsx)
+files,src/components/pending-operations/LinkDocumentsPreview.tsx,done,ported early by agent.web.03: apps/web/src/components/pending-operations/LinkDocumentsPreview.tsx
+files,src/components/pending-operations/PurchaseCategoryPreview.tsx,done,ported early by agent.web.03: apps/web/src/components/pending-operations/PurchaseCategoryPreview.tsx
+files,src/components/pending-operations/ProposalDocument.tsx,done,ported early by agent.web.03: apps/web/src/components/pending-operations/ProposalDocument.tsx
+files,src/components/pending-operations/ReconciliationMatchPreview.tsx,done,ported early by agent.web.03: apps/web/src/components/pending-operations/ReconciliationMatchPreview.tsx
+files,src/components/pending-operations/__tests__/proposal-template.test.ts,done,apps/web/src/components/pending-operations/proposal-template.test.ts; cases 5/5
+tests,src/components/pending-operations/__tests__/proposal-template.test.ts,done,apps/web/src/components/pending-operations/proposal-template.test.ts; cases 5/5
+files,src/components/pending-operations/__tests__/proposal-wording.test.ts,done,apps/web/src/components/pending-operations/proposal-wording.test.ts; cases 3/3
+tests,src/components/pending-operations/__tests__/proposal-wording.test.ts,done,apps/web/src/components/pending-operations/proposal-wording.test.ts; cases 3/3
+files,src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,done,apps/web/src/components/pending-operations/reconciliation-match-preview.test.ts; cases 11/11
+tests,src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,done,apps/web/src/components/pending-operations/reconciliation-match-preview.test.ts; cases 11/11
+files,src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,done,apps/web/src/components/pending-operations/register-booked-supplier-preview.test.ts; cases 3/3
+tests,src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,done,apps/web/src/components/pending-operations/register-booked-supplier-preview.test.ts; cases 3/3
+files,src/components/pending-operations/__tests__/generic-preview.test.ts,done,ported early by agent.web.03: apps/web/src/components/pending-operations/generic-preview.test.ts; cases 23/23
+tests,src/components/pending-operations/__tests__/generic-preview.test.ts,done,ported early by agent.web.03: apps/web/src/components/pending-operations/generic-preview.test.ts; cases 23/23
+stubs,web:apps/web/src/components/pending-operations/OperationPreview.tsx,done,apps/web/src/components/pending-operations/OperationPreview.tsx
+stubs,web:source-pin suites waiting on agent.web.03 (row-overflow),done,"the suites run and are green: row-overflow, message-overflow"
+chunks,agent.web.03,done,
