@@ -1127,3 +1127,22 @@ tests,src/components/agent/__tests__/feedback-client.test.ts,done,ported early b
 files,src/components/agent/__tests__/chat-removal-notice.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
 tests,src/components/agent/__tests__/chat-removal-notice.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
 stubs,web:apps/web/src/components/agent/conversation-display.ts,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.ts
+files,src/components/agent/AgentSheet.tsx,done,apps/web/src/components/agent/AgentSheet.tsx (also tested by agent-sheet.test.tsx)
+files,src/components/agent/AgentSheetProvider.tsx,done,apps/web/src/components/agent/AgentSheetProvider.tsx (also tested by agent-sheet.test.tsx)
+files,src/components/agent/AgentTrigger.tsx,done,"apps/web/src/components/agent/AgentTrigger.tsx (no upgrade pill, RULINGS 17; also tested by agent-sheet.test.tsx)"
+files,src/components/agent/AskConsole.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/AskConsole.tsx
+files,src/components/agent/ContextChip.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/ContextChip.tsx
+files,src/components/agent/SandboxAgentPreview.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/SandboxAgentPreview.tsx
+files,src/components/agent/composer-focus.ts,done,ported early by agent.web.02: apps/web/src/components/agent/composer-focus.ts
+files,src/components/agent/fab-override.ts,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.ts
+files,src/components/agent/use-fab-hidden.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/use-fab-hidden.tsx
+files,src/components/agent/__tests__/composer-focus.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/composer-focus.test.ts; cases 3/3
+tests,src/components/agent/__tests__/composer-focus.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/composer-focus.test.ts; cases 3/3
+files,src/components/agent/__tests__/fab-override.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.test.ts; cases 7/7
+tests,src/components/agent/__tests__/fab-override.test.ts,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.test.ts; cases 7/7
+stubs,web:apps/web/src/components/agent/AgentSheetProvider.tsx openAgentSheet,done,apps/web/src/components/agent/AgentSheetProvider.tsx opens the panel
+stubs,web:apps/web/src/components/agent/AgentSheetProvider.tsx,done,apps/web/src/components/agent/AgentSheetProvider.tsx is the component
+stubs,web:apps/web/src/components/agent/AgentTrigger.tsx,done,apps/web/src/components/agent/AgentTrigger.tsx is the component
+stubs,web:apps/web/src/components/agent/use-fab-hidden.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/use-fab-hidden.tsx is the hook
+stubs,web:source-pin suites waiting on agent.web.02,done,"the suites run and are green: fab-clearance, message-overflow"
+chunks,agent.web.02,done,

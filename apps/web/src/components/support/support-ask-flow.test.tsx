@@ -17,6 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/navigation/use-search-params", () => ({
   usePathname: () => "/invoices",
 }));
+// The button's X re-reads the dashboard after a save; no test here hides it.
+vi.mock("@/lib/navigation/app-router", () => ({
+  useAppRouter: () => ({ refresh: vi.fn() }),
+}));
 
 import {
   type CompanyContextValue,

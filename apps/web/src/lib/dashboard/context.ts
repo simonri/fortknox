@@ -14,7 +14,7 @@ import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
 import { isNoCompanyDashboardPath } from "@/lib/company/no-company-routes";
 import type { AcceptanceState } from "@/lib/legal/acceptance";
 import type { CapabilitySurface } from "@/lib/modules/capabilities";
-import type { FiscalPeriod } from "@/types";
+import type { AgentPanelState, FiscalPeriod } from "@/types";
 
 export interface ExtensionNavItem {
   href: string;
@@ -49,7 +49,7 @@ interface DashboardContextBase {
   appName: string;
   hideAssistantFab: boolean;
   uiState: {
-    agent_panel?: unknown;
+    agent_panel?: AgentPanelState;
     trial_expired_ack?: Record<string, boolean>;
     /** The person's favourite menu rows, handed to the sidebar of every shell. */
     nav_favorites?: unknown;

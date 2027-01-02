@@ -997,10 +997,10 @@ src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153
 src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,done,ported early by agent.web.01: apps/web/src/components/agent/avatars.test.ts; cases 6/6
 src/components/agent/__tests__/chat-removal-notice.test.ts,test,agent,7,86,done,ported early by agent.web.02: apps/web/src/components/agent/chat-removal-notice.test.ts; cases 7/7
 src/components/agent/__tests__/chat-replaced.test.ts,test,agent,7,106,todo,
-src/components/agent/__tests__/composer-focus.test.ts,test,agent,3,19,todo,
+src/components/agent/__tests__/composer-focus.test.ts,test,agent,3,19,done,ported early by agent.web.02: apps/web/src/components/agent/composer-focus.test.ts; cases 3/3
 src/components/agent/__tests__/conversation-display.test.ts,test,agent,7,123,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-display.test.ts; cases 7/7
 src/components/agent/__tests__/conversation-list-mutations.test.ts,test,agent,11,246,done,ported early by agent.web.02: apps/web/src/components/agent/conversation-list-mutations.test.ts; cases 11/11
-src/components/agent/__tests__/fab-override.test.ts,test,agent,7,60,todo,
+src/components/agent/__tests__/fab-override.test.ts,test,agent,7,60,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.test.ts; cases 7/7
 src/components/agent/__tests__/feedback-client.test.ts,test,agent,4,71,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
 src/components/agent/__tests__/intent-label-keys.test.ts,test,agent,3,40,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
 src/components/agent/__tests__/markdown-links.test.ts,test,agent,14,124,todo,
