@@ -3753,33 +3753,33 @@ src/components/skills/AgentDetail.tsx,component,web,679,agent,agent.web.04,done,
 src/components/skills/AnalysisSymbol.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/AnalysisSymbol.tsx
 src/components/skills/Catalog.tsx,component,web,530,agent,agent.web.04,done,apps/web/src/components/skills/Catalog.tsx (flow-page-and-catalogue.test.tsx; no original tests)
 src/components/skills/ClaudeStart.tsx,component,web,78,agent,agent.web.04,done,apps/web/src/components/skills/ClaudeStart.tsx (with agent.web.04 part 1)
-src/components/skills/ConnectGate.tsx,component,web,39,agent,agent.web.04,todo,
-src/components/skills/ConnectHero.tsx,component,web,53,agent,agent.web.04,todo,
+src/components/skills/ConnectGate.tsx,component,web,39,agent,agent.web.04,done,apps/web/src/components/skills/ConnectGate.tsx (item-pages.test.tsx; no original tests)
+src/components/skills/ConnectHero.tsx,component,web,53,agent,agent.web.04,done,apps/web/src/components/skills/ConnectHero.tsx (item-pages.test.tsx; no original tests)
 src/components/skills/ConnectionMark.tsx,component,web,33,agent,agent.web.04,done,apps/web/src/components/skills/ConnectionMark.tsx (with agent.web.04 part 1)
 src/components/skills/CopyIcon.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/CopyIcon.tsx (with agent.web.04 part 1)
-src/components/skills/CreateItem.tsx,component,web,421,agent,agent.web.04,todo,
-src/components/skills/CreatorProfile.tsx,component,web,70,agent,agent.web.04,todo,
+src/components/skills/CreateItem.tsx,component,web,421,agent,agent.web.04,done,"apps/web/src/components/skills/CreateItem.tsx (create-item.test.ts, item-pages.test.tsx)"
+src/components/skills/CreatorProfile.tsx,component,web,70,agent,agent.web.04,done,apps/web/src/components/skills/CreatorProfile.tsx (item-pages.test.tsx; no original tests)
 src/components/skills/FlowSymbol.tsx,component,web,28,agent,agent.web.04,done,apps/web/src/components/skills/FlowSymbol.tsx (with agent.web.04 part 1)
 src/components/skills/Folder.tsx,component,web,27,agent,agent.web.04,done,apps/web/src/components/skills/Folder.tsx (with agent.web.04 part 1)
 src/components/skills/GmailMark.tsx,component,web,11,agent,agent.web.08,done,ported early by agent.web.04: apps/web/src/components/skills/GmailMark.tsx
-src/components/skills/InstructionDetail.tsx,component,web,19,agent,agent.web.04,todo,
-src/components/skills/ItemDetail.tsx,component,web,425,agent,agent.web.04,todo,
+src/components/skills/InstructionDetail.tsx,component,web,19,agent,agent.web.04,done,apps/web/src/components/skills/InstructionDetail.tsx (item-pages.test.tsx; the segment arrives decoded)
+src/components/skills/ItemDetail.tsx,component,web,425,agent,agent.web.04,done,apps/web/src/components/skills/ItemDetail.tsx (item-pages.test.tsx)
 src/components/skills/ItemSymbol.tsx,component,web,14,agent,agent.web.04,done,apps/web/src/components/skills/ItemSymbol.tsx (with agent.web.04 part 1)
 src/components/skills/KindViews.tsx,component,web,19,agent,agent.web.04,done,apps/web/src/components/skills/KindViews.tsx (with agent.web.04 part 1)
-src/components/skills/KindsIntro.tsx,component,web,70,agent,agent.web.04,todo,
+src/components/skills/KindsIntro.tsx,component,web,70,agent,agent.web.04,done,apps/web/src/components/skills/KindsIntro.tsx (item-pages.test.tsx; no original tests)
 src/components/skills/KnowledgeFolders.tsx,component,web,251,agent,agent.web.08,todo,
 src/components/skills/KnowledgeItemPage.tsx,component,web,58,agent,agent.web.08,todo,
-src/components/skills/KnowledgeItemView.tsx,component,web,68,agent,agent.web.08,todo,
-src/components/skills/ReviewQueue.tsx,component,web,191,agent,agent.web.04,todo,
-src/components/skills/RoutinePanel.tsx,component,web,222,agent,agent.web.04,todo,
+src/components/skills/KnowledgeItemView.tsx,component,web,68,agent,agent.web.08,todo,turn the two it.todo of item-pages.test.tsx (knowledge-text-front-matter.test.ts) into cases when this is ported
+src/components/skills/ReviewQueue.tsx,component,web,191,agent,agent.web.04,done,apps/web/src/components/skills/ReviewQueue.tsx (item-pages.test.tsx; no original tests)
+src/components/skills/RoutinePanel.tsx,component,web,222,agent,agent.web.04,done,apps/web/src/components/skills/RoutinePanel.tsx (item-pages.test.tsx; no original tests)
 src/components/skills/SkillsPage.tsx,component,web,200,agent,agent.web.04,todo,
 src/components/skills/StartNote.tsx,component,web,72,agent,agent.web.04,done,apps/web/src/components/skills/StartNote.tsx (with agent.web.04 part 1)
 src/components/skills/StrataField.tsx,component,web,86,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/StrataField.tsx
-src/components/skills/__tests__/create-item.test.ts,test,web,63,agent,agent.web.04,todo,
-src/components/skills/__tests__/dark-mode-grounds.test.ts,test,web,55,agent,agent.web.04,todo,
+src/components/skills/__tests__/create-item.test.ts,test,web,63,agent,agent.web.04,done,apps/web/src/components/skills/create-item.test.ts; cases 4/4
+src/components/skills/__tests__/dark-mode-grounds.test.ts,test,web,55,agent,agent.web.04,done,apps/web/src/components/skills/dark-mode-grounds.test.ts; cases 3/3
 src/components/skills/__tests__/knowledge-folders-own-items.test.ts,test,web,180,agent,agent.web.08,todo,
 src/components/skills/__tests__/knowledge-rows.test.ts,test,web,54,agent,agent.web.08,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
-src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,web,45,agent,agent.web.04,todo,
+src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,web,45,agent,agent.web.04,done,"apps/web/src/components/skills/item-pages.test.tsx, rendered; cases 3/5: the two about KnowledgeItemView stand there as it.todo for agent.web.08, which ports that view (FOLLOWUPS)"
 src/components/skills/__tests__/knowledge-text-note.test.ts,test,web,106,agent,agent.web.08,todo,
 src/components/skills/__tests__/own-item-rows.test.ts,test,web,95,agent,agent.web.08,todo,
 src/components/skills/__tests__/run.test.ts,test,web,177,agent,agent.web.05,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
@@ -5196,7 +5196,7 @@ src/lib/agent-skills/__tests__/community-sync.test.ts,test,api,151,agent,agent.a
 src/lib/agent-skills/__tests__/company-facts-import-skill.test.ts,test,api,17,agent,agent.api.16,done,ported early by agent.api.02: services/api/src/api/tests/agent/test_agent_skills.py TestCompanyFactsImportSkill; cases 1/1
 src/lib/agent-skills/__tests__/company-skills.test.ts,test,api,48,agent,agent.api.02,done,services/api/src/api/tests/agent/test_company_skills.py; cases 5/5
 src/lib/agent-skills/__tests__/flag.test.ts,test,api,99,agent,agent.api.02,done,"services/api/src/api/tests/agent/test_company_skills.py TestIsAgentsPageEnabled (3 cases, the route sweep and the switches per company) and apps/web/src/lib/agent-skills/flag.test.ts; cases 10/10"
-src/lib/agent-skills/__tests__/front-matter.test.ts,test,api,99,agent,agent.api.16,todo,
+src/lib/agent-skills/__tests__/front-matter.test.ts,test,api,99,agent,agent.api.16,todo,"also web: apps/web/src/lib/agent-skills/front-matter.test.ts, cases 12/12 (agent.web.04)"
 src/lib/agent-skills/__tests__/instruction-labels.test.ts,test,api,52,agent,agent.api.02,done,apps/web/src/lib/agent-skills/instruction-labels.test.ts and services/api/src/api/tests/agent/test_company_skills.py TestInstruktionerLabels; cases 4/4
 src/lib/agent-skills/__tests__/knowledge-choices.test.ts,test,api,270,agent,agent.api.03,done,services/api/src/api/tests/agent/test_knowledge_choices.py; cases 22/22 (generalFolders reads the options of tier horizontal: groupKnowledge is agent.api.16's)
 src/lib/agent-skills/__tests__/knowledge-list.test.ts,test,api,137,agent,agent.api.16,todo,
@@ -5228,7 +5228,7 @@ src/lib/agent-skills/community.ts,lib,api,112,agent,agent.api.02,done,ported ear
 src/lib/agent-skills/company-skills.ts,lib,api,61,agent,agent.api.02,done,services/api/src/api/agent/skills/company_skills.py
 src/lib/agent-skills/creator-chat.ts,lib,api,27,agent,agent.api.02,done,services/api/src/api/agent/skills/creator_chat.py
 src/lib/agent-skills/flag.ts,lib,api,47,agent,agent.api.02,done,"services/api/src/api/agent/skills/flag.py (isAgentsPageEnabled); also web: apps/web/src/lib/agent-skills/flag.ts (isOwnItemSegment, isAgentItemPageEnabled: only the pages at /skills/[id] read them)"
-src/lib/agent-skills/front-matter.ts,lib,api,38,agent,agent.api.16,todo,
+src/lib/agent-skills/front-matter.ts,lib,api,38,agent,agent.api.16,todo,also web: apps/web/src/lib/agent-skills/front-matter.ts (agent.web.04; the MCP skills still need the Python port)
 src/lib/agent-skills/knowledge-choices.ts,lib,api,152,agent,agent.api.03,done,services/api/src/api/agent/skills/knowledge_choices.py
 src/lib/agent-skills/knowledge-list.ts,lib,api,93,agent,agent.api.16,todo,chosenKnowledge and isActiveKnowledge ported early by agent.api.02: services/api/src/api/agent/skills/knowledge_list.py
 src/lib/agent-skills/own-skill-body.ts,lib,api,145,agent,agent.api.03,done,"services/api/src/api/agent/skills/own_skill_body.py (buildOwnSkill, buildOwnText, OWN_SKILL_COPY: the AI's save over MCP); also web: apps/web/src/lib/agent-skills/own-skill-body.ts (ownSkillSteps, editedFlowBody, ownItemText: only the pages read them)"

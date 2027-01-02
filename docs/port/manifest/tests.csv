@@ -1175,11 +1175,11 @@ src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,
 src/components/settings/__tests__/template-form-dimensions.test.ts,test,tenancy,7,121,done,delta new at f55bc8614; apps/web/src/components/settings/template-form-dimensions.test.ts (vitest); cases 7/7
 src/components/settings/__tests__/template-ratio-input.test.ts,test,tenancy,3,39,done,delta new at f55bc8614; apps/web/src/components/settings/template-ratio-input.test.ts (vitest; the anchor in the double-quoted source); cases 3/3
 src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,skatteverket,5,82,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
-src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
-src/components/skills/__tests__/dark-mode-grounds.test.ts,test,agent,3,55,todo,
+src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,done,apps/web/src/components/skills/create-item.test.ts; cases 4/4
+src/components/skills/__tests__/dark-mode-grounds.test.ts,test,agent,3,55,done,apps/web/src/components/skills/dark-mode-grounds.test.ts; cases 3/3
 src/components/skills/__tests__/knowledge-folders-own-items.test.ts,test,agent,13,180,todo,
 src/components/skills/__tests__/knowledge-rows.test.ts,test,agent,4,54,done,ported early by agent.web.04: apps/web/src/components/skills/knowledge-rows.test.ts; cases 4/4
-src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,agent,5,45,todo,
+src/components/skills/__tests__/knowledge-text-front-matter.test.ts,test,agent,5,45,done,"apps/web/src/components/skills/item-pages.test.tsx, rendered; cases 3/5: the two about KnowledgeItemView stand there as it.todo for agent.web.08, which ports that view (FOLLOWUPS)"
 src/components/skills/__tests__/knowledge-text-note.test.ts,test,agent,7,106,todo,
 src/components/skills/__tests__/own-item-rows.test.ts,test,agent,9,95,todo,
 src/components/skills/__tests__/run.test.ts,test,agent,19,177,done,ported early by agent.web.04: apps/web/src/components/skills/run.test.ts; cases 19/19
