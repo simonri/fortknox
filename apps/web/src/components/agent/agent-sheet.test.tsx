@@ -322,6 +322,7 @@ describe("the panel", () => {
     await openFromPill();
     expect(screen.queryByText("Rensa")).toBeNull();
     await ask("Vad kostade mest?");
+    await waitFor(() => expect(readAgentSheetSession()).not.toBeNull());
     press("Rensa: börja en ny konversation");
     expect(screen.queryByText("Hyran.")).toBeNull();
     expect(readAgentSheetSession()).toBeNull();

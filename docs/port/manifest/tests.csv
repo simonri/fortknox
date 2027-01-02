@@ -1003,7 +1003,7 @@ src/components/agent/__tests__/conversation-list-mutations.test.ts,test,agent,11
 src/components/agent/__tests__/fab-override.test.ts,test,agent,7,60,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.test.ts; cases 7/7
 src/components/agent/__tests__/feedback-client.test.ts,test,agent,4,71,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
 src/components/agent/__tests__/intent-label-keys.test.ts,test,agent,3,40,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
-src/components/agent/__tests__/markdown-links.test.ts,test,agent,14,124,todo,
+src/components/agent/__tests__/markdown-links.test.ts,test,agent,14,124,done,apps/web/src/components/agent/markdown-links.test.ts; cases 14/14
 src/components/agent/__tests__/message-anatomy.test.ts,test,agent,7,80,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
 src/components/agent/__tests__/message-overflow.test.ts,test,agent,3,28,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
 src/components/agent-picture/__tests__/agent-card-text.test.ts,test,agent,16,181,todo,

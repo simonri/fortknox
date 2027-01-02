@@ -2636,16 +2636,16 @@ src/components/agent/AgentSessionList.tsx,component,web,247,agent,agent.web.02,d
 src/components/agent/AgentSheet.tsx,component,web,870,agent,agent.web.02,done,apps/web/src/components/agent/AgentSheet.tsx (also tested by agent-sheet.test.tsx)
 src/components/agent/AgentSheetProvider.tsx,component,web,418,agent,agent.web.02,done,apps/web/src/components/agent/AgentSheetProvider.tsx (also tested by agent-sheet.test.tsx)
 src/components/agent/AgentTrigger.tsx,component,web,298,agent,agent.web.02,done,"apps/web/src/components/agent/AgentTrigger.tsx (no upgrade pill, RULINGS 17; also tested by agent-sheet.test.tsx)"
-src/components/agent/ApprovalCard.tsx,component,web,554,agent,agent.web.03,todo,
+src/components/agent/ApprovalCard.tsx,component,web,554,agent,agent.web.03,done,"apps/web/src/components/agent/ApprovalCard.tsx (no upgrade link, RULINGS 17; also tested by chat-pages.test.tsx)"
 src/components/agent/AskConsole.tsx,component,web,367,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/AskConsole.tsx
-src/components/agent/ChatConversationView.tsx,component,web,106,agent,agent.web.03,todo,
-src/components/agent/ChatEmptyState.tsx,component,web,86,agent,agent.web.03,todo,
-src/components/agent/ChatNewStarter.tsx,component,web,84,agent,agent.web.03,todo,
+src/components/agent/ChatConversationView.tsx,component,web,106,agent,agent.web.03,done,apps/web/src/components/agent/ChatConversationView.tsx (also tested by chat-pages.test.tsx)
+src/components/agent/ChatEmptyState.tsx,component,web,86,agent,agent.web.03,done,"apps/web/src/components/agent/ChatEmptyState.tsx (without AI it leads to Datadelning och AI, RULINGS 17; also tested by chat-pages.test.tsx)"
+src/components/agent/ChatNewStarter.tsx,component,web,84,agent,agent.web.03,done,apps/web/src/components/agent/ChatNewStarter.tsx (also tested by chat-pages.test.tsx)
 src/components/agent/ChatRemovalNotice.tsx,component,web,53,agent,agent.web.06,done,ported early by agent.web.02: apps/web/src/components/agent/ChatRemovalNotice.tsx
 src/components/agent/ChatReplaced.tsx,component,web,138,agent,agent.web.06,todo,
-src/components/agent/ChatSidebar.tsx,component,web,298,agent,agent.web.03,todo,
+src/components/agent/ChatSidebar.tsx,component,web,298,agent,agent.web.03,done,apps/web/src/components/agent/ChatSidebar.tsx (also tested by chat-pages.test.tsx)
 src/components/agent/ContextChip.tsx,component,web,59,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/ContextChip.tsx
-src/components/agent/MarkdownMessage.tsx,component,web,81,agent,agent.web.03,todo,
+src/components/agent/MarkdownMessage.tsx,component,web,81,agent,agent.web.03,done,apps/web/src/components/agent/MarkdownMessage.tsx (also tested by chat-pages.test.tsx)
 src/components/agent/SandboxAgentPreview.tsx,component,web,103,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/SandboxAgentPreview.tsx
 src/components/agent/__tests__/agent-status.test.ts,test,web,120,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.test.ts; cases 11/11
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,web,153,agent,agent.web.02,done,apps/web/src/components/agent/attach-staged-operations.test.ts; cases 9/9
@@ -2658,7 +2658,7 @@ src/components/agent/__tests__/conversation-list-mutations.test.ts,test,web,246,
 src/components/agent/__tests__/fab-override.test.ts,test,web,60,agent,agent.web.06,done,ported early by agent.web.02: apps/web/src/components/agent/fab-override.test.ts; cases 7/7
 src/components/agent/__tests__/feedback-client.test.ts,test,web,71,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.test.ts; cases 4/4
 src/components/agent/__tests__/intent-label-keys.test.ts,test,web,40,agent,agent.web.06,done,ported by agent.web.01 and agent.web.02: apps/web/src/components/agent/intent-label-keys.test.ts; cases 3/3
-src/components/agent/__tests__/markdown-links.test.ts,test,web,124,agent,agent.web.03,todo,
+src/components/agent/__tests__/markdown-links.test.ts,test,web,124,agent,agent.web.03,done,apps/web/src/components/agent/markdown-links.test.ts; cases 14/14
 src/components/agent/__tests__/message-anatomy.test.ts,test,web,80,agent,agent.web.01,done,apps/web/src/components/agent/message-anatomy.test.ts; cases 7/7
 src/components/agent/__tests__/message-overflow.test.ts,test,web,28,agent,agent.web.01,done,"apps/web/src/components/agent/message-overflow.test.ts; cases 3/3 (each waits, skipped, until agent.web.02/.03 closes)"
 src/components/agent/agent-status.ts,component,web,121,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/agent-status.ts
@@ -2670,7 +2670,7 @@ src/components/agent/fab-override.ts,component,web,39,agent,agent.web.06,done,po
 src/components/agent/feedback-client.ts,component,web,35,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/feedback-client.ts
 src/components/agent/intent-label-keys.ts,component,web,26,agent,agent.web.06,done,ported early by agent.web.01: apps/web/src/components/agent/intent-label-keys.ts
 src/components/agent/lazy-markdown.ts,component,web,61,agent,agent.web.06,todo,
-src/components/agent/markdown-links.ts,component,web,22,agent,agent.web.03,todo,
+src/components/agent/markdown-links.ts,component,web,22,agent,agent.web.03,done,apps/web/src/components/agent/markdown-links.ts
 src/components/agent/use-conversation-list.ts,component,web,177,agent,agent.web.03,done,ported early by agent.web.02: apps/web/src/components/agent/use-conversation-list.ts
 src/components/agent/use-fab-hidden.tsx,component,web,106,agent,agent.web.06,done,ported early by agent.web.02: apps/web/src/components/agent/use-fab-hidden.tsx
 src/components/agent-knowledge/AgentCompetenceSections.tsx,component,web,126,agent,agent.web.01,done,"apps/web/src/components/agent-knowledge/AgentCompetenceSections.tsx; no original tests, Fortknox cases in agent-knowledge.render.test.tsx"
@@ -9324,7 +9324,7 @@ src/lib/pending-operations/staged-booking-review.ts,lib,api,125,agent,agent.api.
 src/lib/pending-operations/staging-pii-guard.ts,lib,api,87,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/staging-pii-guard.ts (b0b481b9d..f55bc8614, similarity 91%)"
 src/lib/pending-operations/supersede.ts,lib,api,58,agent,agent.api.24,todo,
 src/lib/pending-operations/task-state.ts,lib,api,83,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/task_state.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
-src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,done,services/api/src/api/agent/pending/tool_name.py
+src/lib/pending-operations/tool-name.ts,lib,api,29,agent,agent.api.13,done,services/api/src/api/agent/pending/tool_name.py; also web: apps/web/src/lib/pending-operations/tool-name.ts
 src/lib/pending-operations/transaction-claims.ts,lib,api,311,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/transaction_claims.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.25
 src/lib/pending-operations/unattended-limit.ts,lib,api,233,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/pending/unattended_limit.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
 src/lib/pending-operations/view.ts,lib,api,199,agent,agent.api.25,done,ported early by agent.api.11: services/api/src/api/agent/pending/view.py (the select and its retry without operation_number are PENDING_OPERATION_VIEW_COLUMNS); parity tests/parity/agent/test_parity_agent_api11_staging.py

@@ -882,7 +882,7 @@ stubs,api.companies.service.create_company_grant,done,duplicate stub removed: th
 stubs,api.companies.package_choice.set_company_package_choice,done,duplicate stub removed: the one implementation is services/api/src/api/agent/suggestions/package_choice.py (ported early by agent.api.12)
 mcp_tools,gnubok_set_inbox_purchase_category,todo,"the operation is defined (services/api/src/api/operations/inbox_purchase_category.py, agent.api.12); waits for mcp.api.02, which turns operations into tools"
 files,src/lib/pending-operations/recover-stuck-committing.ts,done,services/api/src/api/agent/pending/recover_stuck_committing.py (findPostedEvidence's transactions and links probes are one query)
-files,src/lib/pending-operations/tool-name.ts,done,services/api/src/api/agent/pending/tool_name.py
+files,src/lib/pending-operations/tool-name.ts,done,services/api/src/api/agent/pending/tool_name.py; also web: apps/web/src/lib/pending-operations/tool-name.ts
 files,src/lib/pending-operations/schemas/arkiv-propose-fact.ts,done,"services/api/src/api/agent/pending/schemas/arkiv_propose_fact.py (ported ahead by arkiv.api.02, moved here); parity tests/parity/arkiv/propose_fact_params"
 files,src/lib/pending-operations/schemas/dimension-value.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/dimension_value.py
 files,src/lib/pending-operations/schemas/ignore-transaction.ts,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/ignore_transaction.py
@@ -1146,3 +1146,17 @@ stubs,web:apps/web/src/components/agent/AgentTrigger.tsx,done,apps/web/src/compo
 stubs,web:apps/web/src/components/agent/use-fab-hidden.tsx,done,ported early by agent.web.02: apps/web/src/components/agent/use-fab-hidden.tsx is the hook
 stubs,web:source-pin suites waiting on agent.web.02,done,"the suites run and are green: fab-clearance, message-overflow"
 chunks,agent.web.02,done,
+files,src/components/agent/ApprovalCard.tsx,done,"apps/web/src/components/agent/ApprovalCard.tsx (no upgrade link, RULINGS 17; also tested by chat-pages.test.tsx)"
+files,src/components/agent/ChatConversationView.tsx,done,apps/web/src/components/agent/ChatConversationView.tsx (also tested by chat-pages.test.tsx)
+files,src/components/agent/ChatEmptyState.tsx,done,"apps/web/src/components/agent/ChatEmptyState.tsx (without AI it leads to Datadelning och AI, RULINGS 17; also tested by chat-pages.test.tsx)"
+files,src/components/agent/ChatNewStarter.tsx,done,apps/web/src/components/agent/ChatNewStarter.tsx (also tested by chat-pages.test.tsx)
+files,src/components/agent/ChatSidebar.tsx,done,apps/web/src/components/agent/ChatSidebar.tsx (also tested by chat-pages.test.tsx)
+files,src/components/agent/MarkdownMessage.tsx,done,apps/web/src/components/agent/MarkdownMessage.tsx (also tested by chat-pages.test.tsx)
+files,src/components/agent/markdown-links.ts,done,apps/web/src/components/agent/markdown-links.ts
+files,src/components/agent/__tests__/markdown-links.test.ts,done,apps/web/src/components/agent/markdown-links.test.ts; cases 14/14
+tests,src/components/agent/__tests__/markdown-links.test.ts,done,apps/web/src/components/agent/markdown-links.test.ts; cases 14/14
+stubs,web:apps/web/src/components/agent/ChatSidebar.tsx,done,apps/web/src/components/agent/ChatSidebar.tsx is the component
+stubs,web:apps/web/src/components/agent/ChatEmptyState.tsx,done,apps/web/src/components/agent/ChatEmptyState.tsx is the component
+stubs,web:apps/web/src/components/agent/ChatNewStarter.tsx,done,apps/web/src/components/agent/ChatNewStarter.tsx is the component
+stubs,web:apps/web/src/components/agent/ChatConversationView.tsx,done,apps/web/src/components/agent/ChatConversationView.tsx is the component
+stubs,web:apps/web/src/components/agent/ApprovalCard.tsx,done,apps/web/src/components/agent/ApprovalCard.tsx is the component
