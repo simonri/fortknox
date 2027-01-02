@@ -101,9 +101,9 @@ async def insert_case(
         text("""
           INSERT INTO collection_cases
             (company_id, invoice_id, connection_id, origin, start_step, submission_status, provider_case_ref,
-             stage, claim_amount, bank_check, is_open, closed_at)
+             stage, claim_amount, bank_check, is_open, closed_at, created_at)
           VALUES (:c, :i, :conn, 'handover', 'reminder', :status, :ref, :stage, 10000, '{"outcome":"pass"}'::jsonb, :open,
-                  CASE WHEN :open THEN NULL ELSE now() END)
+                  CASE WHEN :open THEN NULL ELSE now() END, clock_timestamp())
           RETURNING id
         """),
         {"c": company_id, "i": invoice_id, "conn": connection_id, "status": status, "ref": provider_case_ref, "stage": stage, "open": is_open},

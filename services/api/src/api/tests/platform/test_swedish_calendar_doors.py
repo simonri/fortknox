@@ -235,6 +235,7 @@ class TestThisMonth:
       _, period = resolve_period_preset(preset, NEW_YEAR_NIGHT)
       assert (period.from_date, period.to_date) == ("2027-01-01", "2027-01-01")
 
+  @pytest.mark.asyncio
   async def test_the_reconciliation_nudge_wants_the_swedish_month_before(self, session: AsyncSession) -> None:
     from api.agent.service import count_reconciliation_due
 
