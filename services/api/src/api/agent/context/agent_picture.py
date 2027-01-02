@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.agent.context.agent_cards import PictureWork
 from api.common.port_stub import PortStub
 
 
@@ -14,20 +15,6 @@ from api.common.port_stub import PortStub
 class PictureActorActivity:
   calls_today: int
   last_call_at: str | None
-
-
-@dataclass(frozen=True, slots=True)
-class PictureWorkCount:
-  questions: int
-  proposals: int
-
-
-@dataclass(frozen=True, slots=True)
-class PictureWork:
-  """The day's questions and proposals by who staged them: under the connection's id, or its label when the row has no id."""
-
-  by_connection: dict[str, PictureWorkCount]
-  by_label: dict[str, PictureWorkCount]
 
 
 @dataclass(frozen=True, slots=True)

@@ -14,11 +14,7 @@ export interface AgentAtom {
 }
 
 export type FactKind = "fact" | "preference" | "pattern" | "correction";
-export type FactSource =
-  | "composer"
-  | "user_taught"
-  | "agent_learned"
-  | "derived";
+export type FactSource = "composer" | "user_taught" | "agent_learned" | "derived";
 
 export interface AgentFact {
   id: string;
