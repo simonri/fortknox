@@ -1271,3 +1271,12 @@ db_objects,policy:tax_assessment_notices.tax_assessment_notices_insert,done,serv
 db_objects,policy:tax_assessment_notices.tax_assessment_notices_update,done,services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py; update_notice reads the notice by company first
 db_objects,policy:tax_assessment_notices.tax_assessment_notices_delete,done,"no route deletes a notice (archived instead, services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py); services/api/src/api/tests/tax/test_pg_tax_assessment_notices.py covers the deadline's foreign key"
 chunks,agent.tests.01,done,
+files,src/lib/agent-context/agent-cards.ts,done,apps/web/src/lib/agent-context/agent-cards.ts (the whole file; its picture types in agent-picture.ts beside it); what the API needs: services/api/src/api/agent/context/agent_cards.py
+files,src/lib/agent-context/__tests__/agent-cards.test.ts,done,apps/web/src/lib/agent-context/agent-cards.test.ts; cases 23/23; the API's half again in services/api/src/api/tests/agent/test_agent_cards.py
+tests,src/lib/agent-context/__tests__/agent-cards.test.ts,done,apps/web/src/lib/agent-context/agent-cards.test.ts; cases 23/23
+files,src/lib/agent-context/agent-picture-lines.ts,done,apps/web/src/lib/agent-context/agent-picture-lines.ts (only the browser reads it)
+files,src/lib/agent-context/__tests__/agent-picture-lines.test.ts,done,apps/web/src/lib/agent-context/agent-picture-lines.test.ts; cases 14/14
+tests,src/lib/agent-context/__tests__/agent-picture-lines.test.ts,done,apps/web/src/lib/agent-context/agent-picture-lines.test.ts; cases 14/14
+files,src/lib/agent-context/agent-picture-view.ts,done,apps/web/src/lib/agent-context/agent-picture-view.ts (only the browser reads it)
+files,src/lib/agent-context/__tests__/agent-picture-view.test.ts,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41
+tests,src/lib/agent-context/__tests__/agent-picture-view.test.ts,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41

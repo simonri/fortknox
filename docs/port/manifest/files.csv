@@ -5143,9 +5143,9 @@ src/lib/agent/support/service.ts,lib,api,231,agent,agent.api.16,todo,
 src/lib/agent/tools/__tests__/registry.test.ts,test,api,66,agent,agent.api.06,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_tool_registry.py; cases 4/4
 src/lib/agent/tools/registry.ts,lib,api,110,agent,agent.api.06,done,ported early by agent.api.04: services/api/src/api/agent/tools/registry.py
 src/lib/agent/tools/types.ts,lib,api,74,agent,agent.api.06,done,ported early by agent.api.04: services/api/src/api/agent/tools/types.py
-src/lib/agent-context/__tests__/agent-cards.test.ts,test,api,282,agent,agent.api.15,todo,
-src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,api,210,agent,agent.api.15,todo,
-src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,api,428,agent,agent.api.15,todo,
+src/lib/agent-context/__tests__/agent-cards.test.ts,test,api,282,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-cards.test.ts; cases 23/23; the API's half again in services/api/src/api/tests/agent/test_agent_cards.py
+src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,api,210,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-picture-lines.test.ts; cases 14/14
+src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,api,428,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41
 src/lib/agent-context/__tests__/agent-picture.test.ts,test,api,1417,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/agent-work.test.ts,test,api,303,agent,agent.api.15,todo,
 src/lib/agent-context/__tests__/atom-labels.test.ts,test,api,14,agent,agent.api.02,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
@@ -5159,10 +5159,10 @@ src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api
 src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,todo,
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,api,340,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
-src/lib/agent-context/agent-cards.ts,lib,api,244,agent,agent.api.15,todo,
+src/lib/agent-context/agent-cards.ts,lib,api,244,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-cards.ts (the whole file; its picture types in agent-picture.ts beside it); what the API needs: services/api/src/api/agent/context/agent_cards.py
 src/lib/agent-context/agent-competence.ts,lib,api,99,agent,agent.api.02,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
-src/lib/agent-context/agent-picture-lines.ts,lib,api,164,agent,agent.api.15,todo,
-src/lib/agent-context/agent-picture-view.ts,lib,api,333,agent,agent.api.15,todo,
+src/lib/agent-context/agent-picture-lines.ts,lib,api,164,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-picture-lines.ts (only the browser reads it)
+src/lib/agent-context/agent-picture-view.ts,lib,api,333,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-picture-view.ts (only the browser reads it)
 src/lib/agent-context/agent-picture.ts,lib,api,1285,agent,agent.api.15,todo,
 src/lib/agent-context/agent-work.ts,lib,api,203,agent,agent.api.15,todo,
 src/lib/agent-context/atom-labels.ts,lib,api,42,agent,agent.api.02,done,apps/web/src/lib/agent-context/atom-labels.ts (verbatim; only the browser reads it)

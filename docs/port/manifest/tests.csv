@@ -1975,9 +1975,9 @@ src/lib/agent/support/__tests__/page-texts.test.ts,test,agent,20,221,todo,
 src/lib/agent/support/__tests__/prompt-rollout.test.ts,test,agent,23,163,todo,
 src/lib/agent/support/__tests__/service.test.ts,test,agent,22,345,todo,
 src/lib/agent/tools/__tests__/registry.test.ts,test,agent,4,66,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_tool_registry.py; cases 4/4
-src/lib/agent-context/__tests__/agent-cards.test.ts,test,agent,23,282,todo,
-src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,agent,14,210,todo,
-src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,agent,41,428,todo,
+src/lib/agent-context/__tests__/agent-cards.test.ts,test,agent,23,282,done,apps/web/src/lib/agent-context/agent-cards.test.ts; cases 23/23
+src/lib/agent-context/__tests__/agent-picture-lines.test.ts,test,agent,14,210,done,apps/web/src/lib/agent-context/agent-picture-lines.test.ts; cases 14/14
+src/lib/agent-context/__tests__/agent-picture-view.test.ts,test,agent,41,428,done,apps/web/src/lib/agent-context/agent-picture-view.test.ts; cases 41/41
 src/lib/agent-context/__tests__/agent-picture.test.ts,test,agent,75,1417,todo,
 src/lib/agent-context/__tests__/agent-work.test.ts,test,agent,11,303,todo,
 src/lib/agent-context/__tests__/atom-labels.test.ts,test,agent,2,14,done,apps/web/src/lib/agent-context/atom-labels.test.ts; cases 2/2
