@@ -1233,3 +1233,28 @@ files,src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/S
 stubs,web:apps/web/src/components/skills/SkillsPage.tsx,done,apps/web/src/components/skills/SkillsPage.tsx
 chunks,agent.web.04,done,
 chunks,agent.web.05,done,all rows ported early by agent.web.01 and agent.web.04; compared with the pin
+files,tests/pg/agent-atom-registry.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_atom_registry.py; cases 6/6; the read policy and the missing INSERT policy are GET /agent/skills and a scan of the application code for writers
+tests,tests/pg/agent-atom-registry.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_atom_registry.py; cases 6/6; the read policy and the missing INSERT policy are GET /agent/skills and a scan of the application code for writers
+files,tests/pg/agent-quota-caller-guard.pg.test.ts,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; cases 4/4; through POST /agent/ask, which counts the signed-in user: no caller names one"
+tests,tests/pg/agent-quota-caller-guard.pg.test.ts,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; cases 4/4; through POST /agent/ask, which counts the signed-in user: no caller names one"
+files,tests/pg/atomic-bank-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_atomic_bank_booking.py; cases 40/41 (each it.each row counted); the anon row has no counterpart: no anonymous database caller (PLAN 4.1 step 4)
+tests,tests/pg/atomic-bank-booking.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_atomic_bank_booking.py; cases 40/41 (each it.each row counted); the anon row has no counterpart: no anonymous database caller (PLAN 4.1 step 4)
+files,tests/pg/categorize-calibration-samples.pg.test.ts,done,"services/api/src/api/tests/agent/test_pg_categorize_calibration_samples.py; cases 6/6; no reader and append-only are scans of the application code, the policies having no counterpart"
+tests,tests/pg/categorize-calibration-samples.pg.test.ts,done,"services/api/src/api/tests/agent/test_pg_categorize_calibration_samples.py; cases 6/6; no reader and append-only are scans of the application code, the policies having no counterpart"
+files,tests/pg/notice-dismissals.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; cases 7/7; the policies are the route and the repository filters
+tests,tests/pg/notice-dismissals.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; cases 7/7; the policies are the route and the repository filters
+files,tests/pg/pending-operations-batch-id.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestBatchId; cases 4/4
+tests,tests/pg/pending-operations-batch-id.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestBatchId; cases 4/4
+files,tests/pg/pending-operations-committing-recovery.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestCommittingRecovery; cases 6/6; through the sweep itself (api.agent.service.recover_stuck_committing_operations)
+tests,tests/pg/pending-operations-committing-recovery.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestCommittingRecovery; cases 6/6; through the sweep itself (api.agent.service.recover_stuck_committing_operations)
+files,tests/pg/pending-operations-failed-partial.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestFailedPartial; cases 7/7
+tests,tests/pg/pending-operations-failed-partial.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestFailedPartial; cases 7/7
+files,tests/pg/pending-operations-ignore-transaction.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 2/2
+tests,tests/pg/pending-operations-ignore-transaction.pg.test.ts,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 2/2
+db_objects,policy:agent_atom_registry.agent_atom_registry_select_authenticated,done,services/api/src/api/tests/agent/test_pg_atom_registry.py (GET /agent/skills)
+db_objects,policy:agent_rate_counters.agent_rate_counters_no_delete,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; only check_and_increment_agent_quota (api.agent.service) touches the table, for the signed-in user"
+db_objects,policy:agent_rate_counters.agent_rate_counters_no_insert,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; only check_and_increment_agent_quota (api.agent.service) touches the table, for the signed-in user"
+db_objects,policy:agent_rate_counters.agent_rate_counters_no_select,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; only check_and_increment_agent_quota (api.agent.service) touches the table, for the signed-in user"
+db_objects,policy:agent_rate_counters.agent_rate_counters_no_update,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; only check_and_increment_agent_quota (api.agent.service) touches the table, for the signed-in user"
+db_objects,policy:notice_dismissals.Users delete their own notice dismissals,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; delete_notice_dismissals filters by company and user
+db_objects,policy:notice_dismissals.Users see their own notice dismissals,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; dismissed_notice_ids filters by company and user

@@ -4983,9 +4983,9 @@ tests/pg/account-vat-treatment-reconciliation.pg.test.ts,pg_test,reconciliation,
 tests/pg/accrual-installment-commit.pg.test.ts,pg_test,bookkeeping,22,798,done,services/api/src/api/tests/bookkeeping/test_pg_accrual_installment_commit.py; cases 21/22 (the service_role case is the same call as the first: a session without a signed-in user)
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,23,578,done,"delta b0b481b9d..f55bc8614: +209/-9; services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 23/23 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5); at f55bc8614 by bookkeeping.delta.29: the 17xx/29xx ranges, release_day and replan_accrual_installments (accruals_service)"
 tests/pg/accrued-income-on-invoices.pg.test.ts,pg_test,invoicing,3,276,done,services/api/src/api/tests/invoicing/test_pg_accrued_income_on_invoices.py; cases 3/3
-tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,6,231,todo,
+tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,6,231,done,services/api/src/api/tests/agent/test_pg_atom_registry.py; cases 6/6; the read policy and the missing INSERT policy are GET /agent/skills and a scan of the application code for writers
 tests/pg/agent-identities.pg.test.ts,pg_test,agent,10,628,todo,
-tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,todo,
+tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,done,"services/api/src/api/tests/agent/test_pg_quota_caller_guard.py; cases 4/4; through POST /agent/ask, which counts the signed-in user: no caller names one"
 tests/pg/agent-reason.pg.test.ts,pg_test,agent,6,126,todo,
 tests/pg/agent-telemetry-rollup.pg.test.ts,pg_test,agent,7,239,todo,
 tests/pg/agi-kvittenser.pg.test.ts,pg_test,skatteverket,9,220,done,"services/api/src/api/tests/integrity/test_pg_agi_kvittenser.py; cases 9/9 (reads through company_scope; a member's UPDATE and DELETE meet the append-only trigger, one role has no missing privilege; the backfill verbatim)"
@@ -5023,7 +5023,7 @@ tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,done,services/api/src
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
 tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,done,services/api/src/api/tests/assets/test_pg_asset_impairment.py; cases 15/15 (+1 company-scope case for the RLS policy)
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
-tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
+tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,done,services/api/src/api/tests/banking/test_pg_atomic_bank_booking.py; cases 40/41 (each it.each row counted); the anon row has no counterpart: no anonymous database caller (PLAN 4.1 step 4)
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,667,done,"at f55bc8614 (purchasing.delta.11): services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4)); the delta only moves a fixture helper"
 tests/pg/audit-actor-from-request.pg.test.ts,pg_test,platform,12,277,done,"services/api/src/api/tests/integrity/test_pg_audit_actor_from_request.py; cases 11/12 (EXECUTE-grant case dropped, PLAN 4.1 step 4)"
 tests/pg/audit-actor-from-session.pg.test.ts,pg_test,auth,3,141,done,"services/api/src/api/tests/integrity/test_pg_audit_actor_from_session.py; cases 3/3 (withUserContext as as_user, the service role as no session context, commit through journal_rpc.commit_journal_entry)"
@@ -5115,7 +5115,7 @@ tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,banking,19,260,done,"cases 
 tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,platform,18,198,done,"services/api/src/api/tests/integrity/test_pg_cash_twin_historical_recovery.py; cases 17/18, all needs_stub (api.reports.service.inspect_historical_cash_twin_repair/report_historical_cash_twin_repairs, api.cash_accounts.service.promote_psd2_cash_account/plan_cash_account_twins, api.bookkeeping.service.commit_journal_entry); 'denies both historical report functions to anon/authenticated' dropped under PLAN 4.1 step 4"
 tests/pg/categorization-templates-learning.pg.test.ts,pg_test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_learning.py; cases 4/4
 tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,bookkeeping,5,86,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_rules_ladder.py; cases 5/5
-tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
+tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,done,"services/api/src/api/tests/agent/test_pg_categorize_calibration_samples.py; cases 6/6; no reader and append-only are scans of the application code, the policies having no counterpart"
 tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
@@ -5368,7 +5368,7 @@ tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,done,"services/ap
 tests/pg/named-bank-row-gate.pg.test.ts,pg_test,banking,9,269,done,services/api/src/api/tests/banking/test_pg_named_bank_row_gate.py; cases 9/9
 tests/pg/ne-declaration-inputs.pg.test.ts,pg_test,platform,9,170,done,"services/api/src/api/tests/integrity/test_pg_ne_declaration_inputs.py; cases 8/9 (7 run, 1 split): reads through the CompanyScoped hook (a stranger in the scope of their own company), the member upsert, the viewer refused by the kept aa_enforce_company_writer_role (42501), the viewer's move (no row in the scope of the target company, CrossTenantWriteError on a flush in the row's; a bulk UPDATE there is not refused, pinned plus FOLLOWUPS tenancy), period_key, fiscal_period_fkey, inputs_check, editable after close, audit with the company; the someone-else's-name half of the third case runs against api.closing.ne_declaration_inputs.save_ne_declaration_inputs since closing.api.12 (updated_by = auth.uid()); 'no DELETE grant or policy' dropped under PLAN 4.1 step 4 (no client role)"
 tests/pg/normalize-iban.pg.test.ts,pg_test,platform,3,54,done,"services/api/src/api/tests/integrity/test_pg_normalize_iban.py; cases 3/3, all run: the kept normalize_iban, no other public function spells the expression by hand (pg_proc scan), and the twin plan through the python_service plan_cash_account_twins (api.cash_accounts.service)"
-tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
+tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,done,services/api/src/api/tests/agent/test_pg_notice_dismissals.py; cases 7/7; the policies are the route and the repository filters
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py at the pin (the change is a comment: the audit reference left the docstring, which never carried it); cases 3/3 (3 run)"
 tests/pg/oauth-client-registrations-per-user.pg.test.ts,pg_test,tenancy,4,86,done,"services/api/src/api/tests/integrity/test_pg_oauth_client_registrations_per_user.py; cases 3/4 (the partial unique index as SQL; not ported: the user-level RLS read, which mcp.api.01's GET /settings/oauth-clients holds with its user_id filter, FOLLOWUPS)"
 tests/pg/oauth-flows.pg.test.ts,pg_test,mcp,6,165,todo,
@@ -5405,11 +5405,11 @@ tests/pg/payment-signing-links.pg.test.ts,pg_test,corporate,5,115,done,cases 5/5
 tests/pg/payroll-rates-calendar.pg.test.ts,pg_test,tax,1,26,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py; cases 1/1
 tests/pg/payslip-text-rows.pg.test.ts,pg_test,salary,9,287,done,cases 11/11 (test_pg_payslip_text_rows.py); the generator counts 9: it misses the 2 typed it.each
 tests/pg/pending-operation-number.pg.test.ts,pg_test,agent,17,403,todo,
-tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,agent,4,113,todo,
+tests/pg/pending-operations-batch-id.pg.test.ts,pg_test,agent,4,113,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestBatchId; cases 4/4
 tests/pg/pending-operations-cancel-quote-or-proforma.pg.test.ts,pg_test,agent,2,48,todo,
-tests/pg/pending-operations-committing-recovery.pg.test.ts,pg_test,agent,6,369,todo,
-tests/pg/pending-operations-failed-partial.pg.test.ts,pg_test,agent,7,139,todo,
-tests/pg/pending-operations-ignore-transaction.pg.test.ts,pg_test,agent,2,55,todo,
+tests/pg/pending-operations-committing-recovery.pg.test.ts,pg_test,agent,6,369,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestCommittingRecovery; cases 6/6; through the sweep itself (api.agent.service.recover_stuck_committing_operations)
+tests/pg/pending-operations-failed-partial.pg.test.ts,pg_test,agent,7,139,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestFailedPartial; cases 7/7
+tests/pg/pending-operations-ignore-transaction.pg.test.ts,pg_test,agent,2,55,done,services/api/src/api/tests/agent/test_pg_pending_operations.py TestOperationTypes; cases 2/2
 tests/pg/pending-operations-op-type-audit.pg.test.ts,pg_test,agent,5,149,todo,
 tests/pg/pending-operations-package-switches.pg.test.ts,pg_test,agent,4,79,todo,
 tests/pg/pending-operations-recurring-schedule.pg.test.ts,pg_test,agent,2,65,todo,

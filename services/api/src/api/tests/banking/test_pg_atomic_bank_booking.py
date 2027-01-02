@@ -112,9 +112,7 @@ class World:
       return await self.bulk([self.tx_id], bank_line(ledger, credit=25), bank_line("2999", debit=25))
     if mode == "batch":
       return await self.batch({"kind": "supplier_invoice", "supplier_invoice_id": str(self.supplier_invoice_id), "amount": 25})
-    return await create_expense_payout_batch(
-      self.session, self.owner.company_id, [str(self.claim_id)], DATE, ledger, None, self.owner.user_id, str(self.tx_id)
-    )
+    return await create_expense_payout_batch(self.session, self.owner.company_id, [str(self.claim_id)], DATE, ledger, None, self.owner.user_id, str(self.tx_id))
 
   async def promote(self) -> dict[str, Any]:
     return await promote_psd2_cash_account(
@@ -410,9 +408,7 @@ def ledger_writer(w: World, kind: str, asset_id: UUID, entry_id: UUID) -> Awaita
     )
     return journal_rpc.commit_asset_disposal(session, company_id, None, {**scrap, **amounts, **unadjusted})
   if kind == "opening-balance":
-    return commit_opening_balance_replacement(
-      session, company_id, str(period_id), str(uuid4()), w.owner.user_id, "2026-01-01", "PG replacement", "A", []
-    )
+    return commit_opening_balance_replacement(session, company_id, str(period_id), str(uuid4()), w.owner.user_id, "2026-01-01", "PG replacement", "A", [])
   if kind == "inline-correction":
     return journal_rpc.correct_entry_lines_inline(session, company_id, entry_id, [uuid4()], [], w.owner.user_id)
   if kind == "primary":

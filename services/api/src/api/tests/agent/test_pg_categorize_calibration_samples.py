@@ -29,9 +29,7 @@ def application_files(pattern: str) -> set[str]:
 
 
 async def test_carries_neither_company_id_nor_amount(session: AsyncSession) -> None:
-  rows = await session.execute(
-    text("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = :t"), {"t": TABLE}
-  )
+  rows = await session.execute(text("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = :t"), {"t": TABLE})
   columns = set(rows.scalars())
   assert "booked_account" in columns
   assert columns.isdisjoint({"company_id", "user_id", "amount"})
