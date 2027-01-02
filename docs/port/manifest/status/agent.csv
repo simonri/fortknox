@@ -1207,3 +1207,25 @@ stubs,web:apps/web/src/components/skills/data.ts,done,apps/web/src/components/sk
 stubs,web:apps/web/src/components/skills/claude-target.ts,done,apps/web/src/components/skills/claude-target.ts
 stubs,web:apps/web/src/components/skills/run.ts,done,apps/web/src/components/skills/run.ts
 stubs,web:apps/web/src/components/skills/track.ts,done,apps/web/src/components/skills/track.ts
+files,src/components/skills/ConnectGate.tsx,done,apps/web/src/components/skills/ConnectGate.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/ConnectHero.tsx,done,apps/web/src/components/skills/ConnectHero.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/CreateItem.tsx,done,"apps/web/src/components/skills/CreateItem.tsx (create-item.test.ts, item-pages.test.tsx)"
+files,src/components/skills/CreatorProfile.tsx,done,apps/web/src/components/skills/CreatorProfile.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/InstructionDetail.tsx,done,apps/web/src/components/skills/InstructionDetail.tsx (item-pages.test.tsx; the segment arrives decoded)
+files,src/components/skills/ItemDetail.tsx,done,apps/web/src/components/skills/ItemDetail.tsx (item-pages.test.tsx)
+files,src/components/skills/KindsIntro.tsx,done,apps/web/src/components/skills/KindsIntro.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/ReviewQueue.tsx,done,apps/web/src/components/skills/ReviewQueue.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/RoutinePanel.tsx,done,apps/web/src/components/skills/RoutinePanel.tsx (item-pages.test.tsx; no original tests)
+files,src/components/skills/__tests__/create-item.test.ts,done,apps/web/src/components/skills/create-item.test.ts; cases 4/4
+tests,src/components/skills/__tests__/create-item.test.ts,done,apps/web/src/components/skills/create-item.test.ts; cases 4/4
+files,src/components/skills/__tests__/dark-mode-grounds.test.ts,done,apps/web/src/components/skills/dark-mode-grounds.test.ts; cases 3/3
+tests,src/components/skills/__tests__/dark-mode-grounds.test.ts,done,apps/web/src/components/skills/dark-mode-grounds.test.ts; cases 3/3
+files,src/components/skills/__tests__/knowledge-text-front-matter.test.ts,done,"apps/web/src/components/skills/item-pages.test.tsx, rendered; cases 3/5: the two about KnowledgeItemView stand there as it.todo for agent.web.08, which ports that view (FOLLOWUPS)"
+tests,src/components/skills/__tests__/knowledge-text-front-matter.test.ts,done,"apps/web/src/components/skills/item-pages.test.tsx, rendered; cases 3/5: the two about KnowledgeItemView stand there as it.todo for agent.web.08, which ports that view (FOLLOWUPS)"
+stubs,web:apps/web/src/components/skills/InstructionDetail.tsx,done,apps/web/src/components/skills/InstructionDetail.tsx
+stubs,web:apps/web/src/components/skills/ReviewQueue.tsx,done,apps/web/src/components/skills/ReviewQueue.tsx
+stubs,web:apps/web/src/components/skills/CreateItem.tsx,done,apps/web/src/components/skills/CreateItem.tsx
+stubs,web:apps/web/src/components/skills/RoutinePanel.tsx,done,apps/web/src/components/skills/RoutinePanel.tsx
+files,src/components/skills/KnowledgeItemView.tsx,todo,turn the two it.todo of item-pages.test.tsx (knowledge-text-front-matter.test.ts) into cases when this is ported
+files,src/lib/agent-skills/front-matter.ts,todo,also web: apps/web/src/lib/agent-skills/front-matter.ts (agent.web.04; the MCP skills still need the Python port)
+files,src/lib/agent-skills/__tests__/front-matter.test.ts,todo,"also web: apps/web/src/lib/agent-skills/front-matter.test.ts, cases 12/12 (agent.web.04)"

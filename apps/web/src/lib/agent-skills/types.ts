@@ -3,8 +3,8 @@ import type { AgentConnection } from "./agents";
 import type { RegistrySkillId } from "./registry";
 
 /**
- * What the agent instructions' routes answer (GET /skills, /skills/usage, /agents, /agents/knowledge), as the Skills pages
- * read it. The shapes of Accounted's src/lib/agent-skills/{types,catalog,community,usage,agent-bundle,knowledge-choices}.ts;
+ * What the agent instructions' routes answer (GET /skills, /skills/usage, /agents, /agents/knowledge, /community/submissions), as the Skills pages
+ * read it. The shapes of Accounted's src/lib/agent-skills/{types,catalog,community,usage,agent-bundle,knowledge-choices,community-review}.ts;
  * the code of those files is api.agent.skills.
  */
 
@@ -136,3 +136,47 @@ export interface KnowledgeOption {
 }
 
 export type KnowledgeAction = "add" | "remove" | "reset";
+
+/** What the privacy screen found in a text on its way to being public: a flag for the reviewer, who decides. */
+export interface PrivacyFinding {
+  kind: "personnummer" | "orgnummer" | "bank" | "email" | "phone";
+  sample: string;
+}
+
+/** A shared own item waiting for review (GET /community/submissions). */
+export interface ReviewSubmission {
+  id: string;
+  title: string;
+  description: string;
+  kind: CommunityMeta["kind"];
+  author: string;
+  submitted_at: string | null;
+  slug: string;
+  skill_md: string;
+  /** GitHub's editor with the file filled in; null when too long for a URL (copy it instead). */
+  github_url: string | null;
+  privacy: PrivacyFinding[];
+}
+
+/** A merged text no reviewer has approved yet. */
+export interface PendingItem {
+  slug: string;
+  title: string;
+  description: string;
+  kind: CommunityMeta["kind"];
+  author: string;
+  body: string;
+  /** The fingerprint the reviewer approves: the page sends it back, so a text that changed since cannot be approved blind. */
+  sha: string;
+  source: string;
+  privacy: PrivacyFinding[];
+}
+
+/** A text its author withdrew that is still in the repository. */
+export interface WithdrawnItem {
+  slug: string;
+  title: string;
+  withdrawn_at: string;
+  /** The folder on GitHub, to delete. */
+  source: string;
+}

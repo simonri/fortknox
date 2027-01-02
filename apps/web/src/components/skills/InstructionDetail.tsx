@@ -1,14 +1,44 @@
-import { PortStub } from "@/lib/port-stub";
+"use client";
+
+// Port of Accounted's src/components/skills/InstructionDetail.tsx.
+
+import { Suspense } from "react";
+import { AgentDetail } from "./AgentDetail";
+import { CreateItem } from "./CreateItem";
+import { CreatorProfile } from "./CreatorProfile";
+import { ItemDetail } from "./ItemDetail";
 
 /**
- * Stub of Accounted's src/components/skills/InstructionDetail.tsx (agent.web.04), for /skills/$id (agent.web.01). The
- * router hands `segment` over decoded, where Next's page passed it as the address spelled it.
+ * One agent instruction's page (a flow, a knowledge pack or a community item), or a community author's page (av.<handle>).
+ * The router hands `segment` over decoded, where Next's page passed it as the address spelled it.
  */
-export function InstructionDetail(_props: {
+export function InstructionDetail({
+  segment,
+  backHref = "/skills",
+}: {
   segment: string;
   backHref?: string;
-}): never {
-  throw new PortStub(
-    "src/components/skills/InstructionDetail.tsx:InstructionDetail",
+}) {
+  if (segment.startsWith("av."))
+    return <CreatorProfile handle={segment.slice(3)} backHref={backHref} />;
+  // "Skriv själv": the item page, empty, with fields to fill in (?typ= picks flow, knowledge or analysis).
+  if (segment === "ny")
+    return (
+      <Suspense>
+        <CreateItem backHref={backHref} />
+      </Suspense>
+    );
+  // Suspense: the item pages read ?rutin= (a routine chosen in Skriv själv).
+  return segment.startsWith("kunskap.") ||
+    segment.startsWith("community.") ||
+    segment.startsWith("egen.") ||
+    segment.startsWith("analys.") ? (
+    <Suspense>
+      <ItemDetail segment={segment} backHref={backHref} />
+    </Suspense>
+  ) : (
+    <Suspense>
+      <AgentDetail segment={segment} backHref={backHref} />
+    </Suspense>
   );
 }
