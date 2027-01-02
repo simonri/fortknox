@@ -2012,7 +2012,7 @@ env,PEPPOL_DAILY_REPORT_RECIPIENTS,done,"FORTKNOX_PEPPOL_DAILY_REPORT_RECIPIENTS
 stubs,api.invoices.peppol_reading.peppol_reader,done,ported by invoicing.api.25
 stubs,web:apps/web/src/lib/invoices/postal-address.ts,done,"verbatim web copy of the whole file, adopted by invoicing.api.25"
 chunks,invoicing.api.25,done,
-files,src/lib/invoices/register-booked-invoice-mode.ts,done,services/api/src/api/invoices/register_booked_invoice_mode.py
+files,src/lib/invoices/register-booked-invoice-mode.ts,done,services/api/src/api/invoices/register_booked_invoice_mode.py (also web: apps/web/src/lib/invoices/register-booked-invoice-mode.ts)
 files,src/lib/invoices/register-booked-invoice.ts,done,services/api/src/api/invoices/register_booked_invoice.py; parity services/api/src/api/tests/parity/invoicing/test_parity_register_booked_invoice.py
 files,src/lib/invoices/__tests__/refund-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_refund_credit_note.py; cases 27/27
 files,src/lib/invoices/__tests__/register-booked-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_register_booked_invoice.py; cases 48/48

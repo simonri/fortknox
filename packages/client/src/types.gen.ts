@@ -23479,6 +23479,20 @@ export type ListPendingOperationsResponses = {
   200: unknown;
 };
 
+export type PendingOperationStatusesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/pending-operations/statuses";
+};
+
+export type PendingOperationStatusesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CommitPendingOperationData = {
   body?: never;
   path: {

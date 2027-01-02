@@ -37690,6 +37690,31 @@
         ]
       }
     },
+    "/pending-operations/statuses": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Where several proposals stand",
+        "description": "The stored status of each proposal the company has among `ids` (comma separated), for a bulk approval whose answer never\narrived (bulk-commit-run.ts). A browser query in Accounted; an id that is missing from the answer is unconfirmed.",
+        "operationId": "pending_operation_statuses",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/pending-operations/{id}/commit": {
       "post": {
         "tags": [

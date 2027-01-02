@@ -160,10 +160,10 @@ src/app/(dashboard)/parties/loading.tsx,layout,web,5,parties,parties.web.01,done
 src/app/(dashboard)/parties/page.tsx,page,web,442,parties,parties.web.01,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes)
 src/app/(dashboard)/payments/loading.tsx,layout,web,5,banking,banking.web.08,done,banking.web.08 part 1: ListPageSkeleton as pendingComponent of apps/web/src/routes/_app/payments.tsx
 src/app/(dashboard)/payments/page.tsx,page,web,18,banking,banking.web.08,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx over the PaymentOrdersPage stub (banking.web.10)
-src/app/(dashboard)/pending/[id]/loading.tsx,layout,web,13,agent,agent.web.06,todo,
-src/app/(dashboard)/pending/[id]/page.tsx,page,web,6,agent,agent.web.06,todo,
-src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,done,"apps/web/src/components/pending-operations/PendingLoading.tsx, for the pendingComponent of /pending (agent.web.01 part 2 mounts it)"
-src/app/(dashboard)/pending/page.tsx,page,web,2593,agent,agent.web.01,todo,
+src/app/(dashboard)/pending/[id]/loading.tsx,layout,web,13,agent,agent.web.06,done,ported early by agent.web.01: PendingRouteLoading in apps/web/src/routes/_app/pending.tsx
+src/app/(dashboard)/pending/[id]/page.tsx,page,web,6,agent,agent.web.06,done,ported early by agent.web.01: apps/web/src/routes/_app/pending/$id.tsx (the address; pending.tsx renders the page)
+src/app/(dashboard)/pending/loading.tsx,layout,web,35,agent,agent.web.01,done,"apps/web/src/components/pending-operations/PendingLoading.tsx, in the pendingComponent of apps/web/src/routes/_app/pending.tsx"
+src/app/(dashboard)/pending/page.tsx,page,web,2593,agent,agent.web.01,done,"apps/web/src/routes/_app/pending.tsx (the layout of /pending and /pending/$id; the realtime channel is a re-read on focus and a 15 s poll, the status lookup is GET /pending-operations/statuses); rendered cases in -pending-route.test.tsx"
 src/app/(dashboard)/questions/page.tsx,page,web,29,agent,agent.web.06,todo,
 src/app/(dashboard)/quotes/loading.tsx,layout,web,1,invoicing,invoicing.web.02,done,"apps/web/src/routes/_app/quotes/index.tsx (pendingComponent InvoicesLoading, the invoice list's loading.tsx it re-exported)"
 src/app/(dashboard)/quotes/page.tsx,page,web,17,invoicing,invoicing.web.02,done,apps/web/src/routes/_app/quotes/index.tsx (InvoicesPage inside InvoiceListVariantProvider)
@@ -3429,30 +3429,30 @@ src/components/pending-operations/ProposalNumber.tsx,component,web,41,agent,agen
 src/components/pending-operations/ProposalReview.tsx,component,web,899,agent,agent.web.07,todo,
 src/components/pending-operations/PurchaseCategoryPreview.tsx,component,web,67,agent,agent.web.07,todo,
 src/components/pending-operations/ReconciliationMatchPreview.tsx,component,web,301,agent,agent.web.07,todo,
-src/components/pending-operations/SigningStep.tsx,component,web,44,agent,agent.web.07,todo,
+src/components/pending-operations/SigningStep.tsx,component,web,44,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/SigningStep.tsx
 src/components/pending-operations/__tests__/approval-hover-preview-render.test.ts,test,web,264,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/approval-results.test.ts,test,web,71,agent,agent.web.07,todo,
+src/components/pending-operations/__tests__/approval-results.test.ts,test,web,71,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/approval-results.test.ts; cases 6/6
 src/components/pending-operations/__tests__/built-verifikat.test.ts,test,web,36,agent,agent.web.07,todo,
 src/components/pending-operations/__tests__/generic-preview.test.ts,test,web,411,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/proposal-document.test.ts,test,web,243,agent,agent.web.07,todo,
+src/components/pending-operations/__tests__/proposal-document.test.ts,test,web,243,agent,agent.web.07,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
 src/components/pending-operations/__tests__/proposal-number.test.ts,test,web,186,agent,agent.web.07,todo,
 src/components/pending-operations/__tests__/proposal-template.test.ts,test,web,77,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/proposal-wording.test.ts,test,web,30,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,test,web,271,agent,agent.web.03,todo,
 src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,test,web,82,agent,agent.web.03,todo,
-src/components/pending-operations/__tests__/review-model.test.ts,test,web,798,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/spot-check.test.ts,test,web,67,agent,agent.web.07,todo,
-src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,576,agent,agent.web.04,todo,
-src/components/pending-operations/approval-results.ts,component,web,95,agent,agent.web.07,todo,
+src/components/pending-operations/__tests__/review-model.test.ts,test,web,798,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/review-model.test.ts; cases 65/65
+src/components/pending-operations/__tests__/spot-check.test.ts,test,web,67,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/spot-check.test.ts; cases 8/8
+src/components/pending-operations/__tests__/vocabulary.test.ts,test,web,576,agent,agent.web.04,done,ported early by agent.web.01: apps/web/src/components/pending-operations/vocabulary.test.ts; cases 44/44
+src/components/pending-operations/approval-results.ts,component,web,95,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/approval-results.ts
 src/components/pending-operations/built-verifikat.ts,component,web,29,agent,agent.web.07,todo,
-src/components/pending-operations/preview-facts.ts,component,web,54,agent,agent.web.07,todo,
-src/components/pending-operations/preview-parts.tsx,component,web,202,agent,agent.web.07,todo,
-src/components/pending-operations/proposal-document.ts,component,web,83,agent,agent.web.07,todo,
-src/components/pending-operations/review-model.ts,component,web,839,agent,agent.web.07,todo,
-src/components/pending-operations/spot-check.ts,component,web,91,agent,agent.web.07,todo,
-src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,todo,
+src/components/pending-operations/preview-facts.ts,component,web,54,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/preview-facts.ts
+src/components/pending-operations/preview-parts.tsx,component,web,202,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/preview-parts.tsx
+src/components/pending-operations/proposal-document.ts,component,web,83,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/proposal-document.ts
+src/components/pending-operations/review-model.ts,component,web,839,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/review-model.ts
+src/components/pending-operations/spot-check.ts,component,web,91,agent,agent.web.07,done,ported early by agent.web.01: apps/web/src/components/pending-operations/spot-check.ts
+src/components/pending-operations/use-account-names.ts,component,web,21,agent,agent.web.03,done,ported early by agent.web.01: apps/web/src/components/pending-operations/use-account-names.ts
 src/components/pending-operations/use-rows-underlag.ts,component,web,73,agent,agent.web.08,todo,
-src/components/pending-operations/vocabulary.ts,component,web,457,agent,agent.web.04,todo,
+src/components/pending-operations/vocabulary.ts,component,web,457,agent,agent.web.04,done,ported early by agent.web.01: apps/web/src/components/pending-operations/vocabulary.ts
 src/components/pos-sales/PosDayDialog.tsx,component,web,275,webshops,webshops.web.02,done,apps/web/src/components/pos-sales/PosDayDialog.tsx; tested in apps/web/src/routes/_app/-kassa-route.test.tsx
 src/components/pos-sales/reason-text.ts,component,web,58,webshops,webshops.web.02,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/reason-text.ts; compared with the pin
 src/components/pos-sales/types.ts,component,web,111,webshops,webshops.web.02,done,ported early by tenancy.web.09: apps/web/src/components/pos-sales/types.ts; compared with the pin
@@ -8578,7 +8578,7 @@ src/lib/invoices/recurring-schedule-items.ts,lib,api,117,invoicing,invoicing.api
 src/lib/invoices/recurring-schedule-run.ts,lib,api,264,invoicing,invoicing.api.25,done,services/api/src/api/invoices/recurring_schedule_run.py; ported early by invoicing.delta.04
 src/lib/invoices/recurring-schedule-service.ts,lib,api,1139,invoicing,invoicing.api.10,done,"delta b0b481b9d..f55bc8614: +468/-167; services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02); at head, ported early by invoicing.delta.04; its new test cases are invoicing.delta.11; checked against head by invoicing.delta.16"
 src/lib/invoices/refund-credit-note.ts,lib,api,534,invoicing,invoicing.api.26,done,services/api/src/api/invoices/refund_credit_note.py; ported early by invoicing.delta.03
-src/lib/invoices/register-booked-invoice-mode.ts,lib,api,35,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_invoice_mode.py
+src/lib/invoices/register-booked-invoice-mode.ts,lib,api,35,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_invoice_mode.py (also web: apps/web/src/lib/invoices/register-booked-invoice-mode.ts)
 src/lib/invoices/register-booked-invoice.ts,lib,api,1021,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_invoice.py; parity services/api/src/api/tests/parity/invoicing/test_parity_register_booked_invoice.py
 src/lib/invoices/register-booked-rules.ts,lib,api,145,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_rules.py
 src/lib/invoices/reminders-enabled.ts,lib,api,66,invoicing,invoicing.api.11,done,"delta b0b481b9d..f55bc8614: +42/-35; services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/reminders-enabled.ts (REMINDERS_SENDING_ENABLED by tenancy.web.01, remindersActiveFor by invoicing.web.01); the switch reads FORTKNOX_REMINDERS_SENDING_ENABLED (API setting and web build variable) by invoicing.delta.17 part 1"
@@ -9182,13 +9182,13 @@ src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,api
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,api,334,platform,agent.api.11,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
 src/lib/pending-operations/__tests__/agent-reason.test.ts,test,api,152,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,api,107,agent,agent.api.24,todo,
-src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,api,87,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,api,87,agent,agent.api.24,todo,apps/web/src/lib/pending-operations/approval-refusal.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,api,134,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,api,108,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 2/2 consolidated, on real rows"
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,api,378,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_assets.py; cases 14/14 consolidated, on real rows"
 src/lib/pending-operations/__tests__/batch-context.test.ts,test,api,52,agent,agent.api.11,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
 src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,api,27,agent,agent.api.24,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
-src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,api,189,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,api,189,agent,agent.api.24,done,ported early by agent.web.01: apps/web/src/lib/pending-operations/bulk-commit-run.test.ts; cases 9/9
 src/lib/pending-operations/__tests__/commit-authorization-recoverable.test.ts,test,api,169,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 3/3 consolidated, on real rows"
 src/lib/pending-operations/__tests__/commit-bulk-book-dimensions.test.ts,test,api,179,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_transactions.py; cases 3/3 consolidated, on real rows"
 src/lib/pending-operations/__tests__/commit-bulk-book-duplicate.test.ts,test,api,194,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_transactions.py; cases 3/3 consolidated, on real rows"
@@ -9214,7 +9214,7 @@ src/lib/pending-operations/__tests__/executors.test.ts,test,api,2692,agent,agent
 src/lib/pending-operations/__tests__/failed-partial.test.ts,test,api,286,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/filed-vat-note.test.ts,test,api,1175,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/fixable-invoice-refusals.test.ts,test,api,166,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 7/7 consolidated, on real rows"
-src/lib/pending-operations/__tests__/fixable-refusals.test.ts,test,api,37,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/fixable-refusals.test.ts,test,api,37,agent,agent.api.24,todo,apps/web/src/lib/pending-operations/fixable-refusals.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/grant-executors.test.ts,test,api,350,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_registers.py TestGrants; cases 14/14 consolidated, on real rows through create_company_grant and revoke_company_grant themselves"
 src/lib/pending-operations/__tests__/identical-proposal.test.ts,test,api,90,agent,agent.api.24,todo,
 src/lib/pending-operations/__tests__/ignore-transaction-executor.test.ts,test,api,287,agent,agent.api.13,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_transactions.py; cases 15/15, consolidated on real rows"
@@ -9259,7 +9259,7 @@ src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts,test,
 src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,test,api,340,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
 src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,test,api,212,agent,agent.api.12,done,services/api/src/api/tests/agent/test_commit_transactions.py TestPurchaseCategory; cases 6/6 on real rows
 src/lib/pending-operations/__tests__/settings-dimensions-executor.test.ts,test,api,75,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 1/1 consolidated, on real rows"
-src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,test,api,197,agent,agent.api.24,todo,
+src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,test,api,197,agent,agent.api.24,todo,apps/web/src/lib/pending-operations/shared-acknowledgment.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/skattekonto-book-executor.test.ts,test,api,257,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 9/9 consolidated, on real rows"
 src/lib/pending-operations/__tests__/skatteverket-executors.test.ts,test,api,301,agent,agent.api.12,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 10/10 consolidated, on real rows"
 src/lib/pending-operations/__tests__/stage-trace.test.ts,test,api,77,agent,agent.api.24,todo,
@@ -9280,22 +9280,22 @@ src/lib/pending-operations/__tests__/voucher-executors.test.ts,test,api,1965,age
 src/lib/pending-operations/__tests__/withdraw.test.ts,test,api,188,agent,agent.api.25,todo,
 src/lib/pending-operations/agent-reason.ts,lib,api,136,agent,agent.api.24,done,ported early by agent.api.04: services/api/src/api/agent/agent_reason.py
 src/lib/pending-operations/api-approval.ts,lib,api,171,agent,agent.api.24,todo,
-src/lib/pending-operations/approval-refusal.ts,lib,api,98,agent,agent.api.24,todo,
+src/lib/pending-operations/approval-refusal.ts,lib,api,98,agent,agent.api.24,todo,also web: apps/web/src/lib/pending-operations/approval-refusal.ts (agent.web.01); the Python port is api/agent/pending (see FOLLOWUPS agent.api.12)
 src/lib/pending-operations/approval-verifikat.ts,lib,api,70,agent,agent.api.24,todo,
 src/lib/pending-operations/batch-context.ts,lib,api,73,agent,agent.api.11,done,services/api/src/api/agent/pending/batch_context.py
 src/lib/pending-operations/build-staged-invoice.ts,lib,api,197,agent,agent.api.11,done,services/api/src/api/agent/pending/build_staged_invoice.py; parity tests/parity/agent/test_parity_agent_api11_part2.py; runs on real rows in tests/agent/test_build_staged_invoice.py
 src/lib/pending-operations/built-at-approval.ts,lib,api,52,agent,agent.api.24,todo,
 src/lib/pending-operations/bulk-commit-budget.ts,lib,api,40,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/bulk_commit_budget.py
-src/lib/pending-operations/bulk-commit-run.ts,lib,api,155,agent,agent.api.24,todo,
-src/lib/pending-operations/commit-order.ts,lib,api,32,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/commit_order.py
+src/lib/pending-operations/bulk-commit-run.ts,lib,api,155,agent,agent.api.24,done,ported early by agent.web.01: apps/web/src/lib/pending-operations/bulk-commit-run.ts (browser only)
+src/lib/pending-operations/commit-order.ts,lib,api,32,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/commit_order.py; also web: apps/web/src/lib/pending-operations/commit-order.ts
 src/lib/pending-operations/commit-scope.ts,lib,api,44,agent,agent.api.24,todo,
 src/lib/pending-operations/commit.ts,lib,api,7566,agent,agent.api.12,done,services/api/src/api/agent/pending/commit/ (dispatch.py and one file per area)
 src/lib/pending-operations/daily-batch-staging.ts,lib,api,68,agent,agent.api.24,todo,
-src/lib/pending-operations/daily-batches.ts,lib,api,30,agent,agent.api.24,done,ported early by agent.api.13: services/api/src/api/agent/daily_batches.py
+src/lib/pending-operations/daily-batches.ts,lib,api,30,agent,agent.api.24,done,ported early by agent.api.13: services/api/src/api/agent/daily_batches.py; also web: apps/web/src/lib/pending-operations/daily-batches.ts
 src/lib/pending-operations/errors.ts,lib,api,31,agent,agent.api.13,done,ported early by agent.api.10: services/api/src/api/agent/pending/errors.py
 src/lib/pending-operations/filed-vat-note.ts,lib,api,990,agent,agent.api.24,todo,
-src/lib/pending-operations/fixable-refusals.ts,lib,api,94,agent,agent.api.24,todo,
-src/lib/pending-operations/handled-elsewhere.ts,lib,api,14,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/handled_elsewhere.py
+src/lib/pending-operations/fixable-refusals.ts,lib,api,94,agent,agent.api.24,todo,also web: apps/web/src/lib/pending-operations/fixable-refusals.ts (agent.web.01); the Python port is api/agent/pending (see FOLLOWUPS agent.api.12)
+src/lib/pending-operations/handled-elsewhere.ts,lib,api,14,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/handled_elsewhere.py; also web: apps/web/src/lib/pending-operations/handled-elsewhere.ts
 src/lib/pending-operations/identical-proposal.ts,lib,api,120,agent,agent.api.24,todo,
 src/lib/pending-operations/operation-number-read.ts,lib,api,20,agent,agent.api.24,replaced,ported early by agent.api.01: the read without operation_number has no counterpart: the migration always has the column
 src/lib/pending-operations/operation-number.ts,lib,api,25,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/operation_number.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.24
@@ -9306,7 +9306,7 @@ src/lib/pending-operations/refusal-answer.ts,lib,api,49,agent,agent.api.24,done,
 src/lib/pending-operations/reject.ts,lib,api,174,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/reject.py
 src/lib/pending-operations/rejection-categories.ts,lib,api,22,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending_operation_limits.py
 src/lib/pending-operations/resolve-handled.ts,lib,api,145,agent,agent.api.24,done,ported early by agent.api.01: services/api/src/api/agent/pending/resolve_handled.py
-src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/risk_tiers.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13
+src/lib/pending-operations/risk-tiers.ts,lib,api,740,agent,agent.api.13,done,ported early by agent.api.11: services/api/src/api/agent/risk_tiers.py; parity tests/parity/agent/test_parity_agent_api11_staging.py; its test stays with agent.api.13; also web: apps/web/src/lib/pending-operations/risk-tiers.ts
 src/lib/pending-operations/schemas/__tests__/company-settings.test.ts,test,api,104,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/tests/agent/test_pending_company_settings_schema.py; cases 12/12
 src/lib/pending-operations/schemas/arkiv-propose-fact.ts,lib,api,26,agent,agent.api.13,done,"services/api/src/api/agent/pending/schemas/arkiv_propose_fact.py (ported ahead by arkiv.api.02, moved here); parity tests/parity/arkiv/propose_fact_params"
 src/lib/pending-operations/schemas/company-settings.ts,lib,api,107,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/company_settings.py
@@ -9316,7 +9316,7 @@ src/lib/pending-operations/schemas/recurring-schedule.ts,lib,api,41,agent,agent.
 src/lib/pending-operations/schemas/retag-line-dimensions.ts,lib,api,86,agent,agent.api.13,done,ported early by agent.api.07: services/api/src/api/agent/pending/schemas/retag_line_dimensions.py; parity tests/parity/agent/test_parity_agent_api07_part2.py
 src/lib/pending-operations/schemas/sales-order.ts,lib,api,35,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/sales_order.py
 src/lib/pending-operations/schemas/update-invoice.ts,lib,api,54,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/schemas/update_invoice.py
-src/lib/pending-operations/shared-acknowledgment.ts,lib,api,174,agent,agent.api.24,todo,
+src/lib/pending-operations/shared-acknowledgment.ts,lib,api,174,agent,agent.api.24,todo,also web: apps/web/src/lib/pending-operations/shared-acknowledgment.ts (agent.web.01); the Python port is api/agent/pending (see FOLLOWUPS agent.api.12)
 src/lib/pending-operations/skatteverket-commit.ts,lib,api,127,agent,agent.api.13,done,ported early by agent.api.12: services/api/src/api/agent/pending/skatteverket_commit.py (the service interfaces are its docstring: api.integrations registers untyped services)
 src/lib/pending-operations/stage.ts,lib,api,121,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/stage.py
 src/lib/pending-operations/staged-advisories.ts,lib,api,27,agent,agent.api.24,done,ported early by agent.api.11: services/api/src/api/agent/pending/staged_advisories.py; its test stays with agent.api.24

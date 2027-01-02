@@ -1889,6 +1889,8 @@ import type {
   PaySalaryViaBankData,
   PaySalaryViaBankErrors,
   PaySalaryViaBankResponses,
+  PendingOperationStatusesData,
+  PendingOperationStatusesResponses,
   PeriodStatusData,
   PeriodStatusResponses,
   PipelineData,
@@ -23196,6 +23198,25 @@ export const listPendingOperations = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/pending-operations",
+    ...options,
+  });
+
+/**
+ * Where several proposals stand
+ *
+ * The stored status of each proposal the company has among `ids` (comma separated), for a bulk approval whose answer never
+ * arrived (bulk-commit-run.ts). A browser query in Accounted; an id that is missing from the answer is unconfirmed.
+ */
+export const pendingOperationStatuses = <ThrowOnError extends boolean = false>(
+  options?: Options<PendingOperationStatusesData, ThrowOnError>,
+): RequestResult<PendingOperationStatusesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PendingOperationStatusesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/pending-operations/statuses",
     ...options,
   });
 

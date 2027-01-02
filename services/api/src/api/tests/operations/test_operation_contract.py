@@ -17,7 +17,6 @@ from api.operations.types import Operation, OperationMcpBinding, OperationStage
 
 WEB = Path(__file__).resolve().parents[6] / "apps/web/src"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
-VOCABULARY = "web:apps/web/src/components/pending-operations/vocabulary.ts SINGLE_ACTION_WARNING_KEYS"
 
 TOOLS: list[tuple[Operation, OperationMcpBinding]] = [(operation, operation.mcp) for operation in ALL_OPERATIONS if operation.mcp is not None]
 STAGED: list[tuple[Operation, OperationStage]] = [(operation, tool.stage) for operation, tool in TOOLS if tool.stage is not None]
@@ -129,9 +128,8 @@ class TestTheContract:
     for operation, stage in STAGED:
       assert tiers.get(stage.pending_type) == operation.risk, f"{stage.pending_type}: OPERATION_RISK_TIERS"
 
-  @pytest.mark.needs_stub(VOCABULARY)
   def test_the_approval_card_finds_the_consequence_sentence(self) -> None:
-    """Part of the case above: the card's vocabulary is agent.web.04's."""
+    """Part of the case above, read from the web app."""
     source = (WEB / "components/pending-operations/vocabulary.ts").read_text()
     table = source.split("SINGLE_ACTION_WARNING_KEYS", 1)[1].split("\n}", 1)[0]
     warnings = dict(re.findall(r"""^\s+(\w+):\s*['"](\w+)['"],$""", table, re.M))

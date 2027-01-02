@@ -41,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { LateReveal } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   SlideOver,
   SlideOverBody,
@@ -616,7 +616,7 @@ function stagedDay(op: PendingOperation): string {
 
 export const Route = createFileRoute("/_app/pending")({
   component: PendingRoute,
-  pendingComponent: PendingLoading,
+  pendingComponent: PendingRouteLoading,
 });
 
 /**
@@ -626,6 +626,18 @@ export const Route = createFileRoute("/_app/pending")({
 function PendingRoute() {
   const { id } = useParams({ strict: false });
   return <PendingOperationsPage key={id ? "review" : "list"} />;
+}
+
+/** The list's shape while the route loads, or the walk's (Accounted's [id]/loading.tsx). */
+function PendingRouteLoading() {
+  const { id } = useParams({ strict: false });
+  if (!id) return <PendingLoading />;
+  return (
+    <div className="space-y-8">
+      <PageHeader title={<Skeleton className="h-4 w-40" />} />
+      <ReviewWalkLoading />
+    </div>
+  );
 }
 
 function PendingOperationsPage() {

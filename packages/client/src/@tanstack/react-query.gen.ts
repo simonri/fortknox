@@ -777,6 +777,7 @@ import {
   payoutOreRounding,
   payoutRecognition,
   paySalaryViaBank,
+  pendingOperationStatuses,
   periodStatus,
   pipeline,
   planSieAppend,
@@ -2229,6 +2230,7 @@ import type {
   PayoutRecognitionError,
   PaySalaryViaBankData,
   PaySalaryViaBankError,
+  PendingOperationStatusesData,
   PeriodStatusData,
   PipelineData,
   PipelineError,
@@ -33744,6 +33746,37 @@ export const listPendingOperationsOptions = (
       return data;
     },
     queryKey: listPendingOperationsQueryKey(options),
+  });
+
+export const pendingOperationStatusesQueryKey = (
+  options?: Options<PendingOperationStatusesData>,
+) => createQueryKey("pendingOperationStatuses", options);
+
+/**
+ * Where several proposals stand
+ *
+ * The stored status of each proposal the company has among `ids` (comma separated), for a bulk approval whose answer never
+ * arrived (bulk-commit-run.ts). A browser query in Accounted; an id that is missing from the answer is unconfirmed.
+ */
+export const pendingOperationStatusesOptions = (
+  options?: Options<PendingOperationStatusesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof pendingOperationStatusesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await pendingOperationStatuses({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: pendingOperationStatusesQueryKey(options),
   });
 
 /**

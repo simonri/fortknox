@@ -1133,18 +1133,18 @@ src/components/payments/__tests__/signing-finished.test.ts,test,banking,2,25,don
 src/components/payments/__tests__/signing-method.test.ts,test,banking,3,39,done,apps/web/src/components/payments/signing-method.test.ts (vitest); cases 3/3 blocks (6 cases)
 src/components/payments/__tests__/to-sign-sections.test.ts,test,banking,1,14,done,ported early by banking.web.09: cases 1/1 (vitest: apps/web/src/components/payments/to-sign-sections.test.ts)
 src/components/pending-operations/__tests__/approval-hover-preview-render.test.ts,test,agent,14,264,todo,
-src/components/pending-operations/__tests__/approval-results.test.ts,test,agent,6,71,todo,
+src/components/pending-operations/__tests__/approval-results.test.ts,test,agent,6,71,done,ported early by agent.web.01: apps/web/src/components/pending-operations/approval-results.test.ts; cases 6/6
 src/components/pending-operations/__tests__/built-verifikat.test.ts,test,agent,2,36,todo,
 src/components/pending-operations/__tests__/generic-preview.test.ts,test,agent,23,411,todo,
-src/components/pending-operations/__tests__/proposal-document.test.ts,test,agent,20,243,todo,
+src/components/pending-operations/__tests__/proposal-document.test.ts,test,agent,20,243,todo,apps/web/src/components/pending-operations/proposal-document.test.ts holds the proposalDocumentRef cases (agent.web.01); the rendered ones wait for OperationPreview (agent.web.03) and ReviewUnderlag (agent.web.07)
 src/components/pending-operations/__tests__/proposal-number.test.ts,test,agent,9,186,todo,
 src/components/pending-operations/__tests__/proposal-template.test.ts,test,agent,5,77,todo,
 src/components/pending-operations/__tests__/proposal-wording.test.ts,test,agent,3,30,todo,
 src/components/pending-operations/__tests__/reconciliation-match-preview.test.ts,test,agent,11,271,todo,
 src/components/pending-operations/__tests__/register-booked-supplier-preview.test.ts,test,agent,3,82,todo,
-src/components/pending-operations/__tests__/review-model.test.ts,test,agent,65,798,todo,
-src/components/pending-operations/__tests__/spot-check.test.ts,test,agent,8,67,todo,
-src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,44,576,todo,
+src/components/pending-operations/__tests__/review-model.test.ts,test,agent,65,798,done,ported early by agent.web.01: apps/web/src/components/pending-operations/review-model.test.ts; cases 65/65
+src/components/pending-operations/__tests__/spot-check.test.ts,test,agent,8,67,done,ported early by agent.web.01: apps/web/src/components/pending-operations/spot-check.test.ts; cases 8/8
+src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,44,576,done,ported early by agent.web.01: apps/web/src/components/pending-operations/vocabulary.test.ts; cases 44/44
 src/components/questions/__tests__/question-items.test.ts,test,agent,38,408,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,agent,10,208,todo,
 src/components/reconciliation/__tests__/verdict.test.ts,test,reconciliation,4,47,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
@@ -3878,13 +3878,13 @@ src/lib/pending-operations/__tests__/account-and-note-executors.test.ts,test,age
 src/lib/pending-operations/__tests__/actor-and-risk.pg.test.ts,pg_test,platform,17,334,done,services/api/src/api/tests/integrity/test_pg_pending_operations_actor_and_risk.py; cases 17/17
 src/lib/pending-operations/__tests__/agent-reason.test.ts,test,agent,18,152,done,ported early by agent.api.04: services/api/src/api/tests/agent/test_agent_reason.py; cases 18/18
 src/lib/pending-operations/__tests__/api-approval.test.ts,test,agent,3,107,todo,
-src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,agent,11,87,todo,
+src/lib/pending-operations/__tests__/approval-refusal.test.ts,test,agent,11,87,todo,apps/web/src/lib/pending-operations/approval-refusal.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/approval-verifikat.test.ts,test,agent,9,134,todo,
 src/lib/pending-operations/__tests__/approve-supplier-invoice-bulk-notify.test.ts,test,agent,2,108,done,"services/api/src/api/tests/agent/test_commit_invoices.py; cases 2/2 consolidated, on real rows"
 src/lib/pending-operations/__tests__/asset-executors.test.ts,test,agent,14,378,done,"services/api/src/api/tests/agent/test_commit_assets.py; cases 14/14 consolidated, on real rows"
 src/lib/pending-operations/__tests__/batch-context.test.ts,test,agent,4,52,done,services/api/src/api/tests/agent/test_staging_batch_context.py; cases 4/4
 src/lib/pending-operations/__tests__/bulk-commit-budget.test.ts,test,agent,2,27,done,services/api/src/api/tests/agent/test_pending_helpers.py test_the_start_budget_always_starts_the_first_then_only_until_it_is_spent; cases 2/2
-src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,agent,9,189,todo,
+src/lib/pending-operations/__tests__/bulk-commit-run.test.ts,test,agent,9,189,done,ported early by agent.web.01: apps/web/src/lib/pending-operations/bulk-commit-run.test.ts; cases 9/9
 src/lib/pending-operations/__tests__/commit-authorization-recoverable.test.ts,test,agent,3,169,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 3/3 consolidated, on real rows"
 src/lib/pending-operations/__tests__/commit-bulk-book-dimensions.test.ts,test,agent,3,179,done,"services/api/src/api/tests/agent/test_commit_transactions.py; cases 3/3 consolidated, on real rows"
 src/lib/pending-operations/__tests__/commit-bulk-book-duplicate.test.ts,test,agent,3,194,done,"services/api/src/api/tests/agent/test_commit_transactions.py; cases 3/3 consolidated, on real rows"
@@ -3910,7 +3910,7 @@ src/lib/pending-operations/__tests__/executors.test.ts,test,agent,93,2692,done,"
 src/lib/pending-operations/__tests__/failed-partial.test.ts,test,agent,4,286,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 4/4 consolidated, on real rows"
 src/lib/pending-operations/__tests__/filed-vat-note.test.ts,test,agent,45,1175,todo,
 src/lib/pending-operations/__tests__/fixable-invoice-refusals.test.ts,test,agent,7,166,done,"services/api/src/api/tests/agent/test_commit_dispatch.py; cases 7/7 consolidated, on real rows"
-src/lib/pending-operations/__tests__/fixable-refusals.test.ts,test,agent,3,37,todo,
+src/lib/pending-operations/__tests__/fixable-refusals.test.ts,test,agent,3,37,todo,apps/web/src/lib/pending-operations/fixable-refusals.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/grant-executors.test.ts,test,agent,14,350,done,"services/api/src/api/tests/agent/test_commit_registers.py TestGrants; cases 14/14 consolidated, on real rows through create_company_grant and revoke_company_grant themselves"
 src/lib/pending-operations/__tests__/identical-proposal.test.ts,test,agent,5,90,todo,
 src/lib/pending-operations/__tests__/ignore-transaction-executor.test.ts,test,agent,15,287,done,"services/api/src/api/tests/agent/test_commit_staged_params.py and test_commit_transactions.py; cases 15/15, consolidated on real rows"
@@ -3954,7 +3954,7 @@ src/lib/pending-operations/__tests__/send-invoice-mailbox-executor.test.ts,test,
 src/lib/pending-operations/__tests__/send-invoice-payment-link.test.ts,test,agent,5,340,done,"services/api/src/api/tests/agent/test_commit_invoice_send.py; cases 5/5 consolidated, on real rows"
 src/lib/pending-operations/__tests__/set-inbox-purchase-category-executor.test.ts,test,agent,6,212,done,services/api/src/api/tests/agent/test_commit_transactions.py TestPurchaseCategory; cases 6/6 on real rows
 src/lib/pending-operations/__tests__/settings-dimensions-executor.test.ts,test,agent,1,75,done,"services/api/src/api/tests/agent/test_commit_registers.py; cases 1/1 consolidated, on real rows"
-src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,test,agent,14,197,todo,
+src/lib/pending-operations/__tests__/shared-acknowledgment.test.ts,test,agent,14,197,todo,apps/web/src/lib/pending-operations/shared-acknowledgment.test.ts runs every case on the web copy (agent.web.01); the Python side is agent.api.24
 src/lib/pending-operations/__tests__/skattekonto-book-executor.test.ts,test,agent,9,257,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 9/9 consolidated, on real rows"
 src/lib/pending-operations/__tests__/skatteverket-executors.test.ts,test,agent,10,301,done,"services/api/src/api/tests/agent/test_commit_skatteverket.py; cases 10/10 consolidated, on real rows"
 src/lib/pending-operations/__tests__/stage-trace.test.ts,test,agent,3,77,todo,

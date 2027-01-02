@@ -83,8 +83,8 @@ url,file,module,lines,status,notes
 /,src/app/(dashboard)/page.tsx,workspace,260,done,apps/web/src/routes/_app/index.tsx over GET /hem (services/api/src/api/workspace/hem.py)
 /parties,src/app/(dashboard)/parties/page.tsx,parties,442,done,apps/web/src/routes/_app/parties/index.tsx
 /payments,src/app/(dashboard)/payments/page.tsx,banking,18,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
-/pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,todo,
-/pending,src/app/(dashboard)/pending/page.tsx,agent,2593,todo,
+/pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,done,ported early by agent.web.01: apps/web/src/routes/_app/pending/$id.tsx (the address; pending.tsx renders the page)
+/pending,src/app/(dashboard)/pending/page.tsx,agent,2593,done,"apps/web/src/routes/_app/pending.tsx (the layout of /pending and /pending/$id; the realtime channel is a re-read on focus and a 15 s poll, the status lookup is GET /pending-operations/statuses); rendered cases in -pending-route.test.tsx"
 /questions,src/app/(dashboard)/questions/page.tsx,agent,29,todo,
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,done,apps/web/src/routes/_app/quotes/index.tsx
 /reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,16,done,apps/web/src/routes/_app/reconciliation.tsx (a client workspace; no server read)
