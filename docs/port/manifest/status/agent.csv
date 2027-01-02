@@ -1338,3 +1338,29 @@ stubs,api.agent.questions.types.MAX_CLOSE_NOTE,done,services/api/src/api/agent/q
 stubs,api.agent.hem_inputs.count_open_questions,done,services/api/src/api/agent/questions/person_answers.py
 stubs,api.agent.hem_inputs.list_app_questions,done,services/api/src/api/agent/questions/person_answers.py
 stubs,api.agent.hem_inputs.has_answer_since,done,services/api/src/api/agent/questions/person_answers.py
+files,src/app/api/wiki/context/route.ts,done,services/api/src/api/agent/wiki_endpoints.py
+routes,/api/wiki/context,done,services/api/src/api/agent/wiki_endpoints.py
+files,src/app/api/wiki/context/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+tests,src/app/api/wiki/context/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+files,src/app/api/wiki/picture/route.ts,done,services/api/src/api/agent/wiki_endpoints.py
+routes,/api/wiki/picture,done,services/api/src/api/agent/wiki_endpoints.py
+files,src/app/api/wiki/picture/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 12/12
+tests,src/app/api/wiki/picture/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 12/12
+files,src/app/api/wiki/picture/activity/route.ts,done,services/api/src/api/agent/wiki_endpoints.py
+routes,/api/wiki/picture/activity,done,services/api/src/api/agent/wiki_endpoints.py
+files,src/app/api/wiki/picture/activity/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+tests,src/app/api/wiki/picture/activity/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+files,src/app/api/wiki/picture/agent/route.ts,done,services/api/src/api/agent/wiki_endpoints.py
+routes,/api/wiki/picture/agent,done,services/api/src/api/agent/wiki_endpoints.py
+files,src/app/api/wiki/picture/agent/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 8/8
+tests,src/app/api/wiki/picture/agent/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 8/8
+files,src/app/api/wiki/records/[kind]/[id]/route.ts,done,services/api/src/api/agent/wiki_endpoints.py
+routes,/api/wiki/records/[kind]/[id],done,services/api/src/api/agent/wiki_endpoints.py
+files,src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 7/7
+tests,src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 7/7
+files,src/lib/agent-context/wiki-load.ts,done,ported early by agent.api.15: services/api/src/api/agent/context/wiki_load.py
+files,src/lib/agent-context/wiki-record.ts,done,ported early by agent.api.15: services/api/src/api/agent/context/wiki_record.py (the browser's copy comes with the page that imports it)
+files,src/lib/agent-context/__tests__/wiki-load.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 9/9
+files,src/lib/agent-context/__tests__/wiki-record.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 11/11
+tests,src/lib/agent-context/__tests__/wiki-load.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 9/9
+tests,src/lib/agent-context/__tests__/wiki-record.test.ts,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 11/11

@@ -70,12 +70,12 @@ def agent_card_id(connection: CardConnection) -> str:
   return connection.kind
 
 
-AGENT_CARD_ID_RE: Final = r"^(?:[a-z_]{1,40}|(?:account|key):[0-9A-Za-z-]{1,64})\Z"
+AGENT_CARD_ID_RE: Final = r"^(?:[a-z_]{1,40}|(?:account|key):[0-9A-Za-z-]{1,64})$"
 """What a card's id looks like: a kind, or `account:` or `key:` and an id. A door that is handed one checks it against this."""
 
 
 def is_agent_card_id(value: str) -> bool:
-  return re.match(AGENT_CARD_ID_RE, value) is not None
+  return re.fullmatch(AGENT_CARD_ID_RE, value) is not None
 
 
 def agent_cards[T: CardConnection](connections: Sequence[T]) -> list[CardOf[T]]:

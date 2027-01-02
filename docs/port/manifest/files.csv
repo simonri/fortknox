@@ -2538,16 +2538,16 @@ src/app/api/webshop-orders/oss-underlag/route.ts,route,api,21,webshops,webshops.
 src/app/api/webshop-orders/oss-underlag/xlsx/route.ts,route,api,135,webshops,webshops.api.06,done,GET /webshop-orders/oss-underlag/xlsx: services/api/src/api/webshop_orders/order_file_endpoints.py
 src/app/api/webshop-orders/route.ts,route,api,100,webshops,webshops.api.01,done,services/api/src/api/webshop_orders/endpoints.py
 src/app/api/webshop-orders/settings/route.ts,route,api,95,webshops,webshops.api.01,done,"services/api/src/api/webshop_orders/endpoints.py, country_rule_settings.py"
-src/app/api/wiki/context/__tests__/route.test.ts,test,api,84,agent,agent.api.15,todo,
-src/app/api/wiki/context/route.ts,route,api,27,agent,agent.api.15,todo,
-src/app/api/wiki/picture/__tests__/route.test.ts,test,api,191,agent,agent.api.15,todo,
-src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,api,86,agent,agent.api.15,todo,
-src/app/api/wiki/picture/activity/route.ts,route,api,21,agent,agent.api.15,todo,
-src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,api,109,agent,agent.api.15,todo,
-src/app/api/wiki/picture/agent/route.ts,route,api,37,agent,agent.api.15,todo,
-src/app/api/wiki/picture/route.ts,route,api,54,agent,agent.api.15,todo,
-src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,api,94,agent,agent.api.15,todo,
-src/app/api/wiki/records/[kind]/[id]/route.ts,route,api,48,agent,agent.api.15,todo,
+src/app/api/wiki/context/__tests__/route.test.ts,test,api,84,agent,agent.api.15,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+src/app/api/wiki/context/route.ts,route,api,27,agent,agent.api.15,done,services/api/src/api/agent/wiki_endpoints.py
+src/app/api/wiki/picture/__tests__/route.test.ts,test,api,191,agent,agent.api.15,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 12/12
+src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,api,86,agent,agent.api.15,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+src/app/api/wiki/picture/activity/route.ts,route,api,21,agent,agent.api.15,done,services/api/src/api/agent/wiki_endpoints.py
+src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,api,109,agent,agent.api.15,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 8/8
+src/app/api/wiki/picture/agent/route.ts,route,api,37,agent,agent.api.15,done,services/api/src/api/agent/wiki_endpoints.py
+src/app/api/wiki/picture/route.ts,route,api,54,agent,agent.api.15,done,services/api/src/api/agent/wiki_endpoints.py
+src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,api,94,agent,agent.api.15,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 7/7
+src/app/api/wiki/records/[kind]/[id]/route.ts,route,api,48,agent,agent.api.15,done,services/api/src/api/agent/wiki_endpoints.py
 src/app/api/worklist/badges/__tests__/route.test.ts,test,api,60,agent,agent.api.15,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
 src/app/api/worklist/badges/route.ts,route,api,26,agent,agent.api.15,done,services/api/src/api/agent/worklist_endpoints.py
 src/app/api/worklist/counts/route.ts,route,api,21,agent,agent.api.02,done,services/api/src/api/agent/worklist_endpoints.py
@@ -5156,8 +5156,8 @@ src/lib/agent-context/__tests__/profile-line.test.ts,test,api,159,agent,agent.ap
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,api,98,agent,agent.api.16,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,api,379,agent,agent.api.02,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,api,48,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
-src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,todo,
-src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,todo,
+src/lib/agent-context/__tests__/wiki-load.test.ts,test,api,89,agent,agent.api.16,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 9/9
+src/lib/agent-context/__tests__/wiki-record.test.ts,test,api,159,agent,agent.api.16,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 11/11
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,api,340,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
 src/lib/agent-context/agent-cards.ts,lib,api,244,agent,agent.api.15,done,apps/web/src/lib/agent-context/agent-cards.ts (the whole file; its picture types in agent-picture.ts beside it); what the API needs: services/api/src/api/agent/context/agent_cards.py
 src/lib/agent-context/agent-competence.ts,lib,api,99,agent,agent.api.02,done,services/api/src/api/agent/context/agent_competence.py; also web: apps/web/src/lib/agent-context/agent-competence.ts (the types)
@@ -5175,8 +5175,8 @@ src/lib/agent-context/remembered-facts.ts,lib,api,147,agent,agent.api.16,done,po
 src/lib/agent-context/underlag-candidates.ts,lib,api,307,agent,agent.api.02,done,services/api/src/api/agent/context/underlag_candidates.py; parity agent/underlag_candidates.expected.json.gz
 src/lib/agent-context/vat-labels.ts,lib,api,26,agent,agent.api.16,todo,
 src/lib/agent-context/wiki-company.ts,lib,api,26,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.ts (reads the gates of GET /dashboard/context)
-src/lib/agent-context/wiki-load.ts,lib,api,91,agent,agent.api.16,todo,
-src/lib/agent-context/wiki-record.ts,lib,api,363,agent,agent.api.16,todo,
+src/lib/agent-context/wiki-load.ts,lib,api,91,agent,agent.api.16,done,ported early by agent.api.15: services/api/src/api/agent/context/wiki_load.py
+src/lib/agent-context/wiki-record.ts,lib,api,363,agent,agent.api.16,done,ported early by agent.api.15: services/api/src/api/agent/context/wiki_record.py (the browser's copy comes with the page that imports it)
 src/lib/agent-context/wiki-views.ts,lib,api,221,agent,agent.api.16,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.ts; MEMORY_PLACE_IN_APP (agent.api.02): services/api/src/api/agent/context/wiki_views.py
 src/lib/agent-panel/__tests__/geometry.test.ts,test,api,265,agent,agent.api.02,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,api,99,agent,agent.api.02,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5

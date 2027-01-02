@@ -980,11 +980,11 @@ src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,33,481,do
 src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,7,136,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 7/7, get_oss_underlag a double as in the TS (webshops.api.08 ports it)"
 src/app/api/webshop-orders/__tests__/underlag.test.ts,test,webshops,12,219,done,services/api/src/api/tests/webshops/test_order_files.py; cases 12/12
 src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,test,webshops,9,194,done,"services/api/src/api/tests/webshops/test_order_files.py; cases 9/9 (1 added), against the real ingest"
-src/app/api/wiki/context/__tests__/route.test.ts,test,agent,5,84,todo,
-src/app/api/wiki/picture/__tests__/route.test.ts,test,agent,12,191,todo,
-src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,agent,5,86,todo,
-src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,agent,8,109,todo,
-src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,agent,7,94,todo,
+src/app/api/wiki/context/__tests__/route.test.ts,test,agent,5,84,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+src/app/api/wiki/picture/__tests__/route.test.ts,test,agent,12,191,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 12/12
+src/app/api/wiki/picture/activity/__tests__/route.test.ts,test,agent,5,86,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 5/5
+src/app/api/wiki/picture/agent/__tests__/route.test.ts,test,agent,8,109,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 8/8
+src/app/api/wiki/records/[kind]/[id]/__tests__/route.test.ts,test,agent,7,94,done,services/api/src/api/tests/agent/test_wiki_routes.py; cases 7/7
 src/app/api/worklist/badges/__tests__/route.test.ts,test,agent,3,60,done,services/api/src/api/tests/agent/test_agent_competence.py; cases 3/3
 src/app/docs/api/errors/[code]/__tests__/route.test.ts,test,public_api,5,67,todo,
 src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,delta b0b481b9d..f55bc8614: +52/-24; apps/web/src/routes/invite/-invite-cookie.test.ts + services/api/src/api/tests/tenancy/test_invite_cookie_ttl.py (the drift guard reads INVITE_TTL_HOURS of apps/web/src/lib/auth/invite-ttl.ts; the equality case is a strict xfail until auth.delta.02 brings get_invite_expiry to 24 hours); cases 14/14
@@ -1988,8 +1988,8 @@ src/lib/agent-context/__tests__/profile-line.test.ts,test,agent,12,159,todo,
 src/lib/agent-context/__tests__/remembered-facts.test.ts,test,agent,8,98,done,services/api/src/api/tests/agent/test_remembered_facts.py; cases 7/8 (the read without origin and client cannot happen here)
 src/lib/agent-context/__tests__/underlag-candidates.test.ts,test,agent,17,379,done,services/api/src/api/tests/agent/test_underlag_candidates.py; cases 16/16
 src/lib/agent-context/__tests__/wiki-company.test.ts,test,agent,4,48,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-company.test.ts; cases 4/4
-src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,todo,
-src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,todo,
+src/lib/agent-context/__tests__/wiki-load.test.ts,test,agent,9,89,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 9/9
+src/lib/agent-context/__tests__/wiki-record.test.ts,test,agent,11,159,done,ported early by agent.api.15: services/api/src/api/tests/agent/test_wiki_record.py; cases 11/11
 src/lib/agent-context/__tests__/wiki-views.test.ts,test,agent,35,340,done,ported early by agent.web.01: apps/web/src/lib/agent-context/wiki-views.test.ts; cases 35/35
 src/lib/agent-panel/__tests__/geometry.test.ts,test,agent,34,265,done,apps/web/src/lib/agent-panel/geometry.test.ts; cases 34/34
 src/lib/agent-panel/__tests__/session-restore.test.ts,test,agent,5,99,done,apps/web/src/lib/agent-panel/session-restore.test.ts; cases 5/5

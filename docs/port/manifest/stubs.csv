@@ -53,6 +53,9 @@ web:apps/web/src/components/skills/data.ts,agent,agent.web.01,"src/components/sk
 web:apps/web/src/components/agent/ApprovalCard.tsx,agent,agent.web.02,src/components/agent/ApprovalCard.tsx:default (agent.web.03; throws; the proposals in AgentChat),done,apps/web/src/components/agent/ApprovalCard.tsx is the component
 web:apps/web/src/components/skills/CreateItem.tsx,agent,agent.web.04,src/components/skills/CreateItem.tsx:CreateItem (agent.web.04 part 2; throws; Redigera on AgentDetail),done,apps/web/src/components/skills/CreateItem.tsx
 web:apps/web/src/components/skills/RoutinePanel.tsx,agent,agent.web.04,"src/components/skills/RoutinePanel.tsx:RoutineOffer,RoutinePanel (agent.web.04 part 2; the offer renders nothing, the panel throws; AgentDetail)",done,apps/web/src/components/skills/RoutinePanel.tsx
+api.agent.context.agent_picture.load_agent_picture,agent,agent.api.15,src/lib/agent-context/agent-picture.ts:loadAgentPicture (GET /wiki/picture; part 2 of the chunk),todo,
+api.agent.context.agent_work.load_agent_card_work,agent,agent.api.15,src/lib/agent-context/agent-work.ts:loadAgentCardWork (GET /wiki/picture/agent; part 2 of the chunk),todo,
+api.agent.context.context_window.describe_context_window,agent,agent.api.15,src/lib/agent-context/context-window.ts:describeContextWindow (GET /wiki/context; part 3 of the chunk),todo,
 api.arkiv.service.document_date,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:documentDate (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.underlag_payload,arkiv,arkiv.api.01,src/lib/arkiv/documents/title.ts:underlagPayload (part 3 of the chunk),done,arkiv.api.01: api.arkiv.documents.title
 api.arkiv.service.observe_obligations,arkiv,arkiv.api.01,src/lib/arkiv/agreements/observe.ts:observeObligations (part 2 of the chunk; the arkiv.derive cron),done,arkiv.api.01: api.arkiv.agreements.observe

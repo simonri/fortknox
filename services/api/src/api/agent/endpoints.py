@@ -13,6 +13,7 @@ from api.agent import (
   pending_review_endpoints,  # noqa: F401
   questions_endpoints,  # noqa: F401
   skills_endpoints,  # noqa: F401
+  wiki_endpoints,  # noqa: F401
   worklist_endpoints,  # noqa: F401
 )
 from api.agent.router import router
